@@ -30,23 +30,52 @@ art, tracks, audio and text are our own. Nothing is copied from it.
 
 Pick a critter. Train it in four skills, **running, swimming, flying and
 climbing**, by playing a short tap or swipe mini-game for each; the better you
-play, the more the stat grows. Enter a race. The race plays itself: you watch
+play, the more the stat grows. Look at the next track's mix of terrains and
+pick one **gadget** to cover your critter's weak spot or boost its strength.
+Enter the race. The race plays itself: you watch
 and cheer while a funny announcer calls the action and your critter's species
 quirk sometimes shows up (a goat scales a cliff others go around, an otter stops
-for a nap). Track sections favour different skills, so the race result follows
-from how you trained. Win to climb the cups and leagues, unlock new critters,
-and earn hats, colours and gadgets. Your critters live in a small home habitat
+for a nap), and your gadget visibly kicks in on its terrain. Track sections
+favour different skills, so the race result follows from how you trained and
+which gadget you chose. Win to climb the cups and leagues, unlock new critters,
+earn coins, gadgets and hats and colours, and level up your gadgets. Your critters live in a small home habitat
 you can decorate between races.
+
+## Gadgets
+
+Gadgets are a core part of the game, not an extra. With races watch-only,
+choosing a gadget is the main decision before each race, next to training.
+
+- **One gadget per race.** The choice is the strategy: read the track, then
+  specialise or spread.
+- **Fires on its terrain, visibly.** A gadget kicks in when the critter reaches
+  its terrain (for example water wings inflate at the pool), so kids can see why
+  their critter pulled ahead.
+- **Single or multi-terrain.** Some gadgets work on two or more terrains. They
+  are broader but weaker than a single-terrain gadget on its own terrain.
+- **Four rarity tiers,** with our own names, told apart by colour so
+  non-readers can follow.
+- **Level up with coins.** Rarity sets how strong a gadget can get.
+- **Shared collection.** Any critter can use any gadget.
+- **Earned in play:** race and cup prizes, a coin shop (no real money), gadgets
+  that come with a new critter species, and surprise boxes.
+- **Fair surprise boxes.** Boxes are earned through play only, never bought. A
+  duplicate turns into coins or upgrade progress, and a rare or better is
+  guaranteed every few boxes.
+- **Our own gadgets.** The mechanic is genre-standard; every gadget's name, look
+  and effect is invented for Critter Dash, ideally funny and animal-themed.
+
+Numbers (how strong, how many, costs, box odds) go in the core design note.
 
 ## Scope layers
 
 All layers share one core: critters with four stats, track sections that test
 those stats, and a race simulation that turns stats into a result.
 
-1. **Core loop.** Train with mini-games, race against computer critters, earn
-   rewards. One cup.
-2. **Progression.** Cups and leagues with harder rivals, more critters to
-   collect, gadgets and cosmetics.
+1. **Core loop.** Train with mini-games, pick a gadget, race against computer
+   critters, earn rewards. One cup.
+2. **Progression.** Cups and leagues with harder rivals, more critters and
+   gadgets to collect, gadget upgrades, surprise boxes, cosmetics.
 3. **Home and personality.** Home habitat to decorate, richer animal quirks and
    commentary.
 4. **Later, maybe.** Track builder for kids to make their own tracks. Family
@@ -59,10 +88,13 @@ The smallest version that proves the loop is fun:
 1. Runs in a web browser on phone and desktop.
 2. Two or three critter species, each with a quirk.
 3. Four training mini-games, one per skill.
-4. One cup of a few races against computer critters on tracks mixing the four
+4. A handful of gadgets, single and multi-terrain, at least two rarity tiers,
+   chosen one per race.
+5. One cup of a few races against computer critters on tracks mixing the four
    terrains.
-5. A watch-only race with simple commentary.
-6. Progress saved on the device.
+6. A watch-only race where gadgets fire on their terrain, with simple
+   commentary.
+7. Progress saved on the device.
 
 See `docs/design/03_milestones.md` once it exists for the phased plan.
 
@@ -85,15 +117,18 @@ See `docs/design/03_milestones.md` once it exists for the phased plan.
    readable: clear who is ahead, why, and silly moments along the way.
 2. **Training is where you play.** Mini-games are the hands-on part and must
    feel good on a phone in short bursts.
-3. **Stats explain results.** After a race the player can see which stat held
-   their critter back, so the next training choice is obvious.
-4. **Real stakes, kind tone.** Losing costs something, so wins feel earned, but
+3. **Stats and gadgets explain results.** After a race the player can see
+   which stat held their critter back and where the gadget helped, so the next
+   training and gadget choice is obvious.
+4. **Fair rewards.** Every surprise box is worth opening, and nothing can be
+   bought with real money.
+5. **Real stakes, kind tone.** Losing costs something, so wins feel earned, but
    nothing is lost for good and the game never mocks the player.
-5. **Icon-first.** Icons and short words first, so non-readers can play; detail
+6. **Icon-first.** Icons and short words first, so non-readers can play; detail
    for older players sits one tap deeper.
-6. **Session of any length.** One train-and-race loop fits in a few minutes, and
+7. **Session of any length.** One train-and-race loop fits in a few minutes, and
    a cup run can fill a longer sit-down.
-7. **Original throughout.** All names, critters, art, tracks, audio and text are
+8. **Original throughout.** All names, critters, art, tracks, audio and text are
    our own.
 
 ## Open questions

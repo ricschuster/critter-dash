@@ -18,7 +18,7 @@ Set 2026-12-14: get the project defined before any build work.
    (README steps 2 to 4): not started.
 2. Core design note: train-then-race loop, stats, terrains, gadgets
    (`docs/design/`): not started.
-3. Platform and engine choice, ADR 0002: not started.
+3. Platform and engine choice, ADR 0003: not started.
 4. Run `scripts/bootstrap-repo-settings.sh`: not started.
 
 ## NOW: M0 project setup

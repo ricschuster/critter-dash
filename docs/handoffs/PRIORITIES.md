@@ -17,8 +17,8 @@ Set 2026-12-14: get the project defined before any build work.
 1. Art mockups (2D side, simple 3D, top-down) of a race with a gadget firing, to
    settle the look: not started.
 2. Core design note: loop, stat model, terrains, gadget numbers, losing, critter
-   roster (`docs/design/`): not started. Inputs: brief and
-   `01_reference_game_notes.md`.
+   roster (`docs/design/`): not started, recommended next. Inputs: brief and
+   `01_reference_game_notes.md` (reference research finished 2026-12-14).
 3. Platform and engine choice, ADR 0003: not started.
 4. Run `scripts/bootstrap-repo-settings.sh`: not started.
 5. Owner reads the brief draft (`docs/design/00_project_brief.md`) and corrects it.

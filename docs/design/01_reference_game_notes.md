@@ -31,8 +31,10 @@ numbers are theirs and must not be copied (see the brief and ADR 0002).
   modifier is shown before gadget choice, so it shapes the choice.
 - The equipped gadget is visible on the champ (riding a balloon, paddling a
   kayak), not only as an icon.
-- Abilities: eight passive unlocks, a "head start" and a "final dash" for each
-  terrain, which seem to act on the first or last stretch of a track.
+- Abilities: eight permanent passives, a "head start" (race start) and a
+  "final dash" (race end) for each terrain, each a speed boost on that stretch
+  (about +25% at level 1, rising a few percent a level). They unlock and level
+  up through the Hall of Fame (see Collection).
 
 ## Gadgets
 
@@ -52,6 +54,19 @@ numbers are theirs and must not be copied (see the brief and ADR 0002).
   stand in for any gadget's cards.
 - The collection is a grid of cards, owned and not found, with levels and card
   progress shown on each.
+
+## Collection
+
+- Three collections: gadgets, skins ("shapes") and emotes ("mojis"). Many
+  gadgets stay locked until a higher league; each league adds a batch to the
+  chest pool.
+- Collection awards: every item found and every gadget upgrade gives collection
+  tokens, which fill a track of cosmetic rewards (icons, skins, emotes).
+- Hall of Fame (unlocks early on the trophy road): items with a hall badge
+  belong to themed picture frames (for example training, exploring, holiday).
+  Each frame is a scene that fills in as you collect its items; a finished
+  frame unlocks or upgrades an ability, or gives a chest. So collecting
+  cosmetics feeds back into race strength.
 
 ## Training
 
@@ -106,8 +121,10 @@ numbers are theirs and must not be copied (see the brief and ADR 0002).
   already claimed are kept. The game then showed a "power offer" for money.
 - Trophy road races are free; only event races cost tickets. A gadget must be
   equipped to race at all.
-- League tiers on the trophy road (shown as "top 5% of players") multiply
-  coin and card rewards.
+- League tiers on the trophy road (Wood up to Champion, each shown as "top N%
+  of players") multiply coin and card rewards and unlock new gadgets. Features
+  switch on along the road: tournament, fortune wheel, daily race, hall of
+  fame, daily streaks, weekly themes, and island cups near the top.
 - In our test loss the champ with the highest power came fourth: a gadget that
   missed the track's terrain lost to rivals with about 5 to 9% less power and
   a matching gadget. Even an off-terrain gadget fired on short sections (a
@@ -131,7 +148,9 @@ numbers are theirs and must not be copied (see the brief and ADR 0002).
   hands-on training mini-games instead of timers, one per stat, not one runner
   for all; rivals are computer critters; leagues and the tournament become
   offline cups against computer critters; head start and final dash ideas fold
-  into species quirks.
+  into species quirks; a picture-frame album that fills in as you collect is
+  a nice, kid-friendly way to show collection progress, but ours should give
+  fun, not race strength.
 - **Design against:** one best gadget per track type. Varied track mixes and
   trade-offs (uses vs boost, charging) should keep several gadgets viable.
 - **Avoid:** timers, gems to skip, real money, ads, offer pop-ups, limited-time

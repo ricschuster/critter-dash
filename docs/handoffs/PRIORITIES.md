@@ -12,19 +12,19 @@ here; the handoffs hold that.
 
 ## FOCUS NOW
 
-{{The owner's current focus, with the date it was set. Items top to bottom; the first
-open one is the next task.}}
+Set 2026-12-14: get the project defined before any build work.
 
-1. {{Item}} ({{note or issue}}): {{state in one line}}.
+1. Fill in template placeholders, project brief and `CLAUDE.md` sections
+   (README steps 2 to 4): not started.
+2. Core design note: train-then-race loop, stats, terrains, gadgets
+   (`docs/design/`): not started.
+3. Platform and engine choice, ADR 0002: not started.
+4. Run `scripts/bootstrap-repo-settings.sh`: not started.
 
-## NOW: {{current milestone}}
+## NOW: M0 project setup
 
-{{The milestone's exit test, and its open items top to bottom.}}
-
-1. {{Item}} ({{issue}}).
-
-**Built, waiting on the owner's play or look:** {{short list, detail in the archive}}.
+Exit test: brief, core design note and engine ADR merged; CI has a stack job.
 
 ## Milestone order
 
-{{One line: the order of the milestones, with a pointer to the milestones note or ADR.}}
+M0 project setup, then milestones to be set in the core design note.

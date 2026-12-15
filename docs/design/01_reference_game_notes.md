@@ -98,8 +98,21 @@ numbers are theirs and must not be copied (see the brief and ADR 0002).
 - Missions: daily and seasonal tasks on a season track, partly locked behind a
   paid VIP pass.
 - Collection counts are large (dozens of gadgets, over a hundred skins).
-- Trophies go up or down by place (top three gain, fourth and below lose); even
-  a loss gives a small reward and progress toward a mystery bag.
+- Trophies go up or down by place, on an even scale: the top three gain a
+  falling amount, fourth to sixth lose a growing amount. Even a loss gives a
+  crown for the tournament and counts toward the next training bag.
+- Losing is mild but real: the trophy road decides which track you race, so
+  dropping below a threshold sends you back to the previous track. Chests
+  already claimed are kept. The game then showed a "power offer" for money.
+- Trophy road races are free; only event races cost tickets. A gadget must be
+  equipped to race at all.
+- League tiers on the trophy road (shown as "top 5% of players") multiply
+  coin and card rewards.
+- In our test loss the champ with the highest power came fourth: a gadget that
+  missed the track's terrain lost to rivals with about 5 to 9% less power and
+  a matching gadget. Even an off-terrain gadget fired on short sections (a
+  balloon on a step up), so tracks have small mixed bits the preview hides.
+- Each race opens with a short fly-over of the 3D track before the countdown.
 - Monetisation: real-money bundles, offer pop-ups on opening and on returning
   to the home screen, ads between races, daily deals, paid VIP pass, seasonal
   currency and limited-time sales with fake "was" prices.

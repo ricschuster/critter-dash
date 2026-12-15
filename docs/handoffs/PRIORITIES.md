@@ -14,12 +14,13 @@ here; the handoffs hold that.
 
 Set 2026-12-14: get the project defined before any build work.
 
-1. Fill in template placeholders, project brief and `CLAUDE.md` sections
-   (README steps 2 to 4): not started.
-2. Core design note: train-then-race loop, stats, terrains, gadgets
+1. Project brief and `CLAUDE.md` sections: drafted 2026-12-14, owner review
+   pending.
+2. Art mockups (2D side, simple 3D, top-down) to settle the look: not started.
+3. Core design note: train-then-race loop, stats, terrains, gadgets
    (`docs/design/`): not started.
-3. Platform and engine choice, ADR 0003: not started.
-4. Run `scripts/bootstrap-repo-settings.sh`: not started.
+4. Platform and engine choice, ADR 0003: not started.
+5. Run `scripts/bootstrap-repo-settings.sh`: not started.
 
 ## NOW: M0 project setup
 

@@ -1,4 +1,4 @@
-# {{PROJECT_NAME}}
+# Critter Dash
 
 Stack-agnostic project harness for Claude Code workflows: no tech stack baked
 in, just the process scaffolding: docs framework (design notes, ADRs,

@@ -2,7 +2,8 @@
 
 Status: research, 2026-12-14. What we learned about how the reference genre
 game (Pocket Champs) works, from web research and from the owner's own account
-on their phone (one race, menus, collection and shop). It records mechanics
+on their phone (two sessions: races, the training mini-game, menus, events,
+collection and shop). It records mechanics
 only, in general terms, as input to the core design note. Names, items, art and
 numbers are theirs and must not be copied (see the brief and ADR 0002).
 
@@ -20,6 +21,18 @@ numbers are theirs and must not be copied (see the brief and ADR 0002).
   can outweigh a small stat gap.
 - In the race we watched, the top three all used the same gadget: a "best
   gadget per track type" tends to emerge.
+- Power is simply the sum of the four stats. Matchmaking fills a pool of
+  rivals with power close to the player's before the race starts.
+- Tracks are hand-made, numbered layouts. The preview draws each track as a
+  tiny side view: flat runs, tall climbing walls, pools, and gaps to fly over,
+  with start and finish flags. Some races are around 300 m.
+- Special rules: some races add a modifier, for example a speed bonus for one
+  gadget category, or a restriction such as a minimum gadget level. The
+  modifier is shown before gadget choice, so it shapes the choice.
+- The equipped gadget is visible on the champ (riding a balloon, paddling a
+  kayak), not only as an icon.
+- Abilities: eight passive unlocks, a "head start" and a "final dash" for each
+  terrain, which seem to act on the first or last stretch of a track.
 
 ## Gadgets
 
@@ -40,25 +53,74 @@ numbers are theirs and must not be copied (see the brief and ADR 0002).
 - The collection is a grid of cards, owned and not found, with levels and card
   progress shown on each.
 
+## Training
+
+- Passive training: up to four stat bags queue on the home screen, each on a
+  real-time timer (hours). A bag is named for one stat and holds currency plus
+  stat tokens and "training packs" of four rarities, drawn in several published
+  draws with odds. Some bags offer a choice of two stat rewards at the end.
+- A fresh bag slot fills by playing races ("play 2 games to win a bag").
+- Training Playground, a daily mini-game: the player picks today's stat, then
+  steers the champ in a short endless-runner style course (about 25 s) by
+  dragging left and right. The course mixes land, water and a gliding slide,
+  with stars to collect, posts to dodge, and pickups (magnet, x2, +10). Stars
+  add up across runs toward a daily milestone bar, and each milestone gives a
+  stat token. It costs a regenerating ticket (two a day or so).
+- The home scene shows the champ doing the stat it is training (sitting in a
+  pool while swim training runs).
+
+## Modes and events
+
+- Trophy road: the main ladder of numbered races. Milestones on the road give
+  chests, skins, and unlock new event types.
+- Tournament: a timed league table (a few days) of about 50 players. Crowns
+  from trophy road races rank you; the top part promotes to the next division;
+  chests by rank.
+- Daily race: one free entry a day with a special rule; the reward is a chest
+  that ends with a pick-one stat reward.
+- Challenges: a fortune wheel spin after each win; level challenges, a short
+  path of six races with gadget restrictions and a reward per step.
+- Adventures: rotating time-limited events, for example a 20-race marathon
+  path, a gadget-themed climb, and "modifier" weeks that change how gadgets
+  work. Each shows its reward list up front.
+- Squad training: a team of up to four friends fills a shared goal by opening
+  training bags, unlocking milestone rewards together.
+- Friends leaderboard and invites; emotes ("mojis") collected and used in races.
+
 ## Progression and economy
 
 - One champ with cosmetic skins ("shapes") unlocked along a trophy road. Skins
   do not change stats, so there are no species with different strengths.
 - Four stats (run, swim, climb, fly) sum to a power score.
-- Training is passive: bags on real-time timers (hours), which gems can skip.
+- Training is mostly passive (see Training); gems skip bag timers.
+- Several currencies: coins, gems, race tickets, playground tickets, event
+  currencies (a seasonal shop for skins and emotes), and wild cards.
+- Missions: daily and seasonal tasks on a season track, partly locked behind a
+  paid VIP pass.
+- Collection counts are large (dozens of gadgets, over a hundred skins).
 - Trophies go up or down by place (top three gain, fourth and below lose); even
   a loss gives a small reward and progress toward a mystery bag.
-- Monetisation: real-money bundles, offer pop-ups on opening, ads between races,
-  daily deals, seasonal currency and limited-time sales.
+- Monetisation: real-money bundles, offer pop-ups on opening and on returning
+  to the home screen, ads between races, daily deals, paid VIP pass, seasonal
+  currency and limited-time sales with fake "was" prices.
 
 ## What we take, change or avoid
 
 - **Take:** track preview before choosing; one gadget slot; uses, boost and
   distance as the gadget's numbers; charging as a variant; results screen that
-  shows stats and gadgets; small reward even for a loss.
+  shows stats and gadgets; small reward even for a loss; power as the sum of
+  stats; side-view track preview with pools, walls and gaps; per-race special
+  rules shown before gadget choice; gadget visible on the critter; a steerable
+  short training run with pickups and a daily milestone bar; a pick-one stat
+  reward; a co-op team goal (fits family play); short themed event paths with
+  rewards shown up front.
 - **Change:** real animal species with quirks instead of one champ with skins;
-  hands-on training mini-games instead of timers; rivals are computer critters.
+  hands-on training mini-games instead of timers, one per stat, not one runner
+  for all; rivals are computer critters; leagues and the tournament become
+  offline cups against computer critters; head start and final dash ideas fold
+  into species quirks.
 - **Design against:** one best gadget per track type. Varied track mixes and
   trade-offs (uses vs boost, charging) should keep several gadgets viable.
 - **Avoid:** timers, gems to skip, real money, ads, offer pop-ups, limited-time
-  pressure (see the brief's non-goals).
+  pressure, tickets that ration play, VIP-locked rewards, many currencies, and
+  huge collections that can never be finished (see the brief's non-goals).

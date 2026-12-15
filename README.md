@@ -1,4 +1,4 @@
-# {{PROJECT_NAME}}
+# Critter Dash
 
 Stack-agnostic project harness for Claude Code workflows: no tech stack baked
 in, just the process scaffolding: docs framework (design notes, ADRs,
@@ -16,8 +16,8 @@ and Claude Code working rules (`CLAUDE.md`, `.claude/settings.json`).
    scope).
 4. Fill in the `## Project purpose`, `## Project status`, `## Scope`, and
    `## Stack` sections of `CLAUDE.md` to match.
-5. Pick a license. `LICENSE` here is GPL-3.0; swap it for whatever fits, and
-   update the License section below.
+5. Pick a license. Done: PolyForm Noncommercial for code, CC BY-NC 4.0 for
+   content (ADR 0002).
 6. Once a tech stack is chosen:
    - Fill in the `## Setup` section of `CONTRIBUTING.md` with real local-run
      commands.
@@ -97,4 +97,8 @@ key in the `actions/cache` step of your CI job.
 
 ## License
 
-GNU General Public License v3.0. Replace with your own choice if different.
+The code is under the PolyForm Noncommercial License 1.0.0 (`LICENSE`). The
+content and art are under CC BY-NC 4.0 (`LICENSE-CONTENT.md`). This is
+source-available, not open source in the OSI sense: you may read, change and
+share the project for non-commercial use, but not sell it. See
+`docs/decisions/0002-project-licence.md`.

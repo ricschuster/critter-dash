@@ -5,19 +5,22 @@ context automatically, so keep it to direction and rules, not a task list.
 
 ## Project name
 
-{{PROJECT_NAME}}
+Critter Dash
 
 ## Project purpose
 
-{{One or two paragraphs: what this project is, who it is for, and the core
-idea in plain terms. See `docs/design/00_project_brief.md` for the full
-brief.}}
+A family racing game about cute real animals, for the owner and their kids of
+mixed ages. The player trains a critter in running, swimming, flying and
+climbing through short mini-games, then watches it race computer critters on
+mixed-terrain tracks. Same genre as Pocket Champs, but all names, critters, art
+and text are our own. See `docs/design/00_project_brief.md`.
 
 ## Project status
 
-{{Where things stand right now: design, pre-build, MVP in progress, etc., and
-what the next milestone is. Open GitHub issues are the live task tracker;
-`docs/design/03_milestones.md` (if present) is the shape of the plan.}}
+M0 project setup: brief drafted, licence set (ADR 0002). Next: art mockups,
+the core design note, and the engine choice (ADR 0003). Open GitHub issues are
+the live task tracker; `docs/design/03_milestones.md` (once written) is the
+shape of the plan.
 
 Start each session by reading only the latest handoff in `docs/handoffs/` and the
 short priority list `docs/handoffs/PRIORITIES.md` (keep it under about 8 KB; finished
@@ -27,16 +30,18 @@ section, then ask what to take from it.
 
 ## Scope
 
-{{What this project is, and just as importantly, what it deliberately is NOT.
-Do not expand scope without a design note in `docs/design/` or an ADR in
-`docs/decisions/`.}}
+A free, offline hobby game: web first (Android wrapper maybe later), races
+against computer critters, watch-only races, mini-game training, cups, critter
+collecting, cosmetics, a home habitat. Not: online play or accounts, ads or
+in-app purchases, energy or timer limits, steering during races, or copying
+anything from Pocket Champs. Do not expand scope without a design note in
+`docs/design/` or an ADR in `docs/decisions/`.
 
 ## Stack
 
-{{Languages, frameworks, test runner, deployment target, and any hard
-architectural constraints (for example: "business logic stays framework-free
-under `src/core/` so it is unit-testable"). Link to the relevant ADR(s) in
-`docs/decisions/` for the reasoning.}}
+Not chosen yet (ADR 0003). Constraints: runs in a web browser on phone and
+desktop, no server, saves on the device, and every dependency's licence must
+allow the project's non-commercial licences (ADR 0002).
 
 ## Commands
 

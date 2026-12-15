@@ -1,7 +1,7 @@
 # 00 Project Brief
 
 Status: draft, from the owner's answers on 2026-12-14. The core design note
-will turn the loop, stats and content into numbers and lists.
+(`02_core_design.md`) turns the loop, stats and content into numbers and lists.
 
 ## What this is
 
@@ -129,8 +129,8 @@ See `docs/design/03_milestones.md` once it exists for the phased plan.
    training and gadget choice is obvious.
 4. **Fair rewards.** Every surprise box is worth opening, and nothing can be
    bought with real money.
-5. **Real stakes, kind tone.** Losing costs something, so wins feel earned, but
-   nothing is lost for good and the game never mocks the player.
+5. **Real stakes, kind tone.** Losing costs the prize, so wins feel earned, but
+   nothing is taken away and the game never mocks the player.
 6. **Icon-first.** Icons and short words first, so non-readers can play; detail
    for older players sits one tap deeper.
 7. **Session of any length.** One train-and-race loop fits in a few minutes, and
@@ -144,9 +144,6 @@ See `docs/design/03_milestones.md` once it exists for the phased plan.
   mockups before the engine ADR.
 - **Engine and stack.** ADR 0003; must have a licence that allows our
   non-commercial terms.
-- **What losing costs.** Real stakes were chosen, but the youngest player must
-  not be put off. Options include losing the prize, dropping a league place, or
-  separate difficulty per player. To settle in the core design note.
 - **Family rivalry.** Several players with their own critters on one device,
   racing each other. Maybe later.
 - **Name check.** "Critter Dash" not yet checked against trademarks or store

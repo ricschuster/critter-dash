@@ -5,6 +5,21 @@ questions). Builds on `00_project_brief.md`. Choices marked **settled** came
 from the owner. Numbers marked **tuning start** are first guesses to be tuned in
 M1 and M2; they set the shape, not the final values.
 
+## Look
+
+**Settled** (2026-12-14, from three race mockups: simple 3D, 2D side view,
+top-down): **simple 3D**. A chase camera behind and beside the pack, the track
+running into the distance, bright flat colours, chunky rounded low-poly
+critters and props, soft shadows. Climbing walls, pools and gaps read as real
+height and depth. The style is in the genre's spirit, but every critter, gadget,
+track and prop is our own design.
+
+- The race screen around the race (all mockups): place badge, track strip
+  with terrain icons and a dot per racer, announcer bubble, gadget card (uses
+  and boost), the critter's four stats.
+- Mockups (owner's private canvas):
+  <https://claude.ai/artifact/U2S43NAiQQVHMy8jiMWUGC>
+
 ## The loop
 
 1. **Home.** Pick a critter.
@@ -189,6 +204,7 @@ thumb, and readable without words.
 
 - **Quirks and leanings.** First sketches; to be checked against the mockups
   and the first race build.
-- **Commentary.** Text bubbles, icons or voice; settle with the mockups.
+- **Commentary.** The mockups use a text bubble with an announcer icon;
+  non-readers need icons or voice too. Settle before M1 ends.
 
 Milestones: `03_milestones.md`.

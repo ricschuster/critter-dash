@@ -5,6 +5,9 @@ read at session start; search it when you need the history of an item.
 
 ## 2026-12-14
 
+- Look settled: simple 3D, from three race mockups (core design note, Look).
+- Repo settings bootstrapped: branch protection on `main` (required `checks`,
+  up to date), auto-merge, labels.
 - Core design note (`02_core_design.md`) and milestone plan
   (`03_milestones.md`) drafted; losing settled in the brief.
 - Repo made public; licence set to PolyForm Noncommercial and CC BY-NC (ADR 0002).

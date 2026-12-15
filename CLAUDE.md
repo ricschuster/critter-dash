@@ -17,8 +17,8 @@ and text are our own. See `docs/design/00_project_brief.md`.
 
 ## Project status
 
-M0 project setup: brief, core design note and milestones drafted, licence set
-(ADR 0002). Next: art mockups and the engine choice (ADR 0003). Open GitHub
+M0 project setup: brief, core design note and milestones drafted, look set to
+simple 3D, licence set (ADR 0002). Next: the engine choice (ADR 0003). Open GitHub
 issues are the live task tracker; `docs/design/03_milestones.md` is the shape
 of the plan.
 

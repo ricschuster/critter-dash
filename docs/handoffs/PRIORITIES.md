@@ -14,12 +14,10 @@ here; the handoffs hold that.
 
 Set 2026-12-14: get the project defined before any build work.
 
-1. Art mockups (2D side, simple 3D, top-down) of a race with a gadget firing, to
-   settle the look and the commentary style: not started, recommended next.
-2. Platform and engine choice, ADR 0003: not started. Must fit the seeded,
-   headless race simulation in `docs/design/02_core_design.md`.
-3. Run `scripts/bootstrap-repo-settings.sh`: not started.
-4. Owner reads the brief draft (`docs/design/00_project_brief.md`) and the rest
+1. Platform and engine choice, ADR 0003: not started, recommended next. Must
+   render the simple 3D look in a phone browser and fit the seeded, headless
+   race simulation in `docs/design/02_core_design.md`.
+2. Owner reads the brief draft (`docs/design/00_project_brief.md`) and the rest
    of the core design note, and corrects them.
 
 ## NOW: M0 project setup

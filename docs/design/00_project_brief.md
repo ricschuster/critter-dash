@@ -140,9 +140,8 @@ See `docs/design/03_milestones.md` once it exists for the phased plan.
 
 ## Open questions
 
-- **Look.** 2D side view, simple 3D or top-down. To be settled with a few
-  mockups before the engine ADR.
-- **Engine and stack.** ADR 0003; must have a licence that allows our
+- **Engine and stack.** ADR 0003; must handle the simple 3D look (core design
+  note); must have a licence that allows our
   non-commercial terms.
 - **Family rivalry.** Several players with their own critters on one device,
   racing each other. Maybe later.

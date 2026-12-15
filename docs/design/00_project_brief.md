@@ -46,11 +46,16 @@ you can decorate between races.
 Gadgets are a core part of the game, not an extra. With races watch-only,
 choosing a gadget is the main decision before each race, next to training.
 
-- **One gadget per race.** The choice is the strategy: read the track, then
-  specialise or spread.
+- **One gadget per race.** The choice is the strategy: a track preview shows
+  the terrain mix, then you specialise or spread.
 - **Fires on its terrain, visibly.** A gadget kicks in when the critter reaches
   its terrain (for example water wings inflate at the pool), so kids can see why
   their critter pulled ahead.
+- **Simple numbers.** Each gadget has a boost, a number of uses and a distance
+  per use, shown as icons. Some must charge first (cover some distance on a
+  terrain) before they unlock.
+- **No single best gadget.** Track mixes and trade-offs (uses against boost,
+  charging) should keep several gadgets worth taking.
 - **Single or multi-terrain.** Some gadgets work on two or more terrains. They
   are broader but weaker than a single-terrain gadget on its own terrain.
 - **Four rarity tiers,** with our own names, told apart by colour so
@@ -65,7 +70,9 @@ choosing a gadget is the main decision before each race, next to training.
 - **Our own gadgets.** The mechanic is genre-standard; every gadget's name, look
   and effect is invented for Critter Dash, ideally funny and animal-themed.
 
+Gadget themes that build on each other across uses are a possible later layer.
 Numbers (how strong, how many, costs, box odds) go in the core design note.
+How the reference game does it: `docs/design/01_reference_game_notes.md`.
 
 ## Scope layers
 

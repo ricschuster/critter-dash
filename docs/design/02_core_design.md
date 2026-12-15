@@ -112,7 +112,7 @@ shared collection, fair boxes).
   charge distance on a terrain before it unlocks.
 - **Multi-terrain.** About 0.7 times the boost of a single-terrain gadget of
   the same rarity.
-- **Rarity tiers** (names and colours, first proposal): Sprout (green), Splash
+- **Rarity tiers** (settled): Sprout (green), Splash
   (blue), Sparkle (purple), Sunburst (gold). Top level 4, 6, 8, 10.
 
 Level 1 numbers (tuning start):
@@ -155,6 +155,12 @@ you did not win.
 - Rivals' gadgets vary, and sometimes pick badly, to show that the choice
   matters.
 
+## Players
+
+**Settled:** one profile per family member on the device. A player picks their
+face on start and has their own critters, cups, coins and collection. This
+keeps family rivalry possible later.
+
 ## Economy and rewards
 
 One currency: **coins**. No gems, tickets or timers.
@@ -181,9 +187,6 @@ thumb, and readable without words.
 
 ## Open questions
 
-- **Players on one device.** Separate profiles per family member (each with
-  their own critters and cups) or one shared save? Affects the save design.
-- **Rarity names and colours.** First proposal above; the owner may rename.
 - **Quirks and leanings.** First sketches; to be checked against the mockups
   and the first race build.
 - **Commentary.** Text bubbles, icons or voice; settle with the mockups.

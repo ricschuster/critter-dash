@@ -17,10 +17,10 @@ and text are our own. See `docs/design/00_project_brief.md`.
 
 ## Project status
 
-M0 project setup: brief drafted, licence set (ADR 0002). Next: art mockups,
-the core design note, and the engine choice (ADR 0003). Open GitHub issues are
-the live task tracker; `docs/design/03_milestones.md` (once written) is the
-shape of the plan.
+M0 project setup: brief, core design note and milestones drafted, licence set
+(ADR 0002). Next: art mockups and the engine choice (ADR 0003). Open GitHub
+issues are the live task tracker; `docs/design/03_milestones.md` is the shape
+of the plan.
 
 Start each session by reading only the latest handoff in `docs/handoffs/` and the
 short priority list `docs/handoffs/PRIORITIES.md` (keep it under about 8 KB; finished

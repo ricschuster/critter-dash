@@ -15,18 +15,19 @@ here; the handoffs hold that.
 Set 2026-12-14: get the project defined before any build work.
 
 1. Art mockups (2D side, simple 3D, top-down) of a race with a gadget firing, to
-   settle the look: not started.
-2. Core design note: loop, stat model, terrains, gadget numbers, losing, critter
-   roster (`docs/design/`): not started, recommended next. Inputs: brief and
-   `01_reference_game_notes.md` (reference research finished 2026-12-14).
-3. Platform and engine choice, ADR 0003: not started.
-4. Run `scripts/bootstrap-repo-settings.sh`: not started.
-5. Owner reads the brief draft (`docs/design/00_project_brief.md`) and corrects it.
+   settle the look and the commentary style: not started, recommended next.
+2. Platform and engine choice, ADR 0003: not started. Must fit the seeded,
+   headless race simulation in `docs/design/02_core_design.md`.
+3. Run `scripts/bootstrap-repo-settings.sh`: not started.
+4. Owner reads the brief draft (`docs/design/00_project_brief.md`) and the rest
+   of the core design note, and corrects them.
 
 ## NOW: M0 project setup
 
 Exit test: brief, core design note and engine ADR merged; CI has a stack job.
+Core design note and milestones drafted 2026-12-14.
 
 ## Milestone order
 
-M0 project setup, then milestones to be set in the core design note.
+M0 setup, M1 race slice, M2 training, M3 MVP, M4 progression, M5 home
+(`docs/design/03_milestones.md`).

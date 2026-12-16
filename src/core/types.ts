@@ -73,3 +73,45 @@ export interface RaceInput {
   entries: Entry[];
   seed: number;
 }
+
+/** A stretch of a racer's race at constant speed (design note, "Simulation"). */
+export interface Segment {
+  startTime: number;
+  endTime: number;
+  startDist: number;
+  endDist: number;
+  /** Metres per second. */
+  speed: number;
+  sectionIndex: number;
+  gadgetActive: boolean;
+}
+
+/** Timeline events; `gadgetFire` and `gadgetEnd` join the union in #16. */
+export type RaceEvent =
+  | { type: "start"; time: number }
+  | { type: "sectionEnter"; time: number; lane: number; sectionIndex: number }
+  | { type: "leadChange"; time: number; lane: number }
+  | { type: "finish"; time: number; lane: number; place: number };
+
+export interface RacerResult {
+  lane: number;
+  critterId: string;
+  segments: Segment[];
+  /** Seconds spent on each section, in track order. */
+  sectionTimes: number[];
+  finishTime: number;
+  /** 1 is the winner. */
+  place: number;
+}
+
+export interface RaceResult {
+  input: RaceInput;
+  /** One per entry, sorted by lane. */
+  racers: RacerResult[];
+  /** In time order. */
+  events: RaceEvent[];
+  /** Metres. */
+  trackLength: number;
+  /** Start distance of each section, in metres. */
+  sectionStarts: number[];
+}

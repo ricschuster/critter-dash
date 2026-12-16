@@ -33,11 +33,11 @@ const start = Date.now();
 console.log(
   `Luck sweep: ${RACES} races per setting per track, ${TRACKS.length} tracks`,
 );
-console.log("  row      wobble offset divisor  win@-5%(30)  win@-15%(10)");
+console.log("  row      wobble offset divisor  win@-5%(30)  win@-15%(5)");
 for (const { label, config } of rows) {
   const w5 = avgWin(config, 0.05);
   const w15 = avgWin(config, 0.15);
-  const hit = Math.abs(w5 - 0.3) <= 0.03 && Math.abs(w15 - 0.1) <= 0.03;
+  const hit = Math.abs(w5 - 0.3) <= 0.03 && Math.abs(w15 - 0.05) <= 0.03;
   console.log(
     `${hit ? "*" : " "} ${label.padEnd(8)} ${config.wobble.toFixed(2).padStart(6)} ${config.statOffset.toFixed(1).padStart(6)} ${config.statDivisor.toFixed(1).padStart(7)} ${pct(w5).padStart(11)} ${pct(w15).padStart(13)}`,
   );

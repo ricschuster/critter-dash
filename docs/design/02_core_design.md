@@ -108,10 +108,13 @@ gaps, updrafts and slides that every critter can cross.
   value for that terrain and `C` the cup ceiling (**settled** 2026-12-15: scale
   to the cup, so a 10% power edge is about 5% speed in every cup). Detail and
   base speeds: `04_race_slice.md`. (tuning start)
-- **Luck (medium).** Each racer gets a random wobble of about plus or minus 6%
+- **Luck (medium).** Each racer gets a random wobble of plus or minus 15%
   per section, plus quirk chances (about 1 in 4 on a matching section).
   Targets: a racer with 5% less power wins a head-to-head about 30% of the
-  time; with 15% less, about 10%. (tuning start)
+  time; with 15% less, about 5%. (**settled** 2026-12-15 from the tuning
+  harness: no plain wobble hits 30% and 10% together, and flattening the stat
+  factor to reach 10% made training count for less; detail in
+  `04_race_slice.md`, Tuning harness)
 - The simulation runs ahead of the animation from a seed, so a race can be
   replayed, tested without graphics, and explained afterwards.
 - **Results "why".** Per terrain: time gained or lost against the winner, with

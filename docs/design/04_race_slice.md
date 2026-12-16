@@ -66,8 +66,8 @@ speed = base(section) x statFactor x leaning x gadget x wobble
   about 1% speed). (tuning start; the harness may change the 0.5 and 1.1)
 - **Leaning:** strong +8%, second +3%, weak -8%, the rest 0 (core design note).
 - **Gadget:** `1 + boost` while a use is active, else 1.
-- **Wobble:** one draw per racer per section, uniform in plus or minus 6%.
-  (tuning start)
+- **Wobble:** one draw per racer per section, uniform in plus or minus 15%.
+  (**settled** 2026-12-15 by the tuning harness; was 6%)
 - **Settled: no nudging.** No rubber-banding or catch-up, shown or hidden. Close
   races come from rival tuning only, so the why screen tells the truth.
 
@@ -273,7 +273,7 @@ the results after.
 A headless script runs about 10,000 seeded races per setting and prints one
 short table:
 
-- win rate in a head-to-head with 5% and 15% less power (targets 30% and 10%
+- win rate in a head-to-head with 5% and 15% less power (targets 30% and 5%
   from the core design note);
 - floaties' time saved on each test track against the time from 10% more power;
 - the leaning swing: strong-terrain against weak-terrain time on a one-terrain
@@ -283,6 +283,24 @@ The harness tunes the wobble, the stat factor constants and the gadget numbers.
 Results go back into this note and the core design note.
 
 Built (#17): `src/core/harness.ts`, `scripts/tune.ts`, `tests/unit/harness.test.ts`; run `npm run tune`.
+
+**Results (2026-12-15, settled by the owner).** At the starting wobble of 6%,
+a racer with 5% less power won 9% of head-to-heads and one with 15% less
+never won. Wider wobble and a flatter stat factor (a larger offset) both add
+upsets, but no setting hits 30% and 10% together: with near-normal luck, a
+setting that gives 30% at -5% gives about 5% at -15%. A flatter stat factor
+got closer (wobble 13%, offset 1.0: 33% and 9%) but cut the time from a 10%
+power edge from 1.6 s to 1.1 s and made the floaties worth 1.7 times that
+edge. The owner chose to keep the stat factor and widen the wobble:
+
+| Setting | Win at -5% | Win at -15% | Floaties vs 10% power |
+| --- | --- | --- | --- |
+| Wobble 15%, offset 0.5, divisor 1.1 | 29% | 5% | 1.17 (Meadow Mix, Splash Run) |
+
+The -15% target is now 5%. The floaties stay at +20% (slightly strong, within
+the "about 10% of power" target). Leaning swing: weak against strong terrain
+is a 1.174 time ratio, the same loss as a 27% power cut. `tests/unit/luck.test.ts`
+guards both targets.
 
 ## Build order
 

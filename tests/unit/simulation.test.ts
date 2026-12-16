@@ -68,7 +68,7 @@ describe("simulateRace", () => {
     }
   });
 
-  it("wobble stays within plus or minus 6%", () => {
+  it("wobble stays within plus or minus the configured share", () => {
     const res = simulateRace(inputFor(meadow, 3));
     const r = racerFor(res, 0);
     r.segments.forEach((s, i) => {
@@ -81,8 +81,12 @@ describe("simulateRace", () => {
         type.baseSpeed *
         statFactor((M1_CRITTERS[0] as Critter).stats[type.terrain], 20) *
         leaningFactor(sp, type.terrain);
-      expect(s.speed / expected).toBeGreaterThanOrEqual(0.94 - 1e-9);
-      expect(s.speed / expected).toBeLessThanOrEqual(1.06 + 1e-9);
+      expect(s.speed / expected).toBeGreaterThanOrEqual(
+        1 - SIM_CONFIG.wobble - 1e-9,
+      );
+      expect(s.speed / expected).toBeLessThanOrEqual(
+        1 + SIM_CONFIG.wobble + 1e-9,
+      );
     });
   });
 

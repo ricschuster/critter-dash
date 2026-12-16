@@ -26,7 +26,7 @@ export interface SimConfig {
 export const SIM_CONFIG: SimConfig = {
   statOffset: 0.5,
   statDivisor: 1.1,
-  wobble: 0.06,
+  wobble: 0.15,
   leadSampleHz: 10,
   tieSeconds: 0.001,
 };

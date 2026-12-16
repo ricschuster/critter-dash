@@ -285,6 +285,8 @@ are relative to the section's start height (the baseline).
 The track ground follows the baseline. Start and finish lines are drawn across
 all six lanes; a simple arch marks the finish.
 
+Built (#18, A1): `src/view/trackPath.ts` (path maths), `src/view/trackMeshes.ts` (ground, water, obstacles, lines, arch, props), review views `?track=<id>&cam=side|start` in `src/view/scene.ts`. All shape values kept as agreed.
+
 ## Race HUD (#19)
 
 **Settled:** no stats during the race; they show on the test menu before and

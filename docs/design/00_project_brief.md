@@ -92,7 +92,8 @@ those stats, and a race simulation that turns stats into a result.
 
 The smallest version that proves the loop is fun:
 
-1. Runs in a web browser on phone and desktop.
+1. Runs in a web browser, mainly on phones and Android tablets (touch first),
+   and on desktop.
 2. Two or three critter species, each with a quirk.
 3. Four training mini-games, one per skill.
 4. A handful of gadgets, single and multi-terrain, at least two rarity tiers,

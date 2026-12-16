@@ -89,7 +89,8 @@ gaps, updrafts and slides that every critter can cross.
 | Climb | wall, tree, cliff | scrambling up, sliding down after |
 | Fly | gap, updraft, slide | leaping, flapping, gliding |
 
-- A track is 5 to 8 sections, about 300 m in total, about 30 s to watch.
+- A track is 5 to 8 sections, about 30 s to watch. Sections are written in
+  seconds for a reference racer, so tracks balance by time (`04_race_slice.md`).
 - The preview shows every section honestly; no hidden terrain bits.
 - Each cup's tracks lean on different terrains, so no critter or gadget fits
   every race. A cup mixes even tracks, two-terrain tracks and one-terrain
@@ -102,8 +103,11 @@ gaps, updrafts and slides that every critter can cross.
 **Settled:** six racers, about 30 s, medium luck.
 
 - Each racer moves section by section. Speed on a section is
-  `base x (1 + stat / 100) x leaning x gadget x wobble`, where `stat` is the
-  trained value for that terrain. (tuning start)
+  `base x statFactor x leaning x gadget x wobble`, with
+  `statFactor = (stat + 0.5 x C) / (1.1 x C)`, where `stat` is the trained
+  value for that terrain and `C` the cup ceiling (**settled** 2026-12-15: scale
+  to the cup, so a 10% power edge is about 5% speed in every cup). Detail and
+  base speeds: `04_race_slice.md`. (tuning start)
 - **Luck (medium).** Each racer gets a random wobble of about plus or minus 6%
   per section, plus quirk chances (about 1 in 4 on a matching section).
   Targets: a racer with 5% less power wins a head-to-head about 30% of the
@@ -207,4 +211,4 @@ thumb, and readable without words.
 - **Commentary.** The mockups use a text bubble with an announcer icon;
   non-readers need icons or voice too. Settle before M1 ends.
 
-Milestones: `03_milestones.md`.
+Milestones: `03_milestones.md`. Race slice: `04_race_slice.md`.

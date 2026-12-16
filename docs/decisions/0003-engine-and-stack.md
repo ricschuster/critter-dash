@@ -74,3 +74,6 @@ Playwright are Apache 2.0. All allow use in a non-commercial project.
 - To check in the scaffold (#8): a steady frame rate for six low-poly critters
   on a mid-range phone browser. If Three.js falls short there, revisit this
   ADR.
+- Checked 2026-12-15: a Pixel 9 Pro (Chrome, Mali-G715) held 60 fps with no
+  frame over 17.1 ms. Phones and Android tablets are the main devices, so an
+  Android tablet is still to check; it may be the slowest target.

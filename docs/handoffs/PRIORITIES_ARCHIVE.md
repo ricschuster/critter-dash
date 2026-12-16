@@ -3,6 +3,15 @@
 Finished items and built-status detail moved out of `PRIORITIES.md`, newest first. Not
 read at session start; search it when you need the history of an item.
 
+## 2026-12-15
+
+- M0 done except the owner review (#7) and the tablet check: scaffold, CI
+  stack job and commands (#8 to #10), engine ADR 0003 (Three.js), issues #6 to
+  #58 under milestones M0 to M5 and Later.
+- Phone frame-rate check passed (Pixel 9 Pro, 60 fps).
+- Race slice design note agreed (#11); commentary settled, no announcer in M1
+  (#12).
+
 ## 2026-12-14
 
 - Look settled: simple 3D, from three race mockups (core design note, Look).

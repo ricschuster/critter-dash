@@ -1,0 +1,274 @@
+# 04 Race slice
+
+Status: agreed by the owner on 2026-12-15, from their answers (four rounds of
+questions). Settles what M1 builds (issues #13 to #21) and what the core design
+note (`02_core_design.md`) leaves open for the race. Choices marked **settled**
+came from the owner. Numbers marked **tuning start** are first guesses for the
+tuning harness (#17).
+
+## Devices
+
+**Settled:** phones and tablets are the main use. The owner plays on a phone,
+the kids on Android tablets; desktop is secondary.
+
+- Touch first: tap targets at least 48 CSS px, no hover, no keyboard needed.
+- **Settled:** the race screen works held either way and adapts; there is no
+  "please rotate" screen. Turning the device mid-race re-fits the camera and
+  HUD without restarting the race.
+- Frame rate: a Pixel 9 Pro held 60 fps on the scaffold (2026-12-15). An
+  Android tablet is still to check, and may be the slowest device.
+
+## What M1 contains
+
+- **Settled:** six racers, two each of beaver, fox and flying squirrel, in
+  different colours and stats. Leanings are in; quirks are not (M3).
+- **Settled:** one gadget, a swim gadget (working name "Puff Floaties", to be
+  named with the kids).
+- Four test tracks (below).
+- **Settled:** a simple test menu around the race: pick a test track, pick
+  your critter from the six, gadget on or off, Race. After results: Race again
+  (same setup, new seed) or Back. M3 replaces it with the real loop.
+- The race HUD, the 3D race view and the results screen with the why.
+- A headless tuning harness that runs thousands of races.
+
+## Speed
+
+Speed on a section, held constant between events (section start, gadget start
+and end):
+
+```text
+speed = base(section) x statFactor x leaning x gadget x wobble
+```
+
+- **Base speed** per section type, in m/s, so each terrain looks right.
+  (tuning start)
+
+  | Terrain | Section | Base | Section | Base | Section | Base |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Run | flat | 9 | hill | 6 | mud | 5 |
+  | Swim | pool | 4 | river | 5 | | |
+  | Climb | wall | 2.5 | tree | 3 | cliff | 2 |
+  | Fly | gap | 10 | updraft | 6 | slide | 12 |
+
+- **Stat factor (settled: scale to the cup).** With `C` the race's cup
+  ceiling (20 in cup 1) and `stat` the trained value for the section's
+  terrain:
+
+  ```text
+  statFactor = (stat + 0.5 x C) / (1.1 x C)
+  ```
+
+  A critter at 60% of the ceiling runs at factor 1 (the reference racer). An
+  untrained critter runs at about 0.45, a maxed one at about 1.36. Near the
+  reference, a 10% power edge is about 5.5% speed, in every cup, and races stay
+  about 30 s as cups rise. This replaces `1 + stat / 100` in the core design
+  note, which made training almost invisible in cup 1 (a 10% power edge was
+  about 1% speed). (tuning start; the harness may change the 0.5 and 1.1)
+- **Leaning:** strong +8%, second +3%, weak -8%, the rest 0 (core design note).
+- **Gadget:** `1 + boost` while a use is active, else 1.
+- **Wobble:** one draw per racer per section, uniform in plus or minus 6%.
+  (tuning start)
+- **Settled: no nudging.** No rubber-banding or catch-up, shown or hidden. Close
+  races come from rival tuning only, so the why screen tells the truth.
+
+## Tracks and sections
+
+**Settled:** balance by time. A section is written as its **reference
+seconds**: how long the reference racer (factor 1, no leaning, no wobble)
+takes. Its length in metres follows: `length = seconds x base`. The preview
+and HUD track strips draw each section with a width in proportion to its
+reference seconds, so what the player sees is how much it matters.
+
+- A track is 5 to 8 sections, about 30 reference seconds in all (a check test
+  allows 28 to 32). Lengths come out at about 150 to 300 m.
+- The M1 track is straight, with six side-by-side lanes. Curves can come later.
+- Each section type has a path shape, and the simulation's distance is the
+  length along it, so the view can map distance to a 3D point:
+  - run: flat ground, a hump for hill, brown dips for mud;
+  - swim: the path drops to the water surface (critter half under);
+  - climb: up the face and down the back ("scrambling up, sliding down
+    after");
+  - fly: an arc over a gap, a rise and glide for updraft, a downhill run for
+    slide.
+
+Test tracks (reference seconds per section, tuning start):
+
+| Track | Kind | Sections |
+| --- | --- | --- |
+| Meadow Mix | even | flat 5, pool 5, wall 4, gap 2, flat 4, river 5, tree 3, slide 2 |
+| Splash Run | two terrains | flat 5, pool 6, hill 4, river 6, flat 4, pool 5 |
+| Treetop Climb | climb and fly | flat 3, tree 6, updraft 4, cliff 5, gap 3, wall 5, slide 4 |
+| Sprint Field | one terrain | flat 8, hill 6, mud 6, flat 10 |
+
+Sprint Field has no water, so the swim gadget does nothing there: a test that
+the choice matters.
+
+## Critters in M1
+
+Cup 1 ceiling is 20, so the reference stat is 12. Stats run, swim, climb, fly.
+Names are placeholders. (tuning start)
+
+| Racer | Species | Run | Swim | Climb | Fly | Power |
+| --- | --- | --- | --- | --- | --- | --- |
+| Bodo | beaver | 16 | 18 | 10 | 12 | 56 |
+| Bea | beaver | 10 | 12 | 6 | 8 | 36 |
+| Finn | fox | 18 | 8 | 14 | 10 | 50 |
+| Fay | fox | 12 | 6 | 10 | 6 | 34 |
+| Sky | flying squirrel | 12 | 8 | 14 | 18 | 52 |
+| Sol | flying squirrel | 8 | 4 | 8 | 12 | 32 |
+
+Leanings as in the core design note: beaver swim, run, weak climb; fox run,
+climb, weak swim; flying squirrel fly, climb, weak swim.
+
+## The M1 gadget
+
+Puff Floaties: Sprout tier, swim, +20% boost, 3 uses, 20 m per use, no charge
+(level 1 numbers from the core design note).
+
+How uses fire (applies to all gadgets):
+
+- A use starts when the racer is on a matching terrain, has uses left, is
+  charged, and has no use running.
+- It lasts its distance per use or until the matching terrain ends, whichever
+  comes first. A use cut short is spent. Long matching sections can fire
+  several uses back to back.
+- Charging gadgets count distance on their terrain without boost until the
+  charge distance is met; then uses unlock.
+
+Weight check (reference racer): on Meadow Mix (a third swim) the floaties
+save about 1.7 s, close to the 10% power target (about 1.6 s). On Splash Run
+they also save about 1.7 s: the 24 m first pool spends a second use on its
+last 4 m, and the uses run out in the river. That is the uses-against-distance
+trade-off doing its job. On Sprint Field they save nothing.
+
+## Simulation
+
+The simulation lives in `src/core/` and never imports Three.js, Preact or the
+DOM.
+
+- **Exact, not stepped.** Speed is constant between events, so each racer's
+  race is a list of **segments**: start time, start and end distance, speed,
+  section index, and whether a gadget use is active. The whole race is solved
+  up front, before any animation, by walking each racer's sections in order.
+  No time step, no frame-rate effects, and the same seed always gives the same
+  race.
+- **Timeline** handed to the view and UI:
+  - per racer: segments, finish time, place;
+  - events, in time order: `start`, `sectionEnter`, `gadgetFire`,
+    `gadgetEnd`, `leadChange`, `finish`. Lead changes are found by sampling
+    positions at 10 Hz. Events drive the camera cuts now, and an announcer later
+    if the playtest asks for one;
+  - the why for each racer (below).
+- `positionAt(racer, t)` finds the segment by binary search and interpolates.
+  The view and HUD read positions only through it.
+- **Places** come from finish times; a tie within 1 ms goes to the lower lane
+  number.
+- **Seeds.** One race seed, random in the test menu, or fixed with `?seed=` in
+  the URL; shown small on the results screen so a race can be replayed. Each
+  racer gets its own stream, `hash(raceSeed, lane, "wobble")`, using the
+  existing mulberry32 RNG in `src/core/rng.ts`. Quirks in M3 get their own
+  stream (`"quirk"`), so adding them does not change M1 races or test fixtures.
+- **Playback clock.** The view plays race time through a clock with a rate,
+  fixed at 1 in M1. **Settled:** no skip and no speed-up for now, but the rate
+  keeps the door open for a speed-up button later.
+
+### Data shapes (first cut)
+
+```ts
+type Terrain = "run" | "swim" | "climb" | "fly";
+type SectionKind = "flat" | "hill" | "mud" | "pool" | "river"
+  | "wall" | "tree" | "cliff" | "gap" | "updraft" | "slide";
+
+interface SectionType { kind: SectionKind; terrain: Terrain; baseSpeed: number }
+interface TrackSection { kind: SectionKind; refSeconds: number }
+interface Track { id: string; name: string; cupCeiling: number; sections: TrackSection[] }
+
+interface Species { id: string; strong: Terrain; second: Terrain; weak: Terrain }
+interface Critter {
+  id: string; name: string; speciesId: string; colour: string;
+  stats: Record<Terrain, number>;
+}
+interface Gadget {
+  id: string; name: string; tier: "sprout" | "splash" | "sparkle" | "sunburst";
+  terrains: Terrain[]; boost: number; uses: number;
+  distancePerUse: number; chargeDistance: number;
+}
+interface Entry { critter: Critter; gadget: Gadget | null; lane: number }
+interface RaceInput { track: Track; entries: Entry[]; seed: number }
+```
+
+`RaceResult` carries the timeline above. Shapes may grow while building;
+changes to their meaning come back to this note.
+
+## Camera
+
+**Settled:** follows your critter, with short cuts for big moments.
+
+- **Chase (default):** behind and a little above your critter, looking down the
+  track. The distance is set from the screen's shape so all six lanes fit the
+  width at your critter: portrait pulls back and up, landscape comes closer.
+  It leans toward your lane but keeps the pack in view.
+- **Start:** a slow pan along the six lanes during a 3, 2, 1 countdown (about
+  3 s, before the race clock starts).
+- **Gadget close-up:** about 2 s side view of your critter on its first gadget
+  use of the race; later uses show the effect and the HUD glow, without a cut.
+  Rivals' gadgets get no cuts. Quirks reuse this cut in M3.
+- **Finish:** a side camera at the line from when the leader is 3 s out until
+  your critter crosses, plus 1.5 s. If your critter is far behind, it goes back
+  to the chase after the leader finishes.
+- **Cut rules:** at least 4 s between cuts; no gadget cut within 3 s of the
+  finish shot. Cuts are smooth moves of about 0.4 s, not hard jumps, so small
+  kids keep track.
+
+## Race HUD (#19)
+
+**Settled:** no stats during the race; they show on the test menu before and
+the results after.
+
+- **Place badge:** your critter's place, big, top left.
+- **Track strip:** sections as terrain icons in proportion to time, a dot per
+  racer in its colour, yours larger. Portrait: along the bottom. Landscape:
+  along the top.
+- **Gadget card:** the gadget icon with uses as pips; glows while a use runs.
+  Bottom right, above the strip in portrait.
+- **Settled (#12):** no announcer in M1 (`02_core_design.md`, Commentary).
+  The 3D view (#18) plays simple sound effects: a splash into water, a whoosh
+  when a gadget fires, a cheer at the finish.
+
+## Results and the why (#20)
+
+**Settled:** terrain icons with bars.
+
+- A podium for the top three, with all six places listed small.
+- **Why rows:** one row per terrain on the track. Each has the terrain icon and
+  a bar: green for time gained, red for time lost, against the winner (or
+  against second place if you won). A "train this" arrow marks the biggest
+  loss.
+- **Gadget row:** time saved, or "off" if raced without one.
+- Numbers (seconds) appear one tap deeper on a row.
+- **The maths:** per terrain, the sum over its sections of your time minus the
+  other racer's time. The rows add up exactly to the finish gap. Gadget time
+  saved is, for each boosted segment, its time without the boost minus its
+  time with it.
+- Buttons: Race again, Back.
+
+## Tuning harness (#17)
+
+A headless script runs about 10,000 seeded races per setting and prints one
+short table:
+
+- win rate in a head-to-head with 5% and 15% less power (targets 30% and 10%
+  from the core design note);
+- floaties' time saved on each test track against the time from 10% more power;
+- the leaning swing: strong-terrain against weak-terrain time on a one-terrain
+  track.
+
+The harness tunes the wobble, the stat factor constants and the gadget numbers.
+Results go back into this note and the core design note.
+
+## Build order
+
+Sections and tracks (#14), then critters (#15), the simulation (#13), the
+gadget (#16) and the harness (#17), tuned before any graphics. Then the 3D
+view (#18), the HUD (#19), results (#20) and the playtest (#21). The playtest also asks whether races
+feel too quiet without commentary.

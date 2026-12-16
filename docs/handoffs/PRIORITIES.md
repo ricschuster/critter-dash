@@ -12,18 +12,18 @@ here; the handoffs hold that.
 
 ## FOCUS NOW
 
-Set 2026-12-14: get the project defined before any build work.
+Set 2026-12-15: M1 design is done (`docs/design/04_race_slice.md`); build it.
 
-1. Phone frame-rate check for ADR 0003: owner opens the dev server on a phone
-   with `?fps`. Then race slice design note (#11), recommended next.
-2. Owner reads the brief draft (`docs/design/00_project_brief.md`) and the rest
-   of the core design note, and corrects them.
+1. Build the race simulation headless, one sub-agent per issue: #14 sections
+   and tracks, #15 critters, #13 simulation, #16 gadget, #17 tuning harness.
+2. Tablet frame-rate check for ADR 0003 (phone passed at 60 fps).
+3. Owner reads the brief and core design note and corrects them (#7).
 
-## NOW: M0 project setup
+## NOW: M1 race slice
 
-Exit test: brief, core design note and engine ADR merged; CI has a stack job.
-Scaffold, CI stack job and commands done 2026-12-15 (#8 to #10). Engine ADR 0003 merged 2026-12-15 (Three.js). Issues #6 to #58 created
-2026-12-15 under GitHub milestones M0 to M5 and Later.
+Exit test: a family member watches five races, can say who won and why, and
+says whether races feel too quiet; the luck targets hold in the harness.
+After the headless work: #18 3D view, #19 HUD, #20 results, #21 playtest.
 
 ## Milestone order
 

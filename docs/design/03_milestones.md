@@ -16,7 +16,8 @@ A watchable race with placeholder art: track sections, six critters with stats
 and leanings, the seeded race simulation, one gadget firing on its terrain, a
 results screen with the "why". The simulation runs headless for tests and
 tuning.
-Exit test: a family member watches five races, can say who won and why, and
+Exit test: a family member watches five races, can say who won and why, says
+whether races feel too quiet without commentary, and
 the luck targets in the core design note hold over many simulated races.
 
 ## M2 Training
@@ -29,8 +30,8 @@ unaided; each game feels good on a phone.
 ## M3 MVP
 
 One cup path of about 5 races, beaver, fox and flying squirrel with quirks,
-about 8 gadgets in two or more rarity tiers, coins and gadget levels, simple
-commentary, progress saved on the device.
+about 8 gadgets in two or more rarity tiers, coins and gadget levels, commentary if
+the M1 playtest asked for it, progress saved on the device.
 Exit test: the brief's MVP list is met, and the family plays a full cup run
 and wants another.
 

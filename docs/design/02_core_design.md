@@ -15,7 +15,7 @@ height and depth. The style is in the genre's spirit, but every critter, gadget,
 track and prop is our own design.
 
 - The race screen around the race (all mockups): place badge, track strip
-  with terrain icons and a dot per racer, announcer bubble, gadget card (uses
+  with terrain icons and a dot per racer, announcer bubble (only if the playtest asks for one, see Commentary), gadget card (uses
   and boost), the critter's four stats.
 - Mockups (owner's private canvas):
   <https://claude.ai/artifact/U2S43NAiQQVHMy8jiMWUGC>
@@ -30,7 +30,7 @@ track and prop is our own design.
    with any special rule for that race.
 5. **Gadget.** Pick one gadget from your collection.
 6. **Race.** Watch about 30 s: six critters, the gadget firing on its terrain,
-   quirks, commentary.
+   quirks.
 7. **Results.** Podium, rewards, and a simple "why": where your critter lost or
    gained time, and how much the gadget gave.
 8. Back to 2, 3 or 5: train the weak skill, swap the gadget, or race on.
@@ -204,11 +204,27 @@ thumb, and readable without words.
 - **Climb:** tap the next hold as it lights up.
 - **Fly:** hold to flap, release to glide through rings.
 
+## Commentary
+
+**Settled** (2026-12-15, #12): no announcer in M1. The race speaks through
+what it shows: camera cuts, the gadget glow, the place badge and sound
+effects (splash, whoosh, a cheer at the finish). The M1 playtest (#21) asks
+whether races feel too quiet. Only if they do, M3 adds an announcer (#44):
+
+- an animal character of our own in a corner of the screen;
+- gentle and cosy in tone, never mocking the player's critter;
+- big moments only, about 4 to 6 calls a race, at least 3 s apart;
+- a speech bubble with a short line (up to about 6 words), the racer's face
+  icon and a sound effect; no voice;
+- English first, all lines in one strings file so a language can be added
+  without code changes;
+- driven by the simulation's race events (`04_race_slice.md`, Simulation).
+
+Which moments get calls is decided then, from what the playtest missed.
+
 ## Open questions
 
 - **Quirks and leanings.** First sketches; to be checked against the mockups
   and the first race build.
-- **Commentary.** The mockups use a text bubble with an announcer icon;
-  non-readers need icons or voice too. Settle before M1 ends.
 
 Milestones: `03_milestones.md`. Race slice: `04_race_slice.md`.

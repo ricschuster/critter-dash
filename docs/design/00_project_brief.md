@@ -19,9 +19,9 @@ art, tracks, audio and text are our own. Nothing is copied from it.
 
 ## Who it is for
 
-- The owner and their kids, of mixed ages. The youngest player must be able to
-  play without reading; older players get more depth through stats, builds and
-  harder cups.
+- The owner and their kids, of mixed ages. Everyone can read (owner,
+  2026-12-15), so short words are fine everywhere, though icons still lead;
+  older players get more depth through stats, builds and harder cups.
 - Release intent: a free hobby game shared with family and friends. No ads, no
   in-app purchases, no accounts. Licence: ADR 0002.
 - Team: solo developer, about 5 to 10 hours per week.
@@ -33,7 +33,7 @@ climbing**, by playing a short tap or swipe mini-game for each; the better you
 play, the more the stat grows. Look at the next track's mix of terrains and
 pick one **gadget** to cover your critter's weak spot or boost its strength.
 Enter the race. The race plays itself: you watch
-and cheer while a funny announcer calls the action and your critter's species
+and cheer while your critter's species
 quirk sometimes shows up (a goat scales a cliff others go around, an otter stops
 for a nap), and your gadget visibly kicks in on its terrain. Track sections
 favour different skills, so the race result follows from how you trained and
@@ -100,8 +100,8 @@ The smallest version that proves the loop is fun:
    chosen one per race.
 5. One cup of a few races against computer critters on tracks mixing the four
    terrains.
-6. A watch-only race where gadgets fire on their terrain, with simple
-   commentary.
+6. A watch-only race where gadgets fire on their terrain. Commentary only if
+   the M1 playtest finds races too quiet (`02_core_design.md`, Commentary).
 7. Progress saved on the device.
 
 See `docs/design/03_milestones.md` once it exists for the phased plan.
@@ -132,8 +132,9 @@ See `docs/design/03_milestones.md` once it exists for the phased plan.
    bought with real money.
 5. **Real stakes, kind tone.** Losing costs the prize, so wins feel earned, but
    nothing is taken away and the game never mocks the player.
-6. **Icon-first.** Icons and short words first, so non-readers can play; detail
-   for older players sits one tap deeper.
+6. **Icon-first.** Icons lead so a screen reads at a glance, with short words
+   beside them; detail sits one tap deeper. Words are fine, since everyone
+   can read, but no screen should need much reading.
 7. **Session of any length.** One train-and-race loop fits in a few minutes, and
    a cup run can fill a longer sit-down.
 8. **Original throughout.** All names, critters, art, tracks, audio and text are

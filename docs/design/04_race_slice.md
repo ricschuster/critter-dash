@@ -156,8 +156,8 @@ DOM.
   - per racer: segments, finish time, place;
   - events, in time order: `start`, `sectionEnter`, `gadgetFire`,
     `gadgetEnd`, `leadChange`, `finish`. Lead changes are found by sampling
-    positions at 10 Hz. Events drive the camera cuts now and commentary (#12)
-    later;
+    positions at 10 Hz. Events drive the camera cuts now, and an announcer later
+    if the playtest asks for one;
   - the why for each racer (below).
 - `positionAt(racer, t)` finds the segment by binary search and interpolates.
   The view and HUD read positions only through it.
@@ -231,7 +231,9 @@ the results after.
   along the top.
 - **Gadget card:** the gadget icon with uses as pips; glows while a use runs.
   Bottom right, above the strip in portrait.
-- No commentary in this issue; #12 decides how it looks.
+- **Settled (#12):** no announcer in M1 (`02_core_design.md`, Commentary).
+  The 3D view (#18) plays simple sound effects: a splash into water, a whoosh
+  when a gadget fires, a cheer at the finish.
 
 ## Results and the why (#20)
 
@@ -268,5 +270,5 @@ Results go back into this note and the core design note.
 
 Sections and tracks (#14), then critters (#15), the simulation (#13), the
 gadget (#16) and the harness (#17), tuned before any graphics. Then the 3D
-view (#18), the HUD (#19), results (#20) and the playtest (#21). Commentary (#12) is designed before M1
-ends.
+view (#18), the HUD (#19), results (#20) and the playtest (#21). The playtest also asks whether races
+feel too quiet without commentary.

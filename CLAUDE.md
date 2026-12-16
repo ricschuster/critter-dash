@@ -18,10 +18,10 @@ and text are our own. See `docs/design/00_project_brief.md`.
 ## Project status
 
 M0 project setup: brief, core design note and milestones drafted, look set to
-simple 3D, licence set (ADR 0002), engine chosen (ADR 0003). Next: the project
-scaffold and CI stack job. Open GitHub issues, grouped by GitHub milestones M0 to
-M5, are the live task tracker; `docs/design/03_milestones.md` is the shape of the
-plan.
+simple 3D, licence set (ADR 0002), engine chosen (ADR 0003), scaffold and CI
+stack job built. Next: phone frame-rate check, then the race slice design (#11).
+Open GitHub issues, grouped by GitHub milestones M0 to M5, are the live task
+tracker; `docs/design/03_milestones.md` is the shape of the plan.
 
 Start each session by reading only the latest handoff in `docs/handoffs/` and the
 short priority list `docs/handoffs/PRIORITIES.md` (keep it under about 8 KB; finished

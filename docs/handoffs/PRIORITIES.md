@@ -14,15 +14,15 @@ here; the handoffs hold that.
 
 Set 2026-12-14: get the project defined before any build work.
 
-1. Project scaffold (#8), then CI stack job (#9) and commands (#10): first
-   build work, on the stack in ADR 0003. Recommended next.
+1. Phone frame-rate check for ADR 0003: owner opens the dev server on a phone
+   with `?fps`. Then race slice design note (#11), recommended next.
 2. Owner reads the brief draft (`docs/design/00_project_brief.md`) and the rest
    of the core design note, and corrects them.
 
 ## NOW: M0 project setup
 
 Exit test: brief, core design note and engine ADR merged; CI has a stack job.
-Engine ADR 0003 merged 2026-12-15 (Three.js). Issues #6 to #58 created
+Scaffold, CI stack job and commands done 2026-12-15 (#8 to #10). Engine ADR 0003 merged 2026-12-15 (Three.js). Issues #6 to #58 created
 2026-12-15 under GitHub milestones M0 to M5 and Later.
 
 ## Milestone order

@@ -264,6 +264,8 @@ numbers are Claude's first cut, to check by eye.
   a scramble wiggle; on the back slope, a slide. Fly: limbs spread, a slight
   sway.
 
+- **Built (#18, A2):** `src/view/raceOptions.ts` (URL options, `RaceInput`), `src/view/critterModels.ts` (species models, marker), `src/view/racePlayer.ts` (playback clock, placement, pose), `src/view/chaseCamera.ts` (fit maths, chase director, crest clearance) behind the `CameraDirector` seam in `src/view/cameraDirector.ts`, `src/view/reviewCameras.ts`, `src/view/scene.ts` (composition, sun follows the chase target), `src/ui/Overlay.tsx` (Tap to race flow) and `src/main.tsx`. `window.__critterDash` is `{ ready, phase }`. Start pan, countdown, gadget close-up, finish camera, cut rules and sound are package B.
+
 ### Path shapes
 
 The view maps a section's simulation distance to a 3D point by arc length, so

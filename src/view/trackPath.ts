@@ -8,6 +8,13 @@ import type { SectionKind, Terrain, Track } from "../core/types";
 
 export type Phase = "run" | "swim" | "climbUp" | "slideDown" | "fly";
 
+/** Indexed read that throws instead of returning undefined. */
+export function at<T>(a: readonly T[], i: number): T {
+  const v = a[i];
+  if (v === undefined) throw new Error(`index ${i} out of range`);
+  return v;
+}
+
 export const LANE_COUNT = 6;
 export const LANE_WIDTH = 1.6;
 
@@ -70,13 +77,16 @@ const STEP = 0.4;
 function arcOf(pts: Prof[]): number {
   let a = 0;
   for (let i = 1; i < pts.length; i++) {
-    a += Math.hypot(pts[i].u - pts[i - 1].u, pts[i].y - pts[i - 1].y);
+    a += Math.hypot(
+      at(pts, i).u - at(pts, i - 1).u,
+      at(pts, i).y - at(pts, i - 1).y,
+    );
   }
   return a;
 }
 
 /** Scales the horizontal extent X so the polyline's arc length equals L. */
-function fit(make: (x: number) => Prof[], length: number): Prof[] {
+function stretch(make: (x: number) => Prof[], length: number): Prof[] {
   let lo = 0;
   let hi = length;
   for (let i = 0; i < 80; i++) {
@@ -110,7 +120,7 @@ function profile(kind: SectionKind, L: number): Prof[] {
         { u: L, y: 0, phase: "run" },
       ];
     case "hill":
-      return fit(
+      return stretch(
         (x) =>
           curve(
             n,
@@ -121,7 +131,7 @@ function profile(kind: SectionKind, L: number): Prof[] {
         L,
       );
     case "mud":
-      return fit(
+      return stretch(
         (x) =>
           curve(n, x, "run", (t) => -0.15 * (1 - Math.cos(4 * Math.PI * t))),
         L,
@@ -152,14 +162,14 @@ function profile(kind: SectionKind, L: number): Prof[] {
       ];
     }
     case "gap":
-      return fit(
+      return stretch(
         (x) => curve(n, x, "fly", (t) => 4 * 0.15 * L * t * (1 - t)),
         L,
       );
     case "updraft": {
       const peak = 0.2 * L;
       const rise = 0.4;
-      return fit((x) => {
+      return stretch((x) => {
         const m = Math.max(8, Math.ceil(n * rise));
         const pts: Prof[] = [];
         for (let i = 0; i <= m; i++) {
@@ -205,20 +215,20 @@ export function buildTrackPath(track: Track): TrackPath {
     for (let i = 0; i < prof.length; i++) {
       if (i > 0) {
         local += Math.hypot(
-          prof[i].u - prof[i - 1].u,
-          prof[i].y - prof[i - 1].y,
+          at(prof, i).u - at(prof, i - 1).u,
+          at(prof, i).y - at(prof, i - 1).y,
         );
       }
       if (index === 0 || i > 0) {
-        points.push(verts[i]);
+        points.push(at(verts, i));
         dist.push(start + local * scale);
       }
       if (i < prof.length - 1) {
-        segPhase.push(prof[i].phase);
+        segPhase.push(at(prof, i).phase);
         segSection.push(index);
       }
     }
-    const last = prof[prof.length - 1];
+    const last = at(prof, prof.length - 1);
     sectionStarts.push(start);
     sections.push({
       index,
@@ -246,15 +256,15 @@ export function buildTrackPath(track: Track): TrackPath {
     let hi = points.length - 2;
     while (lo < hi) {
       const mid = (lo + hi + 1) >> 1;
-      if (dist[mid] <= x) lo = mid;
+      if (at(dist, mid) <= x) lo = mid;
       else hi = mid - 1;
     }
-    const a = points[lo];
-    const b = points[lo + 1];
-    const span = dist[lo + 1] - dist[lo];
-    const t = span > 0 ? (x - dist[lo]) / span : 0;
-    const sectionIndex = segSection[lo];
-    const kind = sections[sectionIndex].kind;
+    const a = at(points, lo);
+    const b = at(points, lo + 1);
+    const span = at(dist, lo + 1) - at(dist, lo);
+    const t = span > 0 ? (x - at(dist, lo)) / span : 0;
+    const sectionIndex = at(segSection, lo);
+    const kind = at(sections, sectionIndex).kind;
     return {
       y: a.y + (b.y - a.y) * t,
       z: a.z + (b.z - a.z) * t,
@@ -262,7 +272,7 @@ export function buildTrackPath(track: Track): TrackPath {
       sectionIndex,
       kind,
       terrain: sectionType(kind).terrain,
-      phase: segPhase[lo],
+      phase: at(segPhase, lo),
     };
   };
 

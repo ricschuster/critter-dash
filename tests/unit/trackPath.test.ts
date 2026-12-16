@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { sectionLength } from "../../src/core/sections";
 import { TRACKS, trackLength } from "../../src/core/tracks";
 import type { Phase } from "../../src/view/trackPath";
-import { buildTrackPath, laneX } from "../../src/view/trackPath";
+import { at, buildTrackPath, laneX } from "../../src/view/trackPath";
 
 describe("laneX", () => {
   it("centres six 1.6 m lanes on x = 0, lane 0 on the left", () => {
@@ -19,7 +19,7 @@ describe.each(TRACKS)("trackPath $id", (track) => {
     expect(Math.abs(path.length - trackLength(track))).toBeLessThan(1e-9);
     let acc = 0;
     track.sections.forEach((s, i) => {
-      expect(Math.abs(path.sectionStarts[i] - acc)).toBeLessThan(1e-9);
+      expect(Math.abs(at(path.sectionStarts, i) - acc)).toBeLessThan(1e-9);
       acc += sectionLength(s);
     });
   });
@@ -58,7 +58,7 @@ describe.each(TRACKS)("trackPath $id", (track) => {
     let baseline = 0;
     track.sections.forEach((sec, i) => {
       const L = sectionLength(sec);
-      const start = path.sectionStarts[i];
+      const start = at(path.sectionStarts, i);
       let maxRel = -Infinity;
       let minRel = Infinity;
       for (let k = 0; k <= 400; k++) {

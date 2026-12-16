@@ -19,7 +19,7 @@ and text are our own. See `docs/design/00_project_brief.md`.
 
 M1 race slice: design agreed (`docs/design/04_race_slice.md`), commentary
 settled. M0 is done except a tablet frame-rate check and the owner review (#7).
-Next: build the headless race (#14, #15, #13, #16, #17), then the view.
+Headless race built and tuned (#13 to #17). Next: the 3D view (#18).
 Open GitHub issues, grouped by GitHub milestones M0 to M5, are the live task
 tracker; `docs/design/03_milestones.md` is the shape of the plan.
 

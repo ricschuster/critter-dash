@@ -5,6 +5,9 @@ read at session start; search it when you need the history of an item.
 
 ## 2026-12-15
 
+- Headless race built (#14, #15, #13, #16, #17) and luck tuned: wobble 15%,
+  targets 30% at -5% power and 5% at -15% (owner decision).
+
 - M0 done except the owner review (#7) and the tablet check: scaffold, CI
   stack job and commands (#8 to #10), engine ADR 0003 (Three.js), issues #6 to
   #58 under milestones M0 to M5 and Later.

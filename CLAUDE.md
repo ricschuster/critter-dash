@@ -18,9 +18,10 @@ and text are our own. See `docs/design/00_project_brief.md`.
 ## Project status
 
 M0 project setup: brief, core design note and milestones drafted, look set to
-simple 3D, licence set (ADR 0002). Next: the engine choice (ADR 0003). Open GitHub
-issues are the live task tracker; `docs/design/03_milestones.md` is the shape
-of the plan.
+simple 3D, licence set (ADR 0002), engine chosen (ADR 0003). Next: the project
+scaffold and CI stack job. Open GitHub issues, grouped by GitHub milestones M0 to
+M5, are the live task tracker; `docs/design/03_milestones.md` is the shape of the
+plan.
 
 Start each session by reading only the latest handoff in `docs/handoffs/` and the
 short priority list `docs/handoffs/PRIORITIES.md` (keep it under about 8 KB; finished
@@ -39,9 +40,11 @@ anything from Pocket Champs. Do not expand scope without a design note in
 
 ## Stack
 
-Not chosen yet (ADR 0003). Constraints: runs in a web browser on phone and
-desktop, no server, saves on the device, and every dependency's licence must
-allow the project's non-commercial licences (ADR 0002).
+TypeScript (strict), Three.js (pinned), Vite, and Preact for HTML and CSS menus
+over the 3D canvas; Vitest, Playwright and Biome for checks (ADR 0003). Game
+rules live in `src/core/` and never import Three.js, Preact or the DOM. No
+server; saves on the device. Every dependency's licence must allow the
+project's non-commercial licences (ADR 0002).
 
 ## Commands
 

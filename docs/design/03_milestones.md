@@ -2,7 +2,7 @@
 
 Status: draft, 2026-12-14, from the core design note (`02_core_design.md`).
 **Settled:** the race is built first. Each milestone gets its exit test; open
-GitHub issues hold the tasks.
+GitHub issues hold the tasks, grouped by GitHub milestones of the same names.
 
 ## M0 Project setup (now)
 

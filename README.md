@@ -5,6 +5,17 @@ in, just the process scaffolding: docs framework (design notes, ADRs,
 handoffs), issue/PR templates, contribution and security policies, a license,
 and Claude Code working rules (`CLAUDE.md`, `.claude/settings.json`).
 
+## Run it
+
+1. `npm install`
+2. `npm run dev`
+3. Open the local address Vite prints. To try it on a phone on the same
+   network, open the "Network" address instead.
+4. Add `?fps` to the address to show the frame rate.
+
+Other commands: `npm run check` (lint, typecheck, unit tests, build) and
+`npm run e2e` (browser smoke test, saves a screenshot to `review-out/`).
+
 ## Using this template
 
 1. Click "Use this template" on GitHub to create a new repo from this one.

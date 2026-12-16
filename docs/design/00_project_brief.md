@@ -140,9 +140,8 @@ See `docs/design/03_milestones.md` once it exists for the phased plan.
 
 ## Open questions
 
-- **Engine and stack.** ADR 0003; must handle the simple 3D look (core design
-  note); must have a licence that allows our
-  non-commercial terms.
+- **Engine and stack.** Settled 2026-12-15: TypeScript, Three.js, Vite and
+  Preact (ADR 0003).
 - **Family rivalry.** Several players with their own critters on one device,
   racing each other. Maybe later.
 - **Name check.** "Critter Dash" not yet checked against trademarks or store

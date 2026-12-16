@@ -18,9 +18,10 @@ and text are our own. See `docs/design/00_project_brief.md`.
 ## Project status
 
 M0 project setup: brief, core design note and milestones drafted, look set to
-simple 3D, licence set (ADR 0002). Next: the engine choice (ADR 0003). Open GitHub
-issues are the live task tracker; `docs/design/03_milestones.md` is the shape
-of the plan.
+simple 3D, licence set (ADR 0002), engine chosen (ADR 0003), scaffold and CI
+stack job built. Next: phone frame-rate check, then the race slice design (#11).
+Open GitHub issues, grouped by GitHub milestones M0 to M5, are the live task
+tracker; `docs/design/03_milestones.md` is the shape of the plan.
 
 Start each session by reading only the latest handoff in `docs/handoffs/` and the
 short priority list `docs/handoffs/PRIORITIES.md` (keep it under about 8 KB; finished
@@ -39,18 +40,25 @@ anything from Pocket Champs. Do not expand scope without a design note in
 
 ## Stack
 
-Not chosen yet (ADR 0003). Constraints: runs in a web browser on phone and
-desktop, no server, saves on the device, and every dependency's licence must
-allow the project's non-commercial licences (ADR 0002).
+TypeScript (strict), Three.js (pinned), Vite, and Preact for HTML and CSS menus
+over the 3D canvas; Vitest, Playwright and Biome for checks (ADR 0003). Game
+rules live in `src/core/` and never import Three.js, Preact or the DOM. No
+server; saves on the device. Every dependency's licence must allow the
+project's non-commercial licences (ADR 0002).
 
 ## Commands
 
-{{The everyday commands: run, test, lint/typecheck, build. One line each, and
-mark which ones are gates (non-zero exit blocks a merge). Say how long the
-slow ones take and which ones CI skips, so nobody runs a 20 minute suite by
-accident. Fill in once the stack is chosen; `CONTRIBUTING.md` Setup should
-match. Keep only the gate line here once the list grows, and move the rest to
-`docs/commands.md` to keep session start small.}}
+Gates (CI `stack` job, a non-zero exit blocks a merge) are marked **gate**.
+All are quick; the whole `check` runs in a few seconds.
+
+- `npm install`: install dependencies (Node 24).
+- `npm run dev`: dev server on the LAN; add `?fps` to the URL for a frame-rate readout.
+- `npm run lint`: Biome check, **gate**, under 1 s.
+- `npm run typecheck`: `tsc --noEmit`, **gate**, about 1 s.
+- `npm test`: Vitest unit tests, **gate**, about 1 s.
+- `npm run build`: typecheck plus Vite build, **gate**, about 2 s.
+- `npm run e2e`: Playwright smoke test in chromium, **gate**, about 5 s; writes `review-out/scaffold.png`. First run needs `npx playwright install chromium`.
+- `npm run check`: lint, typecheck, test and build in one go (not e2e).
 
 ## Repo structure
 
@@ -87,10 +95,11 @@ than trusting this section.}}
 - Design before build. Settle a system's design in a note before building it, and
   do not propose small pilots to avoid the design work. Start new sessions by
   asking what to design or take next, not by offering to build.
-- Build work goes through sub-agents, one work package and one sub-agent at a
-  time, with Claude coordinating; checks are tiered (fast per agent, full once per
-  pull request). Read `docs/agent-workflow.md` before starting the first sub-agent
-  of a session.
+- Work goes through a sub-agent wherever one can do it (build work always), one
+  work package and one sub-agent at a time unless the owner says otherwise, with
+  Claude coordinating; checks are tiered (fast per agent, full once per pull
+  request). Read `docs/agent-workflow.md` before starting the first sub-agent of a
+  session.
 - Questions to the owner: when asking the owner to choose between options, put the
   recommendation first and mark it "(Recommended)". When asking the owner to look
   at something, say when to look and what to judge.

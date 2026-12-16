@@ -12,12 +12,17 @@ The workflow is:
 
 ## Setup
 
-TODO: setup and local-run instructions once the stack is chosen. A good shape:
+Prerequisite: Node 24.
 
-- Prerequisites (tool and version).
-- A short block that installs, runs, and checks. Make its last line the
-  command CI runs, and say so.
-- Pointers to `CLAUDE.md` for anything stack-specific or slow.
+```sh
+npm install
+npx playwright install chromium   # once, for the e2e test
+npm run dev                       # serve on the LAN
+npm run e2e                       # browser smoke test
+npm run check                     # lint, typecheck, test, build (CI runs these, plus e2e)
+```
+
+See `CLAUDE.md` for the full command list and timings.
 
 ## Conventions
 

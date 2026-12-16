@@ -70,51 +70,138 @@ export function positionAt(
   return s.startDist + (t - s.startTime) * s.speed;
 }
 
+interface RacerRun {
+  racer: Omit<RacerResult, "place">;
+  /** gadgetFire and gadgetEnd events for this racer. */
+  gadgetEvents: RaceEvent[];
+}
+
 function simulateRacer(
   input: RaceInput,
   entry: RaceInput["entries"][number],
   sectionStarts: number[],
   config: SimConfig,
-): Omit<RacerResult, "place"> {
+): RacerRun {
   const { track, seed } = input;
   const species = findSpecies(entry.critter.speciesId);
   if (!species) throw new Error(`Unknown species ${entry.critter.speciesId}`);
   const rng = createRng(hashSeed(seed, entry.lane, "wobble"));
   const segments: Segment[] = [];
   const sectionTimes: number[] = [];
+  const gadgetEvents: RaceEvent[] = [];
+  const gadget = entry.gadget;
   let time = 0;
+  let usesFired = 0;
+  let charged = !gadget || gadget.chargeDistance <= 0;
+  let chargedMetres = 0;
+  let running = false;
+  let useRemaining = 0;
+  let gadgetSaved = 0;
+  const endUse = (cutShort: boolean) => {
+    gadgetEvents.push({
+      type: "gadgetEnd",
+      time,
+      lane: entry.lane,
+      use: usesFired,
+      cutShort,
+    });
+    running = false;
+    useRemaining = 0;
+  };
   track.sections.forEach((section, sectionIndex) => {
     const type = sectionType(section.kind);
     const wobble = 1 + config.wobble * (rng.next() * 2 - 1);
-    const gadget = 1;
-    const speed =
+    const plainSpeed =
       type.baseSpeed *
       statFactor(entry.critter.stats[type.terrain], track.cupCeiling, config) *
       leaningFactor(species, type.terrain) *
-      gadget *
       wobble;
-    const startDist = sectionStarts[sectionIndex] as number;
+    const sectionStart = sectionStarts[sectionIndex] as number;
     const length = sectionLength(section);
-    // One segment per section for now; #16 splits a section at gadget events.
-    const duration = length / speed;
-    segments.push({
-      startTime: time,
-      endTime: time + duration,
-      startDist,
-      endDist: startDist + length,
-      speed,
-      sectionIndex,
-      gadgetActive: false,
-    });
-    sectionTimes.push(duration);
-    time += duration;
+    const matches = gadget?.terrains.includes(type.terrain) === true;
+    // A running use ends when the racer enters terrain it does not work on.
+    if (running && !matches) endUse(true);
+    let offset = 0;
+    let curDist = sectionStart;
+    let sectionTime = 0;
+    while (offset < length) {
+      const remaining = length - offset;
+      let segLen = remaining;
+      let boosted = false;
+      let useEnds = false;
+      let chargeDone = false;
+      if (matches && gadget) {
+        if (!running && charged && usesFired < gadget.uses) {
+          usesFired++;
+          running = true;
+          useRemaining = gadget.distancePerUse;
+          gadgetEvents.push({
+            type: "gadgetFire",
+            time,
+            lane: entry.lane,
+            use: usesFired,
+          });
+        }
+        if (running) {
+          boosted = true;
+          if (useRemaining <= remaining) {
+            segLen = useRemaining;
+            useEnds = true;
+          }
+        } else if (!charged) {
+          const need = gadget.chargeDistance - chargedMetres;
+          if (need <= remaining) {
+            segLen = need;
+            chargeDone = true;
+          } else {
+            chargedMetres += segLen;
+          }
+        }
+      }
+      const atEnd = segLen >= remaining;
+      const endDist = atEnd
+        ? sectionStart + length
+        : sectionStart + offset + segLen;
+      const speed =
+        boosted && gadget ? plainSpeed * (1 + gadget.boost) : plainSpeed;
+      const duration = segLen / speed;
+      if (boosted && gadget) {
+        gadgetSaved += segLen / (speed / (1 + gadget.boost)) - duration;
+      }
+      segments.push({
+        startTime: time,
+        endTime: time + duration,
+        startDist: curDist,
+        endDist,
+        speed,
+        sectionIndex,
+        gadgetActive: boosted,
+      });
+      time += duration;
+      sectionTime += duration;
+      curDist = endDist;
+      offset = atEnd ? length : offset + segLen;
+      if (chargeDone) {
+        charged = true;
+        chargedMetres = gadget ? gadget.chargeDistance : 0;
+      }
+      if (useEnds) endUse(false);
+      else if (running) useRemaining -= segLen;
+    }
+    sectionTimes.push(sectionTime);
   });
+  if (running) endUse(true);
   return {
-    lane: entry.lane,
-    critterId: entry.critter.id,
-    segments,
-    sectionTimes,
-    finishTime: time,
+    racer: {
+      lane: entry.lane,
+      critterId: entry.critter.id,
+      segments,
+      sectionTimes,
+      finishTime: time,
+      gadgetSaved,
+      gadgetUsesFired: usesFired,
+    },
+    gadgetEvents,
   };
 }
 
@@ -131,9 +218,10 @@ export function simulateRace(
     length += sectionLength(s);
   }
   const entries = [...input.entries].sort((a, b) => a.lane - b.lane);
-  const raw = entries.map((e) =>
+  const runs = entries.map((e) =>
     simulateRacer(input, e, sectionStarts, config),
   );
+  const raw = runs.map((r) => r.racer);
 
   // Places: finish time, a tie within tieSeconds goes to the lower lane.
   const order = [...raw].sort((a, b) =>
@@ -155,7 +243,7 @@ export function simulateRace(
   };
 
   const events: RaceEvent[] = [{ type: "start", time: 0 }];
-  for (const r of racers) {
+  for (const [ri, r] of racers.entries()) {
     for (const s of r.segments) {
       if (s.startDist === sectionStarts[s.sectionIndex]) {
         events.push({
@@ -166,6 +254,7 @@ export function simulateRace(
         });
       }
     }
+    events.push(...(runs[ri] as RacerRun).gadgetEvents);
     events.push({
       type: "finish",
       time: r.finishTime,

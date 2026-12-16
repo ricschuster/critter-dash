@@ -146,6 +146,15 @@ they also save about 1.7 s: the 24 m first pool spends a second use on its
 last 4 m, and the uses run out in the river. That is the uses-against-distance
 trade-off doing its job. On Sprint Field they save nothing.
 
+A use carries across a boundary between two adjacent matching sections and
+only ends early when the racer enters a section that does not match (or
+finishes).
+
+Built (#16): `src/core/simulation.ts` splits each section into segments at gadget
+start, end and charge points (`gadgetActive` on boosted ones); racers record
+`gadgetSaved` and `gadgetUsesFired`; `gadgetFire` and `gadgetEnd` events; `Why`
+gains `gadget: { saved } | null`.
+
 ## Simulation
 
 The simulation lives in `src/core/` and never imports Three.js, Preact or the

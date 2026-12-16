@@ -86,10 +86,18 @@ export interface Segment {
   gadgetActive: boolean;
 }
 
-/** Timeline events; `gadgetFire` and `gadgetEnd` join the union in #16. */
+/** Timeline events. */
 export type RaceEvent =
   | { type: "start"; time: number }
   | { type: "sectionEnter"; time: number; lane: number; sectionIndex: number }
+  | { type: "gadgetFire"; time: number; lane: number; use: number }
+  | {
+      type: "gadgetEnd";
+      time: number;
+      lane: number;
+      use: number;
+      cutShort: boolean;
+    }
   | { type: "leadChange"; time: number; lane: number }
   | { type: "finish"; time: number; lane: number; place: number };
 
@@ -100,6 +108,9 @@ export interface RacerResult {
   /** Seconds spent on each section, in track order. */
   sectionTimes: number[];
   finishTime: number;
+  /** Seconds the gadget saved over the same race without it; 0 with no gadget. */
+  gadgetSaved: number;
+  gadgetUsesFired: number;
   /** 1 is the winner. */
   place: number;
 }

@@ -17,6 +17,8 @@ export interface Why {
   rows: WhyRow[];
   /** My finish time minus theirs; the rows sum to it. */
   finishGap: number;
+  /** My gadget's saving in seconds, or null if I raced without one ("off"). */
+  gadget: { saved: number } | null;
 }
 
 export function raceWhy(result: RaceResult, lane: number): Why {
@@ -47,5 +49,8 @@ export function raceWhy(result: RaceResult, lane: number): Why {
     against: target.lane,
     rows,
     finishGap: me.finishTime - target.finishTime,
+    gadget: result.input.entries.find((e) => e.lane === lane)?.gadget
+      ? { saved: me.gadgetSaved }
+      : null,
   };
 }

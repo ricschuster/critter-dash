@@ -48,12 +48,17 @@ project's non-commercial licences (ADR 0002).
 
 ## Commands
 
-{{The everyday commands: run, test, lint/typecheck, build. One line each, and
-mark which ones are gates (non-zero exit blocks a merge). Say how long the
-slow ones take and which ones CI skips, so nobody runs a 20 minute suite by
-accident. Fill in once the stack is chosen; `CONTRIBUTING.md` Setup should
-match. Keep only the gate line here once the list grows, and move the rest to
-`docs/commands.md` to keep session start small.}}
+Gates (CI `stack` job, a non-zero exit blocks a merge) are marked **gate**.
+All are quick; the whole `check` runs in a few seconds.
+
+- `npm install`: install dependencies (Node 24).
+- `npm run dev`: dev server on the LAN; add `?fps` to the URL for a frame-rate readout.
+- `npm run lint`: Biome check, **gate**, under 1 s.
+- `npm run typecheck`: `tsc --noEmit`, **gate**, about 1 s.
+- `npm test`: Vitest unit tests, **gate**, about 1 s.
+- `npm run build`: typecheck plus Vite build, **gate**, about 2 s.
+- `npm run e2e`: Playwright smoke test in chromium, **gate**, about 5 s; writes `review-out/scaffold.png`. First run needs `npx playwright install chromium`.
+- `npm run check`: lint, typecheck, test and build in one go (not e2e).
 
 ## Repo structure
 

@@ -12,10 +12,10 @@ here; the handoffs hold that.
 
 ## FOCUS NOW
 
-Set 2026-12-15: M1 design is done (`docs/design/04_race_slice.md`); build it.
+Set 2026-12-15: the headless race is built and tuned; build the view.
 
-1. Build the race simulation headless, one sub-agent per issue: #14 sections
-   and tracks, #15 critters, #13 simulation, #16 gadget, #17 tuning harness.
+1. Build #18, the 3D race view (`docs/design/04_race_slice.md`, Camera and
+   Tracks), then #19 HUD and #20 results with the test menu.
 2. Tablet frame-rate check for ADR 0003 (phone passed at 60 fps).
 3. Owner reads the brief and core design note and corrects them (#7).
 
@@ -23,7 +23,8 @@ Set 2026-12-15: M1 design is done (`docs/design/04_race_slice.md`); build it.
 
 Exit test: a family member watches five races, can say who won and why, and
 says whether races feel too quiet; the luck targets hold in the harness.
-After the headless work: #18 3D view, #19 HUD, #20 results, #21 playtest.
+Headless race done (#13 to #17). Next: #18 3D view, #19 HUD, #20 results, and
+the #21 playtest.
 
 ## Milestone order
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createRng } from "../../src/core/rng";
+import { createRng, hashSeed } from "../../src/core/rng";
 
 const take = (seed: number, n: number) => {
   const r = createRng(seed);
@@ -18,5 +18,21 @@ describe("createRng", () => {
   });
   it("differs between seeds", () => {
     expect(take(1, 10)).not.toEqual(take(2, 10));
+  });
+});
+
+describe("hashSeed", () => {
+  it("is deterministic and a 32-bit unsigned integer", () => {
+    const h = hashSeed(1, 2, "wobble");
+    expect(hashSeed(1, 2, "wobble")).toBe(h);
+    expect(Number.isInteger(h)).toBe(true);
+    expect(h).toBeGreaterThanOrEqual(0);
+    expect(h).toBeLessThan(2 ** 32);
+  });
+  it("differs by seed, lane and stream", () => {
+    const h = hashSeed(1, 2, "wobble");
+    expect(hashSeed(2, 2, "wobble")).not.toBe(h);
+    expect(hashSeed(1, 3, "wobble")).not.toBe(h);
+    expect(hashSeed(1, 2, "quirk")).not.toBe(h);
   });
 });

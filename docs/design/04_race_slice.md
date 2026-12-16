@@ -66,8 +66,8 @@ speed = base(section) x statFactor x leaning x gadget x wobble
   about 1% speed). (tuning start; the harness may change the 0.5 and 1.1)
 - **Leaning:** strong +8%, second +3%, weak -8%, the rest 0 (core design note).
 - **Gadget:** `1 + boost` while a use is active, else 1.
-- **Wobble:** one draw per racer per section, uniform in plus or minus 6%.
-  (tuning start)
+- **Wobble:** one draw per racer per section, uniform in plus or minus 15%.
+  (**settled** 2026-12-15 by the tuning harness; was 6%)
 - **Settled: no nudging.** No rubber-banding or catch-up, shown or hidden. Close
   races come from rival tuning only, so the why screen tells the truth.
 
@@ -79,7 +79,7 @@ takes. Its length in metres follows: `length = seconds x base`. The preview
 and HUD track strips draw each section with a width in proportion to its
 reference seconds, so what the player sees is how much it matters.
 
-- A track is 5 to 8 sections, about 30 reference seconds in all (a check test
+- A track is 4 to 8 sections (Sprint Field has 4), about 30 reference seconds in all (a check test
   allows 28 to 32). Lengths come out at about 150 to 300 m.
 - The M1 track is straight, with six side-by-side lanes. Curves can come later.
 - Each section type has a path shape, and the simulation's distance is the
@@ -103,6 +103,9 @@ Test tracks (reference seconds per section, tuning start):
 Sprint Field has no water, so the swim gadget does nothing there: a test that
 the choice matters.
 
+Built (#14): `src/core/types.ts`, `src/core/sections.ts`, `src/core/tracks.ts`.
+The section-count rule in `validateTrack` is 4 to 8.
+
 ## Critters in M1
 
 Cup 1 ceiling is 20, so the reference stat is 12. Stats run, swim, climb, fly.
@@ -119,6 +122,8 @@ Names are placeholders. (tuning start)
 
 Leanings as in the core design note: beaver swim, run, weak climb; fox run,
 climb, weak swim; flying squirrel fly, climb, weak swim.
+
+Built (#15): `src/core/critters.ts`, `src/core/gadgets.ts`.
 
 ## The M1 gadget
 
@@ -140,6 +145,15 @@ save about 1.7 s, close to the 10% power target (about 1.6 s). On Splash Run
 they also save about 1.7 s: the 24 m first pool spends a second use on its
 last 4 m, and the uses run out in the river. That is the uses-against-distance
 trade-off doing its job. On Sprint Field they save nothing.
+
+A use carries across a boundary between two adjacent matching sections and
+only ends early when the racer enters a section that does not match (or
+finishes).
+
+Built (#16): `src/core/simulation.ts` splits each section into segments at gadget
+start, end and charge points (`gadgetActive` on boosted ones); racers record
+`gadgetSaved` and `gadgetUsesFired`; `gadgetFire` and `gadgetEnd` events; `Why`
+gains `gadget: { saved } | null`.
 
 ## Simulation
 
@@ -171,6 +185,8 @@ DOM.
 - **Playback clock.** The view plays race time through a clock with a rate,
   fixed at 1 in M1. **Settled:** no skip and no speed-up for now, but the rate
   keeps the door open for a speed-up button later.
+
+- **Built (#13):** `src/core/simulation.ts` (`simulateRace`, `positionAt`, `statFactor`, and `SIM_CONFIG` holding the 0.5, 1.1, wobble, 10 Hz and 1 ms tuning constants, overridable per call), `src/core/why.ts` (`raceWhy`), `hashSeed` in `src/core/rng.ts`, shapes in `src/core/types.ts`. Gadget factor is 1 and no gadget events until #16.
 
 ### Data shapes (first cut)
 
@@ -257,7 +273,7 @@ the results after.
 A headless script runs about 10,000 seeded races per setting and prints one
 short table:
 
-- win rate in a head-to-head with 5% and 15% less power (targets 30% and 10%
+- win rate in a head-to-head with 5% and 15% less power (targets 30% and 5%
   from the core design note);
 - floaties' time saved on each test track against the time from 10% more power;
 - the leaning swing: strong-terrain against weak-terrain time on a one-terrain
@@ -265,6 +281,26 @@ short table:
 
 The harness tunes the wobble, the stat factor constants and the gadget numbers.
 Results go back into this note and the core design note.
+
+Built (#17): `src/core/harness.ts`, `scripts/tune.ts`, `tests/unit/harness.test.ts`; run `npm run tune`.
+
+**Results (2026-12-15, settled by the owner).** At the starting wobble of 6%,
+a racer with 5% less power won 9% of head-to-heads and one with 15% less
+never won. Wider wobble and a flatter stat factor (a larger offset) both add
+upsets, but no setting hits 30% and 10% together: with near-normal luck, a
+setting that gives 30% at -5% gives about 5% at -15%. A flatter stat factor
+got closer (wobble 13%, offset 1.0: 33% and 9%) but cut the time from a 10%
+power edge from 1.6 s to 1.1 s and made the floaties worth 1.7 times that
+edge. The owner chose to keep the stat factor and widen the wobble:
+
+| Setting | Win at -5% | Win at -15% | Floaties vs 10% power |
+| --- | --- | --- | --- |
+| Wobble 15%, offset 0.5, divisor 1.1 | 29% | 5% | 1.17 (Meadow Mix, Splash Run) |
+
+The -15% target is now 5%. The floaties stay at +20% (slightly strong, within
+the "about 10% of power" target). Leaning swing: weak against strong terrain
+is a 1.174 time ratio, the same loss as a 27% power cut. `tests/unit/luck.test.ts`
+guards both targets.
 
 ## Build order
 

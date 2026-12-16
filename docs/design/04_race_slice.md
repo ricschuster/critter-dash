@@ -282,6 +282,8 @@ short table:
 The harness tunes the wobble, the stat factor constants and the gadget numbers.
 Results go back into this note and the core design note.
 
+Built (#17): `src/core/harness.ts`, `scripts/tune.ts`, `tests/unit/harness.test.ts`; run `npm run tune`.
+
 ## Build order
 
 Sections and tracks (#14), then critters (#15), the simulation (#13), the

@@ -59,6 +59,7 @@ All are quick; the whole `check` runs in a few seconds.
 - `npm run build`: typecheck plus Vite build, **gate**, about 2 s.
 - `npm run e2e`: Playwright smoke test in chromium, **gate**, about 5 s; writes `review-out/scaffold.png`. First run needs `npx playwright install chromium`.
 - `npm run check`: lint, typecheck, test and build in one go (not e2e).
+- `npm run tune`: tuning harness, prints luck and gadget tables (not a gate).
 
 ## Repo structure
 

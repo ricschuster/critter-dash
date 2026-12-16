@@ -1,0 +1,59 @@
+import { gadgetWeight, headToHead, leaningSwing } from "../src/core/harness";
+import { SIM_CONFIG, type SimConfig } from "../src/core/simulation";
+import { TRACKS } from "../src/core/tracks";
+
+const RACES = Number(process.env.TUNE_RACES ?? 10000);
+const SEED = 1;
+const pct = (x: number) => (x * 100).toFixed(1).padStart(5);
+
+function avgWin(config: SimConfig, cut: number): number {
+  let sum = 0;
+  for (const t of TRACKS) sum += headToHead(config, t, cut, RACES, SEED);
+  return sum / TRACKS.length;
+}
+
+const rows: { label: string; config: SimConfig }[] = [
+  { label: "current", config: SIM_CONFIG },
+];
+for (const wobble of [0.06, 0.1, 0.15, 0.2]) {
+  for (const statOffset of [0.5, 1.0, 1.5]) {
+    rows.push({
+      label: "sweep",
+      config: {
+        ...SIM_CONFIG,
+        wobble,
+        statOffset,
+        statDivisor: 0.6 + statOffset,
+      },
+    });
+  }
+}
+
+const start = Date.now();
+console.log(
+  `Luck sweep: ${RACES} races per setting per track, ${TRACKS.length} tracks`,
+);
+console.log("  row      wobble offset divisor  win@-5%(30)  win@-15%(10)");
+for (const { label, config } of rows) {
+  const w5 = avgWin(config, 0.05);
+  const w15 = avgWin(config, 0.15);
+  const hit = Math.abs(w5 - 0.3) <= 0.03 && Math.abs(w15 - 0.1) <= 0.03;
+  console.log(
+    `${hit ? "*" : " "} ${label.padEnd(8)} ${config.wobble.toFixed(2).padStart(6)} ${config.statOffset.toFixed(1).padStart(6)} ${config.statDivisor.toFixed(1).padStart(7)} ${pct(w5).padStart(11)} ${pct(w15).padStart(13)}`,
+  );
+}
+
+console.log("\nGadget weight, current config (floaties vs 10% more power)");
+console.log("  track            floaties s  power s  ratio");
+for (const t of TRACKS) {
+  const g = gadgetWeight(SIM_CONFIG, t, RACES, SEED);
+  console.log(
+    `  ${t.name.padEnd(16)} ${g.floatiesSaved.toFixed(2).padStart(10)} ${g.powerGain.toFixed(2).padStart(8)} ${g.ratio.toFixed(2).padStart(6)}`,
+  );
+}
+
+const swing = leaningSwing(SIM_CONFIG, "run");
+console.log(
+  `\nLeaning swing on Sprint Field (run): weak/strong time ratio ${swing.timeRatio.toFixed(3)}, same loss as a ${(swing.equivalentPowerCut * 100).toFixed(1)}% power cut`,
+);
+console.log(`(${((Date.now() - start) / 1000).toFixed(1)} s)`);

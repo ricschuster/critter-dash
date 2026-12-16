@@ -90,10 +90,11 @@ than trusting this section.}}
 - Design before build. Settle a system's design in a note before building it, and
   do not propose small pilots to avoid the design work. Start new sessions by
   asking what to design or take next, not by offering to build.
-- Build work goes through sub-agents, one work package and one sub-agent at a
-  time, with Claude coordinating; checks are tiered (fast per agent, full once per
-  pull request). Read `docs/agent-workflow.md` before starting the first sub-agent
-  of a session.
+- Work goes through a sub-agent wherever one can do it (build work always), one
+  work package and one sub-agent at a time unless the owner says otherwise, with
+  Claude coordinating; checks are tiered (fast per agent, full once per pull
+  request). Read `docs/agent-workflow.md` before starting the first sub-agent of a
+  session.
 - Questions to the owner: when asking the owner to choose between options, put the
   recommendation first and mark it "(Recommended)". When asking the owner to look
   at something, say when to look and what to judge.

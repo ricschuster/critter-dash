@@ -177,6 +177,8 @@ DOM.
   fixed at 1 in M1. **Settled:** no skip and no speed-up for now, but the rate
   keeps the door open for a speed-up button later.
 
+- **Built (#13):** `src/core/simulation.ts` (`simulateRace`, `positionAt`, `statFactor`, and `SIM_CONFIG` holding the 0.5, 1.1, wobble, 10 Hz and 1 ms tuning constants, overridable per call), `src/core/why.ts` (`raceWhy`), `hashSeed` in `src/core/rng.ts`, shapes in `src/core/types.ts`. Gadget factor is 1 and no gadget events until #16.
+
 ### Data shapes (first cut)
 
 ```ts

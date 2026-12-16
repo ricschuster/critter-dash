@@ -1,6 +1,6 @@
 # 04 Race slice
 
-Status: draft, from the owner's answers on 2026-12-15 (four rounds of
+Status: agreed by the owner on 2026-12-15, from their answers (four rounds of
 questions). Settles what M1 builds (issues #13 to #21) and what the core design
 note (`02_core_design.md`) leaves open for the race. Choices marked **settled**
 came from the owner. Numbers marked **tuning start** are first guesses for the

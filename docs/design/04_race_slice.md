@@ -236,6 +236,59 @@ changes to their meaning come back to this note.
   finish shot. Cuts are smooth moves of about 0.4 s, not hard jumps, so small
   kids keep track.
 
+## Race view (#18)
+
+**Settled** 2026-12-15 by the owner (one round of questions); the geometry
+numbers are Claude's first cut, to check by eye.
+
+- **Placeholder critters (settled):** chunky low-poly species shapes built from
+  simple primitives in the racer's colour: beaver (round body, flat paddle
+  tail), fox (pointy ears and snout, bushy tail), flying squirrel (big eyes,
+  side flaps). About 1 m long, 0.6 m tall. Real art replaces them later.
+- **Your critter (settled):** a small bouncing marker (arrow or star) above it,
+  plus the chase camera.
+- **Starting a race (settled):** until the test menu (#20), the page shows a
+  "Tap to race" screen; the tap starts the countdown and unlocks sound on
+  phones. After the finish, a tap races again with a new seed. URL options:
+  `track` (track id), `critter` (critter id, your racer), `gadget` (`0` or
+  `1`), `seed`. Defaults: Meadow Mix, Bodo, gadget on, random seed. For tests
+  and review only: `auto` skips the tap, `at=<seconds>` freezes the race clock
+  at that time.
+- **Sound (settled):** simple splash, whoosh and cheer made in code with Web
+  Audio; no sound files.
+- **Lanes:** six lanes, 1.6 m wide, the same height profile in every lane. All
+  six racers race; your critter keeps its entry lane.
+- **Pose:** each critter is placed at the path point for its distance
+  (`positionAt`) and pitched along the path. Run: a bobbing gait, faster with
+  speed. Swim: half under the surface, gentle bob. Climb: body along the face,
+  a scramble wiggle; on the back slope, a slide. Fly: limbs spread, a slight
+  sway.
+
+- **Built (#18, A2):** `src/view/raceOptions.ts` (URL options, `RaceInput`), `src/view/critterModels.ts` (species models, marker), `src/view/racePlayer.ts` (playback clock, placement, pose), `src/view/chaseCamera.ts` (fit maths, chase director, crest clearance) behind the `CameraDirector` seam in `src/view/cameraDirector.ts`, `src/view/reviewCameras.ts`, `src/view/scene.ts` (composition, sun follows the chase target), `src/ui/Overlay.tsx` (Tap to race flow) and `src/main.tsx`. `window.__critterDash` is `{ ready, phase }`. Start pan, countdown, gadget close-up, finish camera, cut rules and sound are package B.
+
+### Path shapes
+
+The view maps a section's simulation distance to a 3D point by arc length, so
+the path's length always equals the section's length (`sectionLength`), and
+positions match the simulation exactly. `L` is the section's length. Heights
+are relative to the section's start height (the baseline).
+
+| Kind | Shape |
+| --- | --- |
+| flat | straight, level |
+| hill | one smooth hump, height 0.12 L |
+| mud | level with two shallow dips (0.3 m), brown ground |
+| pool, river | 1 m ramp down to a water surface 0.6 m below the baseline, level swim, 1 m ramp up; river water darker and with flow stripes |
+| wall, tree, cliff | vertical climb up a face of height 0.42 L, a short top (0.1 L), then a slide back down to the baseline over the rest (about 60 degrees); wall is a block, tree a trunk with a canopy, cliff a rock face |
+| gap | a parabolic arc over a chasm, peak 0.15 L |
+| updraft | rise to 0.2 L, then a straight glide back to the baseline |
+| slide | a straight downhill run that ends 0.15 L below its start; the baseline of the rest of the track drops with it |
+
+The track ground follows the baseline. Start and finish lines are drawn across
+all six lanes; a simple arch marks the finish.
+
+Built (#18, A1): `src/view/trackPath.ts` (path maths), `src/view/trackMeshes.ts` (ground, water, obstacles, lines, arch, props), review views `?track=<id>&cam=side|start` in `src/view/scene.ts`. All shape values kept as agreed.
+
 ## Race HUD (#19)
 
 **Settled:** no stats during the race; they show on the test menu before and

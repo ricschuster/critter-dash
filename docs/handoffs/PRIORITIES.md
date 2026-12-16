@@ -12,18 +12,22 @@ here; the handoffs hold that.
 
 ## FOCUS NOW
 
-Set 2026-12-15: the headless race is built and tuned; build the view.
+Set 2026-12-15: the track and race playback are built; finish the view.
 
-1. Build #18, the 3D race view (`docs/design/04_race_slice.md`, Camera and
-   Tracks), then #19 HUD and #20 results with the test menu.
-2. Tablet frame-rate check for ADR 0003 (phone passed at 60 fps).
-3. Owner reads the brief and core design note and corrects them (#7).
+1. Finish #18: package B (countdown, camera cuts, sound) and the chase camera
+   gaps in the 2026-12-15d handoff. Then #19 HUD and #20 results with the test
+   menu.
+2. Owner tries a race on the phone (`npm run dev`, tap to race): species tell
+   apart, own critter easy to follow, wobble not jumpy.
+3. Tablet frame-rate check for ADR 0003 (phone passed at 60 fps), now with the
+   race scene.
+4. Owner reads the brief and core design note and corrects them (#7).
 
 ## NOW: M1 race slice
 
 Exit test: a family member watches five races, can say who won and why, and
 says whether races feel too quiet; the luck targets hold in the harness.
-Headless race done (#13 to #17). Next: #18 3D view, #19 HUD, #20 results, and
+Headless race done (#13 to #17); #18 track and playback built. Next: finish #18, #19 HUD, #20 results, and
 the #21 playtest.
 
 ## Milestone order

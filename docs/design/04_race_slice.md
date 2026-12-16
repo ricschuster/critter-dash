@@ -79,7 +79,7 @@ takes. Its length in metres follows: `length = seconds x base`. The preview
 and HUD track strips draw each section with a width in proportion to its
 reference seconds, so what the player sees is how much it matters.
 
-- A track is 5 to 8 sections, about 30 reference seconds in all (a check test
+- A track is 4 to 8 sections (Sprint Field has 4), about 30 reference seconds in all (a check test
   allows 28 to 32). Lengths come out at about 150 to 300 m.
 - The M1 track is straight, with six side-by-side lanes. Curves can come later.
 - Each section type has a path shape, and the simulation's distance is the
@@ -103,6 +103,9 @@ Test tracks (reference seconds per section, tuning start):
 Sprint Field has no water, so the swim gadget does nothing there: a test that
 the choice matters.
 
+Built (#14): `src/core/types.ts`, `src/core/sections.ts`, `src/core/tracks.ts`.
+The section-count rule in `validateTrack` is 4 to 8.
+
 ## Critters in M1
 
 Cup 1 ceiling is 20, so the reference stat is 12. Stats run, swim, climb, fly.
@@ -119,6 +122,8 @@ Names are placeholders. (tuning start)
 
 Leanings as in the core design note: beaver swim, run, weak climb; fox run,
 climb, weak swim; flying squirrel fly, climb, weak swim.
+
+Built (#15): `src/core/critters.ts`, `src/core/gadgets.ts`.
 
 ## The M1 gadget
 

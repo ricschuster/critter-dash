@@ -10,6 +10,7 @@ import {
 } from "three";
 
 import type { RaceResult } from "../core/types";
+import { blendCameras } from "./cameraBlend";
 import type { CameraDirector } from "./cameraDirector";
 import {
   CHASE_VFOV,
@@ -17,6 +18,7 @@ import {
   NEAR_HIDE,
   surfaceHeightAt,
 } from "./chaseCamera";
+import { createCutDirector, planCuts } from "./cutDirector";
 import {
   type RaceOptions,
   raceCritters,
@@ -24,6 +26,7 @@ import {
   yourLane,
 } from "./raceOptions";
 import { RacePlayer } from "./racePlayer";
+import { createRaceSounds } from "./raceSounds";
 import { createSideCamera, createStartCamera } from "./reviewCameras";
 import { createStartPan, PAN_SECONDS } from "./startPan";
 import { createTrackMeshes } from "./trackMeshes";
@@ -94,8 +97,17 @@ export function createScene(
           (z) => surfaceHeightAt(path.points, z),
         )
       : null;
+  const cuts = chase
+    ? createCutDirector(chase, () => player.focus, path)
+    : null;
+  const sounds = createRaceSounds(yourLane(opts));
+  const newRace = (result: RaceResult | null) => {
+    player.setResult(result);
+    cuts?.setPlan(result ? planCuts(result, yourLane(opts)) : []);
+    sounds.reset(result);
+  };
   const director: CameraDirector =
-    chase ??
+    cuts ??
     (opts.cam === "side" ? createSideCamera(path) : createStartCamera());
 
   const pan = chase ? createStartPan() : null;
@@ -121,10 +133,10 @@ export function createScene(
     onFrame: null,
     setRace: (result) => {
       stage = "racing";
-      player.setResult(result);
+      newRace(result);
     },
     startCountdown: (result) => {
-      player.setResult(result);
+      newRace(result);
       player.hold = true;
       pan?.reset();
       cdTime = 0;
@@ -170,6 +182,8 @@ export function createScene(
       cdTime += dt;
     }
     player.update(dt, chase ? chase.distance / 9 : 1);
+    if (stage === "racing" && !player.hold)
+      sounds.update(player.time, player.phase, opts.at !== null);
     director.update(player.time, dt);
     let cam = director.camera;
     if (chase && pan) {
@@ -178,16 +192,12 @@ export function createScene(
         cam = pan.camera;
       } else if (blendTime < BLEND_SECONDS) {
         blendTime += dt;
-        const u = Math.min(1, blendTime / BLEND_SECONDS);
-        const k = u * u * (3 - 2 * u);
-        blendCam.position.lerpVectors(
-          pan.camera.position,
-          chase.camera.position,
-          k,
+        blendCameras(
+          blendCam,
+          pan.camera,
+          director.camera,
+          blendTime / BLEND_SECONDS,
         );
-        blendCam.quaternion
-          .copy(pan.camera.quaternion)
-          .slerp(chase.camera.quaternion, k);
         cam = blendCam;
       }
       player.hideNear(cam.position, NEAR_HIDE);

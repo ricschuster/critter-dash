@@ -181,7 +181,9 @@ export function createChaseDirector(
       // Damp the height and the pull-in; z follows the critter exactly.
       ty = first ? f.y : ty + (f.y - ty) * (1 - Math.exp(-dt * 3.5));
       const c = compute(f, ty, camera.aspect);
-      ts = first ? c.target : ts + (c.target - ts) * (1 - Math.exp(-dt / PULL_TAU));
+      ts = first
+        ? c.target
+        : ts + (c.target - ts) * (1 - Math.exp(-dt / PULL_TAU));
       first = false;
       director.distance = c.distance * ts;
       const pose = c.at(ts);

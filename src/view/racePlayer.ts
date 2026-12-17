@@ -8,7 +8,7 @@ import {
   createCritterModel,
   createMarker,
 } from "./critterModels";
-import { laneX, type TrackPath } from "./trackPath";
+import { laneX, type Phase, type TrackPath } from "./trackPath";
 
 /** Seconds the finished racers stay on screen before the race counts as done. */
 export const FINISH_HOLD = 1.5;
@@ -30,6 +30,8 @@ export class RacePlayer {
   hold = false;
   /** Where your critter is, for the camera and the sun. */
   readonly focus: Focus = { x: 0, y: 0, z: 0 };
+  /** Path phase under your critter, for sound triggers. */
+  phase: Phase = "run";
 
   private result: RaceResult | null = null;
   private readonly models: CritterModel[];
@@ -95,6 +97,7 @@ export class RacePlayer {
         this.focus.x = laneX(lane);
         this.focus.y = p.y;
         this.focus.z = p.z;
+        this.phase = p.phase;
       }
     });
   }

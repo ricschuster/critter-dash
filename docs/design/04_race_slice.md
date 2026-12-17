@@ -223,9 +223,17 @@ changes to their meaning come back to this note.
 - **Chase (default):** behind and a little above your critter, looking down the
   track. The distance is set from the screen's shape so all six lanes fit the
   width at your critter: portrait pulls back and up, landscape comes closer.
-  It leans toward your lane but keeps the pack in view.
+  It leans toward your lane.
+- **When your critter leads (settled 2026-12-16):** the camera stays close
+  behind your critter, at its normal distance; rivals show only when they are
+  near. The track strip (#19) shows the gap. Rivals that come closer to the
+  camera than its near distance are hidden, so no body part fills the frame.
 - **Start:** a slow pan along the six lanes during a 3, 2, 1 countdown (about
-  3 s, before the race clock starts).
+  3 s, before the race clock starts). **Settled 2026-12-16:** big "3", "2",
+  "1", "Go!" over the race, a short beep on each number and a higher beep on
+  Go, made in code like the other sounds.
+- **Sound control (settled 2026-12-16):** no mute button yet; #19 adds a small
+  speaker button.
 - **Gadget close-up:** about 2 s side view of your critter on its first gadget
   use of the race; later uses show the effect and the HUD glow, without a cut.
   Rivals' gadgets get no cuts. Quirks reuse this cut in M3.
@@ -256,6 +264,18 @@ numbers are Claude's first cut, to check by eye.
   at that time.
 - **Sound (settled):** simple splash, whoosh and cheer made in code with Web
   Audio; no sound files.
+- **Package B, first cut (Claude, 2026-12-16; check by eye):**
+  - Chase width fit: the six lanes fit the width at a plane 3 m behind your
+    critter, not at your critter, so a racer just behind yours in an outer
+    lane stays in frame. Rivals within 2.5 m of the camera are hidden.
+  - Crest: the line of sight to your critter's head (not its feet) must clear
+    the ground all the way from the camera.
+  - Countdown: the race phase goes waiting, countdown (3 s of start pan and
+    numbers), racing, finished. The race clock starts at "Go!".
+  - Sounds play for your critter only, so six racers do not stack: a splash
+    when it enters water, a whoosh when its gadget fires (every use), a cheer
+    when the winner crosses the line. Beeps for the countdown. Audio unlocks on
+    the tap.
 - **Lanes:** six lanes, 1.6 m wide, the same height profile in every lane. All
   six racers race; your critter keeps its entry lane.
 - **Pose:** each critter is placed at the path point for its distance

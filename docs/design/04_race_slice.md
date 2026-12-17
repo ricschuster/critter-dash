@@ -285,6 +285,7 @@ numbers are Claude's first cut, to check by eye.
   sway.
 
 - **Built (#18, A2):** `src/view/raceOptions.ts` (URL options, `RaceInput`), `src/view/critterModels.ts` (species models, marker), `src/view/racePlayer.ts` (playback clock, placement, pose), `src/view/chaseCamera.ts` (fit maths, chase director, crest clearance) behind the `CameraDirector` seam in `src/view/cameraDirector.ts`, `src/view/reviewCameras.ts`, `src/view/scene.ts` (composition, sun follows the chase target), `src/ui/Overlay.tsx` (Tap to race flow) and `src/main.tsx`. `window.__critterDash` is `{ ready, phase }`. Start pan, countdown, gadget close-up, finish camera, cut rules and sound are package B.
+- **Built (#18, B1):** chase fixes in `src/view/chaseCamera.ts` (lane fit at 3 m behind your critter, line of sight to the head clear over the whole span with a 0.7 m margin and a 24 m height cap, rivals within 2.5 m hidden via `RacePlayer.hideNear`); `src/view/startPan.ts` (3 s pan, then a 0.4 s blend to the chase in `src/view/scene.ts`); countdown phase in `src/ui/Overlay.tsx` and `src/main.tsx` (big numbers, `Go!` for 0.7 s, `at=` skips it); `src/view/sound.ts` (beeps wired; splash, whoosh and cheer written, wired in B2). Gadget close-up, finish camera and cut rules are B2.
 
 ### Path shapes
 

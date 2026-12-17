@@ -26,3 +26,11 @@ test.describe("race review shots", () => {
       await shot(page, t, `review-out/race-portrait-${t}.png`);
   });
 });
+
+test("countdown shot", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/?auto&seed=7");
+  await page.waitForFunction(() => window.__critterDash?.phase === "countdown");
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: "review-out/race-countdown.png" });
+});

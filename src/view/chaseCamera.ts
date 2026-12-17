@@ -84,49 +84,107 @@ export interface ChaseDirector extends CameraDirector {
   readonly distance: number;
 }
 
+/** Metres above the head the chase camera may normally rise. */
+export const CHASE_HEIGHT_CAP = 6;
+/** Closest the camera may be pulled in to your critter's head. */
+export const MIN_PULL_DISTANCE = 3;
+/** Clearance kept above the ground along the line of sight. */
+export const SIGHT_MARGIN = 0.7;
+/** Time constant (seconds) of the pull-in easing. */
+export const PULL_TAU = 0.3;
+
+interface Vec {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/**
+ * Scale (0..1) applied to the camera's offset from the head so the line of
+ * sight clears the ground profile. 1 means no pull-in; the result never goes
+ * below minDist metres from the head.
+ */
+export function pullInScale(
+  cam: Vec,
+  head: Vec,
+  baselineAt: (z: number) => number,
+  margin = SIGHT_MARGIN,
+  minDist = MIN_PULL_DISTANCE,
+): number {
+  const dx = cam.x - head.x;
+  const dy = cam.y - head.y;
+  const dz = cam.z - head.z;
+  const dist = Math.hypot(dx, dy, dz);
+  if (dist <= minDist) return 1;
+  const sMin = minDist / dist;
+  const clear = (s: number) => {
+    const cy = head.y + dy * s;
+    const cz = head.z + dz * s;
+    for (let k = 0; k < 20; k++) {
+      const fr = k / 20;
+      const y = cy + (head.y - cy) * fr;
+      const z = cz + (head.z - cz) * fr;
+      if (y < baselineAt(z) + margin) return false;
+    }
+    return true;
+  };
+  for (let s = 1; s > sMin; s -= 0.04) if (clear(s)) return s;
+  return sMin;
+}
+
 export function createChaseDirector(
   getFocus: () => Focus,
   baselineAt: (z: number) => number,
-): ChaseDirector {
+): ChaseDirector & { reset(): void } {
   const camera = new PerspectiveCamera(CHASE_VFOV, 1, 0.1, 500);
   let ty = 0;
+  let ts = 1;
   let first = true;
 
+  // The ideal pose with a modest height cap, then pulled in toward the head
+  // along the line of sight until the ground no longer hides it.
   const compute = (f: Focus, y: number, aspect: number) => {
     const { distance, elevation } = chaseFit(aspect);
     const lean = f.x * CHASE_LEAN;
     const cz = f.z + distance * Math.cos(elevation);
-    const aim = y + 0.3;
-    const head = y + 0.8;
-    let cy = Math.max(y + distance * Math.sin(elevation), baselineAt(cz) + 1);
-    // Keep the ground (a wall crest, say) from hiding the critter's head: the
-    // line of sight must clear the baseline over the whole span, up to just
-    // short of the critter.
-    for (let k = 1; k <= 19; k++) {
-      const fr = k / 20;
-      const ground = baselineAt(cz + (f.z - cz) * fr) + 0.7;
-      cy = Math.max(cy, Math.min((ground - head * fr) / (1 - fr), head + 24));
-    }
-    return {
-      distance,
-      pose: { x: lean, y: cy, z: cz, aimX: lean, aimY: aim, aimZ: f.z },
-    };
+    const head = { x: f.x, y: y + 0.8, z: f.z };
+    const cy = Math.max(
+      Math.min(y + distance * Math.sin(elevation), head.y + CHASE_HEIGHT_CAP),
+      baselineAt(cz) + 1,
+    );
+    const cam = { x: lean, y: cy, z: cz };
+    const target = pullInScale(cam, head, baselineAt);
+    const at = (s: number): CameraPose => ({
+      x: head.x + (cam.x - head.x) * s,
+      y: head.y + (cam.y - head.y) * s,
+      z: head.z + (cam.z - head.z) * s,
+      aimX: lean,
+      aimY: y + 0.3,
+      aimZ: f.z,
+    });
+    return { distance, target, at };
   };
 
-  const director: ChaseDirector & { distance: number } = {
+  const director: ChaseDirector & { distance: number; reset(): void } = {
     camera,
     distance: 12,
+    reset() {
+      first = true;
+    },
     pose() {
       const f = getFocus();
-      return compute(f, f.y, camera.aspect).pose;
+      const c = compute(f, f.y, camera.aspect);
+      return c.at(c.target);
     },
     update(_time, dt) {
       const f = getFocus();
-      // Damp the height only; z follows the critter exactly.
+      // Damp the height and the pull-in; z follows the critter exactly.
       ty = first ? f.y : ty + (f.y - ty) * (1 - Math.exp(-dt * 3.5));
+      const c = compute(f, ty, camera.aspect);
+      ts = first ? c.target : ts + (c.target - ts) * (1 - Math.exp(-dt / PULL_TAU));
       first = false;
-      const { distance, pose } = compute(f, ty, camera.aspect);
-      director.distance = distance;
+      director.distance = c.distance * ts;
+      const pose = c.at(ts);
       camera.position.set(pose.x, pose.y, pose.z);
       camera.lookAt(pose.aimX, pose.aimY, pose.aimZ);
     },

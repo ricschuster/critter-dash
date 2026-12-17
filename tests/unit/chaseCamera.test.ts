@@ -4,6 +4,9 @@ import {
   CHASE_LEAN,
   CHASE_VFOV,
   chaseFit,
+  MIN_PULL_DISTANCE,
+  pullInScale,
+  SIGHT_MARGIN,
   visibleHalfWidth,
 } from "../../src/view/chaseCamera";
 import { LANE_COUNT, LANE_WIDTH, laneX } from "../../src/view/trackPath";
@@ -48,5 +51,31 @@ describe("chaseFit", () => {
     const l = chaseFit(16 / 9);
     expect(p.distance).toBeGreaterThan(l.distance);
     expect(p.elevation).toBeGreaterThan(l.elevation);
+  });
+});
+
+describe("pullInScale", () => {
+  const head = { x: 0, y: 1, z: 0 };
+  const cam = { x: 0, y: 4, z: 14 };
+  it("leaves a clear view alone", () => {
+    expect(pullInScale(cam, head, () => 0)).toBe(1);
+  });
+  it("pulls in until a wall crest no longer blocks the view", () => {
+    const wall = (z: number) => (z > 4 && z < 6 ? 6 : 0);
+    const s = pullInScale(cam, head, wall);
+    expect(s).toBeLessThan(1);
+    const cz = head.z + (cam.z - head.z) * s;
+    const cy = head.y + (cam.y - head.y) * s;
+    for (let k = 0; k < 20; k++) {
+      const fr = k / 20;
+      const z = cz + (head.z - cz) * fr;
+      const y = cy + (head.y - cy) * fr;
+      expect(y).toBeGreaterThanOrEqual(wall(z) + SIGHT_MARGIN);
+    }
+  });
+  it("never goes closer than the minimum distance", () => {
+    const s = pullInScale(cam, head, () => 100);
+    const d = Math.hypot(cam.x, cam.y - head.y, cam.z) * s;
+    expect(d).toBeCloseTo(MIN_PULL_DISTANCE, 5);
   });
 });

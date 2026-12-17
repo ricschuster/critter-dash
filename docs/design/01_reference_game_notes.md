@@ -36,6 +36,45 @@ numbers are theirs and must not be copied (see the brief and ADR 0002).
   (about +25% at level 1, rising a few percent a level). They unlock and level
   up through the Hall of Fame (see Collection).
 
+### Race camera
+
+Seen 2026-12-16 in one recorded race on the owner's phone (portrait, a 210 m
+beach track of sand, pools, low step-up walls and a short climb). Behaviour
+only; the recording stays out of the repo.
+
+- **Timeline:** about 1.5 s fly-over, about 2 s countdown, about 17 s race,
+  then a hard cut to the podium and results. The whole race, tap to results,
+  is about 21 s.
+- **Fly-over:** starts high above the far end, looking back along the whole
+  track (it reads as a floating island), and swoops down and in to just
+  behind and above the start line.
+- **Countdown:** a fixed shot from behind and above the start line, all six
+  racers in a row facing away up the track. "3", "2", "1", "Go!" are big
+  outlined numbers in the middle, about 0.5 s each, fast.
+- **At Go:** the camera moves quickly (well under a second) from the start
+  shot to the race camera on your champ.
+- **Race camera:** high and steep, looking down at about 50 to 60 degrees,
+  and close: your champ is large, about a fifth of the screen width, a little
+  above the middle of the screen. It is yawed well off the track's line (about
+  30 to 45 degrees), so the track runs diagonally up the screen and walls and
+  pool edges show as diagonal bands; the yaw drifts gently from section to
+  section. Only your champ and the racers near it are in view; rivals further
+  away are often off screen. No other cut during the race.
+- **Walls and climbs:** the steep view sees over every wall; a climb reads as
+  a step seen from above, and the camera never gets close to the wall face.
+- **Water:** the steep view shows the pool as a big flat area with your champ
+  in it; the far shore or the next section is always at the top of the frame.
+- **Gadget use:** no cut. The effect plays on the champ (a burst, a trail),
+  and a bar with the uses count and boost pips floats above it.
+- **Your champ:** a "Your Champ" label with a down arrow floats above it all
+  race.
+- **HUD:** big place ("4th", "2nd") top left beside a small gadget card with
+  its uses; a camera button top right (likely a camera mode switch, not
+  tried); a chat bubble bottom right.
+- **Finish:** no special finish camera; the race camera stays on your champ
+  over the line and the frame shows the finish structure, then a hard cut to
+  results.
+
 ## Gadgets
 
 - One gadget slot per race. A recommended row suggests gadgets for the track,

@@ -29,7 +29,7 @@ export class RacePlayer {
   /** While true the race clock stays put (the start countdown). */
   hold = false;
   /** Where your critter is, for the camera and the sun. */
-  readonly focus: Focus = { x: 0, y: 0, z: 0 };
+  readonly focus: Focus = { x: 0, y: 0, z: 0, dist: 0 };
   /** Path phase under your critter, for sound triggers. */
   phase: Phase = "run";
 
@@ -97,6 +97,7 @@ export class RacePlayer {
         this.focus.x = laneX(lane);
         this.focus.y = p.y;
         this.focus.z = p.z;
+        this.focus.dist = dist;
         this.phase = p.phase;
       }
     });

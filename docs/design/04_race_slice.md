@@ -231,9 +231,10 @@ changes to their meaning come back to this note.
 - **Live review (2026-12-16):** camera work is judged on a live race
   (`npm run watch`, a frame sheet of an emulated phone), not only on frozen
   `at=` shots. The first live run of seed 7 showed the camera against the wall
-  face (all brown or black for 2 to 3 s), looking straight down at the river
-  after the slide, the finish arch post blocking the finish shot, and your
-  critter out of frame at the finish in portrait.
+  face (all brown or black for 2 to 3 s), looking straight down at the water
+  at the pool or river (the slide is the last section, so not after it), the
+  finish arch post blocking the finish shot, and your critter out of frame at
+  the finish in portrait.
 - **When your critter leads (settled 2026-12-16):** the camera stays close
   behind your critter, at its normal distance; rivals show only when they are
   near. The track strip (#19) shows the gap. Rivals that come closer to the

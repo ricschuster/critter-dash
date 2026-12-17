@@ -70,8 +70,8 @@ export function createCutDirector(
   const finish = new PerspectiveCamera(CHASE_VFOV, 1, 0.1, 500);
   const from = new PerspectiveCamera(CHASE_VFOV, 1, 0.1, 500);
   const end = path.pointAt(path.length);
-  finish.position.set(14, end.y + 2.5, end.z + 5);
-  finish.lookAt(0, end.y + 0.5, end.z - 1);
+  finish.position.set(8, end.y + 1.8, end.z - 2);
+  finish.lookAt(0, end.y + 0.5, end.z + 4);
 
   let cuts: Cut[] = [];
   let active: CutKind | "chase" = "chase";

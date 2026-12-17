@@ -5,6 +5,7 @@ import {
   CHASE_VFOV,
   chaseFit,
   MIN_PULL_DISTANCE,
+  pullIn,
   pullInScale,
   SIGHT_MARGIN,
   visibleHalfWidth,
@@ -77,5 +78,16 @@ describe("pullInScale", () => {
     const s = pullInScale(cam, head, () => 100);
     const d = Math.hypot(cam.x, cam.y - head.y, cam.z) * s;
     expect(d).toBeCloseTo(MIN_PULL_DISTANCE, 5);
+  });
+});
+
+describe("pullIn lift", () => {
+  it("lifts only when the closest point is still hidden", () => {
+    const head = { x: 0, y: 3, z: 0 };
+    const cam = { x: 0, y: 4, z: 14 };
+    // A crest one metre behind the head hides it from any near flat view.
+    const crest = (z: number) => (z > 0.5 && z < 1.5 ? 5 : 0);
+    expect(pullIn(cam, head, crest).lift).toBeGreaterThan(0);
+    expect(pullIn(cam, head, () => 0).lift).toBe(0);
   });
 });

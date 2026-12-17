@@ -100,25 +100,27 @@ interface Vec {
 }
 
 /**
- * Scale (0..1) applied to the camera's offset from the head so the line of
- * sight clears the ground profile. 1 means no pull-in; the result never goes
- * below minDist metres from the head.
+ * Pull-in for the camera at `cam` looking at `head`: a scale (0..1) on the
+ * offset from the head so the line of sight clears the ground profile (1 means
+ * none), never closer than minDist metres. If even the closest point is hidden
+ * (the critter is just behind a wall crest), `lift` is the extra height, up to
+ * CHASE_HEIGHT_CAP, that lets the camera see over it.
  */
-export function pullInScale(
+export function pullIn(
   cam: Vec,
   head: Vec,
   baselineAt: (z: number) => number,
   margin = SIGHT_MARGIN,
   minDist = MIN_PULL_DISTANCE,
-): number {
+): { scale: number; lift: number } {
   const dx = cam.x - head.x;
   const dy = cam.y - head.y;
   const dz = cam.z - head.z;
   const dist = Math.hypot(dx, dy, dz);
-  if (dist <= minDist) return 1;
+  if (dist <= minDist) return { scale: 1, lift: 0 };
   const sMin = minDist / dist;
-  const clear = (s: number) => {
-    const cy = head.y + dy * s;
+  const clear = (s: number, lift: number) => {
+    const cy = head.y + dy * s + lift;
     const cz = head.z + dz * s;
     for (let k = 0; k < 20; k++) {
       const fr = k / 20;
@@ -128,8 +130,22 @@ export function pullInScale(
     }
     return true;
   };
-  for (let s = 1; s > sMin; s -= 0.04) if (clear(s)) return s;
-  return sMin;
+  for (let s = 1; s > sMin; s -= 0.04)
+    if (clear(s, 0)) return { scale: s, lift: 0 };
+  for (let lift = 0; lift <= CHASE_HEIGHT_CAP; lift += 0.5)
+    if (clear(sMin, lift)) return { scale: sMin, lift };
+  return { scale: sMin, lift: CHASE_HEIGHT_CAP };
+}
+
+/** The scale part of pullIn. */
+export function pullInScale(
+  cam: Vec,
+  head: Vec,
+  baselineAt: (z: number) => number,
+  margin = SIGHT_MARGIN,
+  minDist = MIN_PULL_DISTANCE,
+): number {
+  return pullIn(cam, head, baselineAt, margin, minDist).scale;
 }
 
 export function createChaseDirector(
@@ -139,6 +155,7 @@ export function createChaseDirector(
   const camera = new PerspectiveCamera(CHASE_VFOV, 1, 0.1, 500);
   let ty = 0;
   let ts = 1;
+  let tl = 0;
   let first = true;
 
   // The ideal pose with a modest height cap, then pulled in toward the head
@@ -153,10 +170,10 @@ export function createChaseDirector(
       baselineAt(cz) + 1,
     );
     const cam = { x: lean, y: cy, z: cz };
-    const target = pullInScale(cam, head, baselineAt);
-    const at = (s: number): CameraPose => ({
+    const target = pullIn(cam, head, baselineAt);
+    const at = (s: number, lift: number): CameraPose => ({
       x: head.x + (cam.x - head.x) * s,
-      y: head.y + (cam.y - head.y) * s,
+      y: head.y + (cam.y - head.y) * s + lift,
       z: head.z + (cam.z - head.z) * s,
       aimX: lean,
       aimY: y + 0.3,
@@ -174,19 +191,19 @@ export function createChaseDirector(
     pose() {
       const f = getFocus();
       const c = compute(f, f.y, camera.aspect);
-      return c.at(c.target);
+      return c.at(c.target.scale, c.target.lift);
     },
     update(_time, dt) {
       const f = getFocus();
       // Damp the height and the pull-in; z follows the critter exactly.
       ty = first ? f.y : ty + (f.y - ty) * (1 - Math.exp(-dt * 3.5));
       const c = compute(f, ty, camera.aspect);
-      ts = first
-        ? c.target
-        : ts + (c.target - ts) * (1 - Math.exp(-dt / PULL_TAU));
+      const k = 1 - Math.exp(-dt / PULL_TAU);
+      ts = first ? c.target.scale : ts + (c.target.scale - ts) * k;
+      tl = first ? c.target.lift : tl + (c.target.lift - tl) * k;
       first = false;
       director.distance = c.distance * ts;
-      const pose = c.at(ts);
+      const pose = c.at(ts, tl);
       camera.position.set(pose.x, pose.y, pose.z);
       camera.lookAt(pose.aimX, pose.aimY, pose.aimZ);
     },

@@ -27,6 +27,14 @@ test.describe("race review shots", () => {
   });
 });
 
+// From planCuts for seed 7 (Meadow Mix, Bodo): gadget close-up 4.41 to 6.41 s,
+// finish shot 23.35 to 27.85 s. Hard-coded; update if the sim or plan changes.
+test("cut shots", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await shot(page, 5.4, "review-out/race-gadget.png");
+  await shot(page, 25.5, "review-out/race-finish.png");
+});
+
 test("countdown shot", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/?auto&seed=7");

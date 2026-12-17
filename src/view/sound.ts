@@ -1,0 +1,124 @@
+/** Small synthesized sounds (Web Audio only, no files). Safe no-ops if locked. */
+
+let ctx: AudioContext | null = null;
+let noise: AudioBuffer | null = null;
+
+/** Call synchronously inside a tap: creates and resumes the audio context. */
+export function unlock(): void {
+  try {
+    if (!ctx) {
+      const Ctor =
+        window.AudioContext ??
+        (window as unknown as { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext;
+      if (!Ctor) return;
+      ctx = new Ctor();
+    }
+    if (ctx.state === "suspended") void ctx.resume();
+  } catch {
+    ctx = null;
+  }
+}
+
+function live(): AudioContext | null {
+  return ctx && ctx.state === "running" ? ctx : null;
+}
+
+function noiseBuffer(c: AudioContext): AudioBuffer {
+  if (!noise || noise.sampleRate !== c.sampleRate) {
+    noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+    const d = noise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  return noise;
+}
+
+/** A gain node that rises fast to `peak` then fades out by `dur`. */
+function envelope(c: AudioContext, at: number, dur: number, peak: number) {
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(peak, at + Math.min(0.03, dur / 4));
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  g.connect(c.destination);
+  return g;
+}
+
+function tone(
+  c: AudioContext,
+  at: number,
+  dur: number,
+  from: number,
+  to: number,
+  peak: number,
+  type: OscillatorType = "sine",
+): void {
+  const o = c.createOscillator();
+  o.type = type;
+  o.frequency.setValueAtTime(from, at);
+  o.frequency.exponentialRampToValueAtTime(to, at + dur);
+  o.connect(envelope(c, at, dur, peak));
+  o.start(at);
+  o.stop(at + dur + 0.05);
+}
+
+/** Filtered noise whose centre frequency glides from `from` to `to`. */
+function hiss(
+  c: AudioContext,
+  at: number,
+  dur: number,
+  kind: BiquadFilterType,
+  from: number,
+  to: number,
+  q: number,
+  peak: number,
+): void {
+  const src = c.createBufferSource();
+  src.buffer = noiseBuffer(c);
+  const f = c.createBiquadFilter();
+  f.type = kind;
+  f.Q.value = q;
+  f.frequency.setValueAtTime(from, at);
+  f.frequency.exponentialRampToValueAtTime(to, at + dur);
+  src.connect(f);
+  f.connect(envelope(c, at, dur, peak));
+  src.start(at);
+  src.stop(at + dur + 0.05);
+}
+
+/** Countdown beep: short for 3, 2, 1; higher and longer for Go. */
+export function beep(high: boolean): void {
+  const c = live();
+  if (!c) return;
+  const t = c.currentTime + 0.01;
+  if (high) tone(c, t, 0.4, 880, 880, 0.22, "triangle");
+  else tone(c, t, 0.16, 440, 440, 0.2, "triangle");
+}
+
+/** Water splash: a soft burst of low-passed noise and a bubble blip. */
+export function splash(): void {
+  const c = live();
+  if (!c) return;
+  const t = c.currentTime + 0.01;
+  hiss(c, t, 0.5, "lowpass", 2200, 350, 0.7, 0.35);
+  tone(c, t + 0.05, 0.18, 300, 700, 0.12);
+}
+
+/** Gadget whoosh: noise swept up and back down. */
+export function whoosh(): void {
+  const c = live();
+  if (!c) return;
+  const t = c.currentTime + 0.01;
+  hiss(c, t, 0.35, "bandpass", 400, 2600, 1.2, 0.3);
+  hiss(c, t + 0.3, 0.4, "bandpass", 2600, 500, 1.2, 0.2);
+}
+
+/** A little crowd cheer: a wash of noise plus rising happy tones. */
+export function cheer(): void {
+  const c = live();
+  if (!c) return;
+  const t = c.currentTime + 0.01;
+  hiss(c, t, 1.9, "bandpass", 1100, 1500, 0.8, 0.22);
+  tone(c, t, 0.5, 520, 780, 0.1, "triangle");
+  tone(c, t + 0.2, 0.6, 660, 990, 0.1, "triangle");
+  tone(c, t + 0.4, 0.9, 780, 1170, 0.09, "triangle");
+}

@@ -1,5 +1,5 @@
 /** Plays a RaceResult back: places and poses every critter each frame. */
-import { Group } from "three";
+import { Group, type Vector3 } from "three";
 import { positionAt, racerFor } from "../core/simulation";
 import type { Critter, RaceResult } from "../core/types";
 import type { Focus } from "./cameraDirector";
@@ -26,6 +26,8 @@ export class RacePlayer {
   /** Playback speed; fixed at 1 in M1 (design note, "Playback clock"). */
   rate = 1;
   time = 0;
+  /** While true the race clock stays put (the start countdown). */
+  hold = false;
   /** Where your critter is, for the camera and the sun. */
   readonly focus: Focus = { x: 0, y: 0, z: 0 };
 
@@ -63,13 +65,23 @@ export class RacePlayer {
 
   update(dt: number, markerScale = 1): void {
     this.clock += dt;
-    if (this.result && this.frozenAt === null) this.time += dt * this.rate;
+    if (this.result && this.frozenAt === null && !this.hold)
+      this.time += dt * this.rate;
     this.place(dt);
     const s = Math.max(1, markerScale);
     this.marker.scale.setScalar(s);
     this.marker.position.y =
       (1.05 + Math.abs(Math.sin(this.clock * 4)) * 0.18) * s;
     this.marker.rotation.y = this.clock * 2;
+  }
+
+  /** Hide rivals closer than `near` metres to the camera (never your own). */
+  hideNear(camera: Vector3, near: number): void {
+    this.models.forEach((model, lane) => {
+      model.root.visible =
+        lane === this.mine ||
+        model.root.position.distanceToSquared(camera) >= near * near;
+    });
   }
 
   private place(dt: number): void {

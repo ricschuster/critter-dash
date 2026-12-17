@@ -7,6 +7,7 @@ import {
   randomSeed,
 } from "./view/raceOptions";
 import { createScene } from "./view/scene";
+import { beep, unlock } from "./view/sound";
 
 declare global {
   interface Window {
@@ -29,6 +30,7 @@ let frames = 0;
 let windowStart = performance.now();
 let ready = false;
 let phase: RacePhase = "waiting";
+let count: string | null = null;
 let seed: number = opts.seed ?? randomSeed();
 
 const subscribeFps = (cb: (fps: number) => void) => {
@@ -43,6 +45,7 @@ function publish() {
       subscribeFps={subscribeFps}
       phase={phase}
       seed={reviewCam ? null : seed}
+      count={count}
       tappable={!reviewCam}
       onTap={onTap}
     />,
@@ -51,13 +54,21 @@ function publish() {
 }
 
 function startRace() {
-  scene.setRace(simulateRace(buildRaceInput(opts, seed)));
-  phase = "racing";
+  const result = simulateRace(buildRaceInput(opts, seed));
+  // `at` freezes the race clock for review shots, so it skips the countdown.
+  if (opts.at !== null) {
+    scene.setRace(result);
+    phase = "racing";
+  } else {
+    scene.startCountdown(result);
+    phase = "countdown";
+  }
   publish();
 }
 
 function onTap() {
-  if (phase === "racing") return;
+  unlock();
+  if (phase === "racing" || phase === "countdown") return;
   if (phase === "finished") seed = randomSeed();
   startRace();
 }
@@ -65,6 +76,16 @@ function onTap() {
 scene.onFrame = (now) => {
   if (!ready) {
     ready = true;
+    publish();
+  }
+  if (phase === "countdown" && scene.stage === "racing") {
+    phase = "racing";
+    publish();
+  }
+  const label = scene.countdownLabel;
+  if (label !== count) {
+    count = label;
+    if (label !== null) beep(label === "Go!");
     publish();
   }
   if (phase === "racing" && scene.finished) {

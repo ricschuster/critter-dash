@@ -26,3 +26,12 @@ test.describe("race review shots", () => {
       await shot(page, t, `review-out/race-portrait-${t}.png`);
   });
 });
+
+test("countdown shot", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/?auto&seed=7");
+  await page.waitForFunction(() => window.__critterDash?.phase === "countdown");
+  // 1.5 s fly-over, then "3", "2", "1": 2.2 s lands on "2".
+  await page.waitForTimeout(2200);
+  await page.screenshot({ path: "review-out/race-countdown.png" });
+});

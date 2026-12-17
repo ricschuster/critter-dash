@@ -72,14 +72,29 @@ export function trackFor(opts: RaceOptions): Track {
   return TRACKS.find((t) => t.id === opts.trackId) ?? at(TRACKS, 0);
 }
 
-/** Your racer's lane (the critter's index in the M1 list). */
-export function yourLane(opts: RaceOptions): number {
-  const i = M1_CRITTERS.findIndex((c) => c.id === opts.critterId);
-  return Math.max(i, 0);
+/** Your critter always races in lane 3, index 2 (owner ruling, as in the reference game). */
+export const YOUR_LANE = 2;
+
+export function yourLane(_opts?: RaceOptions): number {
+  return YOUR_LANE;
 }
 
-export function raceCritters(): readonly Critter[] {
-  return M1_CRITTERS;
+/**
+ * The critter for each lane: yours at index YOUR_LANE, the others in
+ * M1_CRITTERS list order in the remaining lanes.
+ */
+export function laneOrder(critterId: string): readonly Critter[] {
+  const others = M1_CRITTERS.filter((c) => c.id !== critterId);
+  const mine =
+    M1_CRITTERS.find((c) => c.id === critterId) ?? at(M1_CRITTERS, 0);
+  const rest = others.filter((c) => c.id !== mine.id);
+  return [...rest.slice(0, YOUR_LANE), mine, ...rest.slice(YOUR_LANE)];
+}
+
+export function raceCritters(
+  critterId: string = DEFAULT_CRITTER_ID,
+): readonly Critter[] {
+  return laneOrder(critterId);
 }
 
 /** All six racers in lanes 0 to 5; only your critter carries the gadget. */
@@ -88,7 +103,7 @@ export function buildRaceInput(opts: RaceOptions, seed: number): RaceInput {
   return {
     track: trackFor(opts),
     seed,
-    entries: M1_CRITTERS.map((critter, lane) => ({
+    entries: laneOrder(opts.critterId).map((critter, lane) => ({
       critter,
       lane,
       gadget: opts.gadget && lane === mine ? PUFF_FLOATIES : null,

@@ -218,23 +218,46 @@ changes to their meaning come back to this note.
 
 ## Camera
 
-**Settled:** follows your critter, with short cuts for big moments.
+**Settled 2026-12-16 by the owner,** replacing the chase camera with cuts
+(settled 2026-12-15): the race camera works the way the reference game's does
+(`01_reference_game_notes.md`, "Race camera"), with our own numbers, tuned by
+eye on live races.
 
-- **Chase (default):** behind and a little above your critter, looking down the
-  track. The distance is set from the screen's shape so all six lanes fit the
-  width at your critter: portrait pulls back and up, landscape comes closer.
-  It leans toward your lane but keeps the pack in view.
-- **Start:** a slow pan along the six lanes during a 3, 2, 1 countdown (about
-  3 s, before the race clock starts).
-- **Gadget close-up:** about 2 s side view of your critter on its first gadget
-  use of the race; later uses show the effect and the HUD glow, without a cut.
-  Rivals' gadgets get no cuts. Quirks reuse this cut in M3.
-- **Finish:** a side camera at the line from when the leader is 3 s out until
-  your critter crosses, plus 1.5 s. If your critter is far behind, it goes back
-  to the chase after the leader finishes.
-- **Cut rules:** at least 4 s between cuts; no gadget cut within 3 s of the
-  finish shot. Cuts are smooth moves of about 0.4 s, not hard jumps, so small
-  kids keep track.
+- **Race camera:** one camera on your critter all race, no cuts. High and
+  steep, looking down at about 50 to 60 degrees, and close: your critter is
+  about a fifth of the screen width, a little above the middle of the screen.
+  It is turned about 35 degrees off the track's line, so the track runs
+  diagonally up the screen; the camera is always on the right of your critter (your lane is the rightmost), so the other lanes show beyond it; the turn may drift gently from section to section.
+  It zooms by section, eased: further out on runs and wall tops so the next
+  section shows, closer in on water. The steep view sees over walls; the
+  camera never comes within 1 m of the ground or an obstacle. Rivals that come
+  closer to the camera than its near distance are hidden.
+- **Screen shape:** the same angle in portrait and landscape; landscape just
+  shows more to the sides. No lane-fit rule (the six-lane fit and the portrait
+  four-lane rule are dropped).
+- **When your critter leads:** the camera stays on your critter; rivals show
+  only when near. The track strip (#19) shows the gap.
+- **Start:** a fly-over of about 1.5 s, from high above the far end looking
+  back along the whole track, swooping down to behind and above the start
+  line. Then a fixed start shot with all six racers on the line, and a fast
+  countdown, as the reference game: big "3", "2", "1", "Go!", about 0.5 s
+  each, a short beep on each number and a higher beep on Go. At "Go!" the
+  camera moves quickly (about 0.5 s) to the race camera. The race clock starts
+  at "Go!".
+- **Gadget use:** no cut; the effect plays on the critter and the gadget card
+  glows (#19).
+- **Finish:** no finish camera; the race camera stays on your critter over the
+  line. Then the results (#20); until #20, the short hold and "Tap to race
+  again".
+- **Not in M1:** the reference game's camera button (a second, low view from
+  behind). Parked; it showed the critter hidden in water and flat bands.
+- **Sound control (settled 2026-12-16):** no mute button yet; #19 adds a small
+  speaker button.
+- **Live review (2026-12-16):** camera work is judged on a live race
+  (`npm run watch`, a frame sheet of an emulated phone), not only on frozen
+  `at=` shots. The first live run of the old chase camera (seed 7) showed it
+  against the wall face, looking straight down at water, the finish arch post
+  blocking the finish shot, and your critter out of frame in portrait.
 
 ## Race view (#18)
 
@@ -256,15 +279,23 @@ numbers are Claude's first cut, to check by eye.
   at that time.
 - **Sound (settled):** simple splash, whoosh and cheer made in code with Web
   Audio; no sound files.
+- **Package B, first cut (Claude, 2026-12-16):**
+  - The race phase goes waiting, countdown (fly-over and numbers), racing,
+    finished. The race clock starts at "Go!".
+  - Sounds play for your critter only, so six racers do not stack: a splash
+    when it enters water, a whoosh when its gadget fires (every use), a cheer
+    when the winner crosses the line. Beeps for the countdown. Audio unlocks on
+    the tap.
 - **Lanes:** six lanes, 1.6 m wide, the same height profile in every lane. All
-  six racers race; your critter keeps its entry lane.
+  six racers race; your critter always races in lane 3, third from the left as seen from the start, as in the reference game, and the other five fill lanes 1, 2, 4, 5 and 6 in list order (settled by the owner 2026-12-16); the camera sits behind and to the right so rivals show on both sides.
+- **Size:** critters are sized like the reference game, about three quarters of a lane wide or a little more (about 1.3 m in a 1.6 m lane, a view-only scale of 2.2 on the model; settled 2026-12-16).
 - **Pose:** each critter is placed at the path point for its distance
   (`positionAt`) and pitched along the path. Run: a bobbing gait, faster with
   speed. Swim: half under the surface, gentle bob. Climb: body along the face,
   a scramble wiggle; on the back slope, a slide. Fly: limbs spread, a slight
   sway.
 
-- **Built (#18, A2):** `src/view/raceOptions.ts` (URL options, `RaceInput`), `src/view/critterModels.ts` (species models, marker), `src/view/racePlayer.ts` (playback clock, placement, pose), `src/view/chaseCamera.ts` (fit maths, chase director, crest clearance) behind the `CameraDirector` seam in `src/view/cameraDirector.ts`, `src/view/reviewCameras.ts`, `src/view/scene.ts` (composition, sun follows the chase target), `src/ui/Overlay.tsx` (Tap to race flow) and `src/main.tsx`. `window.__critterDash` is `{ ready, phase }`. Start pan, countdown, gadget close-up, finish camera, cut rules and sound are package B.
+- **Built (#18):** `src/view/raceOptions.ts` (URL options, `RaceInput`, your critter in lane 3), `src/view/critterModels.ts` (species models at `CRITTER_SCALE` 2.2, so about 1.3 m wide in a 1.6 m lane, marker above the scaled head), `src/view/racePlayer.ts` (playback clock, placement, pose, near-rival hiding), `src/view/reviewCameras.ts`, `src/view/scene.ts` (composition, sun follows your critter, start timeline), `src/ui/Overlay.tsx` (Tap to race flow, big countdown) and `src/main.tsx`; `window.__critterDash` is `{ ready, phase }`. Race camera in `src/view/raceCamera.ts` behind the `CameraDirector` seam: no cuts, 60 degree vertical field of view, the camera turned 35 degrees off the track's line (drifting up to 6 degrees by section) and placed behind and to the right of your critter, so rivals show on both sides (settled 2026-12-16), the aim shifted a tenth of the distance toward the camera so your critter sits a little above the middle. Shots by path phase (distance, look-down angle, turn): run 16 m, 55, 35 (wall tops 1.5 m further out); climb 14.5 m, 55, 35; slide 16 m, 52, 35; swim 15 m, 38, 22 and gap 22.5 m, 38, 22, lower and turned less so the far shore or edge shows; water or a gap 2 m ahead takes over early. Eased (zoom 0.7 s, turn 1.2 s, height 0.25 s). Height is planned from the path profile: the look-down angle is the steepest needed to see your critter over any crest for it here and over the next 6 m (up to 80 degrees; rising in 0.15 s, falling in 0.8 s), and the camera stays 1 m clear of the ground. Rivals within 3.5 m of the camera are hidden. `src/view/startFlyover.ts`: a 1.5 s fly-over from high past the far end, swinging round and swooping down to a fixed start shot (28 degrees down, all six lanes in the width), then "3", "2", "1" at 0.5 s each; at "Go!" the race clock starts, "Go!" shows 0.5 s and the camera moves to the race camera in 0.5 s (`src/view/cameraBlend.ts`). `at=` skips the start and shows the race camera settled. `src/view/sound.ts` beeps and `src/view/raceSounds.ts` (splash, whoosh per gadget use, cheer at the winner's finish). Review shots `race-<t>.png`, `race-portrait-<t>.png`, `race-countdown.png`. To check: the gap's dark pit floor still fills about half the frame for a moment, and the middle of the long river shows only water and lane floats in portrait.
 
 ### Path shapes
 

@@ -1,12 +1,13 @@
 import { useEffect, useState } from "preact/hooks";
 
-export type RacePhase = "waiting" | "racing" | "finished";
+export type RacePhase = "waiting" | "countdown" | "racing" | "finished";
 
 export function Overlay({
   showFps,
   subscribeFps,
   phase,
   seed,
+  count,
   tappable,
   onTap,
 }: {
@@ -14,6 +15,8 @@ export function Overlay({
   subscribeFps: (cb: (fps: number) => void) => void;
   phase: RacePhase;
   seed: number | null;
+  /** Big countdown text: "3", "2", "1", "Go!" or null. */
+  count: string | null;
   /** False for the review cameras, which have no tap flow. */
   tappable: boolean;
   onTap: () => void;
@@ -29,7 +32,12 @@ export function Overlay({
       {seed !== null && phase !== "waiting" && (
         <div class="seed">seed {seed}</div>
       )}
-      {tappable && phase !== "racing" && (
+      {count !== null && (
+        <div class="count" key={count}>
+          {count}
+        </div>
+      )}
+      {tappable && (phase === "waiting" || phase === "finished") && (
         <button type="button" class="tap" onClick={onTap}>
           {phase === "waiting" ? "Tap to race" : "Tap to race again"}
         </button>

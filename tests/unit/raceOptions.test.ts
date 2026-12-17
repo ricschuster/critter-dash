@@ -53,15 +53,30 @@ describe("buildRaceInput", () => {
     expect(input.entries.map((e) => e.critter.id)).toEqual([
       "bodo",
       "bea",
+      "sky",
       "finn",
+      "fay",
+      "sol",
+    ]);
+    expect(yourLane(o)).toBe(2);
+    input.entries.forEach((e) => {
+      expect(e.gadget !== null).toBe(e.lane === 2);
+    });
+  });
+  it("puts the default Bodo in lane 3 (index 2) and the rest in list order", () => {
+    const o = parseRaceOptions("");
+    const input = buildRaceInput(o, 5);
+    expect(yourLane(o)).toBe(2);
+    expect(input.entries.map((e) => e.critter.id)).toEqual([
+      "bea",
+      "finn",
+      "bodo",
       "fay",
       "sky",
       "sol",
     ]);
-    expect(yourLane(o)).toBe(4);
-    input.entries.forEach((e) => {
-      expect(e.gadget !== null).toBe(e.lane === 4);
-    });
+    expect(input.entries[2]?.gadget).not.toBeNull();
+    expect(input.entries.filter((e) => e.gadget !== null)).toHaveLength(1);
   });
   it("gives nobody a gadget with gadget=0", () => {
     const input = buildRaceInput(parseRaceOptions("gadget=0"), 1);

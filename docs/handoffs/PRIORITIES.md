@@ -12,11 +12,13 @@ here; the handoffs hold that.
 
 ## FOCUS NOW
 
-Set 2026-12-15: the track and race playback are built; finish the view.
+Set 2026-12-16: the race view works like the reference game (camera, lane 3,
+critter size); finish #18 and build the HUD.
 
-1. Finish #18: package B (countdown, camera cuts, sound) and the chase camera
-   gaps in the 2026-12-15d handoff. Then #19 HUD and #20 results with the test
-   menu.
+1. Owner's last look at #18 (critter size, landscape, sound loudness), then
+   close it. Known gaps in the 2026-12-16 handoff: the dark gap pit and the
+   water-only middle of the long river. Then #19 HUD and #20 results with the
+   test menu.
 2. Owner tries a race on the phone (`npm run dev`, tap to race): species tell
    apart, own critter easy to follow, wobble not jumpy.
 3. Tablet frame-rate check for ADR 0003 (phone passed at 60 fps), now with the
@@ -27,8 +29,8 @@ Set 2026-12-15: the track and race playback are built; finish the view.
 
 Exit test: a family member watches five races, can say who won and why, and
 says whether races feel too quiet; the luck targets hold in the harness.
-Headless race done (#13 to #17); #18 track and playback built. Next: finish #18, #19 HUD, #20 results, and
-the #21 playtest.
+Headless race done (#13 to #17); #18 race view built, awaiting the owner's last look. Next: #19 HUD, #20 results, and
+the #21 playtest. Live camera review: `npm run watch`.
 
 ## Milestone order
 

@@ -1,7 +1,7 @@
 /**
  * Placeholder critter models: chunky low-poly primitives, flat shaded, in the
  * racer's colour. About 1 m long (along -z, the running direction) and 0.6 m
- * tall. Real art replaces them later.
+ * tall at unit size, then scaled by CRITTER_SCALE. Real art replaces them later.
  */
 import {
   BoxGeometry,
@@ -23,6 +23,17 @@ export interface CritterModel {
   /** Pose for this frame. pitch in radians (up positive), speed in m/s. */
   update(dt: number, phase: Phase, pitch: number, speed: number): void;
 }
+
+/**
+ * View-only size factor. The unit models are about 0.6 m wide; scaled by this
+ * they are about 1.3 m wide in a 1.6 m lane, chunky like the reference game
+ * (three quarters of a lane or more, settled 2026-12-16).
+ */
+export const CRITTER_SCALE = 2.2;
+/** Height of a critter's middle above its path point (metres, scaled). */
+export const CRITTER_MID = 0.45 * CRITTER_SCALE;
+/** Height of the top of a critter's head above its path point (metres). */
+export const CRITTER_TOP = 0.85 * CRITTER_SCALE;
 
 const SPH = new SphereGeometry(1, 8, 6);
 const BOX = new BoxGeometry(1, 1, 1);
@@ -57,6 +68,7 @@ export function createCritterModel(critter: Critter): CritterModel {
   const root = new Group();
   const body = new Group();
   const rig = new Group();
+  body.scale.setScalar(CRITTER_SCALE);
   root.add(body);
   body.add(rig);
 
@@ -107,7 +119,7 @@ export function createCritterModel(critter: Critter): CritterModel {
         const pivot = new Group();
         pivot.position.set(s * 0.2, 0, 0);
         rig.add(pivot);
-        part(pivot, BOX, limb, [s * 0.225, 0, 0], [0.45, 0.02, 0.42]);
+        part(pivot, BOX, limb, [s * 0.15, 0, 0], [0.3, 0.02, 0.42]);
         flaps.push(pivot);
       }
       part(rig, SPH, dark, [0, 0.25, 0.5], [0.17, 0.3, 0.17]);

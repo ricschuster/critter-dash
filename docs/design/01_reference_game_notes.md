@@ -74,6 +74,16 @@ only; the recording stays out of the repo.
 - **Finish:** no special finish camera; the race camera stays on your champ
   over the line and the frame shows the finish structure, then a hard cut to
   results.
+- **Second race (same track):** confirmed the timeline and the 0.5 s per
+  number countdown. The race camera also zooms by section: higher and further
+  out (your champ small, the next sections in view) on runs and wall tops,
+  closer in on water. On a climb it sits behind and to the side, above the
+  face, so the face is a lit band with the climbers on it.
+- **Camera button:** one tap swings the camera (about 1 s, smooth) to a lower
+  view straight behind your champ, looking along the track. In that view your
+  champ was often low in the frame or hidden in the water, and the next
+  section filled the frame as a flat band. Whether the choice is remembered
+  between races was not checked.
 
 ## Gadgets
 

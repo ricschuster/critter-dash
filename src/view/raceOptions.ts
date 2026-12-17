@@ -6,7 +6,7 @@ import { M1_CRITTERS } from "../core/critters";
 import { PUFF_FLOATIES } from "../core/gadgets";
 import { TRACKS } from "../core/tracks";
 import type { Critter, RaceInput, Track } from "../core/types";
-import { at, LANE_COUNT } from "./trackPath";
+import { at } from "./trackPath";
 
 export type CamMode = "chase" | "side" | "start";
 
@@ -72,23 +72,23 @@ export function trackFor(opts: RaceOptions): Track {
   return TRACKS.find((t) => t.id === opts.trackId) ?? at(TRACKS, 0);
 }
 
-/** Your critter always races in the last lane (owner ruling, lane 6). */
-export const YOUR_LANE = LANE_COUNT - 1;
+/** Your critter always races in lane 3, index 2 (owner ruling, as in the reference game). */
+export const YOUR_LANE = 2;
 
 export function yourLane(_opts?: RaceOptions): number {
   return YOUR_LANE;
 }
 
 /**
- * The critter for each lane: yours in the last lane, the others in
- * M1_CRITTERS list order in lanes 0 to 4.
+ * The critter for each lane: yours at index YOUR_LANE, the others in
+ * M1_CRITTERS list order in the remaining lanes.
  */
 export function laneOrder(critterId: string): readonly Critter[] {
   const others = M1_CRITTERS.filter((c) => c.id !== critterId);
   const mine =
     M1_CRITTERS.find((c) => c.id === critterId) ?? at(M1_CRITTERS, 0);
   const rest = others.filter((c) => c.id !== mine.id);
-  return [...rest, mine];
+  return [...rest.slice(0, YOUR_LANE), mine, ...rest.slice(YOUR_LANE)];
 }
 
 export function raceCritters(

@@ -224,6 +224,16 @@ changes to their meaning come back to this note.
   track. The distance is set from the screen's shape so all six lanes fit the
   width at your critter: portrait pulls back and up, landscape comes closer.
   It leans toward your lane.
+- **Portrait (settled 2026-12-16):** fitting six lanes makes the critters
+  tiny on an upright phone, so portrait fits about four lanes centred on your
+  critter; racers in the far outer lanes may drop out of view when level with
+  yours. Landscape still fits all six.
+- **Live review (2026-12-16):** camera work is judged on a live race
+  (`npm run watch`, a frame sheet of an emulated phone), not only on frozen
+  `at=` shots. The first live run of seed 7 showed the camera against the wall
+  face (all brown or black for 2 to 3 s), looking straight down at the river
+  after the slide, the finish arch post blocking the finish shot, and your
+  critter out of frame at the finish in portrait.
 - **When your critter leads (settled 2026-12-16):** the camera stays close
   behind your critter, at its normal distance; rivals show only when they are
   near. The track strip (#19) shows the gap. Rivals that come closer to the

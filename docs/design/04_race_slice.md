@@ -218,42 +218,46 @@ changes to their meaning come back to this note.
 
 ## Camera
 
-**Settled:** follows your critter, with short cuts for big moments.
+**Settled 2026-12-16 by the owner,** replacing the chase camera with cuts
+(settled 2026-12-15): the race camera works the way the reference game's does
+(`01_reference_game_notes.md`, "Race camera"), with our own numbers, tuned by
+eye on live races.
 
-- **Chase (default):** behind and a little above your critter, looking down the
-  track. The distance is set from the screen's shape so all six lanes fit the
-  width at your critter: portrait pulls back and up, landscape comes closer.
-  It leans toward your lane.
-- **Portrait (settled 2026-12-16):** fitting six lanes makes the critters
-  tiny on an upright phone, so portrait fits about four lanes centred on your
-  critter; racers in the far outer lanes may drop out of view when level with
-  yours. Landscape still fits all six.
-- **Live review (2026-12-16):** camera work is judged on a live race
-  (`npm run watch`, a frame sheet of an emulated phone), not only on frozen
-  `at=` shots. The first live run of seed 7 showed the camera against the wall
-  face (all brown or black for 2 to 3 s), looking straight down at the water
-  at the pool or river (the slide is the last section, so not after it), the
-  finish arch post blocking the finish shot, and your critter out of frame at
-  the finish in portrait.
-- **When your critter leads (settled 2026-12-16):** the camera stays close
-  behind your critter, at its normal distance; rivals show only when they are
-  near. The track strip (#19) shows the gap. Rivals that come closer to the
-  camera than its near distance are hidden, so no body part fills the frame.
-- **Start:** a slow pan along the six lanes during a 3, 2, 1 countdown (about
-  3 s, before the race clock starts). **Settled 2026-12-16:** big "3", "2",
-  "1", "Go!" over the race, a short beep on each number and a higher beep on
-  Go, made in code like the other sounds.
+- **Race camera:** one camera on your critter all race, no cuts. High and
+  steep, looking down at about 50 to 60 degrees, and close: your critter is
+  about a fifth of the screen width, a little above the middle of the screen.
+  It is turned about 35 degrees off the track's line, so the track runs
+  diagonally up the screen; the turn may drift gently from section to section.
+  It zooms by section, eased: further out on runs and wall tops so the next
+  section shows, closer in on water. The steep view sees over walls; the
+  camera never comes within 1 m of the ground or an obstacle. Rivals that come
+  closer to the camera than its near distance are hidden.
+- **Screen shape:** the same angle in portrait and landscape; landscape just
+  shows more to the sides. No lane-fit rule (the six-lane fit and the portrait
+  four-lane rule are dropped).
+- **When your critter leads:** the camera stays on your critter; rivals show
+  only when near. The track strip (#19) shows the gap.
+- **Start:** a fly-over of about 1.5 s, from high above the far end looking
+  back along the whole track, swooping down to behind and above the start
+  line. Then a fixed start shot with all six racers on the line, and a fast
+  countdown, as the reference game: big "3", "2", "1", "Go!", about 0.5 s
+  each, a short beep on each number and a higher beep on Go. At "Go!" the
+  camera moves quickly (about 0.5 s) to the race camera. The race clock starts
+  at "Go!".
+- **Gadget use:** no cut; the effect plays on the critter and the gadget card
+  glows (#19).
+- **Finish:** no finish camera; the race camera stays on your critter over the
+  line. Then the results (#20); until #20, the short hold and "Tap to race
+  again".
+- **Not in M1:** the reference game's camera button (a second, low view from
+  behind). Parked; it showed the critter hidden in water and flat bands.
 - **Sound control (settled 2026-12-16):** no mute button yet; #19 adds a small
   speaker button.
-- **Gadget close-up:** about 2 s side view of your critter on its first gadget
-  use of the race; later uses show the effect and the HUD glow, without a cut.
-  Rivals' gadgets get no cuts. Quirks reuse this cut in M3.
-- **Finish:** a side camera at the line from when the leader is 3 s out until
-  your critter crosses, plus 1.5 s. If your critter is far behind, it goes back
-  to the chase after the leader finishes.
-- **Cut rules:** at least 4 s between cuts; no gadget cut within 3 s of the
-  finish shot. Cuts are smooth moves of about 0.4 s, not hard jumps, so small
-  kids keep track.
+- **Live review (2026-12-16):** camera work is judged on a live race
+  (`npm run watch`, a frame sheet of an emulated phone), not only on frozen
+  `at=` shots. The first live run of the old chase camera (seed 7) showed it
+  against the wall face, looking straight down at water, the finish arch post
+  blocking the finish shot, and your critter out of frame in portrait.
 
 ## Race view (#18)
 
@@ -275,14 +279,9 @@ numbers are Claude's first cut, to check by eye.
   at that time.
 - **Sound (settled):** simple splash, whoosh and cheer made in code with Web
   Audio; no sound files.
-- **Package B, first cut (Claude, 2026-12-16; check by eye):**
-  - Chase width fit: the six lanes fit the width at a plane 3 m behind your
-    critter, not at your critter, so a racer just behind yours in an outer
-    lane stays in frame. Rivals within 2.5 m of the camera are hidden.
-  - Crest: the line of sight to your critter's head (not its feet) must clear
-    the ground all the way from the camera.
-  - Countdown: the race phase goes waiting, countdown (3 s of start pan and
-    numbers), racing, finished. The race clock starts at "Go!".
+- **Package B, first cut (Claude, 2026-12-16):**
+  - The race phase goes waiting, countdown (fly-over and numbers), racing,
+    finished. The race clock starts at "Go!".
   - Sounds play for your critter only, so six racers do not stack: a splash
     when it enters water, a whoosh when its gadget fires (every use), a cheer
     when the winner crosses the line. Beeps for the countdown. Audio unlocks on

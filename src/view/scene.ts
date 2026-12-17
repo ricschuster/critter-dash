@@ -12,13 +12,7 @@ import {
 import type { RaceResult } from "../core/types";
 import { blendCameras } from "./cameraBlend";
 import type { CameraDirector } from "./cameraDirector";
-import {
-  CHASE_VFOV,
-  createChaseDirector,
-  NEAR_HIDE,
-  surfaceHeightAt,
-} from "./chaseCamera";
-import { createCutDirector, planCuts } from "./cutDirector";
+import { createRaceCamera, NEAR_HIDE, RACE_VFOV } from "./raceCamera";
 import {
   type RaceOptions,
   raceCritters,
@@ -28,14 +22,19 @@ import {
 import { RacePlayer } from "./racePlayer";
 import { createRaceSounds } from "./raceSounds";
 import { createSideCamera, createStartCamera } from "./reviewCameras";
-import { createStartPan, PAN_SECONDS } from "./startPan";
+import {
+  COUNT_SECONDS,
+  COUNT_STEP,
+  createStartFlyover,
+  FLY_SECONDS,
+} from "./startFlyover";
 import { createTrackMeshes } from "./trackMeshes";
-import { buildTrackPath } from "./trackPath";
+import { at, buildTrackPath } from "./trackPath";
 
-/** Seconds the chase takes over from the start pan. */
-const BLEND_SECONDS = 0.4;
+/** Seconds the race camera takes over from the start shot at "Go!". */
+const BLEND_SECONDS = 0.5;
 /** Seconds "Go!" stays on screen after the race clock starts. */
-export const GO_SECONDS = 0.7;
+export const GO_SECONDS = COUNT_STEP;
 
 export type SceneStage = "waiting" | "countdown" | "racing";
 
@@ -44,7 +43,7 @@ export interface SceneHandle {
   onFrame: ((nowMs: number) => void) | null;
   /** Start playing a race (null puts everyone back at the start). */
   setRace(result: RaceResult | null): void;
-  /** Run the start pan and countdown, then the race clock starts. */
+  /** Run the fly-over and countdown, then the race clock starts. */
   startCountdown(result: RaceResult): void;
   readonly stage: SceneStage;
   /** "3", "2", "1", "Go!" or null when nothing should show. */
@@ -69,7 +68,7 @@ export function createScene(
   const sky = new Color(0x87ceeb);
   const scene = new Scene();
   scene.background = sky;
-  if (opts.cam !== "side") scene.fog = new Fog(sky, 60, 260);
+  if (opts.cam !== "side") scene.fog = new Fog(sky, 100, 420);
 
   scene.add(new AmbientLight(0xffffff, 1.2));
   const sun = new DirectionalLight(0xffffff, 2.2);
@@ -90,29 +89,24 @@ export function createScene(
   const player = new RacePlayer(path, raceCritters(), yourLane(opts), opts.at);
   scene.add(player.group);
 
-  const chase =
-    opts.cam === "chase"
-      ? createChaseDirector(
-          () => player.focus,
-          (z) => surfaceHeightAt(path.points, z),
-        )
-      : null;
-  const cuts = chase
-    ? createCutDirector(chase, () => player.focus, path)
-    : null;
+  const race =
+    opts.cam === "chase" ? createRaceCamera(path, () => player.focus) : null;
   const sounds = createRaceSounds(yourLane(opts));
   const newRace = (result: RaceResult | null) => {
     player.setResult(result);
-    cuts?.setPlan(result ? planCuts(result, yourLane(opts)) : []);
+    race?.reset();
     sounds.reset(result);
   };
   const director: CameraDirector =
-    cuts ??
+    race ??
     (opts.cam === "side" ? createSideCamera(path) : createStartCamera());
 
-  const pan = chase ? createStartPan() : null;
-  const blendCam = new PerspectiveCamera(CHASE_VFOV, 1, 0.1, 500);
+  const fly = race
+    ? createStartFlyover(at(path.points, path.points.length - 1).z)
+    : null;
+  const blendCam = new PerspectiveCamera(RACE_VFOV, 1, 0.1, 600);
   let stage: SceneStage = "waiting";
+  /** Seconds since the tap; runs on past "Go!" until "Go!" has shown. */
   let cdTime = 0;
   let blendTime = BLEND_SECONDS;
 
@@ -122,7 +116,7 @@ export function createScene(
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(w, h, false);
     director.resize(w, h);
-    pan?.resize(w, h);
+    fly?.resize(w, h);
     blendCam.aspect = w / h;
     blendCam.updateProjectionMatrix();
   };
@@ -138,7 +132,6 @@ export function createScene(
     startCountdown: (result) => {
       newRace(result);
       player.hold = true;
-      pan?.reset();
       cdTime = 0;
       blendTime = 0;
       stage = "countdown";
@@ -147,11 +140,12 @@ export function createScene(
       return stage;
     },
     get countdownLabel() {
-      if (stage === "countdown") return String(3 - Math.floor(cdTime));
+      if (stage === "countdown" && cdTime >= FLY_SECONDS)
+        return String(3 - Math.floor((cdTime - FLY_SECONDS) / COUNT_STEP));
       if (
         stage === "racing" &&
-        cdTime >= PAN_SECONDS &&
-        cdTime < PAN_SECONDS + GO_SECONDS
+        cdTime >= COUNT_SECONDS &&
+        cdTime < COUNT_SECONDS + GO_SECONDS
       )
         return "Go!";
       return null;
@@ -172,30 +166,31 @@ export function createScene(
     last = now;
     if (stage === "countdown") {
       cdTime += dt;
-      if (cdTime >= PAN_SECONDS) {
+      if (cdTime >= COUNT_SECONDS) {
         stage = "racing";
         player.hold = false;
-        cdTime = PAN_SECONDS;
+        cdTime = COUNT_SECONDS;
         blendTime = 0;
       }
-    } else if (stage === "racing" && cdTime >= PAN_SECONDS) {
+    } else if (stage === "racing" && cdTime >= COUNT_SECONDS) {
       cdTime += dt;
     }
-    player.update(dt, chase ? chase.distance / 9 : 1);
+    player.update(dt, race ? race.distance / 9 : 1);
     if (stage === "racing" && !player.hold)
       sounds.update(player.time, player.phase, opts.at !== null);
     director.update(player.time, dt);
     let cam = director.camera;
-    if (chase && pan) {
+    if (race && fly) {
       if (stage === "countdown") {
-        pan.advance(dt, chase.pose());
-        cam = pan.camera;
+        fly.at(cdTime);
+        cam = fly.camera;
       } else if (blendTime < BLEND_SECONDS) {
         blendTime += dt;
+        fly.at(COUNT_SECONDS);
         blendCameras(
           blendCam,
-          pan.camera,
-          director.camera,
+          fly.camera,
+          race.camera,
           blendTime / BLEND_SECONDS,
         );
         cam = blendCam;

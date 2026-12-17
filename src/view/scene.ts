@@ -86,7 +86,12 @@ export function createScene(
   scene.add(sun, sun.target);
   scene.add(createTrackMeshes(path, track));
 
-  const player = new RacePlayer(path, raceCritters(), yourLane(opts), opts.at);
+  const player = new RacePlayer(
+    path,
+    raceCritters(opts.critterId),
+    yourLane(opts),
+    opts.at,
+  );
   scene.add(player.group);
 
   const race =

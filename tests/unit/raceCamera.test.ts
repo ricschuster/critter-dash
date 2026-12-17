@@ -10,6 +10,7 @@ import {
   planPitch,
   planShot,
   poseFor,
+  RACE_VFOV,
   shotOffset,
   sightClear,
   surfaceHeightAt,
@@ -131,7 +132,7 @@ describe("start", () => {
     it(`start shot fits all six lanes at aspect ${aspect.toFixed(2)}`, () => {
       const s = startShot(aspect);
       const d = Math.hypot(s.x - s.aimX, s.y - s.aimY, s.z - s.aimZ);
-      const half = d * Math.tan(25 * DEG) * aspect;
+      const half = d * Math.tan((RACE_VFOV / 2) * DEG) * aspect;
       expect(half).toBeGreaterThanOrEqual((LANE_COUNT * LANE_WIDTH) / 2);
     });
   }

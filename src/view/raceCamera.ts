@@ -11,7 +11,7 @@ import type { PathVertex, Phase, TrackPath } from "./trackPath";
 
 const DEG = Math.PI / 180;
 
-export const RACE_VFOV = 50;
+export const RACE_VFOV = 60;
 /** Rivals closer than this to the camera are hidden. */
 export const NEAR_HIDE = 2.5;
 /** Least gap between the camera (or its line of sight) and the ground. */
@@ -37,11 +37,11 @@ export interface PhaseShot {
  * shore or edge shows at the top of the frame across a long river or pit.
  */
 export const PHASE_SHOTS: Record<Phase, PhaseShot> = {
-  run: { distance: 12, pitch: BASE_PITCH, yaw: BASE_YAW },
-  swim: { distance: 11.5, pitch: 38 * DEG, yaw: 22 * DEG },
-  climbUp: { distance: 11, pitch: BASE_PITCH, yaw: BASE_YAW },
-  slideDown: { distance: 12, pitch: 52 * DEG, yaw: BASE_YAW },
-  fly: { distance: 17, pitch: 38 * DEG, yaw: 22 * DEG },
+  run: { distance: 16, pitch: BASE_PITCH, yaw: BASE_YAW },
+  swim: { distance: 15, pitch: 38 * DEG, yaw: 22 * DEG },
+  climbUp: { distance: 14.5, pitch: BASE_PITCH, yaw: BASE_YAW },
+  slideDown: { distance: 16, pitch: 52 * DEG, yaw: BASE_YAW },
+  fly: { distance: 22.5, pitch: 38 * DEG, yaw: 22 * DEG },
 };
 /** Usual distance to your critter (metres). */
 export const RUN_DISTANCE = PHASE_SHOTS.run.distance;

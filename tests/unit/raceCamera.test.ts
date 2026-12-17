@@ -3,6 +3,7 @@ import { TRACKS } from "../../src/core/tracks";
 import {
   BASE_PITCH,
   BASE_YAW,
+  CAMERA_SIDE,
   GROUND_CLEARANCE,
   MAX_PITCH,
   PHASE_SHOTS,
@@ -106,9 +107,8 @@ describe.each(TRACKS)("race camera plan on $id", (track) => {
 
   it("keeps the camera and its sight line clear of the ground all race", () => {
     for (const x of [-4, 4]) {
-      const side = x < 0 ? 1 : -1;
       for (let d = 0; d < path.length; d += 0.5) {
-        const shot = planShot(path, d, side);
+        const shot = planShot(path, d, CAMERA_SIDE);
         const pitch = planPitch(path, d, x, shot, table);
         expect(pitch).toBeGreaterThanOrEqual(shot.pitch);
         const p = path.pointAt(d);

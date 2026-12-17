@@ -162,6 +162,9 @@ export function clearPitch(
   return MAX_PITCH;
 }
 
+/** Camera on the right (+x), the other lanes show beyond your critter. */
+export const CAMERA_SIDE = 1;
+
 /** Shot wanted at path distance `dist` (before easing and crest clearing). */
 export function planShot(path: TrackPath, dist: number, side: 1 | -1): Shot {
   const here = path.pointAt(dist);
@@ -243,10 +246,7 @@ export function createRaceCamera(
     },
     update(_time, dt) {
       const f = getFocus();
-      // Sit over the middle of the track: left-lane critters get the camera
-      // on their right, right-lane critters on their left.
-      const side = f.x < 0 ? 1 : -1;
-      const plan = planShot(path, f.dist, side);
+      const plan = planShot(path, f.dist, CAMERA_SIDE);
       const wantPitch = planPitch(path, f.dist, f.x, plan, surfaceAt);
       if (first) {
         dist = plan.distance;

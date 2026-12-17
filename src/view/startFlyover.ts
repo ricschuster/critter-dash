@@ -7,6 +7,7 @@
 import { PerspectiveCamera } from "three";
 import { smoothstep } from "./cameraBlend";
 import type { CameraDirector } from "./cameraDirector";
+import { CRITTER_MID } from "./critterModels";
 import { type CameraPose, RACE_VFOV } from "./raceCamera";
 import { LANE_COUNT, LANE_WIDTH } from "./trackPath";
 
@@ -29,10 +30,10 @@ export function startShot(aspect: number): CameraPose {
   const d = Math.max(9, fit);
   return {
     x: 0,
-    y: 0.5 + d * Math.sin(START_PITCH),
+    y: CRITTER_MID + d * Math.sin(START_PITCH),
     z: -1.5 + d * Math.cos(START_PITCH),
     aimX: 0,
-    aimY: 0.5,
+    aimY: CRITTER_MID,
     aimZ: -1.5,
   };
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TRACKS } from "../../src/core/tracks";
+import { CRITTER_MID } from "../../src/view/critterModels";
 import {
   BASE_PITCH,
   BASE_YAW,
@@ -113,7 +114,7 @@ describe.each(TRACKS)("race camera plan on $id", (track) => {
         const pitch = planPitch(path, d, x, shot, table);
         expect(pitch).toBeGreaterThanOrEqual(shot.pitch);
         const p = path.pointAt(d);
-        const head = { x, y: p.y + 0.5, z: p.z };
+        const head = { x, y: p.y + CRITTER_MID, z: p.z };
         const pose = poseFor(head, { ...shot, pitch });
         if (pitch < MAX_PITCH) expect(sightClear(pose, head, table)).toBe(true);
         expect(pose.y).toBeGreaterThanOrEqual(table(pose.z) + GROUND_CLEARANCE);

@@ -4,6 +4,7 @@ import { positionAt, racerFor } from "../core/simulation";
 import type { Critter, RaceResult } from "../core/types";
 import type { Focus } from "./cameraDirector";
 import {
+  CRITTER_TOP,
   type CritterModel,
   createCritterModel,
   createMarker,
@@ -73,7 +74,7 @@ export class RacePlayer {
     const s = Math.max(1, markerScale);
     this.marker.scale.setScalar(s);
     this.marker.position.y =
-      (1.05 + Math.abs(Math.sin(this.clock * 4)) * 0.18) * s;
+      CRITTER_TOP + (0.25 + Math.abs(Math.sin(this.clock * 4)) * 0.18) * s;
     this.marker.rotation.y = this.clock * 2;
   }
 

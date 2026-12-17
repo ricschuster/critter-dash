@@ -7,13 +7,14 @@
  */
 import { PerspectiveCamera } from "three";
 import type { CameraDirector, Focus } from "./cameraDirector";
+import { CRITTER_MID } from "./critterModels";
 import type { PathVertex, Phase, TrackPath } from "./trackPath";
 
 const DEG = Math.PI / 180;
 
 export const RACE_VFOV = 60;
 /** Rivals closer than this to the camera are hidden. */
-export const NEAR_HIDE = 2.5;
+export const NEAR_HIDE = 3.5;
 /** Least gap between the camera (or its line of sight) and the ground. */
 export const GROUND_CLEARANCE = 1;
 /** Turn off the track's line (radians). */
@@ -196,7 +197,7 @@ export function planPitch(
   let pitch = shot.pitch;
   for (let k = 0; k <= LOOK_AHEAD; k += 1) {
     const p = path.pointAt(Math.min(path.length, dist + k));
-    const head = { x, y: p.y + 0.5, z: p.z };
+    const head = { x, y: p.y + CRITTER_MID, z: p.z };
     pitch = Math.max(pitch, clearPitch(head, shot, surfaceAt));
   }
   return pitch;
@@ -267,7 +268,7 @@ export function createRaceCamera(
       first = false;
       director.distance = dist;
       const pose = poseFor(
-        { x: f.x, y: y + 0.5, z: f.z },
+        { x: f.x, y: y + CRITTER_MID, z: f.z },
         { distance: dist, yaw, pitch },
       );
       // Never within GROUND_CLEARANCE of the ground under the camera.

@@ -50,3 +50,50 @@ test("sound button mute persists across a reload", async ({ page }) => {
   );
   await page.getByRole("button", { name: "Sound" }).click();
 });
+
+test.describe("results", () => {
+  for (const [name, w, h] of [
+    ["landscape", 1280, 720],
+    ["portrait", 390, 844],
+  ] as const) {
+    test(`results ${name}`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto("/?auto&seed=7&results");
+      await page.waitForFunction(
+        () => window.__critterDash?.phase === "results",
+      );
+      await expect(page.locator(".podium .step")).toHaveCount(3);
+      await expect(page.locator(".places li")).toHaveCount(6);
+      const rows = page.locator(".why-row");
+      // Meadow Mix has four terrains, plus the gadget row.
+      await expect(rows).toHaveCount(5);
+      await expect(page.locator(".seed-small")).toContainText("seed 7");
+      await expect(page.locator(".secs")).toHaveCount(0);
+      await rows.first().click();
+      await expect(page.locator(".secs")).toHaveCount(1);
+      await rows.first().click();
+      await expect(page.locator(".secs")).toHaveCount(0);
+      await rows.first().click();
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `review-out/results-${name}.png` });
+    });
+  }
+});
+
+test("menu picks a track and critter, then races", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.waitForFunction(() => window.__critterDash?.ready === true);
+  await expect(page.locator(".critter-card")).toHaveCount(6);
+  await page.getByRole("button", { name: /Splash Run/ }).click();
+  await page.getByRole("button", { name: /Sky/ }).click();
+  await page.getByRole("button", { name: /Gadget on/ }).click();
+  await expect(page.locator("canvas")).toHaveCount(1);
+  expect(page.url()).toContain("track=splash-run");
+  expect(page.url()).toContain("critter=sky");
+  expect(page.url()).toContain("gadget=0");
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: "review-out/menu-portrait.png" });
+  await page.getByRole("button", { name: "Race", exact: true }).click();
+  await page.waitForFunction(() => window.__critterDash?.phase === "countdown");
+});

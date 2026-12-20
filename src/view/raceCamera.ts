@@ -41,7 +41,8 @@ export const PHASE_SHOTS: Record<Phase, PhaseShot> = {
   run: { distance: 16, pitch: BASE_PITCH, yaw: BASE_YAW },
   swim: { distance: 15, pitch: 38 * DEG, yaw: 22 * DEG },
   climbUp: { distance: 14.5, pitch: BASE_PITCH, yaw: BASE_YAW },
-  slideDown: { distance: 16, pitch: 52 * DEG, yaw: BASE_YAW },
+  lip: { distance: 14.5, pitch: BASE_PITCH, yaw: BASE_YAW },
+  glide: { distance: 16, pitch: 52 * DEG, yaw: BASE_YAW },
   fly: { distance: 22.5, pitch: 38 * DEG, yaw: 22 * DEG },
 };
 /** Usual distance to your critter (metres). */

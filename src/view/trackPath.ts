@@ -6,7 +6,7 @@
 import { sectionLength, sectionType } from "../core/sections";
 import type { SectionKind, Terrain, Track } from "../core/types";
 
-export type Phase = "run" | "swim" | "climbUp" | "slideDown" | "fly";
+export type Phase = "run" | "swim" | "climbUp" | "lip" | "glide" | "fly";
 
 /** Indexed read that throws instead of returning undefined. */
 export function at<T>(a: readonly T[], i: number): T {
@@ -48,7 +48,7 @@ export interface PathSection {
   endDist: number;
   zStart: number;
   zEnd: number;
-  /** Baseline height at the section start and end (they differ only on slide). */
+  /** Baseline height at the section start and end (they differ on climbs and glides). */
   yStart: number;
   yEnd: number;
   points: PathVertex[];
@@ -111,7 +111,8 @@ function curve(
   return out;
 }
 
-function profile(kind: SectionKind, L: number): Prof[] {
+/** `base` is the baseline height above the start ground (sizes a glide). */
+function profile(kind: SectionKind, L: number, base: number): Prof[] {
   const n = Math.max(16, Math.ceil(L / STEP));
   switch (kind) {
     case "flat":
@@ -150,15 +151,12 @@ function profile(kind: SectionKind, L: number): Prof[] {
     case "wall":
     case "tree":
     case "cliff": {
-      const h = 0.42 * L;
-      const top = 0.1 * L;
-      const back = 0.48 * L;
-      const run = Math.sqrt(back * back - h * h);
+      // A vertical face of 0.9 L, then a level lip of 0.1 L; it stays up.
+      const h = 0.9 * L;
       return [
         { u: 0, y: 0, phase: "climbUp" },
-        { u: 0, y: h, phase: "run" },
-        { u: top, y: h, phase: "slideDown" },
-        { u: top + run, y: 0, phase: "slideDown" },
+        { u: 0, y: h, phase: "lip" },
+        { u: 0.1 * L, y: h, phase: "lip" },
       ];
     }
     case "gap":
@@ -184,12 +182,13 @@ function profile(kind: SectionKind, L: number): Prof[] {
         return pts;
       }, L);
     }
-    case "slide": {
-      const drop = 0.15 * L;
-      return [
-        { u: 0, y: 0, phase: "fly" },
-        { u: Math.sqrt(L * L - drop * drop), y: -drop, phase: "fly" },
-      ];
+    case "glide": {
+      // Leaves the edge steeply and eases out level at the bottom.
+      const drop = Math.min(Math.max(base, 0.15 * L), 0.5 * L);
+      return stretch(
+        (x) => curve(n, x, "glide", (t) => -drop * (1 - (1 - t) * (1 - t))),
+        L,
+      );
     }
   }
 }
@@ -207,7 +206,7 @@ export function buildTrackPath(track: Track): TrackPath {
   let y0 = 0;
   track.sections.forEach((sec, index) => {
     const L = sectionLength(sec);
-    const prof = profile(sec.kind, L);
+    const prof = profile(sec.kind, L, y0);
     const arc = arcOf(prof);
     const scale = L / arc;
     const verts: PathVertex[] = prof.map((p) => ({ z: z0 - p.u, y: y0 + p.y }));
@@ -244,8 +243,8 @@ export function buildTrackPath(track: Track): TrackPath {
     });
     start += L;
     z0 -= last.u;
-    // Only slide changes the baseline for the rest of the track.
-    if (sec.kind === "slide") y0 += last.y;
+    // Climbs raise and glides lower the baseline for the rest of the track.
+    y0 += last.y;
   });
   // Snap the final distance so total length is exact.
   dist[dist.length - 1] = start;
@@ -280,9 +279,19 @@ export function buildTrackPath(track: Track): TrackPath {
     if (z >= 0) return 0;
     for (const s of sections) {
       if (z >= s.zEnd) {
-        if (s.kind !== "slide") return s.yStart;
-        const t = (s.zStart - z) / (s.zStart - s.zEnd);
-        return s.yStart + (s.yEnd - s.yStart) * t;
+        if (s.kind === "wall" || s.kind === "tree" || s.kind === "cliff") {
+          return z < s.zStart ? s.yEnd : s.yStart;
+        }
+        if (s.kind !== "glide") return s.yStart;
+        for (let i = 1; i < s.points.length; i++) {
+          const a = at(s.points, i - 1);
+          const b = at(s.points, i);
+          if (z <= a.z && z >= b.z) {
+            const t = a.z === b.z ? 1 : (a.z - z) / (a.z - b.z);
+            return a.y + (b.y - a.y) * t;
+          }
+        }
+        return s.yEnd;
       }
     }
     return y0;

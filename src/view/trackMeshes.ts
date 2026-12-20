@@ -33,7 +33,17 @@ const MUD = 0x8b5a2b;
 const SAND = 0xe3cf94;
 const EARTH = 0x8a6a45;
 
+const DECK = 0xb98b52;
+/** Baseline height above the start ground that counts as a raised block. */
+const RAISED_MIN = 0.3;
+/** Thickness of the top layer on a raised block. */
+const CAP = 0.3;
+
 type Pt = readonly [number, number];
+interface Raised {
+  body: number;
+  cap: number;
+}
 
 export function createTrackMeshes(path: TrackPath, _track: Track): Group {
   const group = new Group();
@@ -74,28 +84,56 @@ export function createTrackMeshes(path: TrackPath, _track: Track): Group {
   };
 
   /** Solid across the full ground width from a polygon in (z, y). */
-  const slab = (poly: readonly Pt[], color: number): Mesh => {
+  const slab = (poly: readonly Pt[], color: number, extra = 0): Mesh => {
     const shape = new Shape(poly.map(([z, y]) => new Vector2(-z, y)));
     const geo = new ExtrudeGeometry(shape, {
-      depth: W,
+      depth: W + extra,
       bevelEnabled: false,
       curveSegments: 1,
     });
     geo.rotateY(Math.PI / 2);
-    geo.translate(-GROUND_HALF_WIDTH, 0, 0);
+    geo.translate(-GROUND_HALF_WIDTH - extra / 2, 0, 0);
     return add(geo, color);
   };
 
-  /** Ground top follows a polyline, down to the bottom. */
-  const groundOver = (pts: readonly PathVertex[], color: number) =>
-    slab(
-      [
-        ...pts.map((p): Pt => [p.z, p.y]),
-        [at(pts, pts.length - 1).z, bottom],
-        [at(pts, 0).z, bottom],
-      ],
-      color,
-    );
+  // Styles of the raised block each climb leaves under the rest of the track.
+  const styleOf = (kind: string): Raised | undefined =>
+    kind === "wall"
+      ? { body: 0xd9a066, cap: GRASS }
+      : kind === "cliff"
+        ? { body: 0x8d8d99, cap: GRASS }
+        : kind === "tree"
+          ? { body: 0x7a4e2a, cap: DECK }
+          : undefined;
+  const styles: (Raised | undefined)[] = [];
+  let cur: Raised | undefined;
+  for (const sec of path.sections) {
+    styles.push(sec.yStart > RAISED_MIN ? cur : undefined);
+    cur = styleOf(sec.kind) ?? cur;
+  }
+  const lastEnd = at(path.sections, path.sections.length - 1).yEnd;
+  let style: Raised | undefined = lastEnd > RAISED_MIN ? cur : undefined;
+
+  /**
+   * Ground top follows a polyline, down to the bottom. Above the start
+   * ground it is the raised block of the climb: body colour with a cap.
+   */
+  const groundOver = (pts: readonly PathVertex[], color: number) => {
+    const low = Math.min(...pts.map((p) => p.y));
+    const bottomPts: Pt[] = [
+      [at(pts, pts.length - 1).z, bottom],
+      [at(pts, 0).z, bottom],
+    ];
+    if (!style || low < RAISED_MIN) {
+      return slab([...pts.map((p): Pt => [p.z, p.y]), ...bottomPts], color);
+    }
+    slab([...pts.map((p): Pt => [p.z, p.y]), ...bottomPts], style.body);
+    const cap = [
+      ...pts.map((p): Pt => [p.z, p.y]),
+      ...[...pts].reverse().map((p): Pt => [p.z, p.y - CAP]),
+    ];
+    return slab(cap, color === GRASS ? style.cap : color, 0.04);
+  };
   const level = (z0: number, z1: number, y: number): PathVertex[] => [
     { z: z0, y },
     { z: z1, y },
@@ -104,6 +142,7 @@ export function createTrackMeshes(path: TrackPath, _track: Track): Group {
   // Aprons before the start and after the finish.
   groundOver(level(14, 0, 0), GRASS);
   groundOver(level(finalZ, finalZ - 40, finalY), GRASS);
+  style = undefined;
 
   const lineSegments: PathVertex[][] = [level(0, 0, 0)];
 
@@ -116,6 +155,7 @@ export function createTrackMeshes(path: TrackPath, _track: Track): Group {
   };
 
   for (const s of path.sections) {
+    style = styles[s.index];
     const { zStart, zEnd, yStart: y0 } = s;
     const X = zStart - zEnd;
     const L = s.length;
@@ -132,7 +172,7 @@ export function createTrackMeshes(path: TrackPath, _track: Track): Group {
         groundOver(s.points, MUD);
         lineSegments.push(s.points);
         break;
-      case "slide":
+      case "glide":
         groundOver(s.points, 0xf0c878);
         lineSegments.push(s.points);
         break;
@@ -173,45 +213,57 @@ export function createTrackMeshes(path: TrackPath, _track: Track): Group {
       case "wall":
       case "tree":
       case "cliff": {
-        groundOver(level(zStart, zEnd, y0), GRASS);
-        const [a, b, c, e] = [0, 1, 2, 3].map((i) => at(s.points, i)) as [
-          PathVertex,
-          PathVertex,
-          PathVertex,
-          PathVertex,
-        ];
-        const block = (poly: readonly Pt[], color: number) => {
-          slab(poly, color).castShadow = true;
-        };
+        // The face meets the raised level: a solid block from the ground up.
+        const top = s.yEnd;
+        const raised = styleOf(s.kind) as Raised;
+        slab(
+          [
+            [zStart, top],
+            [zEnd, top],
+            [zEnd, bottom],
+            [zStart, bottom],
+          ],
+          raised.body,
+        ).castShadow = true;
+        slab(
+          [
+            [zStart, top],
+            [zEnd, top],
+            [zEnd, top - CAP],
+            [zStart, top - CAP],
+          ],
+          raised.cap,
+          0.04,
+        );
+        lineSegments.push(level(zStart, zEnd, top));
         if (s.kind === "tree") {
-          // Trunk under the face and top, a green wedge for the back slope.
-          block(
-            [
-              [a.z, a.y],
-              [b.z, b.y],
-              [c.z, c.y],
-              [c.z, y0],
-            ],
-            0x7a4e2a,
-          );
-          block(
-            [
-              [c.z, y0],
-              [c.z, c.y],
-              [e.z, e.y],
-            ],
-            0x4fa84a,
-          );
-        } else {
-          block(
-            [
-              [a.z, a.y],
-              [b.z, b.y],
-              [c.z, c.y],
-              [e.z, e.y],
-            ],
-            s.kind === "wall" ? 0xd9a066 : 0x8d8d99,
-          );
+          // Planks across the deck between the canopies.
+          const strip = new BoxGeometry(TRACK_HALF * 2 + 3, 0.05, 0.08);
+          for (let u = 0.5; u < X; u += 0.5) {
+            add(strip, 0x8c6232, top + 0.03, zStart - u);
+          }
+          const crown = new IcosahedronGeometry(2.4, 0);
+          for (const sx of [-1, 1]) {
+            for (let k = 0; k < 4; k++) {
+              const m = add(
+                crown,
+                k % 2 === 0 ? 0x4fa84a : 0x3f9440,
+                s.yStart + ((top - s.yStart) * (k + 0.5)) / 4,
+                zStart + 0.2,
+                sx * (TRACK_HALF + 2.8 + (k % 2) * 0.8),
+              );
+              m.castShadow = true;
+            }
+            const m = add(
+              crown,
+              0x4fa84a,
+              top + 0.2,
+              zStart - X / 2,
+              sx * (TRACK_HALF + 3.6),
+            );
+            m.scale.set(1, 0.8, Math.max(0.6, X / 4.8));
+            m.castShadow = true;
+          }
         }
         break;
       }
@@ -332,7 +384,7 @@ export function createTrackMeshes(path: TrackPath, _track: Track): Group {
   };
   for (let z = 6, n = 0; z > finalZ - 30; z -= 9 + rnd() * 6, n++) {
     const sec = path.sections.find((s) => z <= s.zStart && z >= s.zEnd);
-    if (sec && !["flat", "updraft", "slide"].includes(sec.kind)) continue;
+    if (sec && !["flat", "updraft", "glide"].includes(sec.kind)) continue;
     const x = (n % 2 === 0 ? -1 : 1) * (TRACK_HALF + 4 + rnd() * 4);
     const y = z > 0 ? 0 : z < finalZ ? finalY : path.baselineAt(z);
     if (rnd() < 0.65) {

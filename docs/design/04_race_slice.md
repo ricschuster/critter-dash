@@ -113,7 +113,7 @@ Sprint Field has no water, so the swim gadget does nothing there: a test that
 the choice matters.
 
 Built (#14): `src/core/types.ts`, `src/core/sections.ts`, `src/core/tracks.ts`.
-The section-count rule in `validateTrack` is 4 to 8.
+The section-count rule in `validateTrack` is 4 to 10, and a glide must follow a run.
 
 ## Critters in M1
 

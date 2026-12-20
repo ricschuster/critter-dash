@@ -279,13 +279,16 @@ numbers are Claude's first cut, to check by eye.
   side flaps). About 1 m long, 0.6 m tall. Real art replaces them later.
 - **Your critter (settled):** a small bouncing marker (arrow or star) above it,
   plus the chase camera.
-- **Starting a race (settled):** until the test menu (#20), the page shows a
-  "Tap to race" screen; the tap starts the countdown and unlocks sound on
-  phones. After the finish, a tap races again with a new seed. URL options:
-  `track` (track id), `critter` (critter id, your racer), `gadget` (`0` or
-  `1`), `seed`. Defaults: Meadow Mix, Bodo, gadget on, random seed. For tests
-  and review only: `auto` skips the tap, `at=<seconds>` freezes the race clock
-  at that time.
+- **Starting a race (settled):** the page opens on the test menu (#20): pick a
+  track, pick your critter, gadget on or off, tap Race. The Race tap starts
+  the countdown and unlocks sound on phones. After the finish, the results
+  screen has Race again (same setup, new seed) and Back (to the menu). URL
+  options: `track` (track id), `critter` (critter id, your racer), `gadget`
+  (`0` or `1`), `seed`; they set the menu defaults, and the menu keeps them in
+  step with `history.replaceState`. Defaults: Meadow Mix, Bodo, gadget on,
+  random seed. For tests and review only: `auto` skips the menu,
+  `at=<seconds>` freezes the race clock at that time, `auto&results` jumps
+  straight to the results screen.
 - **Sound (settled):** simple splash, whoosh and cheer made in code with Web
   Audio; no sound files.
 - **Package B, first cut (Claude, 2026-12-16):**
@@ -472,6 +475,20 @@ generic ring, and the HUD also stays over the tap-to-race-again overlay.
   saved is, for each boosted segment, its time without the boost minus its
   time with it.
 - Buttons: Race again, Back.
+
+**Built (#20):** `src/ui/Menu.tsx`, `src/ui/Results.tsx`, `src/ui/menu.css`,
+`src/ui/icons.tsx` (kind, terrain and face icons shared with the HUD) and the
+pure helpers in `src/view/resultsState.ts`. Phases are menu, countdown,
+racing, finished, results. Changing track or critter disposes the scene and
+builds a new one in place (no page reload, so the sound unlock survives). The
+results come up 1.5 s after the finish hold, over the still-rendering scene.
+Layout calls: critter cards show four small stat bars with terrain icons (no
+numbers); the podium is 2nd, 1st, 3rd with your critter's name in yellow; the
+six places sit in two small columns; why bars grow from a centre line, green
+to the left (time gained) and red to the right (time lost), all scaled by the
+largest absolute row or gadget value; "train" with an arrow sits at the end of
+the biggest loss row; tapping a row swaps that label for the seconds, and
+tapping again hides it; the gadget row shows "off" when raced without one.
 
 ## Tuning harness (#17)
 

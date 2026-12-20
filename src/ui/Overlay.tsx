@@ -1,29 +1,32 @@
 import { useEffect, useState } from "preact/hooks";
 import { Hud, type HudProps } from "./Hud";
+import { Menu, type MenuProps } from "./Menu";
+import { Results, type ResultsProps } from "./Results";
 
-export type RacePhase = "waiting" | "countdown" | "racing" | "finished";
+export type RacePhase =
+  "menu" | "countdown" | "racing" | "finished" | "results";
 
 export function Overlay({
   showFps,
   subscribeFps,
   hud,
-  phase,
-  seed,
+  menu,
+  results,
   count,
-  tappable,
-  onTap,
+  seed,
 }: {
   showFps: boolean;
   subscribeFps: (cb: (fps: number) => void) => void;
-  /** Race HUD inputs; null while it is hidden (fly-over, countdown, waiting). */
+  /** Race HUD inputs; null while it is hidden (fly-over, countdown, menu, results). */
   hud: HudProps | null;
-  phase: RacePhase;
-  seed: number | null;
+  /** Test menu inputs; null when the menu is not showing. */
+  menu: MenuProps | null;
+  /** Results inputs; null when the results are not showing. */
+  results: ResultsProps | null;
   /** Big countdown text: "3", "2", "1", "Go!" or null. */
   count: string | null;
-  /** False for the review cameras, which have no tap flow. */
-  tappable: boolean;
-  onTap: () => void;
+  /** Small seed text during the countdown; null hides it. */
+  seed: number | null;
 }) {
   const [fps, setFps] = useState(0);
   useEffect(() => {
@@ -31,10 +34,10 @@ export function Overlay({
   }, [showFps, subscribeFps]);
   return (
     <>
-      {!hud && <div class="title">Critter Dash</div>}
+      {!hud && !menu && !results && <div class="title">Critter Dash</div>}
       {hud && <Hud {...hud} />}
       {showFps && <div class="fps">{fps} fps</div>}
-      {seed !== null && phase !== "waiting" && !hud && (
+      {seed !== null && !hud && !menu && !results && (
         <div class="seed">seed {seed}</div>
       )}
       {count !== null && (
@@ -42,11 +45,8 @@ export function Overlay({
           {count}
         </div>
       )}
-      {tappable && (phase === "waiting" || phase === "finished") && (
-        <button type="button" class="tap" onClick={onTap}>
-          {phase === "waiting" ? "Tap to race" : "Tap to race again"}
-        </button>
-      )}
+      {menu && <Menu {...menu} />}
+      {results && <Results {...results} />}
     </>
   );
 }

@@ -167,6 +167,8 @@ export function createScene(
       renderer.setAnimationLoop(null);
       window.removeEventListener("resize", resize);
       renderer.dispose();
+      // Free the GL context now; the menu rebuilds the scene on each pick.
+      renderer.forceContextLoss();
     },
   };
 

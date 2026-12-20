@@ -67,13 +67,37 @@ describe("validateTrack", () => {
       validateTrack({ ...good, sections: good.sections.slice(0, 3) }).length,
     ).toBeGreaterThan(0);
   });
-  it("flags too many sections", () => {
-    const sections = Array.from({ length: 9 }, () => ({
+  const runs = (n: number) =>
+    Array.from({ length: n }, () => ({
       kind: "run" as const,
-      refSeconds: 3.5,
+      refSeconds: 30 / n,
     }));
+  it("accepts 10 sections", () => {
+    expect(validateTrack({ ...good, sections: runs(10) })).toEqual([]);
+  });
+  it("flags too many sections", () => {
+    expect(validateTrack({ ...good, sections: runs(11) })).toEqual(
+      expect.arrayContaining([expect.stringContaining("4 to 10")]),
+    );
+  });
+  it("rejects a glide right after a climb", () => {
+    const sections = [
+      { kind: "run" as const, refSeconds: 10 },
+      { kind: "climb" as const, refSeconds: 10 },
+      { kind: "glide" as const, refSeconds: 5 },
+      { kind: "run" as const, refSeconds: 5 },
+    ];
     expect(validateTrack({ ...good, sections })).toEqual(
-      expect.arrayContaining([expect.stringContaining("4 to 8")]),
+      expect.arrayContaining([expect.stringContaining("glide must follow")]),
+    );
+  });
+  it("rejects a glide as the first section", () => {
+    const sections = [
+      { kind: "glide" as const, refSeconds: 5 },
+      ...runs(4).map((s) => ({ ...s, refSeconds: 6.25 })),
+    ];
+    expect(validateTrack({ ...good, sections })).toEqual(
+      expect.arrayContaining([expect.stringContaining("glide must follow")]),
     );
   });
   it("flags a bad total", () => {

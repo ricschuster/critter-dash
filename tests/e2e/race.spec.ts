@@ -1,4 +1,4 @@
-import { test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 // Meadow Mix, seed 7, Bodo: 1 run, 7 pool, 11 wall, 13 gap, 26 near the finish.
 const LANDSCAPE = [1, 7, 11, 13, 26];
@@ -12,6 +12,7 @@ async function shot(
   await page.goto(`/?auto&seed=7&at=${t}`);
   await page.waitForFunction(() => window.__critterDash?.phase === "racing");
   await page.waitForTimeout(600);
+  await expect(page.locator(".hud .place")).toBeVisible();
   await page.screenshot({ path: file });
 }
 
@@ -34,4 +35,18 @@ test("countdown shot", async ({ page }) => {
   // 1.5 s fly-over, then "3", "2", "1": 2.2 s lands on "2".
   await page.waitForTimeout(2200);
   await page.screenshot({ path: "review-out/race-countdown.png" });
+});
+
+test("sound button mute persists across a reload", async ({ page }) => {
+  await page.goto("/?auto&seed=7&at=11");
+  const button = page.getByRole("button", { name: "Sound" });
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+  await button.click();
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Sound" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: "Sound" }).click();
 });

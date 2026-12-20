@@ -13,12 +13,14 @@ here; the handoffs hold that.
 ## FOCUS NOW
 
 Set 2026-12-20: tracks are abstract (run, swim, climb, glide) on a floating
-course; the HUD design is settled. Build the HUD.
+course; the race HUD (#19) is built. Owner looks, then #20 results.
 
-1. Owner looks at the floating course (`?seed=7`, `?track=high-steps`):
-   sky under glides, landing lips, gliding onto a climb face.
-2. #19 HUD build, design in `04_race_slice.md`, "Race HUD (#19)". Then #20
-   results with the test menu.
+1. Owner looks at the floating course and the new HUD (`?seed=7`,
+   `?track=high-steps`, `?track=sprint-field`): sky under glides, landing
+   lips; place badge, gadget pips, strip readability in landscape, fade at
+   "Go!", final "2nd!", mute kept after reload. Fixes go in the next PR.
+2. #20 results with the test menu, design in `04_race_slice.md`, "Results
+   and the why (#20)".
 3. Tablet frame-rate check for ADR 0003 (phone passed at 60 fps), now with the
    race scene.
 4. Owner reads the brief and core design note and corrects them (#7).
@@ -27,7 +29,7 @@ course; the HUD design is settled. Build the HUD.
 
 Exit test: a family member watches five races, can say who won and why, and
 says whether races feel too quiet; the luck targets hold in the harness.
-Headless race done (#13 to #17); #18 race view done. Next: #19 HUD, #20
+Headless race done (#13 to #17); #18 race view and #19 HUD done. Next: #20
 results, and the #21 playtest. Live camera review: `npm run watch`.
 
 ## Milestone order

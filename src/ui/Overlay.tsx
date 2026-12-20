@@ -1,10 +1,12 @@
 import { useEffect, useState } from "preact/hooks";
+import { Hud, type HudProps } from "./Hud";
 
 export type RacePhase = "waiting" | "countdown" | "racing" | "finished";
 
 export function Overlay({
   showFps,
   subscribeFps,
+  hud,
   phase,
   seed,
   count,
@@ -13,6 +15,8 @@ export function Overlay({
 }: {
   showFps: boolean;
   subscribeFps: (cb: (fps: number) => void) => void;
+  /** Race HUD inputs; null while it is hidden (fly-over, countdown, waiting). */
+  hud: HudProps | null;
   phase: RacePhase;
   seed: number | null;
   /** Big countdown text: "3", "2", "1", "Go!" or null. */
@@ -27,9 +31,10 @@ export function Overlay({
   }, [showFps, subscribeFps]);
   return (
     <>
-      <div class="title">Critter Dash</div>
+      {!hud && <div class="title">Critter Dash</div>}
+      {hud && <Hud {...hud} />}
       {showFps && <div class="fps">{fps} fps</div>}
-      {seed !== null && phase !== "waiting" && (
+      {seed !== null && phase !== "waiting" && !hud && (
         <div class="seed">seed {seed}</div>
       )}
       {count !== null && (

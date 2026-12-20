@@ -445,6 +445,17 @@ playback state; no game rules in the HUD.
   The 3D view (#18) plays simple sound effects: a splash into water, a whoosh
   when a gadget fires, a cheer at the finish.
 
+**Built (#19):** `src/view/hudState.ts` (pure, tested) turns the race result,
+your lane and the race clock into place, gadget card, dots and strip blocks;
+`src/ui/Hud.tsx` and `src/ui/hud.css` draw it, updating once per frame and only
+when the place, a pip, the glow or a dot (steps of 0.2% of the track) changes.
+Place is by distance, ties to the earlier finisher, then lane; after your finish
+it is the result's place. Pips and glow come from your `gadgetFire` and
+`gadgetEnd` events, so back-to-back uses count separately. Strip widths are the
+sections' `refSeconds`. Left open and chosen: the seed label hides while the HUD
+shows, the fps readout sits left of the sound button, the gadget icon is a
+generic ring, and the HUD also stays over the tap-to-race-again overlay.
+
 ## Results and the why (#20)
 
 **Settled:** terrain icons with bars.

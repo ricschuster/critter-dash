@@ -1,10 +1,12 @@
 import { render } from "preact";
 import { simulateRace } from "./core/simulation";
+import type { RaceResult } from "./core/types";
 import { Overlay, type RacePhase } from "./ui/Overlay";
 import {
   buildRaceInput,
   parseRaceOptions,
   randomSeed,
+  yourLane,
 } from "./view/raceOptions";
 import { createScene } from "./view/scene";
 import { beep, unlock } from "./view/sound";
@@ -25,6 +27,8 @@ const showFps = params.has("fps");
 const reviewCam = opts.cam !== "chase";
 const scene = createScene(app, opts);
 
+let result: RaceResult | null = null;
+let hudCb: (() => void) | null = null;
 let fpsCb: ((fps: number) => void) | null = null;
 let frames = 0;
 let windowStart = performance.now();
@@ -37,12 +41,29 @@ const subscribeFps = (cb: (fps: number) => void) => {
   fpsCb = cb;
 };
 
+const subscribeHud = (cb: () => void) => {
+  hudCb = cb;
+  return () => {
+    if (hudCb === cb) hudCb = null;
+  };
+};
+
 function publish() {
   window.__critterDash = { ready, phase };
   render(
     <Overlay
       showFps={showFps}
       subscribeFps={subscribeFps}
+      hud={
+        result && (phase === "racing" || phase === "finished")
+          ? {
+              result,
+              mine: yourLane(opts),
+              getTime: () => scene.raceTime,
+              subscribe: subscribeHud,
+            }
+          : null
+      }
       phase={phase}
       seed={reviewCam ? null : seed}
       count={count}
@@ -54,7 +75,7 @@ function publish() {
 }
 
 function startRace() {
-  const result = simulateRace(buildRaceInput(opts, seed));
+  result = simulateRace(buildRaceInput(opts, seed));
   // `at` freezes the race clock for review shots, so it skips the countdown.
   if (opts.at !== null) {
     scene.setRace(result);
@@ -92,6 +113,7 @@ scene.onFrame = (now) => {
     phase = "finished";
     publish();
   }
+  hudCb?.();
   frames++;
   if (now - windowStart >= 500) {
     fpsCb?.(Math.round((frames * 1000) / (now - windowStart)));

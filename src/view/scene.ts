@@ -46,6 +46,8 @@ export interface SceneHandle {
   /** Run the fly-over and countdown, then the race clock starts. */
   startCountdown(result: RaceResult): void;
   readonly stage: SceneStage;
+  /** The race clock in seconds (frozen at `at` for review shots). */
+  readonly raceTime: number;
   /** "3", "2", "1", "Go!" or null when nothing should show. */
   readonly countdownLabel: string | null;
   /** True once every racer has finished and the short hold has passed. */
@@ -143,6 +145,9 @@ export function createScene(
     },
     get stage() {
       return stage;
+    },
+    get raceTime() {
+      return player.time;
     },
     get countdownLabel() {
       if (stage === "countdown" && cdTime >= FLY_SECONDS)

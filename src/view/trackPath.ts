@@ -282,16 +282,8 @@ export function buildTrackPath(track: Track): TrackPath {
         if (s.kind === "wall" || s.kind === "tree" || s.kind === "cliff") {
           return z < s.zStart ? s.yEnd : s.yStart;
         }
-        if (s.kind !== "glide") return s.yStart;
-        for (let i = 1; i < s.points.length; i++) {
-          const a = at(s.points, i - 1);
-          const b = at(s.points, i);
-          if (z <= a.z && z >= b.z) {
-            const t = a.z === b.z ? 1 : (a.z - z) / (a.z - b.z);
-            return a.y + (b.y - a.y) * t;
-          }
-        }
-        return s.yEnd;
+        if (s.kind === "glide") return z < s.zStart ? s.yEnd : s.yStart;
+        return s.yStart;
       }
     }
     return y0;

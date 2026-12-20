@@ -50,9 +50,13 @@ export function createTrackMeshes(path: TrackPath, _track: Track): Group {
   const mats = new Map<string, MeshStandardMaterial>();
   const mat = (
     color: number,
-    opts: { opacity?: number; side?: typeof DoubleSide } = {},
+    opts: {
+      opacity?: number;
+      side?: typeof DoubleSide;
+      lit?: boolean;
+    } = {},
   ): MeshStandardMaterial => {
-    const key = `${color}-${opts.opacity ?? 1}-${opts.side ?? 0}`;
+    const key = `${color}-${opts.opacity ?? 1}-${opts.side ?? 0}-${opts.lit ?? 0}`;
     let m = mats.get(key);
     if (!m) {
       m = new MeshStandardMaterial({
@@ -61,6 +65,8 @@ export function createTrackMeshes(path: TrackPath, _track: Track): Group {
         transparent: opts.opacity !== undefined,
         opacity: opts.opacity ?? 1,
         depthWrite: opts.opacity === undefined,
+        // Block sides: a self-lit tint so shaded faces still read as earth.
+        ...(opts.lit ? { emissive: color, emissiveIntensity: 0.5 } : {}),
         ...(opts.side !== undefined ? { side: opts.side } : {}),
       });
       mats.set(key, m);
@@ -75,8 +81,15 @@ export function createTrackMeshes(path: TrackPath, _track: Track): Group {
   for (const p of path.points) minY = Math.min(minY, p.y);
   const bottom = minY - 40;
 
-  const add = (geo: BufferGeometry, color: number, y = 0, z = 0, x = 0) => {
-    const m = new Mesh(geo, mat(color));
+  const add = (
+    geo: BufferGeometry,
+    color: number,
+    y = 0,
+    z = 0,
+    x = 0,
+    lit = false,
+  ) => {
+    const m = new Mesh(geo, mat(color, { lit }));
     m.position.set(x, y, z);
     m.receiveShadow = true;
     group.add(m);
@@ -84,7 +97,12 @@ export function createTrackMeshes(path: TrackPath, _track: Track): Group {
   };
 
   /** Solid across the full ground width from a polygon in (z, y). */
-  const slab = (poly: readonly Pt[], color: number, extra = 0): Mesh => {
+  const slab = (
+    poly: readonly Pt[],
+    color: number,
+    extra = 0,
+    lit = false,
+  ): Mesh => {
     const shape = new Shape(poly.map(([z, y]) => new Vector2(-z, y)));
     const geo = new ExtrudeGeometry(shape, {
       depth: W + extra,
@@ -93,7 +111,7 @@ export function createTrackMeshes(path: TrackPath, _track: Track): Group {
     });
     geo.rotateY(Math.PI / 2);
     geo.translate(-GROUND_HALF_WIDTH - extra / 2, 0, 0);
-    return add(geo, color);
+    return add(geo, color, 0, 0, 0, lit);
   };
 
   // Styles of the raised block each climb leaves under the rest of the track.
@@ -108,7 +126,9 @@ export function createTrackMeshes(path: TrackPath, _track: Track): Group {
   const styles: (Raised | undefined)[] = [];
   let cur: Raised | undefined;
   for (const sec of path.sections) {
-    styles.push(sec.yStart > RAISED_MIN ? cur : undefined);
+    // A glide's ground is level at its end baseline.
+    const h = sec.kind === "glide" ? sec.yEnd : sec.yStart;
+    styles.push(h > RAISED_MIN ? cur : undefined);
     cur = styleOf(sec.kind) ?? cur;
   }
   const lastEnd = at(path.sections, path.sections.length - 1).yEnd;
@@ -127,7 +147,12 @@ export function createTrackMeshes(path: TrackPath, _track: Track): Group {
     if (!style || low < RAISED_MIN) {
       return slab([...pts.map((p): Pt => [p.z, p.y]), ...bottomPts], color);
     }
-    slab([...pts.map((p): Pt => [p.z, p.y]), ...bottomPts], style.body);
+    slab(
+      [...pts.map((p): Pt => [p.z, p.y]), ...bottomPts],
+      style.body,
+      0,
+      true,
+    );
     // The cap stands 1 cm proud of the body so the two tops do not z-fight.
     const cap = [
       ...pts.map((p): Pt => [p.z, p.y + 0.01]),
@@ -173,10 +198,14 @@ export function createTrackMeshes(path: TrackPath, _track: Track): Group {
         groundOver(s.points, MUD);
         lineSegments.push(s.points);
         break;
-      case "glide":
-        groundOver(s.points, 0xf0c878);
-        lineSegments.push(s.points);
+      case "glide": {
+        // The ground drops away at the edge (the previous block's side) and
+        // stays level at the end baseline; the critter flies above it.
+        const flat = level(zStart, zEnd, s.yEnd);
+        groundOver(flat, GRASS);
+        lineSegments.push(flat);
         break;
+      }
       case "pool":
       case "river": {
         const d = (u: number, dy: number): Pt => [zStart - u, y0 + dy];
@@ -225,6 +254,8 @@ export function createTrackMeshes(path: TrackPath, _track: Track): Group {
             [zStart, bottom],
           ],
           raised.body,
+          0,
+          true,
         ).castShadow = true;
         slab(
           [

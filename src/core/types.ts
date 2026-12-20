@@ -2,18 +2,7 @@
 
 export type Terrain = "run" | "swim" | "climb" | "fly";
 
-export type SectionKind =
-  | "flat"
-  | "hill"
-  | "mud"
-  | "pool"
-  | "river"
-  | "wall"
-  | "tree"
-  | "cliff"
-  | "gap"
-  | "updraft"
-  | "slide";
+export type SectionKind = "run" | "swim" | "climb" | "glide";
 
 export interface SectionType {
   kind: SectionKind;

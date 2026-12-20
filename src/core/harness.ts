@@ -5,11 +5,11 @@ import type { Critter, Gadget, Species, Terrain, Track } from "./types";
 
 /** Tuning harness (design note "Tuning harness", #17). Pure: no Node or DOM. */
 
-const TERRAIN_KINDS: Record<Terrain, "flat" | "pool" | "wall" | "gap"> = {
-  run: "flat",
-  swim: "pool",
-  climb: "wall",
-  fly: "gap",
+const TERRAIN_KINDS: Record<Terrain, "run" | "swim" | "climb" | "glide"> = {
+  run: "run",
+  swim: "swim",
+  climb: "climb",
+  fly: "glide",
 };
 
 function makeCritter(

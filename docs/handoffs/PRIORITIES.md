@@ -12,15 +12,13 @@ here; the handoffs hold that.
 
 ## FOCUS NOW
 
-Set 2026-12-16: the race view works like the reference game (camera, lane 3,
-critter size); finish #18 and build the HUD.
+Set 2026-12-20: tracks are abstract (run, swim, climb, glide) on a floating
+course; the HUD design is settled. Build the HUD.
 
-1. Owner's last look at #18 (critter size, landscape, sound loudness), then
-   close it. Known gaps in the 2026-12-16 handoff: the dark gap pit and the
-   water-only middle of the long river. Then #19 HUD and #20 results with the
-   test menu.
-2. Owner tries a race on the phone (`npm run dev`, tap to race): species tell
-   apart, own critter easy to follow, wobble not jumpy.
+1. Owner looks at the floating course (`?seed=7`, `?track=high-steps`):
+   sky under glides, landing lips, gliding onto a climb face.
+2. #19 HUD build, design in `04_race_slice.md`, "Race HUD (#19)". Then #20
+   results with the test menu.
 3. Tablet frame-rate check for ADR 0003 (phone passed at 60 fps), now with the
    race scene.
 4. Owner reads the brief and core design note and corrects them (#7).
@@ -29,8 +27,8 @@ critter size); finish #18 and build the HUD.
 
 Exit test: a family member watches five races, can say who won and why, and
 says whether races feel too quiet; the luck targets hold in the harness.
-Headless race done (#13 to #17); #18 race view built, awaiting the owner's last look. Next: #19 HUD, #20 results, and
-the #21 playtest. Live camera review: `npm run watch`.
+Headless race done (#13 to #17); #18 race view done. Next: #19 HUD, #20
+results, and the #21 playtest. Live camera review: `npm run watch`.
 
 ## Milestone order
 

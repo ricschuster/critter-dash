@@ -6,7 +6,7 @@
 import { sectionLength, sectionType } from "../core/sections";
 import type { SectionKind, Terrain, Track } from "../core/types";
 
-export type Phase = "run" | "swim" | "climbUp" | "slideDown" | "fly";
+export type Phase = "run" | "swim" | "climbUp" | "lip" | "glide";
 
 /** Indexed read that throws instead of returning undefined. */
 export function at<T>(a: readonly T[], i: number): T {
@@ -48,7 +48,7 @@ export interface PathSection {
   endDist: number;
   zStart: number;
   zEnd: number;
-  /** Baseline height at the section start and end (they differ only on slide). */
+  /** Baseline height at the section start and end (they differ on climbs and glides). */
   yStart: number;
   yEnd: number;
   points: PathVertex[];
@@ -111,33 +111,21 @@ function curve(
   return out;
 }
 
-function profile(kind: SectionKind, L: number): Prof[] {
+/** `base` is the baseline height above the start ground (sizes a glide). */
+function profile(
+  kind: SectionKind,
+  L: number,
+  base: number,
+  nextIsClimb: boolean,
+): Prof[] {
   const n = Math.max(16, Math.ceil(L / STEP));
   switch (kind) {
-    case "flat":
+    case "run":
       return [
         { u: 0, y: 0, phase: "run" },
         { u: L, y: 0, phase: "run" },
       ];
-    case "hill":
-      return stretch(
-        (x) =>
-          curve(
-            n,
-            x,
-            "run",
-            (t) => 0.12 * L * 0.5 * (1 - Math.cos(2 * Math.PI * t)),
-          ),
-        L,
-      );
-    case "mud":
-      return stretch(
-        (x) =>
-          curve(n, x, "run", (t) => -0.15 * (1 - Math.cos(4 * Math.PI * t))),
-        L,
-      );
-    case "pool":
-    case "river": {
+    case "swim": {
       // 1 m ramps (arc length) down 0.6 m: horizontal sqrt(1 - 0.36) = 0.8.
       const lw = L - 2;
       return [
@@ -147,49 +135,31 @@ function profile(kind: SectionKind, L: number): Prof[] {
         { u: 1.6 + lw, y: 0, phase: "swim" },
       ];
     }
-    case "wall":
-    case "tree":
-    case "cliff": {
-      const h = 0.42 * L;
-      const top = 0.1 * L;
-      const back = 0.48 * L;
-      const run = Math.sqrt(back * back - h * h);
+    case "climb": {
+      // A vertical face of 0.9 L, then a level lip of 0.1 L; it stays up.
+      const h = 0.9 * L;
       return [
         { u: 0, y: 0, phase: "climbUp" },
-        { u: 0, y: h, phase: "run" },
-        { u: top, y: h, phase: "slideDown" },
-        { u: top + run, y: 0, phase: "slideDown" },
+        { u: 0, y: h, phase: "lip" },
+        { u: 0.1 * L, y: h, phase: "lip" },
       ];
     }
-    case "gap":
-      return stretch(
-        (x) => curve(n, x, "fly", (t) => 4 * 0.15 * L * t * (1 - t)),
-        L,
+    case "glide": {
+      // Leaves the edge steeply and eases out level at the bottom. The last
+      // 0.1 L is a level landing lip (run gait), unless a climb comes next:
+      // then the curve takes all of L and ends against the climb's face.
+      const drop = Math.min(Math.max(base, 0.15 * L), 0.5 * L);
+      const lip = nextIsClimb ? 0 : 0.1 * L;
+      const curveL = L - lip;
+      const pts = stretch(
+        (x) => curve(n, x, "glide", (t) => -drop * (1 - (1 - t) * (1 - t))),
+        curveL,
       );
-    case "updraft": {
-      const peak = 0.2 * L;
-      const rise = 0.4;
-      return stretch((x) => {
-        const m = Math.max(8, Math.ceil(n * rise));
-        const pts: Prof[] = [];
-        for (let i = 0; i <= m; i++) {
-          const t = i / m;
-          pts.push({
-            u: x * rise * t,
-            y: peak * 0.5 * (1 - Math.cos(Math.PI * t)),
-            phase: "fly",
-          });
-        }
-        pts.push({ u: x, y: 0, phase: "fly" });
-        return pts;
-      }, L);
-    }
-    case "slide": {
-      const drop = 0.15 * L;
-      return [
-        { u: 0, y: 0, phase: "fly" },
-        { u: Math.sqrt(L * L - drop * drop), y: -drop, phase: "fly" },
-      ];
+      if (lip === 0) return pts;
+      const end = at(pts, pts.length - 1);
+      end.phase = "run";
+      pts.push({ u: end.u + lip, y: end.y, phase: "run" });
+      return pts;
     }
   }
 }
@@ -207,7 +177,8 @@ export function buildTrackPath(track: Track): TrackPath {
   let y0 = 0;
   track.sections.forEach((sec, index) => {
     const L = sectionLength(sec);
-    const prof = profile(sec.kind, L);
+    const next = track.sections[index + 1];
+    const prof = profile(sec.kind, L, y0, next?.kind === "climb");
     const arc = arcOf(prof);
     const scale = L / arc;
     const verts: PathVertex[] = prof.map((p) => ({ z: z0 - p.u, y: y0 + p.y }));
@@ -244,8 +215,8 @@ export function buildTrackPath(track: Track): TrackPath {
     });
     start += L;
     z0 -= last.u;
-    // Only slide changes the baseline for the rest of the track.
-    if (sec.kind === "slide") y0 += last.y;
+    // Climbs raise and glides lower the baseline for the rest of the track.
+    y0 += last.y;
   });
   // Snap the final distance so total length is exact.
   dist[dist.length - 1] = start;
@@ -280,9 +251,9 @@ export function buildTrackPath(track: Track): TrackPath {
     if (z >= 0) return 0;
     for (const s of sections) {
       if (z >= s.zEnd) {
-        if (s.kind !== "slide") return s.yStart;
-        const t = (s.zStart - z) / (s.zStart - s.zEnd);
-        return s.yStart + (s.yEnd - s.yStart) * t;
+        if (s.kind === "climb" || s.kind === "glide")
+          return z < s.zStart ? s.yEnd : s.yStart;
+        return s.yStart;
       }
     }
     return y0;

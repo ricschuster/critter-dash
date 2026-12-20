@@ -10,7 +10,7 @@ M1 and M2; they set the shape, not the final values.
 **Settled** (2026-12-14, from three race mockups: simple 3D, 2D side view,
 top-down): **simple 3D**. A chase camera behind and beside the pack, the track
 running into the distance, bright flat colours, chunky rounded low-poly
-critters and props, soft shadows. Climbing walls, pools and gaps read as real
+critters and props, soft shadows. Climbing walls, pools and drops read as real
 height and depth. The style is in the genre's spirit, but every critter, gadget,
 track and prop is our own design.
 
@@ -71,25 +71,26 @@ surprise boxes.
 | Species | Strong | Second | Weak | Quirk (first sketch) |
 | --- | --- | --- | --- | --- |
 | Beaver | swim | run | climb | Log ride: at a pool, chews a log and paddles on it for a burst. Snack stop: sometimes nibbles a fence post on a run. |
-| Fox | run | climb | swim | Pounce: leaps a gap in a high mouse-pounce, landing ahead. Sniff: now and then stops to sniff something. |
-| Flying squirrel | fly | climb | swim | Long glide: on a gap, glides much further. Sometimes overshoots and bonks a tree. |
+| Fox | run | climb | swim | Pounce: on a run, now and then a high mouse-pounce, landing ahead. Sniff: now and then stops to sniff something. |
+| Flying squirrel | fly | climb | swim | Long glide: on a glide, glides much further. Sometimes overshoots the landing. |
 
 Full game: about 10 to 12 species over six cups, each with a clear strength and
 weak spot, chosen from real animals kids know.
 
 ## Terrains and tracks
 
-**Settled:** hand-made tracks built from reusable sections; flying sections are
-gaps, updrafts and slides that every critter can cross.
+**Settled:** hand-made abstract tracks built from four sections, one per
+terrain (settled 2026-12-20, `04_race_slice.md`, "Climbs and glides").
+Glides are always drops that every critter can make.
 
-| Terrain | Sections | How it looks |
+| Terrain (stat) | Section | How it looks |
 | --- | --- | --- |
-| Run | flat, hill, mud | running, trotting, hopping |
-| Swim | pool, river | paddling, diving |
-| Climb | wall, tree, cliff | scrambling up, sliding down after |
-| Fly | gap, updraft, slide | leaping, flapping, gliding |
+| Run | run | running on flat ground |
+| Swim | swim | paddling |
+| Climb | climb | scrambling up a tall face; the track stays up |
+| Fly | glide | gliding down off an edge, limbs spread |
 
-- A track is 5 to 8 sections, about 30 s to watch. Sections are written in
+- A track is 4 to 10 sections, about 30 s to watch. Sections are written in
   seconds for a reference racer, so tracks balance by time (`04_race_slice.md`).
 - The preview shows every section honestly; no hidden terrain bits.
 - Each cup's tracks lean on different terrains, so no critter or gadget fits

@@ -186,11 +186,16 @@ export function createCritterModel(critter: Critter): CritterModel {
           base = -0.6;
           swing = 0.7 * Math.sin(gait);
           break;
-        case "slideDown":
-          lift = 0.3;
-          base = -0.8;
+        case "lip":
+          // Hauling over the edge up to standing.
+          gait += dt * 7;
+          lift = 0.12;
+          bob = Math.abs(Math.sin(gait)) * 0.05;
+          roll = Math.sin(gait) * 0.1;
+          base = -0.3;
+          swing = 0.6 * Math.sin(gait);
           break;
-        case "fly":
+        case "glide":
           lift = 0.42;
           bob = Math.sin(anim * 2) * 0.05;
           roll = Math.sin(anim * 1.5) * 0.1;

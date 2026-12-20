@@ -82,7 +82,7 @@ takes. Its length in metres follows: `length = seconds x base`. The preview
 and HUD track strips draw each section with a width in proportion to its
 reference seconds, so what the player sees is how much it matters.
 
-- A track is 4 to 8 sections (Sprint Field has 4), about 30 reference seconds in all (a check test
+- A track is 4 to 10 sections (Sprint Field has 4), about 30 reference seconds in all (a check test
   allows 28 to 32). Lengths come out at about 150 to 300 m.
 - The M1 track is straight, with six side-by-side lanes. Curves can come later.
 - Each section type has a path shape, and the simulation's distance is the
@@ -98,14 +98,16 @@ Test tracks (reference seconds per section, tuning start):
 
 | Track | Kind | Sections |
 | --- | --- | --- |
-| Meadow Mix | even | run 5, swim 5, climb 4, glide 2, run 4, swim 5, climb 3, glide 2 |
+| Meadow Mix | even | run 4, swim 5, climb 4, run 3, glide 2, swim 5, climb 3, run 2, glide 2 |
 | Splash Run | two terrains | run 5, swim 6, run 4, swim 6, run 4, swim 5 |
-| High Steps | climb and glide | run 3, climb 5, climb 5, glide 4, run 3, climb 6, glide 4 |
+| High Steps | climb and glide | run 2, climb 5, climb 5, run 2, glide 4, climb 6, run 2, glide 4 |
 | Sprint Field | one terrain | run 8, run 6, run 6, run 10 (one long run in the view; four sections keep four wobble draws) |
 
 Rewritten 2026-12-20 for the four section kinds, with the same reference
-seconds per terrain where the old track had them (High Steps was Treetop
-Climb).
+seconds per terrain as the old tracks (High Steps was Treetop Climb).
+**Settled (owner, 2026-12-20):** every glide follows a run, so each climb
+has a flat top before the drop (a glide straight off a climb drew the climb
+as a thin post). A track is 4 to 10 sections (was 8).
 
 Sprint Field has no water, so the swim gadget does nothing there: a test that
 the choice matters.

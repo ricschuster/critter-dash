@@ -90,7 +90,7 @@ Glides are always drops that every critter can make.
 | Climb | climb | scrambling up a tall face; the track stays up |
 | Fly | glide | gliding down off an edge, limbs spread |
 
-- A track is 5 to 8 sections, about 30 s to watch. Sections are written in
+- A track is 4 to 10 sections, about 30 s to watch. Sections are written in
   seconds for a reference racer, so tracks balance by time (`04_race_slice.md`).
 - The preview shows every section honestly; no hidden terrain bits.
 - Each cup's tracks lean on different terrains, so no critter or gadget fits

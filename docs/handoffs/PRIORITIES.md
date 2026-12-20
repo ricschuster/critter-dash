@@ -12,15 +12,13 @@ here; the handoffs hold that.
 
 ## FOCUS NOW
 
-Set 2026-12-20: tracks are abstract (run, swim, climb, glide) on a floating
-course; the race HUD (#19) is built. Owner looks, then #20 results.
+Set 2026-12-20: HUD and floating course approved; #20 menu and results
+built. Owner looks, then the #21 playtest.
 
-1. Owner looks at the floating course and the new HUD (`?seed=7`,
-   `?track=high-steps`, `?track=sprint-field`): sky under glides, landing
-   lips; place badge, gadget pips, strip readability in landscape, fade at
-   "Go!", final "2nd!", mute kept after reload. Fixes go in the next PR.
-2. #20 results with the test menu, design in `04_race_slice.md`, "Results
-   and the why (#20)".
+1. Owner tries the test menu and results (`npm run dev`): see-through
+   panels readable? centre-line bars and "train" marker clear to the kids?
+   Race again and Back. Fixes go in the next PR.
+2. #21 playtest: a family member watches five races (M1 exit test).
 3. Tablet frame-rate check for ADR 0003 (phone passed at 60 fps), now with the
    race scene.
 4. Owner reads the brief and core design note and corrects them (#7).
@@ -29,8 +27,8 @@ course; the race HUD (#19) is built. Owner looks, then #20 results.
 
 Exit test: a family member watches five races, can say who won and why, and
 says whether races feel too quiet; the luck targets hold in the harness.
-Headless race done (#13 to #17); #18 race view and #19 HUD done. Next: #20
-results, and the #21 playtest. Live camera review: `npm run watch`.
+Headless race done (#13 to #17); #18 race view, #19 HUD and #20 results
+done. Next: the #21 playtest. Live camera review: `npm run watch`.
 
 ## Milestone order
 

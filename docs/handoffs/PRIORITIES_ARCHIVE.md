@@ -5,6 +5,8 @@ read at session start; search it when you need the history of an item.
 
 ## 2026-12-20
 
+- #20 test menu and results with the why built; awaiting owner's look.
+- #19 HUD and the floating course approved by the owner.
 - #19 race HUD built: place badge, gadget card, sound button (mute saved
   on the device), terrain track strip with racer dots; awaiting owner's look.
 - #18 race view closed after the owner's last look (critter size, landscape

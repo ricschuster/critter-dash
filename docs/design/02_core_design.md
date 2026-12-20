@@ -80,14 +80,14 @@ weak spot, chosen from real animals kids know.
 ## Terrains and tracks
 
 **Settled:** hand-made tracks built from reusable sections; flying sections are
-gaps, updrafts and slides that every critter can cross.
+gaps, updrafts and glides that every critter can cross.
 
 | Terrain | Sections | How it looks |
 | --- | --- | --- |
 | Run | flat, hill, mud | running, trotting, hopping |
 | Swim | pool, river | paddling, diving |
 | Climb | wall, tree, cliff | scrambling up, sliding down after |
-| Fly | gap, updraft, slide | leaping, flapping, gliding |
+| Fly | gap, updraft, glide | leaping, flapping, gliding |
 
 - A track is 5 to 8 sections, about 30 s to watch. Sections are written in
   seconds for a reference racer, so tracks balance by time (`04_race_slice.md`).

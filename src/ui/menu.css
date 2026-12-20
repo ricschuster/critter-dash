@@ -1,0 +1,357 @@
+.menu {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow-y: auto;
+  pointer-events: auto;
+  background: rgba(15, 35, 70, 0.62);
+  font-family: system-ui, sans-serif;
+  color: #fff;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  animation: hud-in 0.3s ease-out;
+}
+.menu-body {
+  box-sizing: border-box;
+  margin: 0 auto;
+  max-width: 720px;
+  min-height: 100%;
+  padding: max(12px, env(safe-area-inset-top))
+    max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+.menu-title {
+  font:
+    900 clamp(26px, 6vmin, 40px) system-ui,
+    sans-serif;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  text-align: center;
+}
+.menu button {
+  font-family: inherit;
+  color: #fff;
+  cursor: pointer;
+  border: 3px solid transparent;
+  touch-action: manipulation;
+}
+.menu-section {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.menu-section.critters {
+  grid-template-columns: repeat(3, 1fr);
+}
+.track-card,
+.critter-card {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  padding: 8px;
+  min-height: 56px;
+}
+.track-card.on,
+.critter-card.on {
+  background: rgba(255, 255, 255, 0.32);
+  border-color: #ffd23f;
+}
+.track-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.track-name {
+  font-weight: 800;
+  font-size: clamp(15px, 3.4vmin, 20px);
+}
+.track-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+}
+.kind {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  padding: 3px;
+}
+.kind-run {
+  background: #6bb04a;
+}
+.kind-swim {
+  background: #3d8fd6;
+}
+.kind-climb {
+  background: #a9774a;
+}
+.kind-glide {
+  background: #9a7fd1;
+}
+.kind-gadget {
+  background: #3dbfc9;
+}
+.critter-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.face {
+  display: block;
+  width: clamp(40px, 9vmin, 64px);
+  height: clamp(40px, 9vmin, 64px);
+}
+.critter-name {
+  font-weight: 800;
+  font-size: clamp(14px, 3.2vmin, 18px);
+}
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+}
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.stat .kind {
+  padding: 1px;
+}
+.stat-track {
+  flex: 1;
+  height: 7px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+}
+.stat-fill {
+  display: block;
+  height: 100%;
+  background: #ffd23f;
+}
+.menu-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  align-items: stretch;
+}
+.race-btn {
+  flex: 1;
+  max-width: 320px;
+  min-height: 60px;
+  border-radius: 18px;
+  background: #2fb35a;
+  font-weight: 900;
+  font-size: clamp(24px, 5.5vmin, 34px);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+}
+.gadget-toggle,
+.back-btn {
+  min-height: 60px;
+  border-radius: 18px;
+  padding: 0 16px;
+  background: rgba(255, 255, 255, 0.18);
+  font-weight: 800;
+  font-size: clamp(15px, 3.4vmin, 20px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gadget-toggle.on {
+  background: #1f9aa6;
+  border-color: #fff;
+}
+.bubble {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  box-sizing: border-box;
+}
+
+/* Results */
+.podium {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 8px;
+}
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  max-width: 150px;
+}
+.step .face {
+  width: clamp(44px, 10vmin, 72px);
+  height: clamp(44px, 10vmin, 72px);
+}
+.step-name {
+  font-weight: 800;
+  font-size: clamp(14px, 3.2vmin, 18px);
+}
+.step-block {
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  font-weight: 900;
+  font-size: clamp(20px, 4.5vmin, 30px);
+  border-radius: 12px 12px 0 0;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+.step.p1 .step-block {
+  height: 64px;
+  background: #e0a800;
+}
+.step.p2 .step-block {
+  height: 48px;
+  background: #8e9aa8;
+}
+.step.p3 .step-block {
+  height: 36px;
+  background: #b4733a;
+}
+.step.mine .step-name {
+  color: #ffd23f;
+}
+.places {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 14px;
+  font-size: clamp(12px, 2.8vmin, 15px);
+}
+.places li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 4px;
+  border-radius: 8px;
+}
+.places li.mine {
+  background: rgba(255, 210, 63, 0.28);
+}
+.pl {
+  width: 2.2em;
+  font-weight: 800;
+}
+.pl-name {
+  flex: 1;
+}
+.pl-time {
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+.mini-face {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+}
+.why-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 900;
+  font-size: clamp(18px, 4vmin, 24px);
+}
+.vs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.7em;
+  opacity: 0.85;
+}
+.why {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.why-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 4px 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.why-row .kind {
+  padding: 6px;
+  min-width: 22px;
+  min-height: 22px;
+}
+.bar-area {
+  position: relative;
+  flex: 1;
+  height: 22px;
+}
+.bar-mid {
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: rgba(255, 255, 255, 0.6);
+}
+.bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 6px;
+  min-width: 4px;
+}
+.bar.gain {
+  right: 50%;
+  background: #35c26a;
+}
+.bar.loss {
+  left: 50%;
+  background: #e5484d;
+}
+.why-end {
+  width: 5.5em;
+  text-align: right;
+  font-weight: 800;
+  font-size: clamp(13px, 3vmin, 17px);
+}
+.train {
+  color: #ffd23f;
+}
+.off {
+  opacity: 0.75;
+}
+.secs {
+  font-variant-numeric: tabular-nums;
+}
+.seed-small {
+  text-align: center;
+  font: 600 12px monospace;
+  opacity: 0.7;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .menu-section.critters {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .menu-body {
+    max-width: 960px;
+  }
+}
+@media (orientation: landscape) and (min-width: 700px) {
+  .menu-body {
+    gap: 8px;
+  }
+}

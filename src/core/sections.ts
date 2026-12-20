@@ -1,17 +1,10 @@
 import type { SectionKind, SectionType, TrackSection } from "./types";
 
-/** The 11 section types; base speeds in m/s (tuning start, design note "Speed"). */
+/** The four section kinds; base speeds in m/s (tuning start, design note "Speed"). */
 export const SECTION_TYPES: readonly SectionType[] = [
-  { kind: "flat", terrain: "run", baseSpeed: 9 },
-  { kind: "hill", terrain: "run", baseSpeed: 6 },
-  { kind: "mud", terrain: "run", baseSpeed: 5 },
-  { kind: "pool", terrain: "swim", baseSpeed: 4 },
-  { kind: "river", terrain: "swim", baseSpeed: 5 },
-  { kind: "wall", terrain: "climb", baseSpeed: 2.5 },
-  { kind: "tree", terrain: "climb", baseSpeed: 3 },
-  { kind: "cliff", terrain: "climb", baseSpeed: 2 },
-  { kind: "gap", terrain: "fly", baseSpeed: 10 },
-  { kind: "updraft", terrain: "fly", baseSpeed: 6 },
+  { kind: "run", terrain: "run", baseSpeed: 9 },
+  { kind: "swim", terrain: "swim", baseSpeed: 4.5 },
+  { kind: "climb", terrain: "climb", baseSpeed: 2.5 },
   { kind: "glide", terrain: "fly", baseSpeed: 12 },
 ];
 

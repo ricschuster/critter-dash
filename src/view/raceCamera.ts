@@ -34,8 +34,8 @@ export interface PhaseShot {
   yaw: number;
 }
 /**
- * The shot by path phase. Water and gaps sit lower and turn less, so the far
- * shore or edge shows at the top of the frame across a long river or pit.
+ * The shot by path phase. Water sits lower and turns less, so the far
+ * shore shows at the top of the frame across a long pool.
  */
 export const PHASE_SHOTS: Record<Phase, PhaseShot> = {
   run: { distance: 16, pitch: BASE_PITCH, yaw: BASE_YAW },
@@ -43,7 +43,6 @@ export const PHASE_SHOTS: Record<Phase, PhaseShot> = {
   climbUp: { distance: 14.5, pitch: BASE_PITCH, yaw: BASE_YAW },
   lip: { distance: 14.5, pitch: BASE_PITCH, yaw: BASE_YAW },
   glide: { distance: 16, pitch: 52 * DEG, yaw: BASE_YAW },
-  fly: { distance: 22.5, pitch: 38 * DEG, yaw: 22 * DEG },
 };
 /** Usual distance to your critter (metres). */
 export const RUN_DISTANCE = PHASE_SHOTS.run.distance;
@@ -170,9 +169,9 @@ export const CAMERA_SIDE = 1;
 /** Shot wanted at path distance `dist` (before easing and crest clearing). */
 export function planShot(path: TrackPath, dist: number, side: 1 | -1): Shot {
   const here = path.pointAt(dist);
-  // Water or a gap a little ahead takes over early; otherwise the phase here.
+  // Water a little ahead takes over early; otherwise the phase here.
   const ahead = path.pointAt(Math.min(path.length, dist + 2)).phase;
-  const phase = ahead === "swim" || ahead === "fly" ? ahead : here.phase;
+  const phase = ahead === "swim" ? ahead : here.phase;
   const base = PHASE_SHOTS[phase];
   const top = phase === "run" && here.y > 1 ? TOP_EXTRA : 0;
   const drift = Math.sin(here.sectionIndex * 2.4) * YAW_DRIFT;

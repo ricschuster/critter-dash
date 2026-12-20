@@ -402,6 +402,8 @@ shot, and the tree and cliff blocks, planks and canopies; every climb is the
 same raised block with a grass top. Re-run harness: luck 29.9% at -5% and 5.2%
 at -15% (targets 30% and 5% hold); retuning not needed.
 
+Built (floating course): glides end in a level 0.1 L lip (run phase and gait) unless a climb follows, in which case the curve uses the full L and ends at the climb face. `trackMeshes.ts` draws all ground as earth blocks with a grass cap down to one course bottom 3 m below the lowest path point, nothing under glides except lips, and props on runs only; the sky is the scene background.
+
 ## Race HUD (#19)
 
 **Settled:** no stats during the race; they show on the test menu before and

@@ -22,7 +22,7 @@ import {
   type TrackPath,
 } from "./trackPath";
 
-/** Half width of the ground: six lanes plus a wide margin each side. */
+/** Half width of the floating course: six lanes plus a prop margin each side. */
 export const GROUND_HALF_WIDTH = 14;
 const W = GROUND_HALF_WIDTH * 2;
 const TRACK_HALF = (LANE_COUNT * LANE_WIDTH) / 2;
@@ -30,8 +30,6 @@ const TRACK_HALF = (LANE_COUNT * LANE_WIDTH) / 2;
 const GRASS = 0xc8e08a;
 const SAND = 0xe3cf94;
 
-/** Baseline height above the start ground that counts as a raised block. */
-const RAISED_MIN = 0.3;
 /** Thickness of the top layer on a raised block. */
 const CAP = 0.3;
 
@@ -73,9 +71,10 @@ export function createTrackMeshes(path: TrackPath, _track: Track): Group {
   const lastSection = at(path.sections, path.sections.length - 1);
   const finalZ = lastSection.zEnd;
   const finalY = path.baselineAt(finalZ - 1);
+  // One course bottom, 3 m below the lowest baseline; all ground stops there.
   let minY = 0;
   for (const p of path.points) minY = Math.min(minY, p.y);
-  const bottom = minY - 40;
+  const bottom = minY - 3;
 
   const add = (
     geo: BufferGeometry,
@@ -110,35 +109,18 @@ export function createTrackMeshes(path: TrackPath, _track: Track): Group {
     return add(geo, color, 0, 0, 0, lit);
   };
 
-  // Every climb leaves the same abstract raised block under the rest of the track.
+  // All ground is the same abstract block: earth sides, grass top.
   const BLOCK: Raised = { body: 0xd9a066, cap: GRASS };
-  const styles: (Raised | undefined)[] = [];
-  let cur: Raised | undefined;
-  for (const sec of path.sections) {
-    // A glide's ground is level at its end baseline.
-    const h = sec.kind === "glide" ? sec.yEnd : sec.yStart;
-    styles.push(h > RAISED_MIN ? cur : undefined);
-    if (sec.kind === "climb") cur = BLOCK;
-  }
-  const lastEnd = at(path.sections, path.sections.length - 1).yEnd;
-  let style: Raised | undefined = lastEnd > RAISED_MIN ? cur : undefined;
 
-  /**
-   * Ground top follows a polyline, down to the bottom. Above the start
-   * ground it is the raised block of the climb: body colour with a cap.
-   */
-  const groundOver = (pts: readonly PathVertex[], color: number) => {
-    const low = Math.min(...pts.map((p) => p.y));
+  /** Ground top follows a polyline, down to the course bottom. */
+  const groundOver = (pts: readonly PathVertex[]) => {
     const bottomPts: Pt[] = [
       [at(pts, pts.length - 1).z, bottom],
       [at(pts, 0).z, bottom],
     ];
-    if (!style || low < RAISED_MIN) {
-      return slab([...pts.map((p): Pt => [p.z, p.y]), ...bottomPts], color);
-    }
     slab(
       [...pts.map((p): Pt => [p.z, p.y]), ...bottomPts],
-      style.body,
+      BLOCK.body,
       0,
       true,
     );
@@ -147,7 +129,7 @@ export function createTrackMeshes(path: TrackPath, _track: Track): Group {
       ...pts.map((p): Pt => [p.z, p.y + 0.01]),
       ...[...pts].reverse().map((p): Pt => [p.z, p.y - CAP]),
     ];
-    return slab(cap, color === GRASS ? style.cap : color, 0.04);
+    return slab(cap, BLOCK.cap, 0.04);
   };
   const level = (z0: number, z1: number, y: number): PathVertex[] => [
     { z: z0, y },
@@ -155,9 +137,8 @@ export function createTrackMeshes(path: TrackPath, _track: Track): Group {
   ];
 
   // Aprons before the start and after the finish.
-  groundOver(level(14, 0, 0), GRASS);
-  groundOver(level(finalZ, finalZ - 40, finalY), GRASS);
-  style = undefined;
+  groundOver(level(14, 0, 0));
+  groundOver(level(finalZ, finalZ - 40, finalY));
 
   const lineSegments: PathVertex[][] = [level(0, 0, 0)];
 
@@ -170,20 +151,24 @@ export function createTrackMeshes(path: TrackPath, _track: Track): Group {
   };
 
   for (const s of path.sections) {
-    style = styles[s.index];
     const { zStart, zEnd, yStart: y0 } = s;
     const X = zStart - zEnd;
     switch (s.kind) {
       case "run":
-        groundOver(s.points, GRASS);
+        groundOver(s.points);
         lineSegments.push(s.points);
         break;
       case "glide": {
-        // The ground drops away at the edge (the previous block's side) and
-        // stays level at the end baseline; the critter flies above it.
-        const flat = level(zStart, zEnd, s.yEnd);
-        groundOver(flat, GRASS);
-        lineSegments.push(flat);
+        // Nothing under the glide, only sky. A landing lip (the last
+        // segment, level) stands on solid ground; no lip before a climb.
+        const n = s.points.length;
+        const a = at(s.points, n - 2);
+        const b = at(s.points, n - 1);
+        if (a.y === b.y && a.z !== b.z) {
+          const flat = level(a.z, b.z, b.y);
+          groundOver(flat);
+          lineSegments.push(flat);
+        }
         break;
       }
       case "swim": {
@@ -297,7 +282,7 @@ export function createTrackMeshes(path: TrackPath, _track: Track): Group {
   };
   for (let z = 6, n = 0; z > finalZ - 30; z -= 9 + rnd() * 6, n++) {
     const sec = path.sections.find((s) => z <= s.zStart && z >= s.zEnd);
-    if (sec && !["run", "glide"].includes(sec.kind)) continue;
+    if (sec && sec.kind !== "run") continue;
     const x = (n % 2 === 0 ? -1 : 1) * (TRACK_HALF + 4 + rnd() * 4);
     const y = z > 0 ? 0 : z < finalZ ? finalY : path.baselineAt(z);
     if (rnd() < 0.65) {

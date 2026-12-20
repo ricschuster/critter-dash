@@ -112,7 +112,12 @@ function curve(
 }
 
 /** `base` is the baseline height above the start ground (sizes a glide). */
-function profile(kind: SectionKind, L: number, base: number): Prof[] {
+function profile(
+  kind: SectionKind,
+  L: number,
+  base: number,
+  nextIsClimb: boolean,
+): Prof[] {
   const n = Math.max(16, Math.ceil(L / STEP));
   switch (kind) {
     case "run":
@@ -140,12 +145,21 @@ function profile(kind: SectionKind, L: number, base: number): Prof[] {
       ];
     }
     case "glide": {
-      // Leaves the edge steeply and eases out level at the bottom.
+      // Leaves the edge steeply and eases out level at the bottom. The last
+      // 0.1 L is a level landing lip (run gait), unless a climb comes next:
+      // then the curve takes all of L and ends against the climb's face.
       const drop = Math.min(Math.max(base, 0.15 * L), 0.5 * L);
-      return stretch(
+      const lip = nextIsClimb ? 0 : 0.1 * L;
+      const curveL = L - lip;
+      const pts = stretch(
         (x) => curve(n, x, "glide", (t) => -drop * (1 - (1 - t) * (1 - t))),
-        L,
+        curveL,
       );
+      if (lip === 0) return pts;
+      const end = at(pts, pts.length - 1);
+      end.phase = "run";
+      pts.push({ u: end.u + lip, y: end.y, phase: "run" });
+      return pts;
     }
   }
 }
@@ -163,7 +177,8 @@ export function buildTrackPath(track: Track): TrackPath {
   let y0 = 0;
   track.sections.forEach((sec, index) => {
     const L = sectionLength(sec);
-    const prof = profile(sec.kind, L, y0);
+    const next = track.sections[index + 1];
+    const prof = profile(sec.kind, L, y0, next?.kind === "climb");
     const arc = arcOf(prof);
     const scale = L / arc;
     const verts: PathVertex[] = prof.map((p) => ({ z: z0 - p.u, y: y0 + p.y }));

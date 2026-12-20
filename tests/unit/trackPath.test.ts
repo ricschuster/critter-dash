@@ -116,6 +116,68 @@ describe.each(TRACKS)("trackPath $id", (track) => {
   });
 });
 
+describe("glide landing", () => {
+  const sectionsOf = (id: string) => {
+    const t = TRACKS.find((x) => x.id === id);
+    if (!t) throw new Error(id);
+    const path = buildTrackPath(t);
+    return { t, path };
+  };
+  it("ends in a level 0.1 L lip at the lower height, unless a climb is next", () => {
+    for (const track of TRACKS) {
+      const path = buildTrackPath(track);
+      track.sections.forEach((sec, i) => {
+        if (sec.kind !== "glide") return;
+        const L = sectionLength(sec);
+        const s = at(path.sections, i);
+        const start = at(path.sectionStarts, i);
+        const nextClimb = track.sections[i + 1]?.kind === "climb";
+        const lipStart = start + (nextClimb ? L : 0.9 * L);
+        const tail = path.pointAt(start + L - 1e-6);
+        expect(tail.y).toBeCloseTo(s.yEnd, 6);
+        if (nextClimb) {
+          expect(path.pointAt(start + 0.99 * L).phase).toBe("glide");
+        } else {
+          const a = path.pointAt(lipStart + 0.01);
+          expect(a.phase).toBe("run");
+          expect(a.y).toBeCloseTo(s.yEnd, 6);
+          expect(Math.abs(a.pitch)).toBeLessThan(1e-9);
+          expect(path.pointAt(lipStart - 0.05).phase).toBe("glide");
+          expect(s.zStart - s.zEnd).toBeGreaterThan(0);
+        }
+      });
+    }
+  });
+  it("High Steps glide 4 lands against the climb face at its drop height", () => {
+    const { t, path } = sectionsOf("high-steps");
+    const gi = t.sections.findIndex(
+      (s, i) => s.kind === "glide" && t.sections[i + 1]?.kind === "climb",
+    );
+    expect(gi).toBeGreaterThan(0);
+    const g = at(path.sections, gi);
+    const c = at(path.sections, gi + 1);
+    expect(g.yEnd).toBeCloseTo(c.yStart, 9);
+    expect(g.zEnd).toBeCloseTo(c.zStart, 9);
+    expect(g.yEnd).toBeLessThan(g.yStart);
+  });
+  it("section arc lengths equal the section lengths", () => {
+    for (const track of TRACKS) {
+      const path = buildTrackPath(track);
+      path.sections.forEach((s) => {
+        let arc = 0;
+        let prev = path.pointAt(s.startDist);
+        for (let d = s.startDist + 0.01; d < s.endDist; d += 0.01) {
+          const p = path.pointAt(d);
+          arc += Math.hypot(p.z - prev.z, p.y - prev.y);
+          prev = p;
+        }
+        expect(Math.abs(arc - s.length)).toBeLessThan(0.02);
+      });
+      expect(path.length).toBeCloseTo(trackLength(track), 9);
+    }
+  });
+});
+
 describe("heights over the track", () => {
   const finish = (id: string) => {
     const t = TRACKS.find((x) => x.id === id);

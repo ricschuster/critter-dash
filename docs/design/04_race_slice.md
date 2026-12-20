@@ -147,11 +147,12 @@ How uses fire (applies to all gadgets):
 - Charging gadgets count distance on their terrain without boost until the
   charge distance is met; then uses unlock.
 
-Weight check (reference racer): on Meadow Mix (a third swim) the floaties
-save about 1.7 s, close to the 10% power target (about 1.6 s). On Splash Run
-they also save about 1.7 s: the 24 m first pool spends a second use on its
-last 4 m, and the uses run out in the river. That is the uses-against-distance
-trade-off doing its job. On Sprint Field they save nothing.
+Weight check (reference racer, four-kinds tracks): on Meadow Mix (two 22.5 m
+swims) the floaties save about 1.7 s (1.72 s against 1.56 s for 10% more
+power, ratio 1.10). On Splash Run they save about 1.9 s (1.91 s against 1.59 s,
+ratio 1.20): the first 27 m swim spends a second use on its last 7 m, and the
+third use takes 20 m of the next swim. That is the uses-against-distance
+trade-off doing its job. On High Steps and Sprint Field they save nothing.
 
 A use carries across a boundary between two adjacent matching sections and
 only ends early when the racer enters a section that does not match (or
@@ -300,7 +301,7 @@ numbers are Claude's first cut, to check by eye.
   speed. Swim: half under the surface, gentle bob. Climb: body along the face,
   a scramble wiggle; over the lip, a haul up to standing. Glide: limbs spread, a slight sway. No critter ever slides on its belly.
 
-- **Built (#18):** `src/view/raceOptions.ts` (URL options, `RaceInput`, your critter in lane 3), `src/view/critterModels.ts` (species models at `CRITTER_SCALE` 2.2, so about 1.3 m wide in a 1.6 m lane, marker above the scaled head), `src/view/racePlayer.ts` (playback clock, placement, pose, near-rival hiding), `src/view/reviewCameras.ts`, `src/view/scene.ts` (composition, sun follows your critter, start timeline), `src/ui/Overlay.tsx` (Tap to race flow, big countdown) and `src/main.tsx`; `window.__critterDash` is `{ ready, phase }`. Race camera in `src/view/raceCamera.ts` behind the `CameraDirector` seam: no cuts, 60 degree vertical field of view, the camera turned 35 degrees off the track's line (drifting up to 6 degrees by section) and placed behind and to the right of your critter, so rivals show on both sides (settled 2026-12-16), the aim shifted a tenth of the distance toward the camera so your critter sits a little above the middle. Shots by path phase (distance, look-down angle, turn): run 16 m, 55, 35 (wall tops 1.5 m further out); climb 14.5 m, 55, 35; glide 16 m, 52, 35; lip as climb; swim 15 m, 38, 22 and gap 22.5 m, 38, 22, lower and turned less so the far shore or edge shows; water or a gap 2 m ahead takes over early. Eased (zoom 0.7 s, turn 1.2 s, height 0.25 s). Height is planned from the path profile: the look-down angle is the steepest needed to see your critter over any crest for it here and over the next 6 m (up to 80 degrees; rising in 0.15 s, falling in 0.8 s), and the camera stays 1 m clear of the ground. Rivals within 3.5 m of the camera are hidden. `src/view/startFlyover.ts`: a 1.5 s fly-over from high past the far end, swinging round and swooping down to a fixed start shot (28 degrees down, all six lanes in the width), then "3", "2", "1" at 0.5 s each; at "Go!" the race clock starts, "Go!" shows 0.5 s and the camera moves to the race camera in 0.5 s (`src/view/cameraBlend.ts`). `at=` skips the start and shows the race camera settled. `src/view/sound.ts` beeps and `src/view/raceSounds.ts` (splash, whoosh per gadget use, cheer at the winner's finish). Review shots `race-<t>.png`, `race-portrait-<t>.png`, `race-countdown.png`. To check: the gap's dark pit floor still fills about half the frame for a moment, and the middle of the long river shows only water and lane floats in portrait.
+- **Built (#18):** `src/view/raceOptions.ts` (URL options, `RaceInput`, your critter in lane 3), `src/view/critterModels.ts` (species models at `CRITTER_SCALE` 2.2, so about 1.3 m wide in a 1.6 m lane, marker above the scaled head), `src/view/racePlayer.ts` (playback clock, placement, pose, near-rival hiding), `src/view/reviewCameras.ts`, `src/view/scene.ts` (composition, sun follows your critter, start timeline), `src/ui/Overlay.tsx` (Tap to race flow, big countdown) and `src/main.tsx`; `window.__critterDash` is `{ ready, phase }`. Race camera in `src/view/raceCamera.ts` behind the `CameraDirector` seam: no cuts, 60 degree vertical field of view, the camera turned 35 degrees off the track's line (drifting up to 6 degrees by section) and placed behind and to the right of your critter, so rivals show on both sides (settled 2026-12-16), the aim shifted a tenth of the distance toward the camera so your critter sits a little above the middle. Shots by path phase (distance, look-down angle, turn): run 16 m, 55, 35 (wall tops 1.5 m further out); climb 14.5 m, 55, 35; glide 16 m, 52, 35; lip as climb; swim 15 m, 38, 22, lower and turned less so the far shore shows; water 2 m ahead takes over early (the gap shot, 22.5 m, went with the gap section). Eased (zoom 0.7 s, turn 1.2 s, height 0.25 s). Height is planned from the path profile: the look-down angle is the steepest needed to see your critter over any crest for it here and over the next 6 m (up to 80 degrees; rising in 0.15 s, falling in 0.8 s), and the camera stays 1 m clear of the ground. Rivals within 3.5 m of the camera are hidden. `src/view/startFlyover.ts`: a 1.5 s fly-over from high past the far end, swinging round and swooping down to a fixed start shot (28 degrees down, all six lanes in the width), then "3", "2", "1" at 0.5 s each; at "Go!" the race clock starts, "Go!" shows 0.5 s and the camera moves to the race camera in 0.5 s (`src/view/cameraBlend.ts`). `at=` skips the start and shows the race camera settled. `src/view/sound.ts` beeps and `src/view/raceSounds.ts` (splash, whoosh per gadget use, cheer at the winner's finish). Review shots `race-<t>.png`, `race-portrait-<t>.png`, `race-countdown.png`. (The gap pit and river checks no longer apply: those sections are gone.)
 
 ### Path shapes
 
@@ -374,6 +375,15 @@ above the start ground; finish height):
 
 The owner judged the first build: glides off a drop look right, flat tops
 are good, and tall faces (9 to 16 m) work with the camera.
+
+Built (four kinds): `SectionKind` is `run | swim | climb | glide` with speeds
+9, 4.5, 2.5 and 12; test tracks are Meadow Mix, Splash Run, High Steps (id
+`high-steps`, replacing Treetop Climb) and Sprint Field as tabled above.
+`trackPath.ts`, `trackMeshes.ts`, `raceCamera.ts` and `critterModels.ts` lost
+the hill, mud, river, tree, cliff, gap and updraft shapes, the `fly` phase and
+shot, and the tree and cliff blocks, planks and canopies; every climb is the
+same raised block with a grass top. Re-run harness: luck 29.9% at -5% and 5.2%
+at -15% (targets 30% and 5% hold); retuning not needed.
 
 ## Race HUD (#19)
 
@@ -474,4 +484,4 @@ gadget (#16) and the harness (#17), tuned before any graphics. Then the 3D
 view (#18), the HUD (#19), results (#20) and the playtest (#21). The playtest also asks whether races
 feel too quiet without commentary.
 
-Built (climbs and glides): `src/core/{types,sections,tracks}.ts` (rename), `src/view/trackPath.ts` (climb face 0.9 L plus level lip, phases `lip` and `glide`, ease-out glide drop, baseline raised or lowered per section), `src/view/trackMeshes.ts` (solid raised block with a 0.3 m cap per climb kind, treetop plank strips and canopies, per-section style carried to later sections), `src/view/critterModels.ts` (lip haul-up pose, glide uses the fly pose), `src/view/raceCamera.ts` (glide and lip shots). Judgement calls: the glide curve is a quadratic ease-out (steep at the edge, level at the bottom); the glide has its own phase `glide` (not `fly`) so it gets its own shot; the cliff plateau is a rock-coloured block with a grass cap, and tree decks are plank-coloured blocks with plank strips; props are skipped on climb sections only. Follow-up: the glide ground does not follow the curve; the previous block ends in a vertical edge and the ground under the whole glide is level at the end baseline, so the critter flies above it, and block bodies use a self-lit tint so their shaded sides read as earth or rock.
+Built (climbs and glides): `src/core/{types,sections,tracks}.ts` (rename), `src/view/trackPath.ts` (climb face 0.9 L plus level lip, phases `lip` and `glide`, ease-out glide drop, baseline raised or lowered per section), `src/view/trackMeshes.ts` (solid raised block with a 0.3 m cap, carried to later sections; the tree and cliff styles and plank strips were removed by the four-kinds change), `src/view/critterModels.ts` (lip haul-up pose, glide uses the fly pose), `src/view/raceCamera.ts` (glide and lip shots). Judgement calls: the glide curve is a quadratic ease-out (steep at the edge, level at the bottom); the glide has its own phase `glide` (not `fly`) so it gets its own shot; props are skipped on climb sections only. Follow-up: the glide ground does not follow the curve; the previous block ends in a vertical edge and the ground under the whole glide is level at the end baseline, so the critter flies above it, and block bodies use a self-lit tint so their shaded sides read as earth or rock.

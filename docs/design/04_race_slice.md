@@ -317,11 +317,13 @@ are relative to the section's start height (the baseline).
 | run | straight, level |
 | swim | 1 m ramp down to a water surface 0.6 m below the baseline, level swim, 1 m ramp up |
 | climb | vertical climb up a face of height 0.9 L, then a level lip of 0.1 L at the top; the baseline of the rest of the track rises by 0.9 L (settled 2026-12-20; was a 0.42 L face, a short top and a slide back down) |
-| glide | leaves the edge and glides down, easing out level at the bottom; drops the height the track stands above the start ground, at least 0.15 L and at most 0.5 L (about 30 degrees on average); the baseline of the rest of the track drops with it (settled 2026-12-20; was slide, a straight downhill run of 0.15 L) |
+| glide | leaves the edge over open sky and glides down, easing toward the landing; the last 0.1 L is a level landing lip at the lower height, except when a climb comes next: then there is no lip and the glide ends against the climb's face, where the critter grabs on and climbs. Drops the height the track stands above the start ground, at least 0.15 L and at most 0.5 L (about 30 degrees on average); the baseline of the rest of the track drops with it (settled 2026-12-20) |
 
-The track ground follows the baseline. Where the baseline stands above the
-start ground, the ground under it is a solid raised block down to the start
-ground, with sides that match the climb that raised it. Start and finish lines are drawn across
+The course floats in the sky (settled 2026-12-20): a strip of solid ground,
+the six lanes plus a margin for props on each side, with sky below and
+around it. Every piece of ground (runs, pools, raised blocks, landing lips)
+runs down to one course bottom, 3 m below the lowest baseline on the track,
+and stops there; under a glide there is nothing, only sky. Start and finish lines are drawn across
 all six lanes; a simple arch marks the finish.
 
 Built (#18, A1): `src/view/trackPath.ts` (path maths), `src/view/trackMeshes.ts` (ground, water, obstacles, lines, arch, props), review views `?track=<id>&cam=side|start` in `src/view/scene.ts`. All shape values kept as agreed.
@@ -377,6 +379,19 @@ above the start ground; finish height):
 
 The owner judged the first build: glides off a drop look right, flat tops
 are good, and tall faces (9 to 16 m) work with the camera.
+
+- **Open sky under glides, a floating course** (owner, 2026-12-20, "no
+  terrain under the section the player glides, like the reference game").
+  The wide ground plane goes; the course is a floating strip (see "Path
+  shapes"). Below and beside it the camera sees sky.
+- **Landing lip.** A glide ends on a level lip of 0.1 L at its lower height
+  (about 2.4 to 4.8 m on the test tracks), crossed at glide speed, unless a
+  climb comes next.
+- **Glide into a climb.** No lip: the glide ends against the climb's face at
+  its landing height and the critter climbs from there. The face runs down
+  to the course bottom like every block.
+- **Props stay** as scenery: small trees and rocks on the margins beside
+  runs, including on raised tops.
 
 Built (four kinds): `SectionKind` is `run | swim | climb | glide` with speeds
 9, 4.5, 2.5 and 12; test tracks are Meadow Mix, Splash Run, High Steps (id

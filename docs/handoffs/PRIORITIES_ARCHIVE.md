@@ -3,6 +3,16 @@
 Finished items and built-status detail moved out of `PRIORITIES.md`, newest first. Not
 read at session start; search it when you need the history of an item.
 
+## 2026-12-20
+
+- #18 race view closed after the owner's last look (critter size, landscape
+  fine; sound loudness not a priority; gap pit and river middle fine).
+- Climbs and glides built: four abstract section kinds (run, swim, climb,
+  glide), climbs stay up with flat tops, glides only drop and follow a run,
+  floating course with open sky under glides, landing lips. Luck targets
+  still hold.
+- #19 HUD design settled in `04_race_slice.md`.
+
 ## 2026-12-15
 
 - Headless race built (#14, #15, #13, #16, #17) and luck tuned: wobble 15%,

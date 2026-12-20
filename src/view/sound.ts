@@ -2,6 +2,44 @@
 
 let ctx: AudioContext | null = null;
 let noise: AudioBuffer | null = null;
+let master: GainNode | null = null;
+
+const MUTE_KEY = "critterDash.muted";
+
+function readMuted(): boolean {
+  try {
+    return localStorage.getItem(MUTE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+let muted = readMuted();
+
+export function isMuted(): boolean {
+  return muted;
+}
+
+/** Mutes or unmutes every sound; saved on the device. */
+export function setMuted(m: boolean): void {
+  muted = m;
+  if (master) master.gain.value = m ? 0 : 1;
+  try {
+    localStorage.setItem(MUTE_KEY, m ? "1" : "0");
+  } catch {
+    // Storage may be blocked; the choice then lasts for this visit only.
+  }
+}
+
+/** The master gain every sound goes through. */
+function out(c: AudioContext): GainNode {
+  if (!master || master.context !== c) {
+    master = c.createGain();
+    master.gain.value = muted ? 0 : 1;
+    master.connect(c.destination);
+  }
+  return master;
+}
 
 /** Call synchronously inside a tap: creates and resumes the audio context. */
 export function unlock(): void {
@@ -39,7 +77,7 @@ function envelope(c: AudioContext, at: number, dur: number, peak: number) {
   g.gain.setValueAtTime(0.0001, at);
   g.gain.exponentialRampToValueAtTime(peak, at + Math.min(0.03, dur / 4));
   g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-  g.connect(c.destination);
+  g.connect(out(c));
   return g;
 }
 

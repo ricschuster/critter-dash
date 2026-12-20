@@ -15,7 +15,7 @@
       .tap { position: absolute; inset: 0; width: 100%; border: 0; padding: 0; pointer-events: auto; cursor: pointer; background: rgba(15, 35, 70, .3); color: #fff; font: 800 clamp(36px, 8vmin, 72px) system-ui, sans-serif; text-shadow: 0 3px 0 rgba(0,0,0,.4); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
       .count { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 900 clamp(96px, 30vmin, 260px) system-ui, sans-serif; color: #fff; text-shadow: 0 6px 0 rgba(0,0,0,.35); animation: pop .5s ease-out; }
       @keyframes pop { from { transform: scale(1.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-      .fps { position: absolute; top: 12px; right: 16px; font: 600 14px monospace; color: #fff; background: rgba(0,0,0,.45); padding: 4px 8px; border-radius: 6px; }
+      .fps { position: absolute; top: max(12px, env(safe-area-inset-top)); right: calc(max(12px, env(safe-area-inset-right)) + 64px); font: 600 14px monospace; color: #fff; background: rgba(0,0,0,.45); padding: 4px 8px; border-radius: 6px; }
     </style>
   </head>
   <body>

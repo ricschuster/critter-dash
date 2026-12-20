@@ -12,7 +12,7 @@ export const SECTION_TYPES: readonly SectionType[] = [
   { kind: "cliff", terrain: "climb", baseSpeed: 2 },
   { kind: "gap", terrain: "fly", baseSpeed: 10 },
   { kind: "updraft", terrain: "fly", baseSpeed: 6 },
-  { kind: "slide", terrain: "fly", baseSpeed: 12 },
+  { kind: "glide", terrain: "fly", baseSpeed: 12 },
 ];
 
 const BY_KIND = new Map<SectionKind, SectionType>(

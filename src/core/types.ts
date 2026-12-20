@@ -13,7 +13,7 @@ export type SectionKind =
   | "cliff"
   | "gap"
   | "updraft"
-  | "slide";
+  | "glide";
 
 export interface SectionType {
   kind: SectionKind;

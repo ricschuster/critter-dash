@@ -22,7 +22,7 @@ export const TRACKS: readonly Track[] = [
     ["flat", 4],
     ["river", 5],
     ["tree", 3],
-    ["slide", 2],
+    ["glide", 2],
   ]),
   track("splash-run", "Splash Run", [
     ["flat", 5],
@@ -39,7 +39,7 @@ export const TRACKS: readonly Track[] = [
     ["cliff", 5],
     ["gap", 3],
     ["wall", 5],
-    ["slide", 4],
+    ["glide", 4],
   ]),
   track("sprint-field", "Sprint Field", [
     ["flat", 8],

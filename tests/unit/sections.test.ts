@@ -17,7 +17,7 @@ const EXPECTED: Record<SectionKind, [string, number]> = {
   cliff: ["climb", 2],
   gap: ["fly", 10],
   updraft: ["fly", 6],
-  slide: ["fly", 12],
+  glide: ["fly", 12],
 };
 
 describe("section types", () => {

@@ -128,8 +128,9 @@ export function createTrackMeshes(path: TrackPath, _track: Track): Group {
       return slab([...pts.map((p): Pt => [p.z, p.y]), ...bottomPts], color);
     }
     slab([...pts.map((p): Pt => [p.z, p.y]), ...bottomPts], style.body);
+    // The cap stands 1 cm proud of the body so the two tops do not z-fight.
     const cap = [
-      ...pts.map((p): Pt => [p.z, p.y]),
+      ...pts.map((p): Pt => [p.z, p.y + 0.01]),
       ...[...pts].reverse().map((p): Pt => [p.z, p.y - CAP]),
     ];
     return slab(cap, color === GRASS ? style.cap : color, 0.04);

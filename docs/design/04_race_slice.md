@@ -371,12 +371,38 @@ earlier; that changes no race times.
 **Settled:** no stats during the race; they show on the test menu before and
 the results after.
 
-- **Place badge:** your critter's place, big, top left.
-- **Track strip:** sections as terrain icons in proportion to time, a dot per
-  racer in its colour, yours larger. Portrait: along the bottom. Landscape:
-  along the top.
-- **Gadget card:** the gadget icon with uses as pips; glows while a use runs.
-  Bottom right, above the strip in portrait.
+Layout and behaviour settled with the owner 2026-12-20, in two rounds of
+choices. Preact over the canvas (`src/ui/`), fed each frame from the race
+playback state; no game rules in the HUD.
+
+- **Same layout in portrait and landscape:** place badge and gadget card
+  together at the top left, the sound button at the top right, the track
+  strip along the bottom. In landscape the strip is shorter in height, centred
+  and about two thirds of the width. Everything stays inside the phone's safe
+  areas.
+- **When it shows:** hidden during the fly-over and the 3, 2, 1; it fades in
+  (0.3 s) at "Go!" and stays until the cut to results.
+- **Place badge:** your critter's place ("4th"), big, top left. It updates
+  the moment your critter passes or is passed (place by distance), with a
+  short bounce on each change, and is coloured by place: gold 1st, silver
+  2nd, bronze 3rd, plain otherwise. When your critter crosses the line the
+  badge grows to a big final place with an exclamation mark ("2nd!") that
+  stays until results.
+- **Gadget card:** right beside the place badge, as in the reference game.
+  The gadget icon with its uses as pips; a pip empties when a use starts, and
+  the card glows while a use runs. Gadget turned off in the test menu: no
+  card. A track with no matching terrain (Sprint Field for Puff Floaties): the
+  card shows dimmed with its pips, so you can see it had nothing to do.
+- **Track strip:** one block per section, width in proportion to its
+  reference seconds, coloured and iconed by terrain only: run green with a
+  paw, swim blue with a wave, climb brown with a rope or claw, fly sky blue
+  with a wing. A dot per racer in its colour, matching the marker over its
+  head; yours is bigger, with a white ring and your species' face on it, and
+  drawn on top. Dots move by distance along the track.
+- **Sound button:** a speaker at the top right that mutes and unmutes all race
+  sounds (the master gain in `src/view/sound.ts`). The choice is saved on the
+  device and kept between races.
+- **No other buttons:** no skip to results, no pause, no camera button in M1.
 - **Settled (#12):** no announcer in M1 (`02_core_design.md`, Commentary).
   The 3D view (#18) plays simple sound effects: a splash into water, a whoosh
   when a gadget fires, a cheer at the finish.

@@ -7,23 +7,16 @@ import {
 import type { SectionKind } from "../../src/core/types";
 
 const EXPECTED: Record<SectionKind, [string, number]> = {
-  flat: ["run", 9],
-  hill: ["run", 6],
-  mud: ["run", 5],
-  pool: ["swim", 4],
-  river: ["swim", 5],
-  wall: ["climb", 2.5],
-  tree: ["climb", 3],
-  cliff: ["climb", 2],
-  gap: ["fly", 10],
-  updraft: ["fly", 6],
+  run: ["run", 9],
+  swim: ["swim", 4.5],
+  climb: ["climb", 2.5],
   glide: ["fly", 12],
 };
 
 describe("section types", () => {
-  it("has all 11 kinds", () => {
-    expect(SECTION_TYPES).toHaveLength(11);
-    expect(new Set(SECTION_TYPES.map((t) => t.kind)).size).toBe(11);
+  it("has all 4 kinds", () => {
+    expect(SECTION_TYPES).toHaveLength(4);
+    expect(new Set(SECTION_TYPES.map((t) => t.kind)).size).toBe(4);
   });
   for (const [kind, [terrain, speed]] of Object.entries(EXPECTED)) {
     it(`${kind} is ${terrain} at ${speed} m/s`, () => {
@@ -33,8 +26,8 @@ describe("section types", () => {
     });
   }
   it("sectionLength is refSeconds x baseSpeed", () => {
-    expect(sectionLength({ kind: "pool", refSeconds: 6 })).toBe(24);
-    expect(sectionLength({ kind: "wall", refSeconds: 4 })).toBe(10);
+    expect(sectionLength({ kind: "swim", refSeconds: 6 })).toBe(27);
+    expect(sectionLength({ kind: "climb", refSeconds: 4 })).toBe(10);
   });
   it("throws on an unknown kind", () => {
     expect(() => sectionType("lava" as SectionKind)).toThrow();

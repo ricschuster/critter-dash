@@ -39,19 +39,23 @@ const ends = (res: ReturnType<typeof race>) =>
   gEvents(res).flatMap((e) => (e.type === "gadgetEnd" ? [e] : []));
 
 describe("Puff Floaties", () => {
+  // Boosted metres: a 20 m use, a use cut short by the end of a swim, a 20 m use.
+  const BOOSTED: Record<string, number> = {
+    "Meadow Mix": 20 + 2.5 + 20,
+    "Splash Run": 20 + 7 + 20,
+  };
   for (const name of ["Meadow Mix", "Splash Run"]) {
-    it(`${name}: saves 5/3 over leaning, 3 uses, third cut short`, () => {
+    it(`${name}: 3 uses, the second cut short at the end of a swim`, () => {
       const res = race(trackNamed(name), PUFF_FLOATIES);
       const r = racerFor(res, 0);
-      expect(r.gadgetSaved).toBeCloseTo(5 / 3 / swimLean, 9);
+      expect(r.gadgetSaved).toBeCloseTo(
+        (BOOSTED[name] ?? 0) / 27 / swimLean,
+        9,
+      );
       expect(r.gadgetUsesFired).toBe(3);
       const e = ends(res);
       expect(e.map((x) => x.use)).toEqual([1, 2, 3]);
-      if (name === "Meadow Mix") {
-        expect(e.map((x) => x.cutShort)).toEqual([false, false, true]);
-      } else {
-        expect(e.map((x) => x.cutShort)).toEqual([false, true, false]);
-      }
+      expect(e.map((x) => x.cutShort)).toEqual([false, true, false]);
       const none = race(trackNamed(name), null);
       expect(none.racers[0]?.finishTime).toBeCloseTo(
         r.finishTime + r.gadgetSaved,
@@ -77,7 +81,7 @@ describe("Puff Floaties", () => {
       for (const s of racerFor(res, 0).segments) {
         if (!s.gadgetActive) continue;
         const sec = track.sections[s.sectionIndex];
-        expect(sec && ["pool", "river"].includes(sec.kind)).toBe(true);
+        expect(sec && sec.kind === "swim").toBe(true);
         perUse.push(s.endDist - s.startDist);
       }
       expect(perUse.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(60 + 1e-9);
@@ -92,10 +96,10 @@ describe("charging and carrying", () => {
     name: "T",
     cupCeiling: 20,
     sections: [
-      { kind: "flat", refSeconds: 3 },
-      { kind: "pool", refSeconds: 3 },
-      { kind: "river", refSeconds: 3 },
-      { kind: "flat", refSeconds: 3 },
+      { kind: "run", refSeconds: 3 },
+      { kind: "swim", refSeconds: 3 },
+      { kind: "swim", refSeconds: 3 },
+      { kind: "run", refSeconds: 3 },
     ],
   };
 
@@ -112,21 +116,21 @@ describe("charging and carrying", () => {
     expect(s1?.startDist).toBe(s0?.endDist);
     function track0Swim(i: number) {
       const k = trackNamed("Meadow Mix").sections[i]?.kind;
-      return k === "pool" || k === "river";
+      return k === "swim";
     }
   });
 
   it("a use carries across two adjacent matching sections", () => {
-    // Pool 12 m (3 s * 4), river 15 m (3 s * 5).
+    // Two swims of 13.5 m each (3 s * 4.5).
     const res = race(swimTrack, PUFF_FLOATIES);
     const r = racerFor(res, 0);
     const boosted = r.segments.filter((s) => s.gadgetActive);
     expect(boosted.map((s) => s.sectionIndex)).toEqual([1, 2, 2]);
-    // Use 1 takes all 12 m of pool and 8 m of river, use 2 the other 7 m.
+    // Use 1 takes all 13.5 m of the first swim and 6.5 m of the second, use 2 the other 7 m.
     expect(r.gadgetUsesFired).toBe(2);
     const dists = boosted.map((s) => s.endDist - s.startDist);
-    expect(dists[0]).toBeCloseTo(12, 9);
-    expect(dists[1]).toBeCloseTo(8, 9);
+    expect(dists[0]).toBeCloseTo(13.5, 9);
+    expect(dists[1]).toBeCloseTo(6.5, 9);
     expect(dists[2]).toBeCloseTo(7, 9);
     const e = ends(res);
     expect(e.map((x) => x.cutShort)).toEqual([false, true]);

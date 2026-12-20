@@ -21,7 +21,7 @@ describe("test tracks", () => {
     expect(TRACKS.map((t) => t.id)).toEqual([
       "meadow-mix",
       "splash-run",
-      "treetop-climb",
+      "high-steps",
       "sprint-field",
     ]);
     for (const t of TRACKS) {
@@ -44,19 +44,19 @@ describe("test tracks", () => {
   it("Splash Run is run and swim only", () => {
     expect(terrains(byId("splash-run"))).toEqual(new Set(["run", "swim"]));
   });
-  it("Treetop Climb has no swim", () => {
-    expect(terrains(byId("treetop-climb")).has("swim")).toBe(false);
+  it("High Steps has no swim", () => {
+    expect(terrains(byId("high-steps")).has("swim")).toBe(false);
   });
   it("Sprint Field is run only", () => {
     expect(terrains(byId("sprint-field"))).toEqual(new Set(["run"]));
   });
-  it("Splash Run's first pool is 24 m", () => {
-    const pool = byId("splash-run").sections.find((s) => s.kind === "pool");
-    expect(pool && sectionType(pool.kind).baseSpeed * pool.refSeconds).toBe(24);
+  it("Splash Run's first swim is 27 m", () => {
+    const pool = byId("splash-run").sections.find((s) => s.kind === "swim");
+    expect(pool && sectionType(pool.kind).baseSpeed * pool.refSeconds).toBe(27);
   });
   it("trackLength sums section lengths", () => {
-    // Sprint Field: 8x9 + 6x6 + 6x5 + 10x9
-    expect(trackLength(byId("sprint-field"))).toBe(72 + 36 + 30 + 90);
+    // Sprint Field: (8 + 6 + 6 + 10) x 9
+    expect(trackLength(byId("sprint-field"))).toBe(30 * 9);
   });
 });
 
@@ -69,7 +69,7 @@ describe("validateTrack", () => {
   });
   it("flags too many sections", () => {
     const sections = Array.from({ length: 9 }, () => ({
-      kind: "flat" as const,
+      kind: "run" as const,
       refSeconds: 3.5,
     }));
     expect(validateTrack({ ...good, sections })).toEqual(
@@ -84,7 +84,7 @@ describe("validateTrack", () => {
   });
   it("flags non-positive seconds, unknown kinds and ceiling", () => {
     const sections = [
-      { kind: "flat" as const, refSeconds: 0 },
+      { kind: "run" as const, refSeconds: 0 },
       { kind: "lava" as never, refSeconds: 10 },
       ...good.sections.slice(2),
     ];

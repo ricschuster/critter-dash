@@ -69,9 +69,7 @@ describe.each(TRACKS)("trackPath $id", (track) => {
       const mid = (f: number): { phase: Phase; sectionIndex: number } =>
         path.pointAt(start + L * f);
       switch (sec.kind) {
-        case "wall":
-        case "tree":
-        case "cliff":
+        case "climb":
           // Face of 0.9 L, then a level lip at the top: it stays up.
           expect(maxRel).toBeCloseTo(0.9 * L, 6);
           expect(minRel).toBeCloseTo(0, 6);
@@ -80,31 +78,14 @@ describe.each(TRACKS)("trackPath $id", (track) => {
           expect(path.pointAt(start + 0.5 * L).pitch).toBeCloseTo(Math.PI / 2);
           expect(path.pointAt(start + 0.95 * L).pitch).toBeCloseTo(0);
           break;
-        case "pool":
-        case "river":
+        case "swim":
           expect(minRel).toBeCloseTo(-0.6, 6);
           expect(mid(0.5).phase).toBe("swim");
-          break;
-        case "hill":
-          expect(maxRel).toBeCloseTo(0.12 * L, 2);
-          expect(mid(0.5).phase).toBe("run");
-          break;
-        case "mud":
-          expect(minRel).toBeCloseTo(-0.3, 2);
-          expect(mid(0.5).phase).toBe("run");
-          break;
-        case "gap":
-          expect(maxRel).toBeCloseTo(0.15 * L, 2);
-          expect(mid(0.5).phase).toBe("fly");
-          break;
-        case "updraft":
-          expect(maxRel).toBeCloseTo(0.2 * L, 2);
-          expect(mid(0.5).phase).toBe("fly");
           break;
         case "glide":
           expect(mid(0.5).phase).toBe("glide");
           break;
-        case "flat":
+        case "run":
           expect(maxRel).toBeCloseTo(0, 9);
           expect(minRel).toBeCloseTo(0, 9);
           expect(mid(0.5).phase).toBe("run");
@@ -115,7 +96,7 @@ describe.each(TRACKS)("trackPath $id", (track) => {
       // above the start ground, between 0.15 L and 0.5 L.
       const end = path.pointAt(start + L - 1e-6);
       let delta = 0;
-      if (sec.kind === "wall" || sec.kind === "tree" || sec.kind === "cliff") {
+      if (sec.kind === "climb") {
         delta = 0.9 * L;
       } else if (sec.kind === "glide") {
         delta = -Math.min(Math.max(baseline, 0.15 * L), 0.5 * L);
@@ -135,18 +116,27 @@ describe.each(TRACKS)("trackPath $id", (track) => {
   });
 });
 
-describe("climb heights carry over the track", () => {
+describe("heights over the track", () => {
   const finish = (id: string) => {
     const t = TRACKS.find((x) => x.id === id);
     if (!t) throw new Error(id);
     return buildTrackPath(t).pointAt(Number.POSITIVE_INFINITY).y;
   };
-  it("finishes higher than it starts", () => {
-    expect(finish("meadow-mix")).toBeCloseTo(5.1, 1);
-    expect(finish("treetop-climb")).toBeCloseTo(12.45, 1);
-    const highest = Math.max(
-      ...TRACKS.flatMap((t) => buildTrackPath(t).points.map((p) => p.y)),
-    );
-    expect(highest).toBeCloseTo(36.45, 1);
+  it("every glide returns to the start ground", () => {
+    expect(finish("meadow-mix")).toBeCloseTo(0, 6);
+    expect(finish("high-steps")).toBeCloseTo(0, 6);
+    expect(finish("splash-run")).toBeCloseTo(0, 6);
+    expect(finish("sprint-field")).toBeCloseTo(0, 6);
+  });
+  it("tracks climb to their highest points", () => {
+    const highest = (id: string) => {
+      const t = TRACKS.find((x) => x.id === id);
+      if (!t) throw new Error(id);
+      return Math.max(...buildTrackPath(t).points.map((p) => p.y));
+    };
+    expect(highest("meadow-mix")).toBeCloseTo(9, 3);
+    expect(highest("high-steps")).toBeCloseTo(22.5, 3);
+    expect(highest("splash-run")).toBeCloseTo(0, 3);
+    expect(highest("sprint-field")).toBeCloseTo(0, 3);
   });
 });

@@ -1,9 +1,10 @@
 # 05 Training mini-games
 
-Status: shared base and run agreed by the owner, 2026-12-21. Builds on
+Status: shared base and run agreed by the owner, 2026-12-21; swim drafted from
+the owner's answers the same day. Builds on
 `02_core_design.md` (Stats, Training mini-games). Covers the base shared by all
-four mini-games and the run mini-game (#22). Swim (#23), climb (#24) and fly
-(#25) each add their own section here before they are built.
+four mini-games, the run mini-game (#22) and the swim mini-game (#23). Climb
+(#24) and fly (#25) each add their own section here before they are built.
 
 Choices marked **settled** came from the owner on 2026-12-21. Numbers marked
 **tuning start** are first guesses, to be tuned while building and in the M2
@@ -141,6 +142,39 @@ bushes, a wide arc, a scatter.
 - The critter leans into turns and kicks up small dust puffs.
 - Sound effects only, through the existing mute setting.
 
+## Swim mini-game
+
+**Settled** (2026-12-21): swim plays the same as run and only the look changes.
+It is set on a winding woodland river, with rocks and floating logs as the soft
+bumps, and the same acorns, golden acorns and magnet floating on the water.
+
+### Same as run
+
+Course length, pace, width, pieces, obstacle sizes, steering, bump, points,
+stars, camera and flow. Swim uses the same 12 pieces, so a fix or a tuning
+change to one helps both.
+
+### What changes
+
+| Part | Run | Swim |
+| --- | --- | --- |
+| Ground | woodland trail | river, 8 m of open water between grassy banks |
+| Beside it | trees and bushes | reeds, lily pads, trees on the banks |
+| Log | lies on the trail | floats and bobs in place |
+| Bush | bush | rounded rock |
+| Critter | run animation | swim animation, low in the water, with a wake |
+| Pickups | sit on the trail | bob on the water |
+| Bump | "boing", dust | "boing", splash |
+| Finish | arch over the trail | arch over the river |
+
+- **Winding.** The river bends gently to look at, and the camera turns with it.
+  The bends never push the critter: with no steering it keeps its place between
+  the banks, so left and right work exactly as on the trail.
+- Rocks and logs never drift. Reeds and lily pads stay at the banks, out of the
+  way, so they are not mistaken for obstacles.
+- The water has a light moving surface, so speed reads without currents. It uses
+  the race's water colour, so swimming looks the same in training and races.
+
 ## Build notes
 
 - **Core** (`src/core/training/`, no Three.js, Preact or DOM): pieces, course
@@ -148,7 +182,8 @@ bushes, a wide arc, a scatter.
   state plus events out), and stars from points. The view draws the state and
   plays the events.
 - **Shared by all four:** steering, pickups, shuffle, star bar and end screen.
-  A skill supplies its pieces, obstacles, setting, camera and animation.
+  A skill supplies its setting, obstacle models, animation and sounds, and its
+  own pieces or camera only where its section says so. Run and swim share both.
 - Acorns are one instanced mesh, to keep tablets at 60 fps.
 - **Checks on every piece:** 10 acorns, at most two obstacles, 3 m open, no
   pickup inside an obstacle.

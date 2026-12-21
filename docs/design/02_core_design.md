@@ -198,17 +198,17 @@ One currency: **coins**. No gems, tickets or timers.
   or better every 12. (tuning start)
 - **Cosmetics** (hats, colours) never change stats.
 
-## Training mini-games (first sketches)
+## Training mini-games
 
-Each gets its own design note before it is built. All are about 30 s, one
-thumb, and readable without words.
-
-- **Run:** tap to hop hurdles in rhythm.
-- **Swim:** tap left and right in turn for strokes; steady rhythm is fastest.
-- **Climb:** tap the next hold as it lights up.
-- **Fly:** hold to flap, release to glide through rings.
+**Settled** (2026-12-21): all four play the same, drag to steer and collect
+acorns, and differ only in look. About 30 s, one thumb,
+readable without words. Stars come from the acorns collected. Detail, and a
+section per skill: `05_training_mini_games.md`.
 
 ## Commentary
+
+**Settled** (2026-12-21): no announcer. The M1 playtest (#21) found races fine
+without one, so #44 is closed. The plan below is kept as history.
 
 **Settled** (2026-12-15, #12): no announcer in M1. The race speaks through
 what it shows: camera cuts, the gadget glow, the place badge and sound
@@ -232,3 +232,4 @@ Which moments get calls is decided then, from what the playtest missed.
   and the first race build.
 
 Milestones: `03_milestones.md`. Race slice: `04_race_slice.md`.
+Training: `05_training_mini_games.md`.

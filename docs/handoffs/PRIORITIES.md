@@ -12,23 +12,26 @@ here; the handoffs hold that.
 
 ## FOCUS NOW
 
-Set 2026-12-20: HUD and floating course approved; #20 menu and results
-built. Owner looks, then the #21 playtest.
+Set 2026-12-21: M1 done, playtest passed. All four training mini-games
+designed (`docs/design/05_training_mini_games.md`): one game, four looks.
 
-1. Owner tries the test menu and results (`npm run dev`): see-through
-   panels readable? centre-line bars and "train" marker clear to the kids?
-   Race again and Back. Fixes go in the next PR.
-2. #21 playtest: a family member watches five races (M1 exit test).
-3. Tablet frame-rate check for ADR 0003 (phone passed at 60 fps), now with the
-   race scene.
+1. #26 training rewards rules (stars to points, cup ceiling, soft slowdown),
+   pure core code with unit tests.
+2. #27 run mini-game, with the base all four share.
+3. Tablet frame-rate check for ADR 0003 (phone passed at 60 fps), with the
+   race scene: open the game with `?fps`.
 4. Owner reads the brief and core design note and corrects them (#7).
 
-## NOW: M1 race slice
+## NOW: M2 training
 
-Exit test: a family member watches five races, can say who won and why, and
-says whether races feel too quiet; the luck targets hold in the harness.
-Headless race done (#13 to #17); #18 race view, #19 HUD and #20 results
-done. Next: the #21 playtest. Live camera review: `npm run watch`.
+Exit test: the youngest player gets at least 1 star in each mini-game unaided;
+each game feels good on a phone (#32). Also ask whether the four feel too
+alike. Order: #26, #27, then swim (#28), climb (#29), fly (#30) as new looks,
+and the training screen (#31).
+
+Small leftovers from M1: gadget icon is a plain ring, climb icon reads as
+")))", `leaningSwing` cleanup in `harness.ts`, no unit tests for `main.tsx`
+flow edge cases.
 
 ## Milestone order
 

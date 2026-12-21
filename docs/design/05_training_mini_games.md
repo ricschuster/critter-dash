@@ -1,7 +1,6 @@
 # 05 Training mini-games
 
-Status: shared base, run, swim and climb agreed by the owner, 2026-12-21; fly
-drafted from the owner's answers the same day. Builds on
+Status: agreed by the owner, 2026-12-21. Builds on
 `02_core_design.md` (Stats, Training mini-games). Covers the base shared by all
 four mini-games and the run (#22), swim (#23), climb (#24) and fly (#25)
 mini-games.

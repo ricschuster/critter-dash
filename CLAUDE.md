@@ -17,10 +17,10 @@ and text are our own. See `docs/design/00_project_brief.md`.
 
 ## Project status
 
-M1 race slice: design agreed (`docs/design/04_race_slice.md`), commentary
-settled. M0 is done except a tablet frame-rate check and the owner review (#7).
-Headless race (#13 to #17), race view (#18), HUD (#19) and results (#20)
-built. Next: the #21 playtest.
+M1 race slice done; the #21 playtest passed and no announcer is needed. M0 is
+done except a tablet frame-rate check and the owner review (#7). M2 training:
+all four mini-games designed (`docs/design/05_training_mini_games.md`). Next:
+build the training rewards rules (#26), then the run mini-game (#27).
 Open GitHub issues, grouped by GitHub milestones M0 to M5, are the live task
 tracker; `docs/design/03_milestones.md` is the shape of the plan.
 

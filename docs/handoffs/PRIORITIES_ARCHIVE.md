@@ -3,6 +3,13 @@
 Finished items and built-status detail moved out of `PRIORITIES.md`, newest first. Not
 read at session start; search it when you need the history of an item.
 
+## 2026-12-21
+
+- Owner approved the test menu and results (#20).
+- M1 playtest passed (#21); races fine without commentary, #44 closed.
+- Training mini-games designed (#22 to #25): one steer-and-collect game with
+  four looks, in `05_training_mini_games.md`.
+
 ## 2026-12-20
 
 - #20 test menu and results with the why built; awaiting owner's look.

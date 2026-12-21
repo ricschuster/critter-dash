@@ -1,0 +1,169 @@
+# 05 Training mini-games
+
+Status: draft for the owner's agreement, 2026-12-21. Builds on
+`02_core_design.md` (Stats, Training mini-games). Covers the base shared by all
+four mini-games and the run mini-game (#22). Swim (#23), climb (#24) and fly
+(#25) each add their own section here before they are built.
+
+Choices marked **settled** came from the owner on 2026-12-21. Numbers marked
+**tuning start** are first guesses, to be tuned while building and in the M2
+playtest (#32). The rest are design proposals that fill in the detail.
+
+## Shared base
+
+**Settled:** all four mini-games use the same controls, drag to steer and
+collect, and each has its own setting and feel. Learn one and you can play all
+four. This replaces the four separate tap and hold sketches. The mechanic is
+common in the genre; the courses, pickups, look and sounds are our own.
+
+### Rules
+
+- **Moving.** The critter moves forward by itself. The player only steers left
+  and right.
+- **Goal** (settled). Collect acorns. Stars come from how many you collect.
+- **Obstacles** (settled). A few, with soft bumps: a funny wobble and a short
+  slowdown. Nothing collected is ever lost, and a run never ends early.
+- **Pace** (settled). The same from start to finish, in every cup and at every
+  stat level. Older players aim for 3 stars; the youngest aim for 1.
+- **Course** (settled). Hand-made pieces joined in a random order. Every course
+  holds the same total, so the stars are fair.
+
+### Steering
+
+- Drag anywhere on the screen. The critter moves by as much as the thumb moves,
+  not to where the thumb is, so the first touch never makes it jump and the
+  thumb need not cover it.
+- A drag of 40% of the screen's shorter side crosses the whole trail, so it
+  feels the same in portrait and landscape. (tuning start)
+- Sideways speed is capped at 12 m/s, so the critter leans and runs across
+  instead of snapping. (tuning start)
+- Lifting the thumb keeps the critter on its line. Only the first finger counts.
+- The critter stops softly at the trail edge; the edge is not an obstacle.
+- Desktop: mouse drag, or the left and right arrow keys.
+
+### Pickups
+
+| Pickup | Points | Per course | Effect |
+| --- | --- | --- | --- |
+| Acorn | 1 | 90 | none |
+| Golden acorn | 5 | 2 | big, glowing, own sound |
+| Magnet | 0 | 1 | pulls in every acorn within 4 m for 5 s |
+
+A course is worth 100 points. The magnet pulls golden acorns too. (tuning start)
+
+### Stars
+
+**Settled** as starting values, from the points on the course:
+
+| Points | Stars | Stat gain |
+| --- | --- | --- |
+| 80 or more | 3 | +3 |
+| 55 to 79 | 2 | +2 |
+| 25 to 54 | 1 | +1 |
+| under 25 | 0 | none |
+
+The gain then goes through the cup ceiling and soft slowdown (#26,
+`02_core_design.md`, Stats). At the ceiling a run pays coins instead.
+
+### Screen during a run
+
+- Top centre: a star bar that fills with each acorn, with three star marks at
+  25, 55 and 80. A star pops when the bar passes its mark.
+- Top right: the sound button, as in races. Top left: a leave button, which
+  goes back to the training screen with no gain.
+- A small magnet timer ring around the critter while the magnet works.
+- First run of a skill: a hand icon slides left and right until the player
+  drags. No words needed.
+- The run pauses if the page is hidden, and resumes with a countdown.
+
+### Flow
+
+1. "3, 2, 1, Go!" at 0.5 s each, as in races. Steering already works.
+2. The course, about 30 s.
+3. Finish arch; the critter celebrates.
+4. **Settled:** the stars pop in one by one, the skill bar grows by the gain,
+   then big Again and Done buttons. Again starts a newly shuffled course.
+   No best score is shown or saved.
+
+## Run mini-game
+
+**Settled:** acorns on a trail, camera behind and above.
+
+### Setting
+
+A sunny woodland trail, 8 m wide, on the same floating land as the races.
+Trees and bushes stand beside the trail, never on it. The critter uses its race
+model and run animation.
+
+### Course
+
+- 300 m at 10 m/s, so 30 s with no bumps. (tuning start)
+- 20 m lead-in with nothing on it, nine pieces of 30 m, then a 10 m run-out to
+  the finish arch.
+- Each piece holds 10 acorns, at most two obstacles and one special spot. The
+  special spot is off the easy line.
+- The first piece is always one with no obstacles.
+- The specials are spread out: the magnet in piece 2, 3 or 4, one golden acorn
+  in piece 5 or 6 and one in piece 8 or 9. Unused special spots stay empty.
+- First set: 12 pieces, 3 of them without obstacles. A course never repeats a
+  piece. Any piece may also be mirrored left to right.
+
+Piece ideas: a straight line, a gentle S, a zigzag, a line that swaps sides,
+two lines where you pick one, a line that curls around a log, a gap between two
+bushes, a wide arc, a scatter.
+
+### Obstacles
+
+- **Log:** lies across part of the trail, up to 3 m wide.
+- **Bush:** round, about 1.5 m wide.
+- At least 3 m of the trail is always open beside an obstacle.
+- **Bump:** the critter wobbles with a soft "boing", drops to half speed for
+  0.8 s and steers at half speed. It passes through the obstacle and cannot
+  bump again for 1.5 s. (tuning start)
+- The course has a fixed length, so a bump adds about 0.4 s. Its real cost is
+  the acorns missed while wobbling.
+
+### Camera
+
+- Straight behind the critter and above, looking up the trail, so left on the
+  screen is left on the trail.
+- It follows sideways movement at about half strength, so the critter visibly
+  crosses the screen and the whole trail stays in view.
+- At least 20 m (2 s) of trail ahead is visible in portrait and landscape.
+  Portrait sits higher and further back.
+- The critter sits in the lower third, above where a thumb usually rests.
+
+### Feel
+
+- Acorns pop and fly to the star bar, with a soft tick that rises in pitch
+  along an unbroken line.
+- The critter leans into turns and kicks up small dust puffs.
+- Sound effects only, through the existing mute setting.
+
+## Build notes
+
+- **Core** (`src/core/training/`, no Three.js, Preact or DOM): pieces, course
+  shuffle from a seed, a fixed 60 Hz step function (state plus steering in,
+  state plus events out), and stars from points. The view draws the state and
+  plays the events.
+- **Shared by all four:** steering, pickups, shuffle, star bar and end screen.
+  A skill supplies its pieces, obstacles, setting, camera and animation.
+- Acorns are one instanced mesh, to keep tablets at 60 fps.
+- **Checks on every piece:** 10 acorns, at most two obstacles, 3 m open, no
+  pickup inside an obstacle.
+- **Checks with simulated players,** over many shuffled courses:
+
+| Player | Steers | Target |
+| --- | --- | --- |
+| Idle | never | usually under 25 points |
+| Loose | late and roughly towards acorns | 1 star or more in 95% of runs |
+| Decent | towards the next acorns, some misses | 2 stars or more in most runs |
+| Best line | perfectly | 90 points or more on every course |
+
+These guide tuning only; the M2 playtest with the youngest player decides.
+
+## Open questions
+
+- **Under 25 points.** As written, a run can end with no star and no gain. The
+  core note says training is never wasted. Either keep it, or let every finished
+  run give at least 1 star. For the owner to decide.

@@ -1,10 +1,10 @@
 # 05 Training mini-games
 
-Status: shared base, run and swim agreed by the owner, 2026-12-21; climb drafted
-from the owner's answers the same day. Builds on
+Status: shared base, run, swim and climb agreed by the owner, 2026-12-21; fly
+drafted from the owner's answers the same day. Builds on
 `02_core_design.md` (Stats, Training mini-games). Covers the base shared by all
-four mini-games and the run (#22), swim (#23) and climb (#24) mini-games. Fly
-(#25) adds its own section here before it is built.
+four mini-games and the run (#22), swim (#23), climb (#24) and fly (#25)
+mini-games.
 
 Choices marked **settled** came from the owner on 2026-12-21. Numbers marked
 **tuning start** are first guesses, to be tuned while building and in the M2
@@ -13,8 +13,8 @@ playtest (#32). The rest are design proposals that fill in the detail.
 ## Shared base
 
 **Settled:** all four mini-games use the same controls, drag to steer and
-collect, and each has its own setting and feel. Learn one and you can play all
-four. This replaces the four separate tap and hold sketches. The mechanic is
+collect. They play the same and differ only in look: setting, obstacles,
+animation, sounds and camera angle. Learn one and you can play all four. This replaces the four separate tap and hold sketches. The mechanic is
 common in the genre; the courses, pickups, look and sounds are our own.
 
 ### Rules
@@ -214,6 +214,39 @@ Climb uses the same 12 pieces.
   ahead, as in run. Obstacles stick out from the bark, so check that they do not
   hide the pickups above them; if they do, tilt the camera flatter to the wall.
 
+## Fly mini-game
+
+**Settled** (2026-12-21): fly plays the same as run and only the look changes.
+The critter leaps from a treetop and glides down over the woods to a meadow,
+with treetops and small dark clouds as the soft bumps. Acorns only, no rings.
+
+### Same as run
+
+Everything listed under "Same as run" for swim, and the camera. Fly uses the
+same 12 pieces. Steering is left and right only.
+
+### What changes
+
+| Part | Run | Fly |
+| --- | --- | --- |
+| Ground | woodland trail | open air, a lane 8 m wide sloping gently down |
+| Beside it | trees and bushes | small white clouds, well outside the lane |
+| Below | the trail | forest, getting closer, then a meadow |
+| Log | lies on the trail | long dark cloud |
+| Bush | bush | tall treetop poking up into the lane |
+| Critter | run animation | the race's glide pose, limbs spread, leaning into turns |
+| Pickups | sit on the trail | float at the critter's height |
+| Bump | "boing", dust | "boing", a puff of cloud or leaves |
+| Finish | arch over the trail | arch in the meadow, soft landing |
+
+- **Always a glide down,** as in the races. The slope is only for show: the
+  critter keeps to its height in the lane, and speed stays the same.
+- **Showing where things are.** With no ground at the critter's height, a faint
+  shadow on the forest is not enough to judge position. Pickups, obstacles and
+  critter share one height, and soft wind streaks mark the lane's edges.
+- White clouds are never obstacles and dark ones always are. Dark clouds also
+  differ in shape (long and flat), so colour is not the only sign.
+
 ## Build notes
 
 - **Core** (`src/core/training/`, no Three.js, Preact or DOM): pieces, course
@@ -222,8 +255,8 @@ Climb uses the same 12 pieces.
   plays the events.
 - **Shared by all four:** steering, pickups, shuffle, star bar and end screen.
   A skill supplies its setting, obstacle models, animation and sounds, and its
-  own pieces or camera only where its section says so. Run, swim and climb
-  share the pieces; run and swim also share the camera.
+  own pieces or camera only where its section says so. All four share
+  the pieces; run, swim and fly also share the camera.
 - Acorns are one instanced mesh, to keep tablets at 60 fps.
 - **Checks on every piece:** 10 acorns, at most two obstacles, 3 m open, no
   pickup inside an obstacle.
@@ -237,3 +270,9 @@ Climb uses the same 12 pieces.
 | Best line | perfectly | 90 points or more on every course |
 
 These guide tuning only; the M2 playtest with the youngest player decides.
+
+## To check in the M2 playtest
+
+- Do the four feel too alike? If so, the first ideas to try are steering in all
+  directions for fly and currents for swim. The owner chose one way to play for
+  all four, so change this only if the playtest asks for it.

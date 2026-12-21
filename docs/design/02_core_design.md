@@ -200,8 +200,8 @@ One currency: **coins**. No gems, tickets or timers.
 
 ## Training mini-games
 
-**Settled** (2026-12-21): all four share one set of controls, drag to steer and
-collect acorns, and each has its own setting and feel. About 30 s, one thumb,
+**Settled** (2026-12-21): all four play the same, drag to steer and collect
+acorns, and differ only in look. About 30 s, one thumb,
 readable without words. Stars come from the acorns collected. Detail, and a
 section per skill: `05_training_mini_games.md`.
 

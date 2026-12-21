@@ -1,6 +1,6 @@
 # 05 Training mini-games
 
-Status: draft for the owner's agreement, 2026-12-21. Builds on
+Status: shared base and run agreed by the owner, 2026-12-21. Builds on
 `02_core_design.md` (Stats, Training mini-games). Covers the base shared by all
 four mini-games and the run mini-game (#22). Swim (#23), climb (#24) and fly
 (#25) each add their own section here before they are built.
@@ -53,14 +53,14 @@ A course is worth 100 points. The magnet pulls golden acorns too. (tuning start)
 
 ### Stars
 
-**Settled** as starting values, from the points on the course:
+**Settled:** every finished run gives at least 1 star, so training is never
+wasted. The levels are starting values, from the points on the course:
 
 | Points | Stars | Stat gain |
 | --- | --- | --- |
 | 80 or more | 3 | +3 |
 | 55 to 79 | 2 | +2 |
-| 25 to 54 | 1 | +1 |
-| under 25 | 0 | none |
+| under 55 | 1 | +1 |
 
 The gain then goes through the cup ceiling and soft slowdown (#26,
 `02_core_design.md`, Stats). At the ceiling a run pays coins instead.
@@ -68,7 +68,8 @@ The gain then goes through the cup ceiling and soft slowdown (#26,
 ### Screen during a run
 
 - Top centre: a star bar that fills with each acorn, with three star marks at
-  25, 55 and 80. A star pops when the bar passes its mark.
+  25, 55 and 80. A star pops when the bar passes its mark. A run that ends
+  under 25 gets its first star at the finish.
 - Top right: the sound button, as in races. Top left: a leave button, which
   goes back to the training screen with no gain.
 - A small magnet timer ring around the critter while the magnet works.
@@ -155,15 +156,9 @@ bushes, a wide arc, a scatter.
 
 | Player | Steers | Target |
 | --- | --- | --- |
-| Idle | never | usually under 25 points |
-| Loose | late and roughly towards acorns | 1 star or more in 95% of runs |
+| Idle | never | under 25 points in most runs |
+| Loose | late and roughly towards acorns | 25 points or more in 95% of runs |
 | Decent | towards the next acorns, some misses | 2 stars or more in most runs |
 | Best line | perfectly | 90 points or more on every course |
 
 These guide tuning only; the M2 playtest with the youngest player decides.
-
-## Open questions
-
-- **Under 25 points.** As written, a run can end with no star and no gain. The
-  core note says training is never wasted. Either keep it, or let every finished
-  run give at least 1 star. For the owner to decide.

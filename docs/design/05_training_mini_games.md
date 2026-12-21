@@ -1,10 +1,10 @@
 # 05 Training mini-games
 
-Status: shared base and run agreed by the owner, 2026-12-21; swim drafted from
-the owner's answers the same day. Builds on
+Status: shared base, run and swim agreed by the owner, 2026-12-21; climb drafted
+from the owner's answers the same day. Builds on
 `02_core_design.md` (Stats, Training mini-games). Covers the base shared by all
-four mini-games, the run mini-game (#22) and the swim mini-game (#23). Climb
-(#24) and fly (#25) each add their own section here before they are built.
+four mini-games and the run (#22), swim (#23) and climb (#24) mini-games. Fly
+(#25) adds its own section here before it is built.
 
 Choices marked **settled** came from the owner on 2026-12-21. Numbers marked
 **tuning start** are first guesses, to be tuned while building and in the M2
@@ -175,6 +175,45 @@ change to one helps both.
 - The water has a light moving surface, so speed reads without currents. It uses
   the race's water colour, so swimming looks the same in training and races.
 
+## Climb mini-game
+
+**Settled** (2026-12-21): climb plays the same as run and only the look changes.
+The critter climbs a giant tree trunk to the treetop, with branch stubs and
+shelf mushrooms as the soft bumps, seen from behind, looking up.
+
+### Same as run
+
+Everything listed under "Same as run" for swim, except the camera angle below.
+Climb uses the same 12 pieces.
+
+### What changes
+
+| Part | Run | Climb |
+| --- | --- | --- |
+| Ground | woodland trail | bark, a face 8 m wide going straight up |
+| Beside it | trees and bushes | leafy twigs and sky at the trunk's edges |
+| Log | lies on the trail | thick branch stub lying across the bark |
+| Bush | bush | big shelf mushroom |
+| Critter | run animation | climb animation, gripping the bark |
+| Pickups | sit on the trail | sit on the bark |
+| Bump | "boing", dust | "boing", a few leaves fall |
+| Finish | arch over the trail | leafy arch at the treetop, critter pops out on top |
+
+- **Flat to play on.** The trunk looks round at its edges, but the critter stays
+  on the front face and never goes round the back.
+- **No falling.** A bump slows the critter; it never slips down or lets go.
+- Twigs with leaves stay at the edges, so they are not mistaken for obstacles.
+- The trunk gets lighter and leafier towards the top, so height reads as
+  progress.
+
+### Climb camera
+
+- Behind and below the critter, looking up the trunk, with the critter in the
+  lower third. Left on the screen is left on the trunk.
+- Tilted enough to show sky past the treetop, but still at least 20 m of trunk
+  ahead, as in run. Obstacles stick out from the bark, so check that they do not
+  hide the pickups above them; if they do, tilt the camera flatter to the wall.
+
 ## Build notes
 
 - **Core** (`src/core/training/`, no Three.js, Preact or DOM): pieces, course
@@ -183,7 +222,8 @@ change to one helps both.
   plays the events.
 - **Shared by all four:** steering, pickups, shuffle, star bar and end screen.
   A skill supplies its setting, obstacle models, animation and sounds, and its
-  own pieces or camera only where its section says so. Run and swim share both.
+  own pieces or camera only where its section says so. Run, swim and climb
+  share the pieces; run and swim also share the camera.
 - Acorns are one instanced mesh, to keep tablets at 60 fps.
 - **Checks on every piece:** 10 acorns, at most two obstacles, 3 m open, no
   pickup inside an obstacle.

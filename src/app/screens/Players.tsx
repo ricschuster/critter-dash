@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { critterSound } from "../../audio/ids";
 import { STARTER_SPECIES } from "../../core/critters";
 import { CUPS } from "../../core/cups";
 import type { Profile } from "../../core/profile";
@@ -212,6 +213,7 @@ function NewPlayer(p: {
             class={`cd-face-pick${s === face ? " on" : ""}`}
             aria-label={s.replaceAll("-", " ")}
             aria-pressed={s === face}
+            data-sound={critterSound(s) ?? "select"}
             onClick={() => setFace(s)}
           >
             <CritterFace speciesId={s} />

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { play } from "../../audio/effects";
 import { openBox, type Prize } from "../../core/boxes";
 import { findColour, findHat } from "../../core/cosmetics";
 import { findGadget } from "../../core/gadgets";
@@ -17,7 +18,6 @@ import {
 } from "../../ui/kit";
 import { MAX_SCENES, useContextLoss } from "../../ui/useContextLoss";
 import { type BoxScene, createBoxScene } from "../../view/boxScene";
-import { blip, chime, hum, whoosh } from "../../view/sound";
 import { Sparks } from "../GadgetSheet";
 import type { ScreenProps } from "./index";
 
@@ -70,12 +70,16 @@ export function Box({ store, profile }: ScreenProps<"box">) {
     store.update(() => after);
     const mine: Opened = { prize, coinsBefore: profile.coins, shown: false };
     setOpened(mine);
-    hum();
+    play("box-shake");
+    const rare =
+      prize.kind === "gadget" &&
+      (prize.tier === "sparkle" || prize.tier === "sunburst");
     const show = () => {
       showPrize.current = null;
       setOpened({ ...mine, shown: true });
-      whoosh();
-      chime();
+      play("box-open");
+      play(rare ? "reveal-rare" : "reveal", { delay: 0.3 });
+      if (prize.kind === "coins") play("coins", { delay: 0.8 });
     };
     showPrize.current = show;
     if (scene.current) scene.current.open(show);
@@ -229,9 +233,10 @@ function PrizeCard({
           tone={worn ? "white" : "yellow"}
           icon={worn ? "tick" : hat ? "hat" : "colour"}
           disabled={worn}
+          sound={worn ? "none" : undefined}
           onClick={() => {
             store.update((p) => wear(p, mine.speciesId, prize.id));
-            blip();
+            play("equip");
           }}
         >
           {worn ? "Wearing" : "Wear"}

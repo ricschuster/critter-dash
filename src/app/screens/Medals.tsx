@@ -60,6 +60,7 @@ function MedalGrid(p: {
             class={`cd-medal-race${isOpen ? "" : " shut"}${i === next ? " hint" : ""}`}
             aria-label={`Race ${i + 1}: ${track.name}`}
             disabled={!isOpen}
+            data-sound="select"
             style={themeVars(track.theme)}
             onClick={() => p.store.go({ id: "setup", ref: p.refAt(i) })}
           >
@@ -127,6 +128,7 @@ export function Trails({ store, screen, profile }: ScreenProps<"trails">) {
               <button
                 type="button"
                 role="tab"
+                data-sound="select"
                 key={t}
                 class={`t-${t}${t === terrain ? " on" : ""}`}
                 aria-selected={t === terrain}

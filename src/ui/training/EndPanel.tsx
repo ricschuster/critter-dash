@@ -1,8 +1,8 @@
 /** After a run: the stars pop one by one, the bar grows, then the buttons. */
 import { useEffect, useState } from "preact/hooks";
+import { play } from "../../audio/effects";
 import type { Stars } from "../../core/training";
 import type { Terrain } from "../../core/types";
-import { starPop } from "../../view/sound";
 import { Button, Card, Coin, SKILL_NAMES, Star, StatBar } from "../kit";
 
 /** What the run paid, already saved. */
@@ -32,7 +32,7 @@ export function EndPanel(p: {
     if (step >= stars + 2) return;
     const wait = step < stars ? STAR_MS : step === stars ? GAIN_MS : BUTTONS_MS;
     const id = setTimeout(() => {
-      if (step < stars) starPop(step + 1);
+      if (step < stars) play(`star-${(step + 1) as Stars}`);
       setStep(step + 1);
     }, wait);
     return () => clearTimeout(id);
@@ -66,6 +66,7 @@ export function EndPanel(p: {
           size="big"
           icon="retry"
           class="grow"
+          sound={ready ? undefined : "none"}
           disabled={!ready}
           onClick={p.onAgain}
         >
@@ -76,6 +77,7 @@ export function EndPanel(p: {
           size="big"
           icon="tick"
           class="grow"
+          sound={ready ? undefined : "none"}
           disabled={!ready}
           onClick={p.onDone}
         >

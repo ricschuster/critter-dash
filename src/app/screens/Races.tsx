@@ -136,6 +136,7 @@ export function Races({ store, profile }: ScreenProps<"races">) {
               type="button"
               key={mode}
               data-mode={mode}
+              data-sound="select"
               class={`cd-mode ${mode}${isOpen ? "" : " shut"}${mode === "cup" && cupNext ? " hint" : ""}`}
               aria-label={isOpen ? card.name : `${card.name}: ${need}`}
               disabled={!isOpen}

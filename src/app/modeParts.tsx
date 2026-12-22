@@ -167,6 +167,7 @@ export function GadgetList(p: {
           type="button"
           key={gadget.id}
           class={`cd-gadget tier-${gadget.tier}${gadget.id === p.picked ? " on" : ""}${good ? " good" : ""}`}
+          data-sound="select"
           aria-pressed={gadget.id === p.picked}
           onClick={() => p.onPick(gadget.id)}
         >

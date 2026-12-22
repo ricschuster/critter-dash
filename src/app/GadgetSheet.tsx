@@ -1,5 +1,6 @@
 /** One gadget large: what it does, buying it, and its level up. */
 import { useState } from "preact/hooks";
+import { play } from "../audio/effects";
 import { findGadget, gadgetAtLevel } from "../core/gadgets";
 import { canUpgrade, type Profile } from "../core/profile";
 import { markHintSeen } from "../core/rewards";
@@ -14,7 +15,6 @@ import {
   SKILL_NAMES,
   TerrainBadge,
 } from "../ui/kit";
-import { cheer, starPop, whoosh } from "../view/sound";
 import { sourceOf } from "./collect";
 import { UPGRADE_HINT } from "./hints";
 import type { GameStore } from "./store";
@@ -66,15 +66,15 @@ export function GadgetSheet(p: {
     store.update((q) => markHintSeen(upgradeGadget(q, id), UPGRADE_HINT));
     setBought(false);
     setMoment((n) => n + 1);
-    whoosh();
-    if (top) cheer();
-    else starPop(Math.min(3, up.level));
+    play("upgrade");
+    if (top) play("cheer", { delay: 0.3 });
   };
   const buy = () => {
     store.update((q) => buyGadget(q, id));
     setBought(true);
     setMoment((n) => n + 1);
-    cheer();
+    play("buy");
+    play("coins", { delay: 0.15 });
   };
   return (
     <Modal label={gadget.name}>

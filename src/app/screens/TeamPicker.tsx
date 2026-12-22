@@ -1,5 +1,6 @@
 /** Who runs this leg of the relay? Friends of other legs trade places. */
 import { useMemo } from "preact/hooks";
+import { critterSound } from "../../audio/ids";
 import { TERRAINS } from "../../core/critters";
 import { relayTeam } from "../../core/modes";
 import { type Profile, toRaceCritter } from "../../core/profile";
@@ -49,6 +50,7 @@ export function TeamPicker(p: {
                 class={leg === terrain ? "on" : ""}
                 aria-label={`${c.name}, ${skill}`}
                 aria-pressed={leg === terrain}
+                data-sound={critterSound(c.speciesId) ?? "select"}
                 onClick={() => p.onPick(c.speciesId)}
               >
                 <span class="cd-picker-face">

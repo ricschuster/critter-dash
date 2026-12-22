@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { play } from "../../audio/effects";
+import { playStinger } from "../../audio/music";
 import { activeOwned, toRaceCritter } from "../../core/profile";
 import { markHintSeen } from "../../core/rewards";
 import { Button, Icon } from "../../ui/kit";
 import { MAX_SCENES, useContextLoss } from "../../ui/useContextLoss";
 import { createEndingScene } from "../../view/endingScene";
-import { cheer } from "../../view/sound";
 import { ENDING_HINT } from "../hints";
 import type { ScreenProps } from "./index";
 
@@ -17,7 +18,8 @@ export function Ending({ store, profile }: ScreenProps<"ending">) {
   const [round, setRound] = useState(0);
   useEffect(() => {
     store.update((p) => markHintSeen(p, ENDING_HINT));
-    cheer();
+    playStinger("st-cup");
+    play("cheer");
   }, []);
   useEffect(() => {
     const winner = activeOwned(profile);

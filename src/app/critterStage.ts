@@ -1,5 +1,7 @@
 /** The 3D meadow with the current critter, as used by home and the shop. */
 import { useEffect, useRef, useState } from "preact/hooks";
+import { play } from "../audio/effects";
+import { critterSound } from "../audio/ids";
 import type { HabitatSpot } from "../core/habitat";
 import { activeOwned, type Profile, toRaceCritter } from "../core/profile";
 import { selectCritter } from "../core/rewards";
@@ -102,6 +104,9 @@ export function stepCritter(store: GameStore, by: 1 | -1): void {
     const n = p.critters.length;
     const i = p.critters.indexOf(activeOwned(p));
     const next = p.critters[(i + by + n) % n];
-    return next ? selectCritter(p, next.speciesId) : p;
+    if (!next) return p;
+    const motif = critterSound(next.speciesId);
+    if (motif) play(motif);
+    return selectCritter(p, next.speciesId);
   });
 }

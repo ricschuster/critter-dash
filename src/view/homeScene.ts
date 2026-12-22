@@ -4,6 +4,7 @@
  * leaves room for the menu below it (portrait) or to its right (landscape),
  * and can glide to one habitat spot and back.
  */
+
 import {
   Group,
   Mesh,
@@ -16,6 +17,8 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
+import { play } from "../audio/effects";
+import { critterSound } from "../audio/ids";
 import { emptyHabitat, type Habitat, type HabitatSpot } from "../core/habitat";
 import type { Critter } from "../core/types";
 import {
@@ -156,6 +159,7 @@ export function buildIsland(
 }
 
 interface Friend {
+  species: string;
   id: string;
   model: CritterModel;
   walk: Stroller;
@@ -195,7 +199,9 @@ export function createHomeScene(
   const camera = new PerspectiveCamera(32, 1, 0.1, 600);
 
   let model: CritterModel;
+  let species = critter.speciesId;
   const setCritter = (c: Critter) => {
+    species = c.speciesId;
     model?.root.removeFromParent();
     model = createCritterModel(c);
     // Critters look down -z; turn this one to the camera.
@@ -216,6 +222,7 @@ export function createHomeScene(
       if (friends.some((f) => f.id === lookOf(c))) continue;
       const friend: Friend = {
         id: lookOf(c),
+        species: c.speciesId,
         model: createCritterModel(c),
         walk: createStroller(friends.map((f) => f.walk)),
         size: 1,
@@ -316,6 +323,8 @@ export function createHomeScene(
       : friends.find((f) => hit(f.model, FRIEND_SIZE));
     const tapped = friend?.model ?? model;
     tapped.react("hop");
+    const motif = critterSound(friend?.species ?? species);
+    if (motif) play(motif);
     const { x, y, z } = tapped.root.position;
     effects.burst("dust", { x, y: y + 0.1, z: z + 0.3 }, friend ? 6 : 10);
   };

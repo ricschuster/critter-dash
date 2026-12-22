@@ -23,6 +23,7 @@ export type IconName =
   | "up"
   | "sound"
   | "mute"
+  | "music"
   | "edit"
   | "bin"
   | "hat"
@@ -132,6 +133,14 @@ const SHAPES: Record<IconName, ComponentChildren> = {
     <>
       <path d="M2.5 8.5v7H7l6 5v-17l-6 5z" />
       <path d="m16.5 9 6 6m0-6-6 6" class="line thin" />
+    </>
+  ),
+  music: (
+    <>
+      <path d="M8 4.5 20 2v4.5L10.5 8.5V18H8z" />
+      <path d="M17.5 4h2.5v12h-2.5z" />
+      <ellipse cx="6.7" cy="18" rx="3.8" ry="3.2" />
+      <ellipse cx="16.2" cy="16" rx="3.8" ry="3.2" />
     </>
   ),
   edit: (

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { play } from "../../audio/effects";
 import { PLAYER_LANE } from "../../core/cups";
 import { Hud } from "../../ui/Hud";
 import { Button, Modal } from "../../ui/kit";
@@ -8,7 +9,6 @@ import { useContextLoss } from "../../ui/useContextLoss";
 import { parseRaceOptions } from "../../view/raceOptions";
 import { allFaces } from "../../view/relay";
 import { createScene, type SceneHandle } from "../../view/scene";
-import { beep } from "../../view/sound";
 import { expose } from "../expose";
 import { parentOf } from "../history";
 import { raceSpeed } from "../options";
@@ -58,7 +58,7 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
       if (now === "countdown" && s.stage === "racing") enter("racing");
       if (s.countdownLabel !== label) {
         label = s.countdownLabel;
-        if (label !== null) beep(label === "Go!");
+        if (label !== null) play(label === "Go!" ? "go" : "count");
         setCount(label);
       }
       if (now === "racing" && s.raceTime >= run.finishTime) {

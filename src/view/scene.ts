@@ -123,7 +123,11 @@ export function createScene(
 
   const race =
     opts.cam === "chase" ? createRaceCamera(path, () => player.focus) : null;
-  const sounds = createRaceSounds(mine);
+  const sounds = createRaceSounds(
+    mine,
+    theme.id,
+    setup?.players?.map((p) => p.lane),
+  );
   const newRace = (result: RaceResult | null) => {
     player.setResult(result);
     race?.reset();
@@ -171,6 +175,7 @@ export function createScene(
     startCountdown: (result) => {
       newRace(result);
       player.hold = true;
+      sounds.intro();
       cdTime = 0;
       blendTime = 0;
       stage = "countdown";
@@ -197,6 +202,7 @@ export function createScene(
     },
     dispose() {
       renderer.setAnimationLoop(null);
+      sounds.stop();
       overhead.shown = false;
       window.removeEventListener("resize", resize);
       effects.dispose();
@@ -225,6 +231,7 @@ export function createScene(
       if (cdTime >= COUNT_SECONDS) {
         stage = "racing";
         player.hold = false;
+        sounds.go();
         cdTime = COUNT_SECONDS;
         blendTime = 0;
       }
@@ -233,7 +240,7 @@ export function createScene(
     }
     player.update(dt, race ? race.distance / 9 : 1);
     if (stage === "racing" && !player.hold)
-      sounds.update(player.time, player.phase, opts.at !== null);
+      sounds.update(player.time, player.phase, real, opts.at !== null);
     director.update(player.time, dt);
     let cam = director.camera;
     if (race && fly) {

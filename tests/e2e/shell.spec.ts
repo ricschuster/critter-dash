@@ -86,11 +86,14 @@ test("settings keep their choices", async ({ page }) => {
   await onScreen(page, "settings");
   // Calm follows the system's reduced motion until chosen.
   const sound = button(page, /^Sound/);
+  const music = button(page, /^Music/);
   const calm = button(page, /^Calm effects/);
   await expect(sound).toHaveAttribute("aria-pressed", "true");
+  await expect(music).toHaveAttribute("aria-pressed", "true");
   await expect(calm).toHaveAttribute("aria-pressed", "true");
   await shots(page, "settings");
   await sound.click();
+  await music.click();
   await calm.click();
   await expect(page.locator("html")).not.toHaveClass(/calm/);
   await page.reload();
@@ -98,6 +101,7 @@ test("settings keep their choices", async ({ page }) => {
   await expect(page.locator("html")).not.toHaveClass(/calm/);
   await button(page, "Settings").click();
   await expect(sound).toHaveAttribute("aria-pressed", "false");
+  await expect(music).toHaveAttribute("aria-pressed", "false");
   await expect(calm).toHaveAttribute("aria-pressed", "false");
   await page.goBack();
   await onScreen(page, "home");

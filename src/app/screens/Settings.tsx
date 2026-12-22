@@ -1,9 +1,10 @@
 import { useRef, useState } from "preact/hooks";
+import { play } from "../../audio/effects";
+import { setSoundSettings, soundSettings } from "../../audio/mixer";
 import { SAVE_VERSION, type SaveData } from "../../core/save";
 import { exportSave, importSave } from "../../core/saveCopy";
 import { Button, Card, Icon, type IconName, Modal, TopBar } from "../../ui/kit";
 import { isCalm, setCalm } from "../../view/calm";
-import { isMuted, setMuted } from "../../view/sound";
 import { Hills } from "../Hills";
 import { inApp, shareFile } from "../native";
 import type { GameStore } from "../store";
@@ -12,7 +13,7 @@ import { useBack } from "../useBack";
 import type { ScreenProps } from "./index";
 
 export function Settings({ store }: ScreenProps<"settings">) {
-  const [sound, setSound] = useState(() => !isMuted());
+  const [{ music, sounds }, setSound] = useState(soundSettings);
   const [calm, setCalmNow] = useState(isCalm);
   /** A file just read, waiting for the word to replace the players. */
   const [found, setFound] = useState<SaveData | null>(null);
@@ -25,12 +26,21 @@ export function Settings({ store }: ScreenProps<"settings">) {
       <div class="cd-settings-body">
         <Card class="cd-settings-card">
           <Switch
-            icon={sound ? "sound" : "mute"}
-            label="Sound"
-            on={sound}
+            icon={music ? "music" : "mute"}
+            label="Music"
+            on={music}
             onChange={(on) => {
-              setMuted(!on);
-              setSound(on);
+              setSoundSettings({ music: on });
+              setSound(soundSettings());
+            }}
+          />
+          <Switch
+            icon={sounds ? "sound" : "mute"}
+            label="Sounds"
+            on={sounds}
+            onChange={(on) => {
+              setSoundSettings({ sounds: on });
+              setSound(soundSettings());
             }}
           />
           <Switch
@@ -93,7 +103,11 @@ function Switch(p: {
       type="button"
       class="cd-switch"
       aria-pressed={p.on}
-      onClick={() => p.onChange(!p.on)}
+      onClick={() => {
+        p.onChange(!p.on);
+        // After the change, so that switching sounds on can be heard.
+        play(p.on ? "toggle-off" : "toggle-on");
+      }}
     >
       <Icon name={p.icon} size={26} />
       <span>{p.label}</span>
@@ -201,7 +215,7 @@ function LoadQuestion(p: {
       </ul>
       <p>This replaces all players on this device.</p>
       <div class="cd-row">
-        <Button class="grow" onClick={p.onCancel}>
+        <Button class="grow" sound="back" onClick={p.onCancel}>
           Cancel
         </Button>
         <Button tone="coral" class="grow" onClick={p.onReplace}>

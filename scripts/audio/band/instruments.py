@@ -72,8 +72,8 @@ class Percussion:
     sustained = False
     ring = None
 
-    def __init__(self, name, sounds):
-        self.name, self.sounds = name, sounds
+    def __init__(self, name, sounds, crest=0.35):
+        self.name, self.sounds, self.crest = name, sounds, crest
         self._zones = {}
         self._turn = {}
 
@@ -84,7 +84,7 @@ class Percussion:
         if sound not in self._zones:
             lib, patterns = self.sounds[sound]
             files = match(lib, patterns)
-            data = analyse(lib, files, False, False, False)
+            data = analyse(lib, files, False, False, False, self.crest)
             self._zones[sound] = [Zone(lib, f, data[f]) for f in files]
         return self._zones[sound]
 
@@ -159,7 +159,8 @@ PITCHED = {i.name: i for i in [
 
 
 def _p(name, **sounds):
-    return Percussion(name, {k: (lib, pats) for k, (lib, *pats) in sounds.items()})
+    shaken = name in ("shaker", "shaker_low", "cabasa", "tambourine", "sleigh")
+    return Percussion(name, {k: (lib, pats) for k, (lib, *pats) in sounds.items()}, 0.7 if shaken else 0.35)
 
 
 UNPITCHED = {p.name: p for p in [

@@ -163,8 +163,9 @@ def fine_tune(x, rate, onset, midi, bar):
     return total / max(weight, 1e-12)
 
 
-def measure(path, pitched, bar, sustained):
-    """Onset, loudness and pitch of one file."""
+def measure(path, pitched, bar, sustained, crest=0.35):
+    """Onset, loudness and pitch of one file. crest: share of the peak that counts as the
+    attack, higher for shaken things, which swell before they land."""
     x, rate = soundfile.read(path, dtype="float32", always_2d=True)
     mono = x.mean(axis=1).astype(np.float64)
     env = _envelope(mono, rate, 3)
@@ -177,9 +178,9 @@ def measure(path, pitched, bar, sustained):
             start -= 1
     else:
         peak = env[: 2500].max()
-        beat = int(np.argmax(env > 0.35 * peak))
+        beat = int(np.argmax(env > crest * peak))
         start = beat
-        while start > 0 and env[start] > 0.03 * peak and beat - start < 25:
+        while start > 0 and env[start] > 0.03 * peak and beat - start < (25 if crest < 0.5 else 70):
             start -= 1
     onset = beat / 1000
     seg = signal.resample_poly(x[int(onset * rate):][: int(1.0 * rate)], 160, 147) if rate == 44100 else x[int(onset * rate):][: rate]
@@ -197,15 +198,16 @@ def measure(path, pitched, bar, sustained):
     return out
 
 
-def analyse(lib, files, pitched, bar, sustained):
+def analyse(lib, files, pitched, bar, sustained, crest=0.35):
     """Measurements for one folder, cached. Gives {file: {midi, cents, ...}}."""
-    key = hashlib.md5(json.dumps([ANALYSIS_VERSION, lib, files, pitched, bar, sustained]).encode()).hexdigest()
+    facts = [ANALYSIS_VERSION, lib, files, pitched, bar, sustained] + ([crest] if crest != 0.35 else [])
+    key = hashlib.md5(json.dumps(facts).encode()).hexdigest()
     cache = CACHE / "analysis" / f"{key}.json"
     if cache.exists():
         return json.loads(cache.read_text())
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
         paths = list(pool.map(lambda f: fetch(lib, f), files))
-    out = {f: measure(p, pitched, bar, sustained) for f, p in zip(files, paths)}
+    out = {f: measure(p, pitched, bar, sustained, crest) for f, p in zip(files, paths)}
     if pitched:
         shifts = []
         for f, m in out.items():

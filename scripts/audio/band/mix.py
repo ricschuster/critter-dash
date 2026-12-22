@@ -93,9 +93,9 @@ def equalise(x, low_cut, bands):
     return signal.sosfilt(np.vstack(sos), x, axis=0).astype(np.float32)
 
 
-def room(size=1.0, seed=3):
+def room(size=1.0, seed=52):
     """A small wooden room, made here: a few early reflections, then a short noise tail
-    whose highs die first."""
+    whose highs die first. The seed is one whose left and right are equally loud in every band."""
     rng = np.random.default_rng(seed)
     n = int(1.3 * size * RATE)
     t = np.arange(n) / RATE

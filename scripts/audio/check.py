@@ -20,9 +20,9 @@ from scipy import ndimage, signal
 
 RATE = 48000
 BANDS = [(40, 120), (120, 250), (250, 500), (500, 1000), (1000, 2500), (2500, 5000), (5000, 10000), (10000, 18000)]
-# Share of each band in dB for a warm acoustic mix; wide limits, they catch faults, not taste.
-CURVE = [-9, -6.5, -5, -6, -9, -16, -24, -34]
-SLACK = [7, 6, 5, 5, 6, 7, 9, 12]
+# Share of each band in dB, lowest and highest. From seven well-liked CC0 game tracks, a
+# little widened; missing air is no fault, so the top bands have no lowest value.
+LIMITS = [(-22, -2), (-20, -4), (-12, -2), (-13, -2), (-20.5, -5), (-35, -14), (-99, -19), (-99, -25)]
 
 
 def decode(path):
@@ -112,8 +112,8 @@ def out_of_range(piece):
     return sorted(found)
 
 
-def onsets(x, piece, stretch):
-    """Median and 90th percentile distance (ms) of heard attacks from the written ones."""
+def onsets(x, piece, stretch, shift):
+    """Median and 90th percentile distance (ms) of clearly heard attacks from the written ones."""
     hop = 240
     mono = x.mean(axis=1)
     _, _, spec = signal.stft(mono, RATE, nperseg=1024, noverlap=1024 - hop, boundary=None)
@@ -121,9 +121,9 @@ def onsets(x, piece, stretch):
     flux = np.maximum(0, np.diff(log, axis=1)).sum(axis=0)
     at = np.arange(1, len(flux) + 1) * hop / RATE + 512 / RATE - 0.005
     flux = flux / np.median(flux)
-    peaks, _ = signal.find_peaks(flux, height=2.2, distance=12, prominence=0.7)
+    peaks, _ = signal.find_peaks(flux, height=3.5, distance=12, prominence=1.0)
     heard = at[peaks]
-    written = np.unique([round(s, 3) for t in piece.tracks.values() if stretch or not t.stretch
+    written = np.unique([round(s + shift, 3) for t in piece.tracks.values() if stretch or not t.stretch
                          for _, s, _, _ in piece.performance(t)])
     gaps = np.array([written[np.argmin(np.abs(written - h))] - h for h in heard])
     return float(np.median(-gaps) * 1000), float(np.percentile(np.abs(gaps), 90) * 1000), len(heard)
@@ -214,7 +214,7 @@ def check(name):
         power = np.array([psd[(freqs >= lo) & (freqs < hi)].sum() for lo, hi in BANDS])
         total = psd[freqs >= 30].sum()
         db = 10 * np.log10(power / total)
-        far = [f"{lo}-{hi}: {d:.0f} for {c}" for (lo, hi), d, c, s in zip(BANDS, db, CURVE, SLACK) if abs(d - c) > s and not (d < c and lo >= 5000)]
+        far = [f"{b[0]}-{b[1]} Hz: {d:.0f}, not in {lo} to {hi}" for b, d, (lo, hi) in zip(BANDS, db, LIMITS) if not lo <= d <= hi]
         row("bands" + label, " ".join(f"{d:.0f}" for d in db), not far)
         notes += [f"band {f}" for f in far]
         above = psd[freqs >= 200].sum() / total
@@ -244,7 +244,7 @@ def check(name):
             notes.append("weak note match at bars " + " ".join(bad))
         cents, off = tuning(body)
         row("tuning" + label, f"{cents:+.0f} c, {off:.0%} off", abs(cents) < 6 and off < 0.12)
-        median, wide, count = onsets(body, piece, bool(label))
+        median, wide, count = onsets(body, piece, bool(label), shift)
         row("attacks" + label, f"{median:+.0f} ms, 90% in {wide:.0f} ({count})", abs(median) < 12 and wide < 35)
         picture(name + label, body, [piece.seconds(i * piece.beats) + shift for i in range(piece.bars)])
     found = clashes(piece)
@@ -253,7 +253,7 @@ def check(name):
     wrong = out_of_range(piece)
     row("out of range", str(len(wrong)), not wrong)
     notes += [f"out of range: {w}" for w in wrong]
-    row("size", f"{size / 1000:.0f} kB", size < 1_100_000)
+    row("size", f"{size / 1000:.0f} kB", size < 760_000)
     return name, rows, notes
 
 

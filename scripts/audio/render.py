@@ -24,6 +24,7 @@ REPO = HERE.parents[1]
 OUT = REPO / "public" / "audio" / "music"
 JSON = REPO / "src" / "audio" / "music.json"
 GUARD = 0.25  # seconds of the loop repeated before and after it
+KBPS = (64, 40)  # piece, stretch layer: all pieces together must stay inside 7 MB
 WORKERS = int(os.environ.get("WORKERS", 2))  # about 1.2 GB of memory each
 
 
@@ -44,7 +45,7 @@ def encode(path, x, kbps):
     part = path.with_suffix(".part.ogg")
     subprocess.run(
         ["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", "48000", "-ac", "2", "-i", "-",
-         "-c:a", "libopus", "-b:a", f"{kbps}k", "-vbr", "on", "-application", "audio",
+         "-c:a", "libopus", "-b:a", f"{kbps}k", "-vbr", "constrained", "-application", "audio",
          "-map_metadata", "-1", str(part)], input=raw, check=True)
     part.replace(path)
 
@@ -57,10 +58,10 @@ def job(name):
     mix, extra = render(piece, log)
     OUT.mkdir(parents=True, exist_ok=True)
     if not piece.loop:
-        encode(OUT / f"{name}.ogg", mix, 80)
+        encode(OUT / f"{name}.ogg", mix, KBPS[0])
         return name, {"duration": round(len(mix) / RATE, 4)}, log
     g = int(GUARD * RATE)
-    for x, suffix, kbps in ((mix, "", 80), (extra, "-stretch", 56)):
+    for x, suffix, kbps in ((mix, "", KBPS[0]), (extra, "-stretch", KBPS[1])):
         if x is not None:
             encode(OUT / f"{name}{suffix}.ogg", np.concatenate([x[-g:], x, x[:g]]), kbps)
     log["lufs"] = round(float(loudness(mix)), 2)

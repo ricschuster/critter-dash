@@ -140,6 +140,16 @@ Usable range in brackets; `check.py` fails notes outside it.
 - **A note held over a chord change clashes.** `check.py` lists semitones between tracks. A
   fourth over a dominant (C over G7) grinds against the third: delay the G7 or use `7sus4`.
 - **Bass under about 90 Hz is lost on phones.** Set `low="G1"` or higher and use `drive`.
+- **A melody note held into the next chord** can turn wrong: write `+1`, not `+5`, over the
+  dominant of ii. Check each note of a beat or more against the chart.
+- **Stingers are cut at `length`** with a short fade. End held notes 0.3 s before it, and put no new
+  attack in the last second.
+- **Size:** everything together stays under 7 MB, so 64 kbit/s for pieces and 40 for layers.
+  A race of 45 s takes 0.6 MB with its layer. `check.py` stops at 0.76 MB for one piece.
+- **The room is stronger than `send` says**, since it rings most in the middle: at -10 dB a
+  clarinet has about as much room as direct sound. Add -4 or more to `send` for a drier part.
+- **The band limits** in `check.py` come from seven well-liked CC0 game tracks. They catch
+  faults, not taste. The usual miss is 250 to 500 Hz: a marimba lead below C5 needs an octave above.
 - **A layer is added to a finished mix**, so leave room: the stretch file is held back if the sum
   passes -15.7 LUFS. Its parts must follow the same chords.
 - **The end of the loop leads into bar 1.** Thin it out or play a fill, and end on the

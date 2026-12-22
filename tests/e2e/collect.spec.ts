@@ -86,6 +86,22 @@ function collector(): Profile {
   };
 }
 
+/** A picture for the habitat review, on the three screens. */
+async function habitatShots(page: Page, name: string) {
+  for (const [size, viewport] of [
+    ["portrait", PHONE],
+    ["landscape", SIDEWAYS],
+    ["small", SMALL],
+  ] as const) {
+    await page.setViewportSize(viewport);
+    await expect(page.locator(".cd-pic-wait")).toHaveCount(0);
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `review-out/habitat-${name}-${size}.png` });
+    await checkFit(page);
+  }
+  await page.setViewportSize(PHONE);
+}
+
 async function start(page: Page, players: Profile[]) {
   await page.addInitScript((profiles) => {
     if (localStorage.getItem("critter-dash-save")) return;
@@ -263,4 +279,50 @@ test("back asks in a race, and players can be renamed and deleted", async ({
   expect((await mia(page)).name).toBe("Mila");
   await page.goBack();
   await onScreen(page, "home");
+});
+
+test("buys, places, swaps and puts away things for the meadow", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await start(page, [collector()]);
+  await onScreen(page, "home");
+  await button(page, /^Shop/).click();
+  await page.getByRole("tab", { name: "Home" }).click();
+  await expect(page.locator(".cd-shop-items .cd-item")).toHaveCount(18);
+
+  // Trying on costs and keeps nothing.
+  await button(page, "Toadstool Cottage").click();
+  await habitatShots(page, "shop");
+  expect((await mia(page)).habitat.house).toBeNull();
+
+  await button(page, /^Buy/).click();
+  await expect(button(page, "Toadstool Cottage, placed")).toBeVisible();
+  expect((await mia(page)).coins).toBe(450);
+  await button(page, "Treetop Den").click();
+  await expect(button(page, /^Buy/)).toBeDisabled();
+  await button(page, "Snuggle Log").click();
+  await button(page, /^Buy/).click();
+  expect((await mia(page)).habitat.house).toBe("log-house");
+  await button(page, "Toadstool Cottage, yours").click();
+  await button(page, "Place").click();
+  await button(page, "Sunny Giant").click();
+  await button(page, /^Buy/).click();
+  await button(page, "Put away").click();
+  await expect(button(page, "Sunny Giant, yours")).toBeVisible();
+
+  const before = await mia(page);
+  expect(before.coins).toBe(100);
+  expect(before.habitat.house).toBe("mushroom-cottage");
+  expect(before.habitat.tree).toBeNull();
+  expect(before.habitatOwned).toHaveLength(3);
+  await page.reload();
+  await onScreen(page, "home");
+  expect(await mia(page)).toEqual(before);
+  await button(page, /^Shop/).click();
+  await page.getByRole("tab", { name: "Home" }).click();
+  await expect(button(page, "Toadstool Cottage, placed")).toBeVisible();
+  expect(errors).toEqual([]);
 });

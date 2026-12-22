@@ -18,7 +18,7 @@ import type { ScreenProps } from "./index";
 export function Home({ store, profile }: ScreenProps<"home">) {
   const owned = activeOwned(profile);
   const critter = toRaceCritter(profile, owned);
-  const { stage, shown } = useCritterStage(critter);
+  const { stage, shown } = useCritterStage(profile, critter);
   const hint = homeHint(profile);
   return (
     <div class="cd-screen cd-home">

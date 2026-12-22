@@ -298,7 +298,7 @@ function cloud(c: Clay, at: V3, s: number): Clay {
       [0.48, 0, 0.05, 0.3],
       [-0.48, 0, 0.05, 0.3],
     ],
-    0xc6dcfa,
+    0xc4dcf8,
     0xffffff,
     0.1,
   );
@@ -310,7 +310,7 @@ function cloud(c: Clay, at: V3, s: number): Clay {
 /** The plain sky spot: one small cloud. */
 export function littleCloud(k: Kit): Idle {
   const c = k.part(cloud(new Clay(), [0, 0, 0], 1.1), [0, 0, 0], {
-    shadow: false,
+    glow: true,
   });
   return (t) => {
     c.position.x = 0.35 * Math.sin(t * 0.25);
@@ -505,7 +505,7 @@ export function rainbow(k: Kit): Idle {
   arch.drop();
   const ends = [-1, 1].map((s) =>
     k.part(cloud(new Clay(), [0, 0, 0], 1.25), [s * 1.95, -1.2, 0.3], {
-      shadow: false,
+      glow: true,
     }),
   );
   return (t, dt, puff) => {

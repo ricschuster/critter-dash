@@ -36,14 +36,14 @@ export const PLACES: Record<HabitatSpot, Place> = {
     z: -6,
     turn: 0.22,
     size: 0.78,
-    look: { y: 1.4, w: 2.6, h: 2.7, side: -0.08, lift: 0.2 },
+    look: { y: 1.05, w: 2.6, h: 2.7, side: -0.08, lift: 0.2 },
   },
   tree: {
     x: 1.4,
     z: -6.2,
     turn: -0.2,
     size: 0.78,
-    look: { y: 1.4, w: 2.5, h: 2.8, side: 0.1, lift: 0.18 },
+    look: { y: 1.4, w: 2.5, h: 2.8, side: 0.1, lift: 0.34 },
   },
   water: {
     x: -1.42,
@@ -67,7 +67,7 @@ export const PLACES: Record<HabitatSpot, Place> = {
     look: { y: 0.6, w: 2.9, h: 3.3, side: 0.3, lift: 0.52, at: [0.3, 1.3] },
   },
   sky: {
-    x: -0.2,
+    x: -0.45,
     z: -9.4,
     turn: 0,
     size: 0.72,

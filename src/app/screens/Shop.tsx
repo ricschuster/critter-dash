@@ -8,6 +8,13 @@ import {
   NATURAL,
 } from "../../core/cosmetics";
 import { findGadget } from "../../core/gadgets";
+import {
+  buyHabitatItem,
+  clearHabitatSpot,
+  findHabitatItem,
+  HABITAT_ITEMS,
+  placeHabitatItem,
+} from "../../core/habitat";
 import { activeOwned, toRaceCritter } from "../../core/profile";
 import { buyCosmetic, price, shopGadgets, wear } from "../../core/shop";
 import {
@@ -17,6 +24,7 @@ import {
   HatPic,
   Icon,
   type IconName,
+  ItemPic,
   Price,
   TerrainBadge,
   TopBar,
@@ -28,11 +36,12 @@ import { useCritterStage } from "../critterStage";
 import { CoinsShort, GadgetSheet } from "../GadgetSheet";
 import type { ScreenProps } from "./index";
 
-type Tab = "gadgets" | "hats" | "colours";
+type Tab = "gadgets" | "hats" | "colours" | "home";
 const TABS: readonly { id: Tab; name: string; icon: IconName }[] = [
   { id: "gadgets", name: "Gadgets", icon: "gadgets" },
   { id: "hats", name: "Hats", icon: "hat" },
   { id: "colours", name: "Colours", icon: "colour" },
+  { id: "home", name: "Home", icon: "home" },
 ];
 /** After buying, the same button takes it off: a double tap must not. */
 const CALM_MS = 700;
@@ -45,23 +54,53 @@ function shopFraming(w: number, h: number): Framing {
 export function Shop({ store, profile }: ScreenProps<"shop">) {
   const mine = activeOwned(profile);
   const [tab, setTab] = useState<Tab>("gadgets");
-  /** The hat or colour being tried on, bought or not. */
+  /** The hat, colour or habitat item being tried on, bought or not. */
   const [tried, setTried] = useState<string | null>(null);
   const [offer, setOffer] = useState<string | null>(null);
   const [calm, setCalm] = useState(false);
+  const item = tried ? findHabitatItem(tried) : undefined;
   const isHat = tried !== null && findHat(tried) !== undefined;
   const critter = toRaceCritter(profile, mine);
   const look = { ...critter };
   if (tried && isHat) look.hat = tried;
-  else if (tried) look.colour = colourHex(mine.speciesId, tried);
-  const { stage, scene, shown } = useCritterStage(look, shopFraming);
+  else if (tried && !item) look.colour = colourHex(mine.speciesId, tried);
+  const { stage, scene, shown } = useCritterStage(profile, look, {
+    framing: shopFraming,
+    tried: item ?? null,
+  });
 
-  const owns = (id: string) => id === NATURAL || profile.cosmetics.includes(id);
-  const worn = (id: string) => mine.hat === id || mine.colour === id;
-  const put = (id: string | null) =>
-    store.update((p) => wear(p, mine.speciesId, id));
+  const owns = (id: string) =>
+    id === NATURAL ||
+    profile.cosmetics.includes(id) ||
+    profile.habitatOwned.includes(id);
+  const placed = (id: string) => {
+    const spot = findHabitatItem(id)?.spot;
+    return spot !== undefined && profile.habitat[spot] === id;
+  };
+  const worn = (id: string) =>
+    mine.hat === id || mine.colour === id || placed(id);
+  const cost = (id: string) =>
+    findHabitatItem(id)?.price ?? cosmeticPrice(id) ?? 0;
+  /** Wears an owned hat or colour, or places an owned habitat item. */
+  const put = (id: string) =>
+    store.update((p) =>
+      findHabitatItem(id)
+        ? placeHabitatItem(p, id)
+        : wear(p, mine.speciesId, id),
+    );
+  const takeOff = () => {
+    store.update((p) =>
+      item
+        ? clearHabitatSpot(p, item.spot)
+        : wear(p, mine.speciesId, isHat ? null : NATURAL),
+    );
+    setTried(null);
+  };
   const buy = (id: string) => {
-    store.update((p) => wear(buyCosmetic(p, id), mine.speciesId, id));
+    store.update((p) =>
+      findHabitatItem(id) ? buyHabitatItem(p, id) : buyCosmetic(p, id),
+    );
+    put(id);
     setCalm(true);
     setTimeout(() => setCalm(false), CALM_MS);
     scene.current?.celebrate();
@@ -74,15 +113,17 @@ export function Shop({ store, profile }: ScreenProps<"shop">) {
       key={id}
       class={`cd-item${tried === id ? " on" : ""}`}
       aria-pressed={tried === id}
-      aria-label={`${name}${worn(id) ? ", worn" : owns(id) ? ", yours" : ""}`}
+      aria-label={`${name}${worn(id) ? (placed(id) ? ", placed" : ", worn") : owns(id) ? ", yours" : ""}`}
       onClick={() => setTried(id)}
     >
       <span class="cd-item-pic">{pic}</span>
       <b>{name}</b>
       {owns(id) ? (
-        <span class="cd-yours">{worn(id) ? "Wearing" : "Yours"}</span>
+        <span class="cd-yours">
+          {placed(id) ? "At home" : worn(id) ? "Wearing" : "Yours"}
+        </span>
       ) : (
-        <Price coins={cosmeticPrice(id) ?? 0} />
+        <Price coins={cost(id)} />
       )}
       {worn(id) && (
         <span class="cd-item-up">
@@ -93,13 +134,13 @@ export function Shop({ store, profile }: ScreenProps<"shop">) {
   );
 
   const offers = shopGadgets(profile);
-  const cost = tried ? (cosmeticPrice(tried) ?? 0) : 0;
-  const short = tried && !owns(tried) ? cost - profile.coins : 0;
+  const short = tried && !owns(tried) ? cost(tried) - profile.coins : 0;
   return (
     <div class="cd-screen cd-shop">
       <div class={`cd-stage${shown ? " shown" : ""}`} ref={stage} />
       <TopBar title="Shop" coins={profile.coins} onBack={() => store.back()} />
-      <CritterArrows store={store} />
+      {/* The camera visits the meadow on the home tab, not the critter. */}
+      {tab !== "home" && <CritterArrows store={store} />}
       <div class="cd-shop-panel cd-card">
         <div class="cd-tabs" role="tablist">
           {TABS.map((t) => (
@@ -159,6 +200,8 @@ export function Shop({ store, profile }: ScreenProps<"shop">) {
                 />,
               ),
             )}
+          {tab === "home" &&
+            HABITAT_ITEMS.map((i) => card(i.id, i.name, <ItemPic id={i.id} />))}
         </div>
         {tab === "gadgets" ? (
           <p class="cd-shop-note">
@@ -169,7 +212,11 @@ export function Shop({ store, profile }: ScreenProps<"shop">) {
         ) : (
           <div class="cd-shop-act">
             {tried === null ? (
-              <p class="cd-shop-note">Tap one to try it on</p>
+              <p class="cd-shop-note">
+                {tab === "home"
+                  ? "Tap one to see it here"
+                  : "Tap one to try it on"}
+              </p>
             ) : !owns(tried) ? (
               <>
                 <Button
@@ -178,19 +225,13 @@ export function Shop({ store, profile }: ScreenProps<"shop">) {
                   disabled={short > 0}
                   onClick={() => buy(tried)}
                 >
-                  Buy <Price coins={cost} />
+                  Buy <Price coins={cost(tried)} />
                 </Button>
                 <CoinsShort short={short} />
               </>
             ) : worn(tried) ? (
-              <Button
-                disabled={calm || tried === NATURAL}
-                onClick={() => {
-                  put(isHat ? null : NATURAL);
-                  setTried(null);
-                }}
-              >
-                Take off
+              <Button disabled={calm || tried === NATURAL} onClick={takeOff}>
+                {item ? "Put away" : "Take off"}
               </Button>
             ) : (
               <Button
@@ -202,7 +243,7 @@ export function Shop({ store, profile }: ScreenProps<"shop">) {
                   blip();
                 }}
               >
-                Wear
+                {item ? "Place" : "Wear"}
               </Button>
             )}
           </div>

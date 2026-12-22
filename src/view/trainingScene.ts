@@ -27,6 +27,7 @@ import type { Critter, Terrain } from "../core/types";
 import { createCritterModel, releaseCritterArt } from "./critterModels";
 import { createEffects } from "./effects";
 import { createEnvironment, setupRenderer } from "./environment";
+import { createQuality } from "./quality";
 import {
   beep,
   boing,
@@ -130,12 +131,13 @@ export function createTrainingScene(
   scene.add(body);
 
   const cam = createTrainingCamera(path, length, setting.cameraHeight);
+  const quality = createQuality(renderer, env.sun, () => resize());
   let width = 1;
   let height = 1;
   const resize = () => {
     width = container.clientWidth || window.innerWidth;
     height = container.clientHeight || window.innerHeight;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(quality.pixelRatio);
     renderer.setSize(width, height, false);
     cam.resize(width, height);
   };
@@ -336,6 +338,7 @@ export function createTrainingScene(
     const real = last < 0 ? 0 : Math.min((now - last) / 1000, 0.1);
     last = now;
     if (paused) return;
+    quality.frame(now);
     const dt = real * speedUp;
     step(dt);
     draw(dt);

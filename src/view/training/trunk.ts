@@ -228,11 +228,11 @@ export function createTrunk(length: number): Setting {
   }
   // A shelf mushroom: half a cap growing out of the bark.
   const shelf = new Paint();
-  shelf.add(SHAPES.ball, [0, 0.42, 0.1], [0.78, 0.6, 0.42], 0xfff0d2, 0xffe0b0);
+  shelf.add(SHAPES.ball, [0, 0.3, -0.14], [0.9, 0.5, 0.42], 0xfff0d2, 0xffe0b0);
   shelf.add(
     SHAPES.ball,
-    [0, 0.45, -0.12],
-    [0.86, 0.68, 0.4],
+    [0, 0.45, 0.12],
+    [0.84, 0.68, 0.42],
     0xd22f4a,
     0xff6a5e,
   );
@@ -240,10 +240,10 @@ export function createTrunk(length: number): Setting {
     [0, 1.02, 0.15],
     [0.42, 0.86, 0.11],
     [-0.4, 0.9, 0.12],
-    [0.2, 0.7, 0.09],
-    [-0.62, 0.55, 0.08],
+    [0.16, 0.58, 0.12],
+    [-0.5, 0.42, 0.1],
   ] as const)
-    shelf.add(SHAPES.dot, [x, y, 0.12], [r, r * 0.8, r], 0xffffff);
+    shelf.add(SHAPES.dot, [x, y, 0.5 - y * 0.32], [r, r, r], 0xffffff);
 
   // The camera looks up at the undersides, so light them as well as the face.
   const fill = new DirectionalLight(0xfff0d8, 2);

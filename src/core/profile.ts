@@ -15,8 +15,9 @@ import {
   TIER_INFO,
 } from "./gadgets";
 import { emptyHabitat, type Habitat } from "./habitat";
+import { emptyModes, type ModesState } from "./modes/state";
 import { racerFor, SIM_CONFIG, simulateRace } from "./simulation";
-import type { Critter, Gadget, RuleId, Terrain, Track } from "./types";
+import type { Critter, Gadget, RuleId, Team, Terrain, Track } from "./types";
 
 export interface OwnedCritter {
   speciesId: string;
@@ -64,6 +65,8 @@ export interface Profile {
   practice: Practice | null;
   trophies: string[];
   seenHints: string[];
+  /** Progress in the race modes beside the cups. */
+  modes: ModesState;
 }
 
 export function newCritter(speciesId: string, skill?: number): OwnedCritter {
@@ -122,6 +125,7 @@ export function newProfile(id: string, name: string, face: string): Profile {
     practice: null,
     trophies: [],
     seenHints: [],
+    modes: emptyModes(),
   };
 }
 
@@ -242,8 +246,11 @@ function secondsSaved(
   track: Track,
   critter: Critter,
   rule?: RuleId,
+  team?: Team,
 ): number {
-  const input = { track, seed: 1, entries: [{ critter, gadget, lane: 0 }] };
+  const entry = { critter, gadget, lane: 0 };
+  const entries = [team ? { ...entry, team } : entry];
+  const input = { track, seed: 1, entries };
   const result = simulateRace(rule ? { ...input, rule } : input, CALM);
   return racerFor(result, 0).gadgetSaved;
 }
@@ -268,18 +275,22 @@ export function matchScore(
   return secondsSaved(gadget, track, critter, rule);
 }
 
-/** The owned gadget, at its level, that helps the active critter most here. */
+/**
+ * The owned gadget, at its level, that helps the active critter most here, or
+ * the relay team when one is given.
+ */
 export function bestOwnedGadget(
   p: Profile,
   track: Track,
   rule?: RuleId,
+  team?: Team,
 ): Gadget | null {
   const critter = toRaceCritter(p, activeOwned(p));
   let best: Gadget | null = null;
   let bestSaved = -1;
   for (const [id, level] of Object.entries(p.gadgets)) {
     const gadget = gadgetAtLevel(id, level);
-    const saved = secondsSaved(gadget, track, critter, rule);
+    const saved = secondsSaved(gadget, track, critter, rule, team);
     if (saved > bestSaved) {
       best = gadget;
       bestSaved = saved;

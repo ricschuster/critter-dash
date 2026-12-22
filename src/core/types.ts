@@ -74,8 +74,14 @@ export interface Gadget {
   chargeSeconds: number;
 }
 
+/** One friend for each terrain (relay). */
+export type Team = Record<Terrain, Critter>;
+
 export interface Entry {
+  /** With a team, the friend of the first section. */
   critter: Critter;
+  /** Relay: each section is raced by the friend of its terrain. */
+  team?: Team;
   gadget: Gadget | null;
   lane: number;
 }

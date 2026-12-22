@@ -1,0 +1,8 @@
+/** The race modes (docs/design/07_beta.md, "Race modes" and "Contracts"). */
+export { RELAY_TRACKS, TRAIL_TRACKS } from "./courses";
+export * from "./plan";
+export type { Rival } from "./rivals";
+export * from "./settle";
+export * from "./state";
+export * from "./team";
+export { GLIDE_PER_CLIMB, terrainSeconds, wildTrack } from "./wild";

@@ -104,8 +104,6 @@ function simulateRacer(
   config: SimConfig,
 ): RacerRun {
   const { track, seed } = input;
-  const species = findSpecies(entry.critter.speciesId);
-  if (!species) throw new Error(`Unknown species ${entry.critter.speciesId}`);
   const rng = createRng(hashSeed(seed, entry.lane, "wobble"));
   const segments: Segment[] = [];
   const sectionTimes: number[] = [];
@@ -136,6 +134,10 @@ function simulateRacer(
   };
   track.sections.forEach((section, sectionIndex) => {
     const type = sectionType(section.kind);
+    // In a relay the friend of this terrain races the section.
+    const critter = entry.team?.[type.terrain] ?? entry.critter;
+    const species = findSpecies(critter.speciesId);
+    if (!species) throw new Error(`Unknown species ${critter.speciesId}`);
     const wobble = 1 + config.wobble * (rng.next() * 2 - 1);
     // Helpful quirks are rolled first; at most one fires.
     const quirk = species.quirks
@@ -164,7 +166,7 @@ function simulateRacer(
       type.baseSpeed *
       ruleFactor *
       quirkFactor *
-      statFactor(entry.critter.stats[type.terrain], track.cupCeiling, config) *
+      statFactor(critter.stats[type.terrain], track.cupCeiling, config) *
       leaningFactor(species, type.terrain) *
       wobble;
     const sectionStart = sectionStarts[sectionIndex] as number;

@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Scene, WebGLRenderer } from "three";
 
-import type { RaceResult } from "../core/types";
+import type { RaceInput, RaceResult } from "../core/types";
 import { blendCameras } from "./cameraBlend";
 import type { CameraDirector } from "./cameraDirector";
 import { createEffects } from "./effects";
@@ -49,15 +49,24 @@ export interface SceneHandle {
   dispose(): void;
 }
 
+/** A race of the game; without one the scene follows its URL options. */
+export interface RaceSetup {
+  /** The track, and the racers in lane order. */
+  input: RaceInput;
+  /** Runs everything this many times as fast; 1 is normal. */
+  speed: number;
+}
+
 export function createScene(
   container: HTMLElement,
   opts: RaceOptions,
+  setup?: RaceSetup,
 ): SceneHandle {
   const renderer = new WebGLRenderer({ antialias: true });
   setupRenderer(renderer);
   container.appendChild(renderer.domElement);
 
-  const track = trackFor(opts);
+  const track = setup?.input.track ?? trackFor(opts);
   const path = buildTrackPath(track);
 
   const theme = themeFor(track, window.location.search);
@@ -76,7 +85,7 @@ export function createScene(
 
   const player = new RacePlayer(
     path,
-    raceCritters(opts.critterId),
+    setup?.input.entries.map((e) => e.critter) ?? raceCritters(opts.critterId),
     yourLane(opts),
     opts.at,
     effects,
@@ -165,7 +174,8 @@ export function createScene(
   const air = { x: 0, y: 0, z: 0 };
   let last = -1;
   renderer.setAnimationLoop((now: number) => {
-    const dt = last < 0 ? 0 : Math.min((now - last) / 1000, 0.1);
+    const real = last < 0 ? 0 : Math.min((now - last) / 1000, 0.1);
+    const dt = real * (setup?.speed ?? 1);
     last = now;
     if (stage === "countdown") {
       cdTime += dt;

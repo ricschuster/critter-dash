@@ -1,7 +1,9 @@
 /**
  * Critter gallery for looking at the art, dev server only (not in the build):
  * http://localhost:5173/dev/gallery.html?sheet=front
- *   sheet: front, race, side, phases, hats, react, slots or portraits
+ *   sheet: front, race, side, phases, hats, react, slots, portraits, gadgets
+ *     (each one idle and active, from the race camera and the front) or cards
+ *   gadget: only this gadget id; with it the gadgets sheet shows all species
  *   species: only this species id
  *   phase: pose for front, race and side (idle, run, swim, climbUp, lip, glide)
  *   colour: "rrggbb" for every critter
@@ -19,6 +21,7 @@ import {
   Scene,
   WebGLRenderer,
 } from "three";
+import { findGadget, GADGETS } from "../src/core/gadgets";
 import type { Critter } from "../src/core/types";
 import {
   type AttachSlot,
@@ -28,7 +31,8 @@ import {
 } from "../src/view/critterModels";
 import { HAT_IDS } from "../src/view/critters/hats";
 import { SPECIES_IDS } from "../src/view/critters/species";
-import { critterPortrait } from "../src/view/portraits";
+import { createGadgetModel, type GadgetModel } from "../src/view/gadgetModels";
+import { critterPortrait, gadgetPortrait } from "../src/view/portraits";
 import type { Phase } from "../src/view/trackPath";
 
 type View = "front" | "race" | "side";
@@ -41,6 +45,8 @@ interface Cell {
   hat?: string;
   react?: Reaction;
   slots?: boolean;
+  gadget?: string;
+  active?: boolean;
 }
 
 const COLOURS: Record<string, string> = {
@@ -63,6 +69,8 @@ const SHEETS = [
   "react",
   "slots",
   "portraits",
+  "gadgets",
+  "cards",
 ];
 
 const params = new URLSearchParams(location.search);
@@ -87,6 +95,36 @@ for (const s of SHEETS) {
   a.href = `?sheet=${s}${only ? `&species=${only}` : ""}`;
   a.textContent = s;
   nav.append(a);
+}
+
+/** How a critter moves on a gadget's first terrain. */
+function poseFor(id: string): Pose {
+  const terrain = findGadget(id)?.terrains[0] ?? "run";
+  return (
+    { run: "run", swim: "swim", climb: "climbUp", fly: "glide" } as const
+  )[terrain];
+}
+
+function gadgetCells(): { list: Cell[]; columns: number } {
+  const one = params.get("gadget");
+  const ids = GADGETS.map((g) => g.id).filter((id) => !one || id === one);
+  const list = ids.flatMap((id, i) =>
+    (one ? species : [species[i % species.length] as string]).flatMap((s) =>
+      (["race", "front"] as const).flatMap((view) =>
+        [false, true].map(
+          (active): Cell => ({
+            label: one ? `${s} ${active ? "on" : ""}` : active ? "active" : id,
+            species: s,
+            view,
+            pose: active ? poseFor(id) : "idle",
+            gadget: id,
+            active,
+          }),
+        ),
+      ),
+    ),
+  );
+  return { list, columns: 8 };
 }
 
 function cells(): { list: Cell[]; columns: number } {
@@ -133,6 +171,8 @@ function cells(): { list: Cell[]; columns: number } {
         ),
         columns: species.length,
       };
+    case "gadgets":
+      return gadgetCells();
     case "slots":
       return {
         list: species.map((s) => ({
@@ -180,7 +220,7 @@ function start() {
   const rows = Math.ceil(list.length / columns);
   const w = Math.floor(innerWidth / columns);
   const h =
-    sheet === "phases" || sheet === "hats"
+    sheet === "phases" || sheet === "hats" || sheet === "gadgets"
       ? w
       : Math.floor(Math.min(w * 1.15, (innerHeight - 32) / rows));
   const renderer = new WebGLRenderer({ antialias: true });
@@ -222,13 +262,23 @@ function start() {
     scene.add(ground);
     const model = createCritterModel(critterFor(cell.species, cell.hat));
     if (cell.slots) showSlots(model);
+    let gadget: GadgetModel | null = null;
+    const gadgetMeshes: Mesh[] = [];
+    if (cell.gadget) {
+      gadget = createGadgetModel(cell.gadget);
+      gadget.setActive(cell.active ?? false);
+      gadget.object.traverse((o) => {
+        if (o instanceof Mesh) gadgetMeshes.push(o);
+      });
+      model.attach(gadget.slot, gadget.object);
+    }
     scene.add(model.root);
     const label = document.createElement("div");
     label.className = "label";
     label.style.left = `${(i % columns) * w + 6}px`;
     label.style.top = `${Math.floor(i / columns) * h + 4}px`;
     stage.append(label);
-    return { cell, scene, model, label };
+    return { cell, scene, model, label, gadget, gadgetMeshes };
   });
 
   const stats: Record<string, { calls: number; triangles: number }> = {};
@@ -241,12 +291,13 @@ function start() {
     clock += dt;
     const fire = clock > nextReact;
     if (fire) nextReact = clock + 2.4;
-    built.forEach(({ cell, scene, model, label }, i) => {
+    built.forEach(({ cell, scene, model, label, gadget, gadgetMeshes }, i) => {
       const phase: Phase = cell.pose === "idle" ? "run" : cell.pose;
       const climbing = cell.pose === "climbUp" || cell.pose === "lip";
       const pitch = climbing ? Math.PI / 2 : cell.pose === "glide" ? -0.25 : 0;
       if (fire && cell.react) model.react(cell.react);
       model.update(dt, phase, pitch, cell.pose === "idle" ? 0 : 9);
+      gadget?.update(dt);
       const v = VIEWS[cell.view];
       camera.position.set(...v.pos);
       if (climbing && cell.view === "front") camera.position.set(-2.6, 7, 2.5);
@@ -259,14 +310,19 @@ function start() {
       if (!label.textContent) {
         let calls = 0;
         let triangles = 0;
-        model.root.traverse((o) => {
-          if (!(o instanceof Mesh)) return;
+        // The gadgets sheet counts the gadget alone.
+        const counted = gadget ? gadgetMeshes : [];
+        if (!gadget)
+          model.root.traverse((o) => {
+            if (o instanceof Mesh) counted.push(o);
+          });
+        for (const o of counted) {
           calls++;
           triangles += (o.geometry.getIndex()?.count ?? 0) / 3;
-        });
+        }
         stats[cell.label] = { calls, triangles };
         label.textContent =
-          sheet === "phases" || sheet === "hats"
+          h === w
             ? cell.label
             : `${cell.label}: ${calls} meshes, ${triangles} tris`;
       }
@@ -294,5 +350,14 @@ if (sheet === "portraits") {
       img.title = `${s} ${hat ?? ""}`;
       box.append(img);
     }
+  window.__gallery = { ready: true, stats: {} };
+} else if (sheet === "cards") {
+  const box = document.getElementById("portraits") as HTMLElement;
+  for (const g of GADGETS) {
+    const img = new Image();
+    img.src = gadgetPortrait(g.id);
+    img.title = g.name;
+    box.append(img);
+  }
   window.__gallery = { ready: true, stats: {} };
 } else start();

@@ -1,7 +1,7 @@
 /**
  * Small pictures of critters for menus, as cached data URLs. One offscreen
- * renderer is shared by every portrait; `snapshot` is open to other subjects
- * (gadgets later). Without WebGL the answer is an empty string, never an error.
+ * renderer is shared by every portrait; `snapshot` is open to other subjects.
+ * Without WebGL the answer is an empty string, never an error.
  */
 import {
   Box3,
@@ -16,6 +16,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { createCritterModel } from "./critterModels";
+import { gadgetForDisplay } from "./gadgetModels";
 
 /** Pixels per side. */
 export const PORTRAIT_SIZE = 256;
@@ -152,4 +153,13 @@ export function critterPortrait(
       margin: 1.04,
     };
   });
+}
+
+/** The whole gadget, switched on, from the front and above to one side. */
+export function gadgetPortrait(id: string): string {
+  return snapshot(`gadget|${id}`, () => ({
+    object: gadgetForDisplay(id),
+    from: new Vector3(-0.75, 0.75, -1),
+    margin: 1.06,
+  }));
 }

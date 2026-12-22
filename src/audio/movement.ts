@@ -1,12 +1,12 @@
-/** Your critter's own footfalls, strokes and wing beats, in races and training. */
+/**
+ * Your critter's own footfalls, strokes and wing beats, in races and training.
+ * They are quiet in the file itself, about 12 dB under the events.
+ */
 import type { ThemeId } from "../core/types";
 import type { Phase } from "../view/trackPath";
 import { play } from "./effects";
 import type { EffectId } from "./ids";
-import { gainOf } from "./mixer";
 
-/** Kept well under the events. */
-const MOVEMENT_DB = -10;
 /** Sounds a second; never more than this, however fast the critter is. */
 const TOP_RATE = 5;
 /** Slower than this is standing. */
@@ -44,6 +44,6 @@ export function createStepper(theme: ThemeId) {
     due += dt * rate;
     if (due < 1) return;
     due %= 1;
-    play(id, { gain: gainOf(MOVEMENT_DB) });
+    play(id);
   };
 }

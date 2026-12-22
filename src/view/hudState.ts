@@ -1,15 +1,23 @@
 /** Pure race HUD state: what to show at a race time. No DOM, no Three.js. */
+
+import type { Tier } from "../core/gadgets";
 import { sectionType } from "../core/sections";
-import { positionAt } from "../core/simulation";
+import { GADGET_FEST, positionAt } from "../core/simulation";
 import type { RaceResult, SectionKind } from "../core/types";
 
 export interface HudGadget {
+  id: string;
+  tier: Tier;
+  /** Speed boost in percent. */
+  boost: number;
   /** Uses the gadget has in total. */
   uses: number;
   /** Uses started by now. */
   used: number;
   /** True while a use runs. */
   active: boolean;
+  /** Share of the running use still to come, 1 to 0; 0 when none runs. */
+  left: number;
   /** True when no section of the track suits the gadget (dimmed card). */
   idle: boolean;
 }
@@ -18,6 +26,7 @@ export interface HudRacer {
   lane: number;
   colour: string;
   speciesId: string;
+  hat?: string | undefined;
   /** Distance along the track, 0 to 1. */
   frac: number;
   mine: boolean;
@@ -85,24 +94,47 @@ export function hudState(
   if (g) {
     let used = 0;
     let running = 0;
+    let firedAt = 0;
+    let endsAt = 0;
     for (const e of result.events) {
-      if (e.time > time) break;
-      if (e.type === "gadgetFire" && e.lane === mine) {
+      if (e.type !== "gadgetFire" && e.type !== "gadgetEnd") continue;
+      if (e.lane !== mine) continue;
+      if (e.time > time) {
+        // The first one still to come ends the use that runs now.
+        endsAt = e.time;
+        break;
+      }
+      if (e.type === "gadgetFire") {
         used++;
         running++;
-      } else if (e.type === "gadgetEnd" && e.lane === mine) running--;
+        firedAt = e.time;
+      } else running--;
     }
     const active = running > 0;
+    const left =
+      active && endsAt > firedAt ? (endsAt - time) / (endsAt - firedAt) : 0;
     const idle = !result.input.track.sections.some((s) =>
       g.terrains.includes(sectionType(s.kind).terrain),
     );
-    gadget = { uses: g.uses, used, active, idle };
+    gadget = {
+      id: g.id,
+      tier: g.tier,
+      boost: Math.round(
+        g.boost * 100 * (result.input.rule === "gadget-fest" ? GADGET_FEST : 1),
+      ),
+      uses: g.uses,
+      used,
+      active,
+      left,
+      idle,
+    };
   }
 
   const racers = result.input.entries.map((e) => ({
     lane: e.lane,
     colour: e.critter.colour,
     speciesId: e.critter.speciesId,
+    hat: e.critter.hat,
     frac: Math.min(
       1,
       Math.max(0, (dist.get(e.lane) ?? 0) / result.trackLength),

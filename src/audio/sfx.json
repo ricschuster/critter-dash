@@ -1,1 +1,88 @@
-{}
+{
+  "tap": [
+    { "start": 0.1, "duration": 0.1421, "gain": 1 },
+    { "start": 0.34, "duration": 0.1315, "gain": 1 },
+    { "start": 0.56, "duration": 0.1464, "gain": 1 }
+  ],
+  "back": [{ "start": 0.8, "duration": 0.1845, "gain": 1 }],
+  "open": [{ "start": 1.08, "duration": 0.1686, "gain": 1 }],
+  "toggle-on": [{ "start": 1.34, "duration": 0.1635, "gain": 1 }],
+  "toggle-off": [{ "start": 1.6, "duration": 0.1719, "gain": 1 }],
+  "denied": [{ "start": 1.86, "duration": 0.2377, "gain": 1 }],
+  "select": [{ "start": 2.18, "duration": 0.1465, "gain": 1 }],
+  "coins": [{ "start": 2.42, "duration": 0.4559, "gain": 1 }],
+  "buy": [{ "start": 2.96, "duration": 0.617, "gain": 1 }],
+  "equip": [{ "start": 3.66, "duration": 0.3817, "gain": 1 }],
+  "upgrade": [{ "start": 4.14, "duration": 0.6484, "gain": 1 }],
+  "count": [{ "start": 4.88, "duration": 0.2249, "gain": 1 }],
+  "go": [{ "start": 5.2, "duration": 0.8243, "gain": 1 }],
+  "splash": [
+    { "start": 6.12, "duration": 0.5782, "gain": 1 },
+    { "start": 6.78, "duration": 0.7141, "gain": 1 }
+  ],
+  "whoosh": [
+    { "start": 7.58, "duration": 0.6222, "gain": 1 },
+    { "start": 8.3, "duration": 0.7253, "gain": 1 }
+  ],
+  "whoosh-end": [{ "start": 9.12, "duration": 0.461, "gain": 1 }],
+  "cheer": [
+    { "start": 9.68, "duration": 1.2063, "gain": 1 },
+    { "start": 10.98, "duration": 1.3405, "gain": 1 }
+  ],
+  "quirk-good": [{ "start": 12.42, "duration": 0.6461, "gain": 1 }],
+  "quirk-silly": [{ "start": 13.16, "duration": 0.6739, "gain": 1 }],
+  "swap": [{ "start": 13.92, "duration": 0.5427, "gain": 1 }],
+  "lead": [{ "start": 14.56, "duration": 0.7052, "gain": 1 }],
+  "boing": [
+    { "start": 15.36, "duration": 0.5644, "gain": 1 },
+    { "start": 16.02, "duration": 0.4984, "gain": 1 }
+  ],
+  "magnet": [{ "start": 16.6, "duration": 0.6422, "gain": 1 }],
+  "golden": [{ "start": 17.34, "duration": 1.2378, "gain": 1 }],
+  "acorn": [{ "start": 18.66, "duration": 0.6175, "gain": 1 }],
+  "star-1": [{ "start": 19.36, "duration": 0.5933, "gain": 1 }],
+  "star-2": [{ "start": 20.04, "duration": 0.6041, "gain": 1 }],
+  "star-3": [{ "start": 20.74, "duration": 1.0175, "gain": 1 }],
+  "step-soft": [
+    { "start": 21.84, "duration": 0.1489, "gain": 1 },
+    { "start": 22.08, "duration": 0.1546, "gain": 1 },
+    { "start": 22.32, "duration": 0.1307, "gain": 1 },
+    { "start": 22.54, "duration": 0.1358, "gain": 1 }
+  ],
+  "step-hard": [
+    { "start": 22.76, "duration": 0.1092, "gain": 1 },
+    { "start": 22.96, "duration": 0.1063, "gain": 1 },
+    { "start": 23.16, "duration": 0.142, "gain": 1 },
+    { "start": 23.4, "duration": 0.1195, "gain": 1 }
+  ],
+  "paddle": [
+    { "start": 23.6, "duration": 0.184, "gain": 1 },
+    { "start": 23.88, "duration": 0.1989, "gain": 1 },
+    { "start": 24.16, "duration": 0.1812, "gain": 1 }
+  ],
+  "flap": [
+    { "start": 24.44, "duration": 0.2436, "gain": 1 },
+    { "start": 24.78, "duration": 0.211, "gain": 1 },
+    { "start": 25.08, "duration": 0.2218, "gain": 1 }
+  ],
+  "climb": [
+    { "start": 25.4, "duration": 0.1445, "gain": 1 },
+    { "start": 25.64, "duration": 0.1498, "gain": 1 },
+    { "start": 25.88, "duration": 0.1403, "gain": 1 },
+    { "start": 26.12, "duration": 0.1637, "gain": 1 }
+  ],
+  "box-shake": [{ "start": 26.38, "duration": 0.7934, "gain": 1 }],
+  "box-open": [{ "start": 27.26, "duration": 0.6306, "gain": 1 }],
+  "reveal": [{ "start": 27.98, "duration": 1.0525, "gain": 1 }],
+  "reveal-rare": [{ "start": 29.12, "duration": 1.5232, "gain": 1 }],
+  "critter-fox": [{ "start": 30.74, "duration": 0.9391, "gain": 1 }],
+  "critter-beaver": [{ "start": 31.76, "duration": 0.9249, "gain": 1 }],
+  "critter-otter": [{ "start": 32.78, "duration": 1.1176, "gain": 1 }],
+  "critter-hare": [{ "start": 33.98, "duration": 0.8291, "gain": 1 }],
+  "critter-goat": [{ "start": 34.9, "duration": 1.0163, "gain": 1 }],
+  "critter-red-panda": [{ "start": 36.0, "duration": 1.1601, "gain": 1 }],
+  "critter-puffin": [{ "start": 37.26, "duration": 1.0816, "gain": 1 }],
+  "critter-hedgehog": [{ "start": 38.44, "duration": 1.0183, "gain": 1 }],
+  "critter-barn-owl": [{ "start": 39.54, "duration": 1.1564, "gain": 1 }],
+  "critter-flying-squirrel": [{ "start": 40.78, "duration": 1.0961, "gain": 1 }]
+}

@@ -12,7 +12,7 @@ import { raceSpeed } from "../options";
 import { createRaceRun } from "../raceRun";
 import { themeVars } from "../themeColours";
 import { useBack } from "../useBack";
-import { useContextLoss } from "../useContextLoss";
+import { useContextLoss } from "../../ui/useContextLoss";
 import type { ScreenProps } from "./index";
 
 /** The usual race view; only the test page has URL options for it. */

@@ -4,6 +4,7 @@ import type { HabitatSpot } from "../core/habitat";
 import { activeOwned, type Profile, toRaceCritter } from "../core/profile";
 import { selectCritter } from "../core/rewards";
 import type { Critter } from "../core/types";
+import { MAX_SCENES, useContextLoss } from "../ui/useContextLoss";
 import {
   createHomeScene,
   type Framing,
@@ -11,7 +12,6 @@ import {
   MAX_FRIENDS,
 } from "../view/homeScene";
 import type { GameStore } from "./store";
-import { useContextLoss } from "./useContextLoss";
 
 /** The other critters out in the meadow: all get a turn as races go by. */
 export function friendsOf(p: Profile): Critter[] {
@@ -27,9 +27,6 @@ export interface StageOptions {
   /** A habitat item to show on its spot, bought or not. */
   tried?: { spot: HabitatSpot; id: string | null } | null;
 }
-
-/** A scene the browser keeps taking away is given up after this many. */
-const MAX_SCENES = 3;
 
 /** Put `stage` on an empty box; `shown` turns true once the scene is there. */
 export function useCritterStage(

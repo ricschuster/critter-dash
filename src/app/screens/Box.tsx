@@ -15,6 +15,7 @@ import {
   TopBar,
   useCountUp,
 } from "../../ui/kit";
+import { MAX_SCENES, useContextLoss } from "../../ui/useContextLoss";
 import { type BoxScene, createBoxScene } from "../../view/boxScene";
 import { blip, chime, hum, whoosh } from "../../view/sound";
 import { Sparks } from "../GadgetSheet";
@@ -31,6 +32,10 @@ export function Box({ store, profile }: ScreenProps<"box">) {
   const stage = useRef<HTMLDivElement>(null);
   const scene = useRef<BoxScene | null>(null);
   const [opened, setOpened] = useState<Opened | null>(null);
+  /** Counts the scenes built: another after each lost context. */
+  const [round, setRound] = useState(0);
+  /** Shows the prize of the box that is shaking now. */
+  const showPrize = useRef<(() => void) | null>(null);
   const some = profile.boxes > 0 || opened !== null;
 
   useEffect(() => {
@@ -44,7 +49,18 @@ export function Box({ store, profile }: ScreenProps<"box">) {
       scene.current?.dispose();
       scene.current = null;
     };
-  }, [some]);
+  }, [some, round]);
+  const rebuild = () => {
+    if (round + 1 < MAX_SCENES) setRound(round + 1);
+  };
+  useContextLoss(stage, () => {
+    scene.current?.dispose();
+    scene.current = null;
+    // A prize goes on without the 3D box; the next box gets a new one.
+    if (opened) showPrize.current?.();
+    // A frame comes only when the page is in sight again: the time to rebuild.
+    else requestAnimationFrame(rebuild);
+  });
 
   const tap = () => {
     if (opened || profile.boxes < 1) return;
@@ -56,16 +72,19 @@ export function Box({ store, profile }: ScreenProps<"box">) {
     setOpened(mine);
     hum();
     const show = () => {
+      showPrize.current = null;
       setOpened({ ...mine, shown: true });
       whoosh();
       chime();
     };
+    showPrize.current = show;
     if (scene.current) scene.current.open(show);
     else show();
   };
   const next = () => {
     setOpened(null);
-    scene.current?.next();
+    if (scene.current) scene.current.next();
+    else rebuild();
   };
 
   const coins = useCountUp(

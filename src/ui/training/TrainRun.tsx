@@ -9,7 +9,8 @@ import {
   createTrainingScene,
   type TrainingScene,
 } from "../../view/trainingScene";
-import { Button, SKILL_NAMES } from "../kit";
+import { Button, Modal, SKILL_NAMES } from "../kit";
+import { useContextLoss } from "../useContextLoss";
 import { EndPanel, type TrainingGain } from "./EndPanel";
 import { HandIcon, PlacePicture } from "./pictures";
 import { StarBar, type StarBarHandle } from "./StarBar";
@@ -77,17 +78,21 @@ export function TrainRun(p: TrainRunProps) {
   props.current = p;
 
   const [failed, setFailed] = useState<unknown>(null);
+  const scene = useRef<TrainingScene | null>(null);
+  /** The stars of a run that is over the line, and so paid. */
+  const crossed = useRef<Stars | null>(null);
+  /** The browser took the 3D context away before the line. */
+  const [lost, setLost] = useState(false);
 
   useEffect(() => {
     const { terrain, critter, seed, speed, bot } = props.current;
-    let scene: TrainingScene | null = null;
-    const follow = () => scene?.setPaused(document.hidden);
+    const follow = () => scene.current?.setPaused(document.hidden);
     // Two frames on, so the curtain is on screen while the world is built.
     let wait = requestAnimationFrame(() => {
       wait = requestAnimationFrame(() => {
         if (!stage.current) return;
         try {
-          scene = createTrainingScene(stage.current, {
+          scene.current = createTrainingScene(stage.current, {
             terrain,
             critter,
             seed,
@@ -111,6 +116,7 @@ export function TrainRun(p: TrainRunProps) {
                   props.current.onSteered();
                   break;
                 case "finish":
+                  crossed.current = e.stars;
                   setGain(props.current.onFinish(e.stars));
                   break;
               }
@@ -124,15 +130,25 @@ export function TrainRun(p: TrainRunProps) {
         }
         document.addEventListener("visibilitychange", follow);
         follow();
-        if (import.meta.env.DEV) Object.assign(window, { __training: scene });
+        if (import.meta.env.DEV)
+          Object.assign(window, { __training: scene.current });
       });
     });
     return () => {
       cancelAnimationFrame(wait);
       document.removeEventListener("visibilitychange", follow);
-      scene?.dispose();
+      scene.current?.dispose();
+      scene.current = null;
     };
   }, []);
+  useContextLoss(stage, () => {
+    scene.current?.dispose();
+    scene.current = null;
+    setCount(null);
+    // A paid run only misses its cheer; any other starts again.
+    if (crossed.current !== null) setEnded(crossed.current);
+    else setLost(true);
+  });
 
   if (failed) throw failed;
   return (
@@ -172,6 +188,15 @@ export function TrainRun(p: TrainRunProps) {
           onAgain={p.onAgain}
           onDone={p.onLeave}
         />
+      )}
+      {lost && (
+        <Modal label="The picture is gone">
+          <h2>Oops, the picture is gone!</h2>
+          <p>Nothing is lost. Let's start this run again.</p>
+          <Button tone="green" size="big" icon="retry" hint onClick={p.onAgain}>
+            Start again
+          </Button>
+        </Modal>
       )}
       {!ready && (
         <div class="cd-curtain tr-curtain">

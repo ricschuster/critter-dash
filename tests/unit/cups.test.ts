@@ -115,6 +115,16 @@ describe("balance targets", () => {
     expect(b.finalAt75).toBeLessThanOrEqual(0.68);
     expect(b.finalAt100).toBeGreaterThanOrEqual(0.75);
     if (b.entryTop3 !== null) expect(b.entryTop3).toBeGreaterThanOrEqual(0.7);
+    // Cup 2 is the one where entering can still go wrong; from cup 3 the last
+    // ceiling is too close to the new one for that without harder finals.
+    if (i === 1) expect(b.entryTop3).toBeLessThanOrEqual(0.93);
+  });
+
+  it("every gadget is best somewhere in its tier", () => {
+    for (const tier of ["sprout", "splash", "sparkle", "sunburst"] as const) {
+      for (const share of Object.values(gadgetBestShare(tier)))
+        expect(share).toBeGreaterThanOrEqual(0.099);
+    }
   });
 
   it("no gadget is best on much more than half the tracks in its tier", () => {

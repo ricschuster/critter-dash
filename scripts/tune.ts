@@ -9,7 +9,8 @@ import {
 import { SIM_CONFIG, type SimConfig } from "../src/core/simulation";
 import { TRACKS } from "../src/core/tracks";
 
-const RACES = Number(process.env.TUNE_RACES ?? 10000);
+// TUNE_RACES=10000 for the fine run; the default stays under 25 s.
+const RACES = Number(process.env.TUNE_RACES ?? 1200);
 const SEED = 1;
 const pct = (x: number) => (x * 100).toFixed(1).padStart(5);
 

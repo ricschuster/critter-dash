@@ -69,6 +69,7 @@ const gadget = (
   name: string,
   tier: Tier,
   terrains: Terrain[],
+  tuned: Partial<Pick<Gadget, "boost" | "chargeSeconds">> = {},
 ): Gadget => {
   const t = TIER_INFO[tier];
   return {
@@ -80,6 +81,7 @@ const gadget = (
     uses: t.uses,
     secondsPerUse: t.secondsPerUse,
     chargeSeconds: t.chargeSeconds,
+    ...tuned,
   };
 };
 
@@ -95,13 +97,19 @@ export const GADGETS: readonly Gadget[] = [
   PUFF_FLOATIES,
   gadget("acorn-skates", "Acorn Skates", "sprout", ["run"]),
   gadget("sticky-mitts", "Sticky Mitts", "sprout", ["climb"]),
-  gadget("leaf-kite", "Leaf Kite", "sprout", ["fly"]),
+  gadget("leaf-kite", "Leaf Kite", "sprout", ["fly"], { boost: 0.22 }),
   gadget("bubble-snorkel", "Bubble Snorkel", "splash", ["swim"]),
   gadget("snail-turbo", "Snail Turbo", "splash", ["run"]),
   gadget("frog-springs", "Frog Springs", "splash", ["run", "climb"]),
-  gadget("dandelion-puff", "Dandelion Puff", "splash", ["climb", "fly"]),
+  // Fly sections are short, so the two air gadgets need help to be picked.
+  gadget("dandelion-puff", "Dandelion Puff", "splash", ["climb", "fly"], {
+    boost: 0.23,
+  }),
   gadget("gecko-gloves", "Gecko Gloves", "sparkle", ["climb"]),
-  gadget("beetle-wings", "Beetle Wings", "sparkle", ["fly"]),
+  gadget("beetle-wings", "Beetle Wings", "sparkle", ["fly"], {
+    boost: 0.4,
+    chargeSeconds: 0,
+  }),
   gadget("firefly-boots", "Firefly Boots", "sparkle", ["run"]),
   gadget("duck-boat", "Duck Boat", "sparkle", ["swim", "run"]),
   gadget("cloud-whale", "Cloud Whale", "sunburst", ["swim", "climb"]),

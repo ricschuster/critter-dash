@@ -141,7 +141,7 @@ const SPECS: readonly CupSpec[] = [
     ceiling: 35,
     theme: "beach",
     prizeSpecies: "hare",
-    share: [0.4, 0.69],
+    share: [0.54, 0.69],
     kit: [
       ["splash", 1],
       ["sprout", 2],
@@ -187,7 +187,7 @@ const SPECS: readonly CupSpec[] = [
     ceiling: 50,
     theme: "autumn",
     prizeSpecies: "goat",
-    share: [0.4, 0.685],
+    share: [0.54, 0.685],
     kit: [
       ["splash", 2],
       ["sparkle", 1],
@@ -238,7 +238,7 @@ const SPECS: readonly CupSpec[] = [
     ceiling: 65,
     theme: "canyon",
     prizeSpecies: "red-panda",
-    share: [0.4, 0.71],
+    share: [0.54, 0.71],
     kit: [
       ["sparkle", 2],
       ["sparkle", 2],
@@ -284,7 +284,7 @@ const SPECS: readonly CupSpec[] = [
     ceiling: 80,
     theme: "snow",
     prizeSpecies: "puffin",
-    share: [0.4, 0.69],
+    share: [0.54, 0.69],
     kit: [
       ["sparkle", 4],
       ["sunburst", 2],
@@ -335,7 +335,7 @@ const SPECS: readonly CupSpec[] = [
     ceiling: 100,
     theme: "night",
     prizeSpecies: null,
-    share: [0.4, 0.695],
+    share: [0.54, 0.695],
     kit: [
       ["sunburst", 3],
       ["sunburst", 3],

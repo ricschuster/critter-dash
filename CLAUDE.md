@@ -53,7 +53,7 @@ project's non-commercial licences (ADR 0002).
 
 ## Commands
 
-Gates (CI `stack` job, a non-zero exit blocks a merge) are marked **gate**.
+Gates (CI `stack` and `e2e` jobs, a non-zero exit blocks a merge) are marked **gate**.
 All are quick; the whole `check` runs in a few seconds.
 
 - `npm install`: install dependencies (Node 24).
@@ -62,7 +62,7 @@ All are quick; the whole `check` runs in a few seconds.
 - `npm run typecheck`: `tsc --noEmit`, **gate**, about 1 s.
 - `npm test`: Vitest unit tests, **gate**, about 1 s.
 - `npm run build`: typecheck plus Vite build, **gate**, about 2 s.
-- `npm run e2e`: Playwright smoke test in chromium, **gate**, about 3 minutes; writes screenshots to `review-out/`. First run needs `npx playwright install chromium`.
+- `npm run e2e`: Playwright smoke test in chromium, **gate**, about 3 minutes; CI splits it over six machines; writes screenshots to `review-out/`. First run needs `npx playwright install chromium`.
 - `npm run check`: lint, typecheck, test and build in one go (not e2e).
 - `npm run tune`: tuning harness, prints luck, gadget, cup and race mode balance tables, up to 40 s (not a gate).
 - `npm run playthrough`: simulates whole players through all six cups and prints the pace (not a gate).

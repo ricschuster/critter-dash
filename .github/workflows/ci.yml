@@ -18,8 +18,10 @@ concurrency:
 # Layout:
 # - changes: says whether the PR touches anything besides docs and Markdown.
 # - repo-hygiene: stack-neutral checks, always runs.
-# - stack: lint, typecheck, test, build and e2e; skipped on docs-only PRs so
-#   they clear in seconds.
+# - stack: lint, typecheck, test and build; skipped on docs-only PRs so they
+#   clear in seconds.
+# - e2e: the Playwright tests, split over parallel machines because software
+#   WebGL is slow; skipped like stack. To change the split, edit `shard` only.
 # - checks: the one required status check. It passes when every job it needs
 #   passed or was skipped. Branch protection names only this job, so adding or
 #   renaming a stack job never means touching the protection rules.
@@ -61,21 +63,40 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  e2e:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      # One run shows every failure.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
+      - run: npm run e2e -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
       - name: Upload failure artifacts
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: stack-failure
+          name: e2e-failure-${{ matrix.shard }}
           path: |
             review-out/
             playwright-report/
           if-no-files-found: ignore
 
   checks:
-    needs: [changes, repo-hygiene, stack]
+    needs: [changes, repo-hygiene, stack, e2e]
     if: always()
     runs-on: ubuntu-latest
     steps:

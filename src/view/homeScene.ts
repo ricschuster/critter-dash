@@ -30,6 +30,23 @@ export interface HomeScene {
   dispose(): void;
 }
 
+/** Where on the screen the critter stands, and how much of its height it fills. */
+export interface Framing {
+  x: number;
+  y: number;
+  share: number;
+}
+
+/** The usual place: over the home menu, or to its left. */
+function homeFraming(w: number, h: number): Framing {
+  if (w > h) return { x: 0.27, y: 0.54, share: 0.62 };
+  return {
+    x: 0.5,
+    y: h > 2 * w ? 0.37 : 0.33,
+    share: Math.min(0.36, (0.78 * w) / h),
+  };
+}
+
 const ISLAND = 7.5;
 
 /** Trees behind and at the sides, small things round the critter's feet. */
@@ -106,6 +123,7 @@ function buildIsland(): { group: Group; dispose(): void } {
 export function createHomeScene(
   container: HTMLElement,
   critter: Critter,
+  framing: (w: number, h: number) => Framing = homeFraming,
 ): HomeScene {
   const renderer = new WebGLRenderer({ antialias: true });
   setupRenderer(renderer);
@@ -140,18 +158,12 @@ export function createHomeScene(
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    const wide = w > h;
-    // The free part of the screen: its middle, and the share of the height
-    // the critter may fill without touching the arrows beside it.
-    const middle = wide
-      ? { x: 0.27, y: 0.54 }
-      : { x: 0.5, y: h > 2 * w ? 0.37 : 0.33 };
-    const share = wide ? 0.62 : Math.min(0.36, (0.78 * w) / h);
+    const { x, y, share } = framing(w, h);
     camera.setViewOffset(
       w,
       h,
-      Math.round((0.5 - middle.x) * w),
-      Math.round((0.5 - middle.y) * h),
+      Math.round((0.5 - x) * w),
+      Math.round((0.5 - y) * h),
       w,
       h,
     );

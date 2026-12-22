@@ -142,7 +142,8 @@
   background: #fff0b8;
   box-shadow: 0 0 0 4px var(--yellow);
 }
-.cd-new-player input {
+.cd-new-player input,
+.cd-change input {
   width: 100%;
   height: 56px;
   padding: 0 16px;
@@ -153,7 +154,8 @@
   color: var(--ink);
   text-align: center;
 }
-.cd-new-player input:focus {
+.cd-new-player input:focus,
+.cd-change input:focus {
   border-color: var(--yellow);
   outline: 0;
 }
@@ -167,7 +169,9 @@
   align-items: center;
   gap: 6px;
   height: 50px;
+  min-width: 0;
   max-width: 55%;
+  margin-right: auto;
   padding: 0 16px 0 4px;
   border-radius: 25px;
   background: var(--cream);

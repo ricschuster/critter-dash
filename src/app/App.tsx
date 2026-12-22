@@ -9,6 +9,7 @@ import type { GameStore } from "./store";
 import "../ui/kit/tokens.css";
 import "../ui/kit/kit.css";
 import "./app.css";
+import "./collect.css";
 
 const showFps = new URLSearchParams(location.search).has("fps");
 

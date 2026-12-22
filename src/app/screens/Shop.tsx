@@ -1,0 +1,221 @@
+import { useState } from "preact/hooks";
+import {
+  COLOURS,
+  colourHex,
+  cosmeticPrice,
+  findHat,
+  HATS,
+  NATURAL,
+} from "../../core/cosmetics";
+import { findGadget } from "../../core/gadgets";
+import { activeOwned, toRaceCritter } from "../../core/profile";
+import { buyCosmetic, price, shopGadgets, wear } from "../../core/shop";
+import {
+  Button,
+  CritterFace,
+  GadgetPic,
+  HatPic,
+  Icon,
+  type IconName,
+  Price,
+  TerrainBadge,
+  TopBar,
+} from "../../ui/kit";
+import type { Framing } from "../../view/homeScene";
+import { blip, cheer } from "../../view/sound";
+import { CritterArrows } from "../CritterArrows";
+import { useCritterStage } from "../critterStage";
+import { CoinsShort, GadgetSheet } from "../GadgetSheet";
+import type { ScreenProps } from "./index";
+
+type Tab = "gadgets" | "hats" | "colours";
+const TABS: readonly { id: Tab; name: string; icon: IconName }[] = [
+  { id: "gadgets", name: "Gadgets", icon: "gadgets" },
+  { id: "hats", name: "Hats", icon: "hat" },
+  { id: "colours", name: "Colours", icon: "colour" },
+];
+/** After buying, the same button takes it off: a double tap must not. */
+const CALM_MS = 700;
+
+function shopFraming(w: number, h: number): Framing {
+  if (w > h) return { x: 0.25, y: 0.57, share: 0.56 };
+  return { x: 0.5, y: 0.275, share: Math.min(0.235, (0.6 * w) / h) };
+}
+
+export function Shop({ store, profile }: ScreenProps<"shop">) {
+  const mine = activeOwned(profile);
+  const [tab, setTab] = useState<Tab>("gadgets");
+  /** The hat or colour being tried on, bought or not. */
+  const [tried, setTried] = useState<string | null>(null);
+  const [offer, setOffer] = useState<string | null>(null);
+  const [calm, setCalm] = useState(false);
+  const isHat = tried !== null && findHat(tried) !== undefined;
+  const critter = toRaceCritter(profile, mine);
+  const look = { ...critter };
+  if (tried && isHat) look.hat = tried;
+  else if (tried) look.colour = colourHex(mine.speciesId, tried);
+  const { stage, scene, shown } = useCritterStage(look, shopFraming);
+
+  const owns = (id: string) => id === NATURAL || profile.cosmetics.includes(id);
+  const worn = (id: string) => mine.hat === id || mine.colour === id;
+  const put = (id: string | null) =>
+    store.update((p) => wear(p, mine.speciesId, id));
+  const buy = (id: string) => {
+    store.update((p) => wear(buyCosmetic(p, id), mine.speciesId, id));
+    setCalm(true);
+    setTimeout(() => setCalm(false), CALM_MS);
+    scene.current?.celebrate();
+    cheer();
+  };
+
+  const card = (id: string, name: string, pic: preact.ComponentChildren) => (
+    <button
+      type="button"
+      key={id}
+      class={`cd-item${tried === id ? " on" : ""}`}
+      aria-pressed={tried === id}
+      aria-label={`${name}${worn(id) ? ", worn" : owns(id) ? ", yours" : ""}`}
+      onClick={() => setTried(id)}
+    >
+      <span class="cd-item-pic">{pic}</span>
+      <b>{name}</b>
+      {owns(id) ? (
+        <span class="cd-yours">{worn(id) ? "Wearing" : "Yours"}</span>
+      ) : (
+        <Price coins={cosmeticPrice(id) ?? 0} />
+      )}
+      {worn(id) && (
+        <span class="cd-item-up">
+          <Icon name="tick" size={16} />
+        </span>
+      )}
+    </button>
+  );
+
+  const offers = shopGadgets(profile);
+  const cost = tried ? (cosmeticPrice(tried) ?? 0) : 0;
+  const short = tried && !owns(tried) ? cost - profile.coins : 0;
+  return (
+    <div class="cd-screen cd-shop">
+      <div class={`cd-stage${shown ? " shown" : ""}`} ref={stage} />
+      <TopBar title="Shop" coins={profile.coins} onBack={() => store.back()} />
+      <CritterArrows store={store} />
+      <div class="cd-shop-panel cd-card">
+        <div class="cd-tabs" role="tablist">
+          {TABS.map((t) => (
+            <button
+              type="button"
+              role="tab"
+              key={t.id}
+              class={t.id === tab ? "on" : ""}
+              aria-selected={t.id === tab}
+              onClick={() => {
+                setTab(t.id);
+                setTried(null);
+              }}
+            >
+              <Icon name={t.icon} size={22} />
+              {t.name}
+            </button>
+          ))}
+        </div>
+        <div class="cd-shop-items cd-scroll" key={tab}>
+          {tab === "gadgets" &&
+            offers.map((id) => {
+              const g = findGadget(id);
+              return (
+                g && (
+                  <button
+                    type="button"
+                    key={id}
+                    class={`cd-item tier-${g.tier}`}
+                    aria-label={g.name}
+                    onClick={() => setOffer(id)}
+                  >
+                    <span class="cd-item-pic">
+                      <GadgetPic id={id} />
+                    </span>
+                    <b>{g.name}</b>
+                    <span class="cd-item-row">
+                      {g.terrains.map((t) => (
+                        <TerrainBadge key={t} terrain={t} size={22} />
+                      ))}
+                    </span>
+                    <Price coins={price(id) ?? 0} />
+                  </button>
+                )
+              );
+            })}
+          {tab === "hats" &&
+            HATS.map((h) => card(h.id, h.name, <HatPic id={h.id} />))}
+          {tab === "colours" &&
+            COLOURS.map((c) =>
+              card(
+                c.id,
+                c.name,
+                <CritterFace
+                  speciesId={mine.speciesId}
+                  colour={colourHex(mine.speciesId, c.id)}
+                />,
+              ),
+            )}
+        </div>
+        {tab === "gadgets" ? (
+          <p class="cd-shop-note">
+            {offers.length > 0
+              ? "New gadgets come in after each race"
+              : "You have them all! More come with later cups."}
+          </p>
+        ) : (
+          <div class="cd-shop-act">
+            {tried === null ? (
+              <p class="cd-shop-note">Tap one to try it on</p>
+            ) : !owns(tried) ? (
+              <>
+                <Button
+                  tone="green"
+                  icon="shop"
+                  disabled={short > 0}
+                  onClick={() => buy(tried)}
+                >
+                  Buy <Price coins={cost} />
+                </Button>
+                {short > 0 && <CoinsShort short={short} />}
+              </>
+            ) : worn(tried) ? (
+              <Button
+                disabled={calm || tried === NATURAL}
+                onClick={() => {
+                  put(isHat ? null : NATURAL);
+                  setTried(null);
+                }}
+              >
+                Take off
+              </Button>
+            ) : (
+              <Button
+                tone="green"
+                icon="tick"
+                onClick={() => {
+                  put(tried);
+                  scene.current?.celebrate();
+                  blip();
+                }}
+              >
+                Wear
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+      {offer && (
+        <GadgetSheet
+          store={store}
+          profile={profile}
+          id={offer}
+          onClose={() => setOffer(null)}
+        />
+      )}
+    </div>
+  );
+}

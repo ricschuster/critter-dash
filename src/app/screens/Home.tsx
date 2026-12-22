@@ -1,46 +1,24 @@
-import { useEffect, useRef, useState } from "preact/hooks";
 import { power, TERRAINS } from "../../core/critters";
 import { activeOwned, ceilingFor, toRaceCritter } from "../../core/profile";
-import { markHintSeen, selectCritter } from "../../core/rewards";
-import { Button, Card, CoinPill, CritterFace, StatBar } from "../../ui/kit";
-import { createHomeScene, type HomeScene } from "../../view/homeScene";
+import { markHintSeen } from "../../core/rewards";
+import {
+  Button,
+  Card,
+  CoinPill,
+  CritterFace,
+  SoundButton,
+  StatBar,
+} from "../../ui/kit";
+import { CritterArrows } from "../CritterArrows";
+import { shopReady, upgradesReady } from "../collect";
+import { useCritterStage } from "../critterStage";
 import { homeHint, TRAIN_HINT } from "../hints";
 import type { ScreenProps } from "./index";
 
 export function Home({ store, profile }: ScreenProps<"home">) {
   const owned = activeOwned(profile);
   const critter = toRaceCritter(profile, owned);
-  const stage = useRef<HTMLDivElement>(null);
-  const scene = useRef<HomeScene | null>(null);
-  const [shown, setShown] = useState(false);
-  const look = `${critter.speciesId}|${critter.colour}|${critter.hat ?? ""}`;
-  const drawn = useRef(look);
-
-  useEffect(() => {
-    if (!stage.current) return;
-    try {
-      scene.current = createHomeScene(stage.current, critter);
-    } catch {
-      // No WebGL: the menu still works, over a plain sky.
-    }
-    setShown(true);
-    return () => {
-      scene.current?.dispose();
-      scene.current = null;
-    };
-  }, []);
-  useEffect(() => {
-    if (drawn.current === look) return;
-    drawn.current = look;
-    scene.current?.setCritter(critter);
-  }, [look]);
-
-  const step = (by: number) => {
-    const n = profile.critters.length;
-    const i = profile.critters.indexOf(owned);
-    const next = profile.critters[(i + by + n) % n];
-    if (next) store.update((p) => selectCritter(p, next.speciesId));
-  };
+  const { stage, shown } = useCritterStage(critter);
   const hint = homeHint(profile);
   return (
     <div class="cd-screen cd-home">
@@ -55,24 +33,10 @@ export function Home({ store, profile }: ScreenProps<"home">) {
           <CritterFace speciesId={profile.face} />
           <b>{profile.name}</b>
         </button>
+        <SoundButton />
         <CoinPill coins={profile.coins} />
       </header>
-      {profile.critters.length > 1 && (
-        <div class="cd-arrows">
-          <Button
-            size="round"
-            icon="left"
-            label="Critter before"
-            onClick={() => step(-1)}
-          />
-          <Button
-            size="round"
-            icon="right"
-            label="Next critter"
-            onClick={() => step(1)}
-          />
-        </div>
-      )}
+      <CritterArrows store={store} />
       <div class="cd-home-panel">
         <Card class="cd-critter-card">
           <div class="cd-critter-head">
@@ -119,6 +83,8 @@ export function Home({ store, profile }: ScreenProps<"home">) {
             tone="purple"
             size="tile"
             icon="gadgets"
+            hint={hint === "gadgets"}
+            badge={upgradesReady(profile).length > 0 ? "!" : ""}
             onClick={() => store.go({ id: "gadgets" })}
           >
             Gadgets
@@ -127,6 +93,7 @@ export function Home({ store, profile }: ScreenProps<"home">) {
             tone="blue"
             size="tile"
             icon="shop"
+            badge={shopReady(profile) ? "!" : ""}
             onClick={() => store.go({ id: "shop" })}
           >
             Shop
@@ -135,6 +102,7 @@ export function Home({ store, profile }: ScreenProps<"home">) {
             tone="yellow"
             size="tile"
             icon="box"
+            hint={hint === "box"}
             badge={profile.boxes}
             onClick={() => store.go({ id: "box" })}
           >

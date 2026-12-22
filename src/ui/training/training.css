@@ -52,6 +52,8 @@
 }
 .tr-weak {
   position: absolute;
+  /* Over the ring of the pulsing tile. */
+  z-index: 1;
   top: -8px;
   right: -6px;
   padding: 5px 12px 7px;

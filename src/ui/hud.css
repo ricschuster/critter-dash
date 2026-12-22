@@ -69,6 +69,8 @@
 .place.final {
   animation: bounce-final 0.5s ease-out;
   transform: scale(1.14);
+  /* Room for the larger size, so "3rd!" stays clear of the gadget card. */
+  margin-right: 22px;
 }
 @keyframes bounce {
   0% {

@@ -18,6 +18,8 @@ async function shot(
 
 test.describe("race review shots", () => {
   test("landscape", async ({ page }) => {
+    // Five full page loads, slow where WebGL runs in software.
+    test.setTimeout(60_000);
     await page.setViewportSize({ width: 1280, height: 720 });
     for (const t of LANDSCAPE) await shot(page, t, `review-out/race-${t}.png`);
   });

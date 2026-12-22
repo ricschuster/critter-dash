@@ -6,7 +6,7 @@ import { raceSpeed, trainingBot, wantsTestPage } from "../../src/app/options";
 import { createRaceRun } from "../../src/app/raceRun";
 import { GameStore } from "../../src/app/store";
 import type { CupRace } from "../../src/core/cups";
-import { CUPS } from "../../src/core/cups";
+import { CUPS, PLAYER_LANE } from "../../src/core/cups";
 import {
   applyRace,
   applyTraining,
@@ -90,9 +90,9 @@ describe("a race run", () => {
       ...p,
       gadgets: { ...p.gadgets, "acorn-skates": 3 },
     }));
-    expect(start(store).result.input.entries[2]?.gadget?.boost).toBeCloseTo(
-      0.24,
-    );
+    expect(
+      start(store).result.input.entries[PLAYER_LANE]?.gadget?.boost,
+    ).toBeCloseTo(0.24);
   });
 });
 

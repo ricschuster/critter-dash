@@ -9,7 +9,12 @@ import { createEffects } from "./effects";
 import { createEnvironment, setupRenderer } from "./environment";
 import { releaseGadgetArt } from "./gadgetModels";
 import { createQuality } from "./quality";
-import { createRaceCamera, NEAR_HIDE, RACE_VFOV } from "./raceCamera";
+import {
+  BLEND_PULL,
+  createRaceCamera,
+  NEAR_HIDE,
+  RACE_VFOV,
+} from "./raceCamera";
 import {
   buildRaceInput,
   type RaceOptions,
@@ -228,6 +233,7 @@ export function createScene(
           fly.camera,
           race.camera,
           blendTime / BLEND_SECONDS,
+          BLEND_PULL,
         );
         cam = blendCam;
       } else {

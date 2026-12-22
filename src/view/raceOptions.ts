@@ -3,6 +3,7 @@
  * Pure: no DOM access, takes a query string or URLSearchParams.
  */
 import { M1_CRITTERS } from "../core/critters";
+import { PLAYER_LANE } from "../core/cups";
 import { findGadget, PUFF_FLOATIES } from "../core/gadgets";
 import { TRACKS } from "../core/tracks";
 import type { Critter, RaceInput, Track } from "../core/types";
@@ -76,8 +77,8 @@ export function trackFor(opts: RaceOptions): Track {
   return TRACKS.find((t) => t.id === opts.trackId) ?? at(TRACKS, 0);
 }
 
-/** Your critter always races in lane 3, index 2 (owner ruling, as in the reference game). */
-export const YOUR_LANE = 2;
+/** Your critter always races in the fourth lane (owner ruling). */
+export const YOUR_LANE = PLAYER_LANE;
 
 export function yourLane(_opts?: RaceOptions): number {
   return YOUR_LANE;

@@ -1,6 +1,6 @@
 /**
- * Race camera (docs/design/04_race_slice.md, "Camera"): one camera on your
- * critter all race, high, steep and close, turned off the track's line so the
+ * Race camera (docs/design/04_race_slice.md, "Camera"): one camera following
+ * your critter all race, high, steep and close, turned off the track's line so the
  * track runs diagonally up the screen. It zooms by section and plans its
  * height from the known path profile ahead. The track runs along -z with lanes
  * along x; the diagonal look comes only from the camera's yaw.
@@ -52,6 +52,17 @@ export const TOP_EXTRA = 1.5;
 export const LOOK_AHEAD = 6;
 /** Share of the distance the aim sits toward the camera (critter above middle). */
 export const AIM_SHIFT = 0.1;
+
+/**
+ * How far the camera and its aim slide from your critter's lane toward the
+ * middle of the track, so that all six lanes fit a narrow screen.
+ */
+export const MIDDLE_SHARE = 1;
+/** A screen narrower than this (width over height) also pulls back a little. */
+export const NARROW_ASPECT = 0.75;
+export const NARROW_PULL = 1.1;
+/** Metres the blend from the start shot draws back halfway (see blendCameras). */
+export const BLEND_PULL = 2.5;
 
 /** Easing time constants (seconds). */
 const ZOOM_TAU = 0.7;
@@ -248,6 +259,7 @@ export function createRaceCamera(
     update(_time, dt) {
       const f = getFocus();
       const plan = planShot(path, f.dist, CAMERA_SIDE);
+      if (camera.aspect < NARROW_ASPECT) plan.distance *= NARROW_PULL;
       const wantPitch = planPitch(path, f.dist, f.x, plan, surfaceAt);
       if (first) {
         dist = plan.distance;
@@ -268,7 +280,8 @@ export function createRaceCamera(
       first = false;
       director.distance = dist;
       const pose = poseFor(
-        { x: f.x, y: y + CRITTER_MID, z: f.z },
+        // The track's middle is at x = 0.
+        { x: f.x * (1 - MIDDLE_SHARE), y: y + CRITTER_MID, z: f.z },
         { distance: dist, yaw, pitch },
       );
       // Never within GROUND_CLEARANCE of the ground under the camera.

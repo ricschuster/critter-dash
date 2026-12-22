@@ -30,7 +30,7 @@ export interface Cup {
   races: CupRace[];
 }
 
-export const PLAYER_LANE = 2;
+export const PLAYER_LANE = 3;
 export const RACES_PER_CUP = 5;
 export const RIVALS_PER_RACE = 5;
 
@@ -510,7 +510,7 @@ function buildCup(spec: CupSpec): Cup {
 
 export const CUPS: readonly Cup[] = SPECS.map(buildCup);
 
-/** The player in lane index 2 (stats clamped to the ceiling), rivals around. */
+/** The player in PLAYER_LANE (stats clamped to the ceiling), rivals around. */
 export function cupRaceInput(
   cupIndex: number,
   raceIndex: number,

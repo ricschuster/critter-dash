@@ -1,10 +1,15 @@
+import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
+import { PLAYER_LANE } from "../../src/core/cups";
 import { TRACKS } from "../../src/core/tracks";
-import { CRITTER_MID } from "../../src/view/critterModels";
+import { blendCameras } from "../../src/view/cameraBlend";
+import { CRITTER_MID, CRITTER_TOP } from "../../src/view/critterModels";
 import {
   BASE_PITCH,
   BASE_YAW,
+  BLEND_PULL,
   CAMERA_SIDE,
+  createRaceCamera,
   GROUND_CLEARANCE,
   MAX_PITCH,
   PHASE_SHOTS,
@@ -20,6 +25,7 @@ import {
 } from "../../src/view/raceCamera";
 import {
   COUNT_SECONDS,
+  createStartFlyover,
   FLY_SECONDS,
   flyoverPose,
   startShot,
@@ -29,6 +35,8 @@ import {
   buildTrackPath,
   LANE_COUNT,
   LANE_WIDTH,
+  laneX,
+  type Phase,
 } from "../../src/view/trackPath";
 
 const DEG = Math.PI / 180;
@@ -148,5 +156,73 @@ describe("start", () => {
     const b = flyoverPose(1, zEnd, end);
     for (const k of ["x", "y", "z", "aimX", "aimY", "aimZ"] as const)
       expect(b[k]).toBeCloseTo(end[k], 6);
+  });
+});
+
+describe.each([
+  ["portrait", 412, 915],
+  ["landscape", 915, 412],
+])("all six side by side, %s", (_name, w, h) => {
+  const mine = laneX(PLAYER_LANE);
+
+  /** Middle and top of the six heads at path distance `dist`, in screen units. */
+  function heads(track: (typeof TRACKS)[number], dist: number, blend = 1) {
+    const path = buildTrackPath(track);
+    const p = path.pointAt(dist);
+    const race = createRaceCamera(path, () => ({
+      x: mine,
+      y: p.y,
+      z: p.z,
+      dist,
+    }));
+    const fly = createStartFlyover(-path.length);
+    for (const c of [race, fly]) c.resize(w, h);
+    race.update(0, 0);
+    fly.at(COUNT_SECONDS);
+    const camera = race.camera.clone();
+    blendCameras(camera, fly.camera, race.camera, blend, BLEND_PULL);
+    camera.updateMatrixWorld();
+    return Array.from({ length: LANE_COUNT }, (_, lane) =>
+      [CRITTER_MID, CRITTER_TOP].map((up) =>
+        new Vector3(laneX(lane), p.y + up, p.z).project(camera),
+      ),
+    );
+  }
+
+  /** The first stretch of a phase, well inside it, on every track that has one. */
+  const sections = (phase: Phase) =>
+    TRACKS.flatMap((track) => {
+      const path = buildTrackPath(track);
+      for (let d = 3; d < path.length - 3; d += 0.5)
+        if ([d - 3, d, d + 3].every((x) => path.pointAt(x).phase === phase))
+          return [{ track, dist: d }];
+      return [];
+    });
+
+  const check = (all: ReturnType<typeof heads>) => {
+    for (const points of all)
+      for (const v of points) {
+        expect(Math.abs(v.x)).toBeLessThan(0.97);
+        // Clear of the HUD at the top and the track strip at the bottom.
+        expect(v.y).toBeLessThan(0.6);
+        expect(v.y).toBeGreaterThan(-0.75);
+      }
+    // The middles of the heads leave a little room for their width.
+    for (const [middle] of all)
+      expect(Math.abs(middle?.x ?? 1)).toBeLessThan(0.93);
+    // Yours stays near the middle.
+    expect(Math.abs(all[PLAYER_LANE]?.[0]?.x ?? 1)).toBeLessThan(0.35);
+  };
+
+  it.each(["run", "swim", "climbUp", "glide"] as const)("on %s", (phase) => {
+    const found = sections(phase);
+    expect(found.length).toBeGreaterThan(0);
+    for (const s of found) check(heads(s.track, s.dist));
+  });
+
+  it("through the blend at the start", () => {
+    for (const track of TRACKS)
+      for (const dist of [0, 2])
+        for (const u of [0, 0.25, 0.5, 0.75, 1]) check(heads(track, dist, u));
   });
 });

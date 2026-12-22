@@ -27,6 +27,7 @@ import {
   type Tint,
   type V3,
 } from "./paint";
+import { bakeProps, createPropMaterial, type ShapeCache } from "./propBake";
 import { createBird, createProp, type PropKind, type PropShape } from "./props";
 import type { Theme } from "./themes";
 import {
@@ -66,7 +67,7 @@ const KEEL_MID = 0.86;
 const KEEL_END = 0.45;
 
 /** Props are drawn in stretches of track this long (metres). */
-const STRETCH = 28;
+const STRETCH = 16;
 
 const DARK = 0x2b2d42;
 const WHITE = 0xffffff;
@@ -873,8 +874,8 @@ export function createTrackMeshes(
     size: number;
     turn: number;
   }
-  /** Keyed by kind and stretch of track, so off-screen stretches are skipped. */
-  const places = new Map<string, { kind: PropKind; list: Place[] }>();
+  /** Keyed by stretch of track, so off-screen stretches are skipped. */
+  const places = new Map<number, (Place & { kind: PropKind })[]>();
   const taken: { x: number; z: number; r: number }[] = [];
   const RADIUS = { big: 1.15, mid: 0.8, small: 0.35 } as const;
   const drop = (
@@ -893,9 +894,10 @@ export function createTrackMeshes(
     taken.push({ x: px, z, r });
     const set = theme.props[tier];
     const kind = at(set, Math.floor(rand() * set.length));
-    const key = `${kind}/${Math.floor(-z / STRETCH)}`;
-    const spot = places.get(key) ?? { kind, list: [] };
-    spot.list.push({
+    const key = Math.floor(-z / STRETCH);
+    const spot = places.get(key) ?? [];
+    spot.push({
+      kind,
       x: px,
       y: g.y,
       z,
@@ -921,21 +923,29 @@ export function createTrackMeshes(
     }
   }
   const shapes = new Map<PropKind, PropShape>();
-  for (const { kind, list } of places.values()) {
+  const shapeOf = (kind: PropKind): PropShape => {
     const shape = shapes.get(kind) ?? createProp(kind, theme);
     shapes.set(kind, shape);
-    const small =
-      theme.props.small.includes(kind) && !theme.props.mid.includes(kind);
-    const a = instances(shape.lit, lit, list.length, !small);
-    const b = instances(shape.glow, shine, list.length, false);
-    list.forEach((t, i) => {
-      q.setFromEuler(e.set(0, t.turn, 0));
-      m.compose(v.set(t.x, t.y, t.z), q, sc.setScalar(t.size));
-      const k = 0.9 + ((i * 0.37) % 1) * 0.14;
-      a?.setMatrixAt(i, m);
-      a?.setColorAt(i, tintC.setRGB(k, k, k * 0.97));
-      b?.setMatrixAt(i, m);
-    });
+    return shape;
+  };
+  const isSmall = (kind: PropKind) =>
+    theme.props.small.includes(kind) && !theme.props.mid.includes(kind);
+  const propMaterial = createPropMaterial();
+  const baked: ShapeCache = new Map();
+  owned.push(propMaterial);
+  for (const list of places.values()) {
+    const mesh = bakeProps(
+      list.map((p, i) => ({
+        ...p,
+        shape: shapeOf(p.kind),
+        tone: 0.9 + ((i * 0.37) % 1) * 0.14,
+        castShadow: !isSmall(p.kind),
+      })),
+      propMaterial,
+      baked,
+    );
+    owned.push(mesh.geometry);
+    group.add(mesh);
   }
 
   if (buoys.length > 0) {

@@ -31,7 +31,9 @@ export function NewFriend(p: {
     // The new friend's own motif, once the tune is over.
     const tune = playStinger("st-friend");
     const motif = critterSound(speciesId);
-    if (motif) play(motif, { delay: tune || 0.3 });
+    if (!motif) return;
+    const id = setTimeout(() => play(motif), (tune || 0.3) * 1000);
+    return () => clearTimeout(id);
   }, []);
   return (
     <Modal label="New friend" quiet>

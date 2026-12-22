@@ -2,9 +2,11 @@
 import { EFFECT_IDS, type EffectId } from "./ids";
 import {
   decode,
+  decodeAhead,
   fetchBytes,
   getMixer,
   onMixerChange,
+  ramp,
   running,
   soundSettings,
 } from "./mixer";
@@ -21,6 +23,12 @@ const SPRITE = manifest as Record<string, Variant[]>;
 export const MAX_VOICES = 12;
 /** The same effect not twice within this many seconds. */
 const GUARD = 0.04;
+/** A sound asked for before audio is ready may come this late (ms). */
+const HOLD_MS = 200;
+/** Seconds a sound takes to make room, so that it does not click. */
+const CUT = 0.02;
+/** A file that did not come is asked for this often. */
+const TRIES = 3;
 /** Random pitch either way. */
 const DETUNE = 0.03;
 
@@ -53,14 +61,18 @@ function rankOf(id: EffectId): number {
 }
 
 interface Voice {
+  id: EffectId;
   rank: number;
   end: number;
   source: AudioBufferSourceNode;
+  gain: GainNode;
 }
 
 let sprite: AudioBuffer | null = null;
-let bytes: Promise<ArrayBuffer | null> | null = null;
-let decoding = false;
+let loading = false;
+let tries = 0;
+/** The last sound asked for while audio was not ready: mostly the first tap. */
+let held: { id: EffectId; options: PlayOptions; since: number } | null = null;
 let voices: Voice[] = [];
 const lastAt = new Map<EffectId, number>();
 const turn = new Map<EffectId, number>();
@@ -71,21 +83,36 @@ export const effectsAsked = (): number => count;
 
 const some = Object.keys(SPRITE).length > 0;
 
-/** Fetches the file early, so that it is there at the first tap. */
+/** Loads and decodes the file early, so that the first tap can be heard. */
 export function preloadEffects(): void {
-  if (some) bytes ??= fetchBytes("sfx.ogg");
-}
-
-function load(): void {
-  if (decoding || !some || !getMixer()) return;
-  decoding = true;
-  preloadEffects();
-  void decode(bytes as Promise<ArrayBuffer | null>).then((buffer) => {
+  if (sprite || loading || !some || tries >= TRIES) return;
+  loading = true;
+  tries++;
+  const get = getMixer() ? decode : decodeAhead;
+  void get(fetchBytes("sfx.ogg")).then((buffer) => {
     sprite = buffer;
+    loading = false;
+    playHeld();
   });
 }
 
-onMixerChange(load);
+function playHeld(): void {
+  if (!held || !sprite || !running()) return;
+  const { id, options, since } = held;
+  held = null;
+  if (performance.now() - since <= HOLD_MS) sound(id, options);
+}
+
+onMixerChange(() => {
+  if (getMixer()) preloadEffects();
+  playHeld();
+});
+
+function cut(v: Voice, now: number): void {
+  ramp(v.gain.gain, 0, now, CUT);
+  v.source.stop(now + CUT);
+  voices.splice(voices.indexOf(v), 1);
+}
 
 export interface PlayOptions {
   semitones?: number;
@@ -95,7 +122,16 @@ export interface PlayOptions {
 }
 
 export function play(id: EffectId, options: PlayOptions = {}): void {
-  if (!MOVEMENT.has(id)) count++;
+  const steps = MOVEMENT.has(id);
+  if (!steps) count++;
+  if (running() && sprite) sound(id, options);
+  else if (!steps) {
+    held = { id, options, since: performance.now() };
+    if (getMixer()) preloadEffects();
+  }
+}
+
+function sound(id: EffectId, options: PlayOptions): void {
   const m = running();
   const variants = SPRITE[id];
   if (!m || !sprite || !variants?.length || !soundSettings().sounds) return;
@@ -105,13 +141,16 @@ export function play(id: EffectId, options: PlayOptions = {}): void {
     return;
   const rank = rankOf(id);
   voices = voices.filter((v) => v.end > now);
+  // One critter speaks at a time, however fast it is tapped.
+  if (id.startsWith("critter-"))
+    for (const v of voices.filter((o) => o.id.startsWith("critter-")))
+      cut(v, now);
   if (voices.length >= MAX_VOICES) {
     let drop: Voice | undefined;
     for (const v of voices)
       if (v.rank <= rank && (!drop || v.rank < drop.rank)) drop = v;
     if (!drop) return;
-    drop.source.stop();
-    voices.splice(voices.indexOf(drop), 1);
+    cut(drop, now);
   }
   lastAt.set(id, at);
   // In turn, so never the same one twice running.
@@ -128,7 +167,7 @@ export function play(id: EffectId, options: PlayOptions = {}): void {
   source.connect(gain);
   gain.connect(m.effects);
   source.start(at, variant.start, variant.duration);
-  voices.push({ rank, end: at + variant.duration / rate, source });
+  voices.push({ id, rank, end: at + variant.duration / rate, source, gain });
 }
 
 /** Steps of a major pentatonic scale, in semitones. */

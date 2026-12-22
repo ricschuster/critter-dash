@@ -61,6 +61,7 @@ const ui = document.getElementById("ui");
 if (!ui) throw new Error("missing mount point");
 // Sound may only start inside a tap.
 window.addEventListener("pointerup", unlock);
+window.addEventListener("keydown", unlock);
 listenForClicks(document);
 preloadEffects();
 const store = new GameStore(storage());

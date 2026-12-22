@@ -162,9 +162,8 @@ export function critterPortrait(
   speciesId: string,
   colourHex: string,
   hat?: string,
-  size = PORTRAIT_SIZE,
 ): string {
-  const key = `critter|${speciesId}|${colourHex.toLowerCase()}|${hat ?? ""}|${size}`;
+  const key = `critter|${speciesId}|${colourHex.toLowerCase()}|${hat ?? ""}`;
   return snapshot(key, () => {
     const model = createCritterModel({
       id: "portrait",
@@ -183,7 +182,26 @@ export function critterPortrait(
       below: 0.12,
       from: new Vector3(-0.5, 0.16, -1),
       margin: 1.04,
-      size,
+    };
+  });
+}
+
+/** The whole critter, large, for the app icon (scripts/icons.ts). */
+export function iconPicture(speciesId: string, colour: string): string {
+  return snapshot(`icon|${speciesId}|${colour}`, () => {
+    const model = createCritterModel({
+      id: "icon",
+      name: "",
+      speciesId,
+      colour,
+      stats: { run: 0, swim: 0, climb: 0, fly: 0 },
+    });
+    model.update(0, "run", 0, 0);
+    return {
+      object: model.root,
+      from: new Vector3(-0.5, 0.2, -1),
+      margin: 1,
+      size: 1024,
     };
   });
 }

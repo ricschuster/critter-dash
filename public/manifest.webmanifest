@@ -1,0 +1,23 @@
+{
+  "name": "Critter Dash",
+  "short_name": "Critter Dash",
+  "description": "Train cute critters and watch them race.",
+  "id": "critter-dash",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#7fd0fb",
+  "theme_color": "#2f9bf0",
+  "categories": ["games", "kids"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

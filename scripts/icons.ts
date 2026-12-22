@@ -1,7 +1,9 @@
 /**
- * Draws the app icons from the game's own fox: `npm run icons`, with the dev
- * server running. Writes public/icons/*.png, which are committed.
+ * Draws the app icons and the load screen's running fox from the game's own
+ * model: `npm run icons`, with the dev server running. Writes
+ * public/icons/*.png and public/fox-run.webp, which are committed.
  */
+import { writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 
 const URL_BASE = "http://localhost:5173";
@@ -24,6 +26,18 @@ const fox = await page.evaluate(async (colour) => {
   return iconPicture("fox", colour) as string;
 }, FOX);
 if (!fox) throw new Error("no picture: WebGL is missing");
+
+// Eight frames: index.html steps through exactly that many.
+const run = await page.evaluate(async (colour) => {
+  const path = "/src/view/portraits.ts";
+  const { runStrip } = await import(/* @vite-ignore */ path);
+  return runStrip("fox", colour) as string;
+}, FOX);
+if (!run.startsWith("data:image/webp")) throw new Error("no running fox");
+writeFileSync(
+  "public/fox-run.webp",
+  Buffer.from(run.slice(run.indexOf(",") + 1), "base64"),
+);
 
 for (const { file, size, share, round } of ICONS) {
   await page.setViewportSize({ width: size, height: size });

@@ -20,6 +20,7 @@ import {
 } from "three";
 import { createCritterModel } from "./critterModels";
 import { hatGeometry } from "./critters/hats";
+import { partsFor } from "./critters/species";
 import { gadgetForDisplay } from "./gadgetModels";
 import { habitatItemForDisplay } from "./habitat";
 
@@ -253,6 +254,70 @@ export function iconPicture(speciesId: string, colour: string): string {
       size: 1024,
     };
   });
+}
+
+/**
+ * One run cycle seen from the side, running to the right, as a strip of square
+ * frames in a WebP data URL, for the load screen (scripts/icons.ts). One camera
+ * covers every frame, so the critter does not jitter.
+ */
+export function runStrip(
+  speciesId: string,
+  colour: string,
+  frames = 8,
+  side = PORTRAIT_SIZE,
+): string {
+  const s = openStudio();
+  if (!s) return "";
+  const speed = 4;
+  // The animator's stride rate, so the last frame leads into the first.
+  const rate =
+    (5 + speed * 0.85) * (partsFor(speciesId, colour).traits.cadence ?? 1);
+  const model = createCritterModel({
+    id: "strip",
+    name: "",
+    speciesId,
+    colour,
+    stats: { run: 0, swim: 0, climb: 0, fly: 0 },
+  });
+  const step = (dt: number) => {
+    model.update(dt, "run", 0, speed);
+    model.root.updateMatrixWorld(true);
+  };
+  const dt = (Math.PI * 2) / (frames * rate);
+  const from = new Vector3(1, 0.12, -0.2).normalize();
+  const turn = new Matrix4().lookAt(from, new Vector3(), new Vector3(0, 1, 0));
+  const view = turn.clone().invert();
+  s.scene.add(model.root);
+  try {
+    // A first cycle to measure, a second to draw.
+    const box = new Box3();
+    step(0);
+    for (let i = 0; i < frames; i++) {
+      box.union(boundsIn(model.root, model.root, view));
+      step(dt);
+    }
+    const mid = box.getCenter(new Vector3()).applyMatrix4(turn);
+    const size = box.getSize(new Vector3());
+    const half = (Math.max(size.x, size.y) / 2) * 1.06;
+    const far = half / Math.tan((s.camera.fov * Math.PI) / 360) + size.z / 2;
+    s.camera.position.copy(from).multiplyScalar(far).add(mid);
+    s.camera.lookAt(mid);
+    s.renderer.setSize(side, side, false);
+    const strip = document.createElement("canvas");
+    strip.width = side * frames;
+    strip.height = side;
+    const c = strip.getContext("2d");
+    if (!c) return "";
+    for (let i = 0; i < frames; i++) {
+      s.renderer.render(s.scene, s.camera);
+      c.drawImage(s.renderer.domElement, i * side, 0);
+      step(dt);
+    }
+    return strip.toDataURL("image/webp", 0.9);
+  } finally {
+    letGo(model.root);
+  }
 }
 
 /** The whole gadget, switched on, from the front and above to one side. */

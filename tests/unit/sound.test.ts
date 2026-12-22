@@ -134,7 +134,7 @@ describe("music", () => {
       .to;
     expect(gain.value).toBe(0);
     music.setStretch(true);
-    expect(gain.value).toBe(1);
+    expect(gain.value).toBeGreaterThan(1);
   });
 
   test("Music off stops and Music on starts the wanted piece", async () => {

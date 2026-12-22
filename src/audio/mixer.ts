@@ -5,7 +5,11 @@
  */
 
 /** Bus levels in dB (docs/design/09_sound_and_music.md, "Mix"). */
-export const BUS_DB = { music: -7, effects: 0, stingers: -2 } as const;
+export const BUS_DB = { music: -3, effects: 0, stingers: -1 } as const;
+/** The last stretch lifts the whole piece, so its layer plays above its file. */
+export const STRETCH_DB = 3;
+/** After the limiter, which adds 1.7 dB by itself: keeps peaks under -1.5 dB. */
+const OUT_DB = -1;
 /** Music under a stinger, and under a paused training run. */
 export const DUCK_DB = -9;
 export const DIP_DB = -8;
@@ -95,13 +99,13 @@ function build(ctx: AudioContext): Mixer {
   limiter.ratio.value = 20;
   limiter.attack.value = 0.002;
   limiter.release.value = 0.2;
-  limiter.connect(ctx.destination);
   const node = (to: AudioNode, value = 1) => {
     const g = ctx.createGain();
     g.gain.value = value;
     g.connect(to);
     return g;
   };
+  limiter.connect(node(ctx.destination, gainOf(OUT_DB)));
   const bus = node(limiter, gainOf(BUS_DB.music));
   const dip = node(bus);
   const duck = node(dip);

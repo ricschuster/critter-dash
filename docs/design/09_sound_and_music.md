@@ -94,6 +94,9 @@ pitch.
   needs few gains.
 - Buses: music, effects, then one master with a limiter. Music sits clearly below effects.
   Stingers duck the music.
+- Measured on a simulated 30 s race in Chromium (music, stretch, steps, events, stinger,
+  limiter): about -17 LUFS overall, true peak under -1.5 dB, and the last stretch 1 to 2 dB
+  louder than the middle. Bus gains are in `src/audio/mixer.ts`.
 - Sounds that repeat (steps, pickups) are the quietest. At most about 12 effects at once;
   the same effect not twice within 40 ms.
 
@@ -102,7 +105,8 @@ pitch.
 - `public/audio/music/<id>.ogg`, `<id>-stretch.ogg`, `st-*.ogg`; `public/audio/sfx.ogg`.
   Ogg Opus, 48 kHz. Music stereo about 64 kbit/s, stretch about 40, effects mono about 80 (80 and 56 for
   music would have broken the budget).
-  **Whole budget 7 MB.**
+  **Whole budget 8 MB** (7 at first; the full set came
+  to about 7.3).
 - A loop file holds 0.25 s from the end of the loop, the loop, and 0.25 s from its start,
   so that codec edges are never heard. Playback loops between `loopStart` and `loopEnd`.
 - `src/audio/music.json`:

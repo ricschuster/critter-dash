@@ -14,6 +14,7 @@ import {
   onMixerChange,
   ramp,
   running,
+  STRETCH_DB,
   soundSettings,
 } from "./mixer";
 import manifest from "./music.json";
@@ -134,7 +135,7 @@ function start(
   let stretch: GainNode | null = null;
   if (extra) {
     stretch = m.ctx.createGain();
-    stretch.gain.value = stretched ? 1 : 0;
+    stretch.gain.value = stretched ? gainOf(STRETCH_DB) : 0;
     stretch.connect(gain);
     sources.push(loop(extra, stretch));
   }
@@ -209,7 +210,12 @@ export function setStretch(on: boolean): void {
   stretched = on;
   const m = getMixer();
   if (m && playing?.stretch)
-    ramp(playing.stretch.gain, on ? 1 : 0, m.ctx.currentTime, STRETCH_SECONDS);
+    ramp(
+      playing.stretch.gain,
+      on ? gainOf(STRETCH_DB) : 0,
+      m.ctx.currentTime,
+      STRETCH_SECONDS,
+    );
 }
 
 /** Lowers the music while a game is paused. */

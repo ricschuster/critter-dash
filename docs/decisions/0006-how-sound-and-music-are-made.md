@@ -38,6 +38,6 @@ ADR 0002 allows, work offline, and stay small. Options:
 - Positive: real instruments, one theme through the whole game, layers and stingers that
   fit exactly, and full rights to all of it (CC BY-NC 4.0 like other content).
 - Positive: a change to a tune is a change to its score, and can be rendered again.
-- Negative: up to 7 MB more to download for each new web version (ADR 0004).
+- Negative: up to 8 MB more to download for each new web version (ADR 0004).
 - Negative: rendering needs `uv`, `ffmpeg` and about 1 GB of samples on the machine.
 - Negative: how it sounds needs human ears; measurements only catch technical faults.

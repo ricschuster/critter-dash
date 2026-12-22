@@ -1,11 +1,13 @@
 /**
  * Live race review: plays one race on an emulated phone the way a player
- * would (tap, countdown, race, finish), records it, and writes a frame sheet.
+ * would (tap Race, countdown, race, finish), records it, and writes a frame
+ * sheet. It uses the race test page.
  *
  * usage: npm run watch -- [query] [portrait|landscape]
- *   query: race URL options, default "seed=7"
+ *   query: race URL options, default "test&seed=7"; with "auto" the race
+ *   starts by itself, for example "auto&seed=7&track=splash-run"
  * Writes review-out/watch-<orientation>/sheet.png (one frame per second) and
- * prints phase times, sound starts and page errors as one JSON line.
+ * prints phase times, how many sounds started and page errors, one line each.
  * Needs ffmpeg and ImageMagick (montage). Starts Vite if it is not running.
  */
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
@@ -13,7 +15,7 @@ import { mkdirSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { chromium, devices } from "playwright";
 
-const query = process.argv[2] ?? "seed=7";
+const query = process.argv[2] ?? "test&seed=7";
 const orientation = process.argv[3] === "landscape" ? "landscape" : "portrait";
 const URL_BASE = "http://localhost:5173";
 const outDir = join("review-out", `watch-${orientation}`);
@@ -51,6 +53,8 @@ const ctx = await browser.newContext({
   recordVideo: { dir: outDir, size: viewport },
 });
 const page = await ctx.newPage();
+// Without Vite's own socket, a file saved meanwhile cannot reload the race.
+await page.routeWebSocket(/localhost:5173/, () => {});
 
 // Log every sound source as it starts, so a run shows what would be heard.
 await page.addInitScript(() => {
@@ -86,24 +90,26 @@ page.on("console", (m) => {
 await page.goto(`${URL_BASE}/?${query}`);
 await page.waitForFunction(() => window.__critterDash?.ready);
 await page.waitForTimeout(500);
-const tapAt = await page.evaluate(() => performance.now() / 1000);
-await page.tap("button.tap");
+// With `?auto` there is no menu, and the race is already on.
+const auto = new URLSearchParams(query).has("auto");
+if (!auto) await page.tap("button.race-btn", { timeout: 10_000 });
 
 const phases: { t: number; phase: string }[] = [];
 let last = "";
+// Without a graphics card the race runs far slower than real time.
 const started = Date.now();
-while (Date.now() - started < 90_000) {
+while (Date.now() - started < 240_000) {
   const phase = (await page.evaluate(() => window.__critterDash?.phase)) ?? "";
   if (phase !== last) {
     phases.push({ t: (Date.now() - started) / 1000, phase });
     last = phase;
   }
-  if (phase === "finished") break;
+  if (phase === "finished" || phase === "results") break;
   await page.waitForTimeout(100);
 }
 await page.waitForTimeout(1000);
 const sounds = await page.evaluate(
-  () => (window as unknown as { __sounds: unknown[] }).__sounds,
+  () => (window as unknown as { __sounds: unknown[] }).__sounds.length,
 );
 await ctx.close();
 await browser.close();
@@ -136,12 +142,10 @@ if (video) {
   for (const f of frames) rmSync(f);
 }
 
-console.log(
-  JSON.stringify({
-    sheet: join(outDir, "sheet.png"),
-    tapAt: +tapAt.toFixed(2),
-    phases,
-    sounds,
-    errors,
-  }),
-);
+const steps = phases.map((p) => `${p.phase} ${p.t.toFixed(1)}s`).join(", ");
+console.log(`sheet:  ${join(outDir, "sheet.png")}`);
+console.log(`phases: ${steps}`);
+console.log(`sounds: ${sounds}`);
+console.log(`errors: ${errors.length ? errors.join("\n        ") : "none"}`);
+const ended = last === "finished" || last === "results";
+if (errors.length || !ended) process.exitCode = 1;

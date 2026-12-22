@@ -41,6 +41,8 @@ import { createSetting } from "./training/settings";
 
 /** Seconds each of "3", "2", "1" and "Go!" shows. */
 const COUNT_STEP = 0.5;
+/** Over two a second, so well under the events and the tune. */
+const ACORN_GAIN = 0.55;
 /** After the line: metres and seconds of slowing down, then the panel. */
 const COAST = 9;
 const COAST_SECONDS = 1.6;
@@ -185,7 +187,11 @@ export function createTrainingScene(
       case "golden": {
         const golden = e.type === "golden";
         if (golden) sound("golden");
-        else sound("acorn", { semitones: acornSemitones(e.streak) });
+        else
+          sound("acorn", {
+            semitones: acornSemitones(e.streak),
+            gain: ACORN_GAIN,
+          });
         path.place(at, x, focus.d - 0.3, setting.pickup.h);
         effects.burst("sparkle", at, golden ? 26 : 5);
         onEvent({

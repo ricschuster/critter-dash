@@ -8,8 +8,11 @@
 export const BUS_DB = { music: -3, effects: 0, stingers: -1 } as const;
 /** The last stretch lifts the whole piece, so its layer plays above its file. */
 export const STRETCH_DB = 3;
-/** After the limiter, which adds 1.7 dB by itself: keeps peaks under -1.5 dB. */
-const OUT_DB = -1;
+/**
+ * After the limiter, which adds 1.7 dB by itself and lets the first instant of
+ * a hit through: keeps "Go!" on the downbeat, the loudest one, under -1 dB.
+ */
+const OUT_DB = -1.5;
 /** Music under a stinger, and under a paused training run. */
 export const DUCK_DB = -9;
 export const DIP_DB = -8;
@@ -152,6 +155,8 @@ export function unlock(): void {
     return;
   }
   document.addEventListener("visibilitychange", followVisibility);
+  // It may take a moment to start; a sound held meanwhile is then played.
+  mixer.ctx.addEventListener("statechange", changed);
   changed();
 }
 
@@ -185,6 +190,20 @@ export async function fetchBytes(file: string): Promise<ArrayBuffer | null> {
     // Relative to where the game is, so any folder and the app work.
     const reply = await fetch(`${import.meta.env.BASE_URL}audio/${file}`);
     return reply.ok ? await reply.arrayBuffer() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Decodes before the first tap, when there is no mixer yet; null if it cannot. */
+export async function decodeAhead(
+  bytes: Promise<ArrayBuffer | null>,
+): Promise<AudioBuffer | null> {
+  try {
+    const data = await bytes;
+    if (!data) return null;
+    // Never started, so it needs no tap. Its rate is that of our files.
+    return await new OfflineAudioContext(1, 1, 48000).decodeAudioData(data);
   } catch {
     return null;
   }

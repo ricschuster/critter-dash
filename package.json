@@ -16,6 +16,7 @@
     "tune": "tsx scripts/tune.ts",
     "playthrough": "tsx scripts/playthrough.ts",
     "watch": "tsx scripts/watch.ts",
+    "playui": "tsx scripts/playui.ts",
     "icons": "tsx scripts/icons.ts",
     "check": "npm run lint && npm run typecheck && npm test && npm run build"
   },

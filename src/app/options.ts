@@ -25,13 +25,11 @@ export interface TrainingUrl {
   terrain: Terrain;
   /** Null for a random course. */
   seed: number | null;
-  /** A simulated player steers. */
-  bot: PlayerKind | null;
 }
 
 const BOTS: readonly PlayerKind[] = ["idle", "loose", "decent", "best"];
 
-/** `?train=<skill>` opens that mini-game, with `&seed=<n>` and `&bot=<kind>`. */
+/** `?train=<skill>` opens that mini-game, with `&seed=<n>`. */
 export function trainingOptions(params: URLSearchParams): TrainingUrl | null {
   const terrain = TERRAINS.find((t) => t === params.get("train"));
   if (!terrain) return null;
@@ -39,8 +37,12 @@ export function trainingOptions(params: URLSearchParams): TrainingUrl | null {
   return {
     terrain,
     seed: params.has("seed") && Number.isInteger(seed) ? seed : null,
-    bot: BOTS.find((b) => b === params.get("bot")) ?? null,
   };
+}
+
+/** `?bot=<kind>` lets a simulated player steer every training run, for review. */
+export function trainingBot(params: URLSearchParams): PlayerKind | null {
+  return BOTS.find((b) => b === params.get("bot")) ?? null;
 }
 
 /** `?speed=<n>` runs a race or a training run n times as fast, for tests and review. */

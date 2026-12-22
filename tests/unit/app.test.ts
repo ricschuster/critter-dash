@@ -6,7 +6,7 @@ import {
   TRAIN_HINT,
   UPGRADE_HINT,
 } from "../../src/app/hints";
-import { raceSpeed, wantsTestPage } from "../../src/app/options";
+import { raceSpeed, trainingBot, wantsTestPage } from "../../src/app/options";
 import { createRaceRun } from "../../src/app/raceRun";
 import { GameStore } from "../../src/app/store";
 import type { CupRace } from "../../src/core/cups";
@@ -144,6 +144,14 @@ describe("players", () => {
 });
 
 describe("URL options", () => {
+  it("lets a bot train inside the normal game", () => {
+    const params = new URLSearchParams("bot=loose&speed=8");
+    expect(wantsTestPage(params)).toBe(false);
+    expect(trainingBot(params)).toBe("loose");
+    expect(trainingBot(new URLSearchParams("bot=nobody"))).toBeNull();
+    expect(trainingBot(new URLSearchParams())).toBeNull();
+  });
+
   it("keeps review links on the test page", () => {
     const wants = (q: string) => wantsTestPage(new URLSearchParams(q));
     for (const q of ["test", "auto&seed=7", "at=3", "results", "cam=side"])

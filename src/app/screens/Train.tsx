@@ -12,7 +12,7 @@ import type { TrainingGain } from "../../ui/training/EndPanel";
 import { TrainMenu } from "../../ui/training/TrainMenu";
 import { TrainRun } from "../../ui/training/TrainRun";
 import { randomSeed } from "../../view/raceOptions";
-import { raceSpeed, trainingOptions } from "../options";
+import { raceSpeed, trainingBot, trainingOptions } from "../options";
 import { useBack } from "../useBack";
 import type { ScreenProps } from "./index";
 
@@ -29,7 +29,7 @@ const newRun = (terrain: Terrain): Run => ({ terrain, seed: randomSeed() });
 /** Training: pick a skill, play its mini-game, and take the gain home. */
 export function Train({ store, screen, profile }: ScreenProps<"train">) {
   const [params] = useState(() => new URLSearchParams(location.search));
-  const [bot] = useState(() => trainingOptions(params)?.bot ?? null);
+  const [bot] = useState(() => trainingBot(params));
   const [run, setRun] = useState<Run | null>(() => {
     const first = direct;
     direct = null;

@@ -189,7 +189,7 @@
 .cd-arrows {
   position: absolute;
   z-index: 1;
-  top: 31%;
+  top: 34%;
   left: var(--safe-l);
   right: var(--safe-r);
   display: flex;
@@ -363,8 +363,8 @@
 }
 .cd-node-rule {
   position: absolute;
-  right: -12px;
-  top: -8px;
+  right: -14px;
+  bottom: -2px;
   display: flex;
   padding: 3px;
   border-radius: 12px;
@@ -791,6 +791,9 @@
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }
+.cd-foot .cd-btn-text {
+  white-space: nowrap;
+}
 .cd-app .cd-train-btn {
   padding-inline: 14px;
 }
@@ -833,6 +836,13 @@
 .cd-party p {
   margin-bottom: 8px;
   font-size: 18px;
+}
+
+@media (max-width: 380px) {
+  .cd-foot .cd-btn.big {
+    padding-inline: 10px;
+    font-size: 23px;
+  }
 }
 
 /* Low portrait phones: 360 x 640 */

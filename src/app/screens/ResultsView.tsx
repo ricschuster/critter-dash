@@ -18,7 +18,6 @@ import {
   useCountUp,
 } from "../../ui/kit";
 import { WhyTable } from "../../ui/WhyTable";
-import { ordinal } from "../../view/hudState";
 import { podiumOrder } from "../../view/resultsState";
 import { Hills } from "../Hills";
 import type { Settlement } from "../raceRun";
@@ -125,7 +124,7 @@ export function ResultsView({
                 .sort((a, b) => a.place - b.place)
                 .map((r) => (
                   <li key={r.lane} class={r.lane === PLAYER_LANE ? "mine" : ""}>
-                    <b>{ordinal(r.place)}</b>
+                    <b>{r.place}</b>
                     <span class="cd-place-face">{face(r)}</span>
                     <span class="cd-place-name">{critterOf(r).name}</span>
                     <span class="cd-time">{r.finishTime.toFixed(1)}</span>

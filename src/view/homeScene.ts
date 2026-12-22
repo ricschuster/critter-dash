@@ -143,8 +143,10 @@ export function createHomeScene(
     const wide = w > h;
     // The free part of the screen: its middle, and the share of the height
     // the critter may fill without touching the arrows beside it.
-    const middle = wide ? { x: 0.27, y: 0.54 } : { x: 0.5, y: 0.33 };
-    const share = wide ? 0.62 : Math.min(0.36, (0.66 * w) / h);
+    const middle = wide
+      ? { x: 0.27, y: 0.54 }
+      : { x: 0.5, y: h > 2 * w ? 0.37 : 0.33 };
+    const share = wide ? 0.62 : Math.min(0.36, (0.78 * w) / h);
     camera.setViewOffset(
       w,
       h,

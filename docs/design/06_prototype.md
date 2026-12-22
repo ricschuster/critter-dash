@@ -307,3 +307,16 @@ a darker bottom edge, thick friendly type, terrain colours as in the race.
 
 The old test menu stays behind `?test` for tuning and the review scripts; `?auto`
 and the other race URL options keep working.
+
+## Home habitat (#54)
+
+- The home meadow has six fixed spots around the critter: house, water, tree,
+  play, path and sky. Each spot holds one item or its plain default.
+- Three items per spot, 18 in all, bought with coins (100 to 800) in a "Home"
+  tab of the shop, tried on live in the meadow. Owned items swap freely.
+- Items are per player, shared by all their critters, and never change stats.
+- Other owned critters stroll about in the meadow, up to three; tapping one
+  makes it hop.
+- Save: `habitat: Record<spot, itemId | null>` and `habitatOwned: string[]`,
+  both optional on load, so version 1 saves stay valid.
+- Boxes never hold habitat items; they are something to save up for.

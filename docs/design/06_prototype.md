@@ -60,6 +60,9 @@ Each level above 1 adds +2 boost points. Multi-terrain gadgets have 0.7 times
 the boost. Level cost in coins from level n: 40, 60, 80, 100 times n for the
 four tiers.
 
+Fly sections are short, so three gadgets are tuned off the table: Leaf Kite
+boosts 22%, Dandelion Puff 23%, and Beetle Wings 40% with no charge.
+
 | id | Name | Tier | Terrains | Look |
 | --- | --- | --- | --- | --- |
 | puff-floaties | Puff Floaties | sprout | swim | two inflatable arm rings |
@@ -110,13 +113,17 @@ counts as the ceiling in that cup.
   | Cup | Race 1 share | Final share | Rival gadgets (tier and level) |
   | --- | --- | --- | --- |
   | 1 | 0.26 | 0.70 | sprout 1 |
-  | 2 | 0.40 | 0.69 | splash 1, sprout 2 |
-  | 3 | 0.40 | 0.685 | splash 2, sparkle 1 |
-  | 4 | 0.40 | 0.71 | sparkle 2, sunburst 1 |
-  | 5 | 0.40 | 0.69 | sparkle 4, sunburst 2 |
-  | 6 | 0.40 | 0.695 | sunburst 3, sparkle 6 |
+  | 2 | 0.54 | 0.69 | splash 1, sprout 2 |
+  | 3 | 0.54 | 0.685 | splash 2, sparkle 1 |
+  | 4 | 0.54 | 0.71 | sparkle 2, sunburst 1 |
+  | 5 | 0.54 | 0.69 | sparkle 4, sunburst 2 |
+  | 6 | 0.54 | 0.695 | sunburst 3, sparkle 6 |
 
   Cup 1 starts low because a new critter averages only 0.28 of the ceiling.
+  Later cups start at 0.54 so that race 1 can still be lost in cup 2. From cup 3
+  a critter at 100% of the last ceiling (0.70 to 0.81 of the new one) still
+  always makes the top 3; changing that would need finals harder than the
+  targets allow.
 - Special rules, from cup 2, on one or two races a cup, shown in the preview:
   `rain` (swim sections x0.9 speed for all), `tailwind` (fly x1.15),
   `gadget-fest` (all gadget boosts x1.5), `mud` (run x0.9).
@@ -132,25 +139,35 @@ counts as the ceiling in that cup.
 
 "Matched gadget" means the best gadget of the best tier open in that cup, at
 level 2 (level 1 in cup 1); the new critter has the best sprout gadget at level
-1. `npm run tune` at 10000 races per starter species:
+1.
+`npm run tune` (1200 races per starter species; `TUNE_RACES` for more):
 
 | Cup | New, race 1 top 3 | 75% final wins | 100% final wins | Entry top 3 |
 | --- | --- | --- | --- | --- |
-| 1 | 54% | 53% | 100% | - |
-| 2 | - | 51% | 100% | 100% |
-| 3 | - | 53% | 100% | 100% |
-| 4 | - | 51% | 100% | 100% |
-| 5 | - | 55% | 100% | 100% |
-| 6 | - | 50% | 100% | 100% |
+| 1 | 55% | 54% | 100% | - |
+| 2 | - | 53% | 100% | 82% |
+| 3 | - | 55% | 100% | 100% |
+| 4 | - | 53% | 100% | 100% |
+| 5 | - | 56% | 100% | 100% |
+| 6 | - | 49% | 100% | 100% |
+
+A second check, `npm run playthrough`, has simulated casual and good players go
+from a new profile through all six cups. Aims: cup 1 in about 12 to 20 training
+runs and 7 to 12 races, later cups 12 to 25 runs each, rarely more than four
+retries of one race, and no big pile of unspent coins before cup 5.
 
 ## Rewards and economy
 
-- Training (#26): 1, 2, 3 stars give +1, +2, +3. At or above 75% of the ceiling
-  the gain is halved, rounded up. Never above the ceiling. At the ceiling a run
-  pays 5 coins per star. The ceiling is that of the highest open cup.
+- Training (#26): 1, 2, 3 stars give +2, +3, +4, and +4, +5, +6 once the last
+  cup is open (its ceiling jumps by 20). At or above 75% of the ceiling the gain
+  is halved, rounded up. Never above the ceiling. At the ceiling a run pays 5
+  coins per star. The ceiling is that of the highest open cup.
 - Race coins by place: 30, 20, 15, then 5. Times 1 + 0.25 per cup after the
   first, rounded. Cup win: 100 times the cup number.
 - First top 3 on a race step gives one surprise box; a cup win gives two.
+- The final's top 3 gives no box of its own: only the win does. Cleared races
+  can be run again for coins. A species won starts at 40% of the ceiling of the
+  cup just opened.
 - Box: 60% gadget, 25% coins (30 to 60 times the cup scale), 15% cosmetic. Splash or
   better at least every 4 gadget draws, sparkle or better every 12 (once open).
   Gadget tier odds among open tiers: 50, 32, 14, 4, renormalised. A duplicate

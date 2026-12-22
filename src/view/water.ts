@@ -110,10 +110,27 @@ export interface TimedMaterial<M> {
   time: { value: number };
 }
 
-/** Pool water: takes sun shadows, foam at the shore, moving light lines. */
+/** Rings where raindrops fall: one in most cells of two grids. */
+const RAIN_RINGS = `
+for (int i = 0; i < 2; i++) {
+  vec2 g = vPool.xy * (i == 0 ? 0.95 : 1.3) + float(i) * 3.7;
+  vec2 cell = floor(g);
+  float beat = uTime * 1.25 + fract(sin(dot(cell, vec2(41.3, 289.1))) * 9631.7);
+  vec3 r = fract(sin(vec3(dot(cell, vec2(12.9, 78.2)), dot(cell, vec2(39.3, 11.1)), dot(cell, vec2(73.1, 52.2))) + floor(beat)) * 4375.5);
+  float t = fract(beat);
+  float off = abs(length(fract(g) - 0.4 - r.xy * 0.2) - t * 0.4);
+  col = mix(col, uFoam, smoothstep(0.075, 0.02, off) * (1.0 - t) * step(r.z, 0.7) * 0.85);
+}
+`;
+
+/**
+ * Pool water: takes sun shadows, foam at the shore, moving light lines, and
+ * rings in the rain.
+ */
 export function createPoolMaterial(
   theme: Theme,
   ripple: DataTexture,
+  rain = false,
 ): TimedMaterial<MeshLambertMaterial> {
   const time = { value: 0 };
   const material = new MeshLambertMaterial({
@@ -157,6 +174,7 @@ float lines = r1.r * 0.55 + r2.r * 0.55;
 float wob = (r1.g + r2.g) * 0.5;
 vec3 col = mix(uShallow, uDeep, smoothstep(0.0, 3.2, d + wob * 1.2 - 0.5));
 col = mix(col, uFoam, smoothstep(0.3, 1.1, lines) * 0.42);
+${rain ? RAIN_RINGS : ""}
 float lap = 0.16 * sin(uTime * 1.6 + w.x * 0.9 + w.y * 0.5);
 float foam = 1.0 - smoothstep(0.2, 0.3, d + lap - wob * 0.35);
 float ring = smoothstep(0.07, 0.0, abs(d + lap * 1.5 - 0.72 - wob * 0.4)) * 0.7;

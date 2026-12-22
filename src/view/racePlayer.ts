@@ -181,7 +181,8 @@ export class RacePlayer {
       }
       model.update(dt, p.phase, p.pitch, speed);
       this.quirks[lane]?.update(dt);
-      this.play(lane, p.phase, speed, dt, model.root.position);
+      const mud = p.kind === "run" && this.result?.input.rule === "mud";
+      this.play(lane, p.phase, speed, dt, model.root.position, mud);
       if (lane === this.mine) {
         this.focus.x = laneX(lane);
         this.focus.y = p.y;
@@ -231,6 +232,7 @@ export class RacePlayer {
     speed: number,
     dt: number,
     root: Vector3,
+    mud: boolean,
   ): void {
     const fx = this.effects;
     if (!fx || !this.result) return;
@@ -246,8 +248,9 @@ export class RacePlayer {
         fx.trail("splash", p, dt * 0.6);
       }
     } else if (phase === "run") {
-      if (speed > 0) fx.trail("dust", p, dt);
-      if (was === "glide") fx.burst("dust", p);
+      const kind = mud ? "mud" : "dust";
+      if (speed > 0) fx.trail(kind, p, dt);
+      if (was === "glide") fx.burst(kind, p);
     }
     this.celebrate(lane, root);
   }

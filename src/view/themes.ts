@@ -270,6 +270,35 @@ export const THEMES: Record<ThemeId, Theme> = {
   },
 };
 
+/** Part of the way from one colour to another (0xrrggbb). */
+function blend(from: number, to: number, share: number): number {
+  const part = (shift: number) => {
+    const a = (from >> shift) & 255;
+    return Math.round(a + (((to >> shift) & 255) - a) * share) << shift;
+  };
+  return part(16) | part(8) | part(0);
+}
+
+const RAIN_CLOUD = 0x7f92ad;
+
+/** The same world under a rain cloud: a softer sky and slightly less light. */
+export function rainy(theme: Theme): Theme {
+  const { sky, sun, hemi } = theme;
+  const grey = (c: number) => blend(c, RAIN_CLOUD, 0.45);
+  return {
+    ...theme,
+    sky: {
+      ...sky,
+      top: grey(sky.top),
+      mid: grey(sky.mid),
+      horizon: grey(sky.horizon),
+    },
+    cloud: blend(theme.cloud, RAIN_CLOUD, 0.3),
+    sun: { ...sun, intensity: sun.intensity * 0.68 },
+    hemi: { ...hemi, intensity: hemi.intensity * 0.95 },
+  };
+}
+
 /** The track's theme, or `?theme=<id>` in the URL for review shots. */
 export function themeFor(track: Track, search = ""): Theme {
   const asked = new URLSearchParams(search).get("theme");

@@ -15,7 +15,15 @@ import {
 import type { Spot } from "./environment";
 
 export type ParticleKind =
-  "dust" | "splash" | "leaves" | "confetti" | "sparkle" | "bubbles" | "snow";
+  | "dust"
+  | "splash"
+  | "leaves"
+  | "confetti"
+  | "sparkle"
+  | "bubbles"
+  | "snow"
+  | "mud"
+  | "firework";
 
 export interface Effects {
   readonly object: Points;
@@ -64,6 +72,8 @@ interface Recipe {
   gravity: number;
   drag: number;
   alpha: number;
+  /** Flies out to all sides, up and down alike. */
+  ball?: boolean;
 }
 
 const RECIPES: Record<ParticleKind, Recipe> = {
@@ -172,6 +182,37 @@ const RECIPES: Record<ParticleKind, Recipe> = {
     drag: 0.2,
     alpha: 0.95,
   },
+  mud: {
+    shape: DISC,
+    colours: [0x6b4124, 0x7d5030, 0x54321b],
+    burst: 14,
+    rate: 26,
+    life: 0.55,
+    size: 0.34,
+    grow: 0.7,
+    out: 2.6,
+    up: 4.2,
+    spread: 0.35,
+    gravity: 13,
+    drag: 0.5,
+    alpha: 1,
+  },
+  firework: {
+    shape: STAR,
+    colours: [0xffd86a, 0xff8fd0, 0x8fe8ff, 0xa8ff9a],
+    burst: 70,
+    rate: 30,
+    life: 1.5,
+    size: 0.75,
+    grow: 0.35,
+    out: 6.5,
+    up: 6.5,
+    spread: 0.1,
+    gravity: 1.6,
+    drag: 1.5,
+    alpha: 1,
+    ball: true,
+  },
 };
 
 export function createEffects(opts: EffectsOptions = {}): Effects {
@@ -270,9 +311,14 @@ void main() {
     pos[i * 3 + 1] = p.y + spread(r.spread * 0.3);
     pos[i * 3 + 2] = p.z + spread(r.spread);
     const a = Math.random() * Math.PI * 2;
-    const out = r.out * Math.sqrt(Math.random()) * push;
+    // Height on a ball, whose rim is narrower the further from the middle.
+    const high = r.ball ? spread(1) : 0;
+    const wide = r.ball
+      ? Math.sqrt(1 - high * high) * (0.85 + Math.random() * 0.15)
+      : Math.sqrt(Math.random());
+    const out = r.out * wide * push;
     vel[i * 3] = Math.cos(a) * out;
-    vel[i * 3 + 1] = r.up * (0.5 + Math.random() * 0.6) * push;
+    vel[i * 3 + 1] = r.up * (r.ball ? high : 0.5 + Math.random() * 0.6) * push;
     vel[i * 3 + 2] = Math.sin(a) * out;
     const pick = r.colours[Math.floor(Math.random() * r.colours.length)];
     c.set(

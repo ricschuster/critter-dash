@@ -16,7 +16,7 @@ import {
   Quaternion,
   Vector3,
 } from "three";
-import type { Track } from "../core/types";
+import type { RuleId, Track } from "../core/types";
 import type { CloudSpot } from "./environment";
 import {
   mix,
@@ -71,6 +71,10 @@ const STRETCH = 16;
 
 const DARK = 0x2b2d42;
 const WHITE = 0xffffff;
+const MUD = 0x8a5a34;
+const MUD_WET = 0x7a4f30;
+const MUD_EDGE = 0x9a6a44;
+const MUD_SHINE = 0xd9c3a8;
 
 export interface TrackWorld {
   readonly group: Group;
@@ -95,6 +99,7 @@ export function createTrackMeshes(
   path: TrackPath,
   _track: Track,
   theme: Theme,
+  rule?: RuleId,
 ): TrackWorld {
   const group = new Group();
   const lit = new MeshLambertMaterial({ vertexColors: true, side: 2 });
@@ -340,6 +345,44 @@ export function createTrackMeshes(
     }
   };
 
+  /** Wet puddles of all shapes over the lanes, each with a glint. */
+  const puddles = (p: Paint, z0: number, z1: number, y: number) => {
+    const rnd = sceneryRandom(Math.round(z0 * -13) + 3);
+    const blob = (
+      x: number,
+      z: number,
+      r: number,
+      h: number,
+      phase: number,
+      c: Tint,
+    ) => {
+      const n = 20;
+      const point = (i: number): V3 => {
+        const a = (i / n) * Math.PI * 2;
+        const wide =
+          r * (1 + 0.1 * Math.sin(a * 2 + phase) + 0.07 * Math.sin(a * 3));
+        return [x + Math.cos(a) * wide, h, z - Math.sin(a) * wide * 1.2];
+      };
+      for (let i = 0; i < n; i++)
+        p.tri([x, h, z], point(i), point((i + 1) % n), c);
+    };
+    for (let l = 0; l < LANE_COUNT; l++)
+      for (
+        let z = z0 - 1.2 - rnd() * 1.5;
+        z > z1 + 1.1;
+        z -= 2.6 + rnd() * 2.8
+      ) {
+        const x = laneX(l) + (rnd() - 0.5) * 0.7;
+        const r = 0.42 + rnd() * 0.36;
+        const phase = rnd() * 6.28;
+        blob(x, z, r + 0.09, y + 0.025, phase, MUD_EDGE);
+        blob(x, z, r, y + 0.04, phase, MUD_WET);
+        // Two glints of sky, like on a cartoon puddle.
+        blob(x - r * 0.35, z - r * 0.55, r * 0.17, y + 0.055, 0, MUD_SHINE);
+        blob(x - r * 0.02, z - r * 0.72, r * 0.08, y + 0.055, 0, MUD_SHINE);
+      }
+  };
+
   const kerbs = (p: Paint, z0: number, z1: number, y: number) => {
     const n = Math.max(1, Math.round((z0 - z1) / 1.5));
     const h = 0.24;
@@ -427,8 +470,15 @@ export function createTrackMeshes(
 
   /** Bunting: a sagging string with small flags in party colours. */
   const party = [theme.accent, theme.accent2, 0x4fc3f7, WHITE, 0x7be07b];
-  const bunting = (p: Paint, a: V3, b: V3, sag: number) => {
-    const n = 16;
+  const bunting = (
+    p: Paint,
+    a: V3,
+    b: V3,
+    sag: number,
+    // Flags lean to the track so the steep camera sees their faces.
+    lean: readonly [number, number] = [0, 0.45],
+    n = 16,
+  ) => {
     const pt = (i: number): V3 => {
       const t = i / n;
       return [
@@ -441,10 +491,9 @@ export function createTrackMeshes(
       const p0 = pt(i);
       const p1 = pt(i + 1);
       const mid: V3 = [
-        (p0[0] + p1[0]) / 2,
+        (p0[0] + p1[0]) / 2 + lean[0],
         (p0[1] + p1[1]) / 2 - 0.38,
-        // Flags lean to the track so the steep camera sees their faces.
-        (p0[2] + p1[2]) / 2 + 0.45,
+        (p0[2] + p1[2]) / 2 + lean[1],
       ];
       p.tri(p0, mid, p1, at(party, i % party.length));
     }
@@ -693,7 +742,11 @@ export function createTrackMeshes(
         const drop = next?.kind === "glide";
         const end = drop ? zEnd + RUNWAY : zEnd;
         block(p, zStart, zEnd, y);
-        lanes(p, zStart, end, y);
+        if (rule === "mud") {
+          const { a, b } = theme.track;
+          lanes(p, zStart, end, y, mix(a, MUD, 0.8), mix(b, MUD, 0.95));
+          puddles(p, zStart, end, y);
+        } else lanes(p, zStart, end, y);
         kerbs(p, zStart, zEnd, y);
         if (drop) {
           const deep = mix(theme.accent, DARK, 0.06);
@@ -829,11 +882,42 @@ export function createTrackMeshes(
   // A little past the line, so it never covers a critter stopped on it.
   gate(finalZ - 1.9, finalY, true);
 
+  if (rule === "gadget-fest") {
+    // Party flags along both sides of the whole track, in one draw call.
+    const fest = new Paint();
+    const H = 1.9;
+    for (const g of grounds) {
+      const n = Math.max(1, Math.round((g.z0 - g.z1) / 5));
+      const x = Math.max(g.inner, INNER) + 0.35;
+      for (const s of [-1, 1])
+        for (let i = 0; i <= n; i++) {
+          const z = g.z0 + ((g.z1 - g.z0) * i) / n;
+          fest.add(SHAPES.post, [s * x, g.y, z], [0.07, H, 0.07], WHITE);
+          fest.add(
+            SHAPES.bead,
+            [s * x, g.y + H + 0.08, z],
+            0.17,
+            at(party, i % party.length),
+          );
+          if (i < n)
+            bunting(
+              fest,
+              [s * x, g.y + H, z],
+              [s * x, g.y + H, z + (g.z1 - g.z0) / n],
+              0.35,
+              [s * 0.55, 0],
+              7,
+            );
+        }
+    }
+    flush(fest);
+  }
+
   // Water: every pool in one draw call.
   let waterTime: { value: number } | null = null;
   if (pools.length > 0) {
     const ripple = createRippleTexture();
-    const water = createPoolMaterial(theme, ripple);
+    const water = createPoolMaterial(theme, ripple, rule === "rain");
     const geo = poolGeometry(pools);
     const mesh = new Mesh(geo, water.material);
     mesh.receiveShadow = true;

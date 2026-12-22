@@ -27,12 +27,17 @@ import {
   createStartFlyover,
   FLY_SECONDS,
 } from "./startFlyover";
-import { themeFor } from "./themes";
+import { rainy, themeFor } from "./themes";
 import { createTrackMeshes } from "./trackMeshes";
 import { at, buildTrackPath } from "./trackPath";
+import { createWeather } from "./weather";
 
 /** Seconds the race camera takes over from the start shot at "Go!". */
 const BLEND_SECONDS = 0.5;
+/** Colours of the sparkles in the air at a gadget fest. */
+const FEST = [0xff8fd0, 0xffd84a, 0x8fe8ff, 0xb8ff9a] as const;
+/** Sparkles a second. */
+const FEST_RATE = 26;
 /** Seconds "Go!" stays on screen after the race clock starts. */
 export const GO_SECONDS = COUNT_STEP;
 
@@ -75,9 +80,11 @@ export function createScene(
   const track = setup?.input.track ?? trackFor(opts);
   const path = buildTrackPath(track);
 
-  const theme = themeFor(track, window.location.search);
+  const rule = setup?.input.rule;
+  const usual = themeFor(track, window.location.search);
+  const theme = rule === "rain" ? rainy(usual) : usual;
   const scene = new Scene();
-  const world = createTrackMeshes(path, track, theme);
+  const world = createTrackMeshes(path, track, theme, rule);
   scene.add(world.group);
   const env = createEnvironment(scene, theme, {
     floorY: world.bottom - 15,
@@ -88,6 +95,8 @@ export function createScene(
   });
   const effects = createEffects({ dust: theme.dust });
   scene.add(effects.object);
+  const weather = createWeather(rule, path);
+  if (weather) scene.add(weather.object);
 
   const player = new RacePlayer(
     path,
@@ -173,6 +182,7 @@ export function createScene(
       overhead.shown = false;
       window.removeEventListener("resize", resize);
       effects.dispose();
+      weather?.dispose();
       world.dispose();
       env.dispose();
       releaseCritterArt();
@@ -230,17 +240,23 @@ export function createScene(
       player.hideNear(cam.position, NEAR_HIDE);
     }
     const f = player.focus;
-    if (theme.ambient) {
-      // Leaves, snow or fireflies in the air around your critter.
-      for (let i = 0; i < 2; i++) {
-        const x = f.x - 5 + (Math.random() * 2 - 1) * 9;
-        const z = f.z - 5 + (Math.random() * 2 - 1) * 12;
-        air.x = x;
-        air.y = f.y + 2 + Math.random() * 3;
-        air.z = z;
-        effects.trail(theme.ambient, air, dt);
-      }
-    }
+    const somewhere = () => {
+      air.x = f.x - 5 + (Math.random() * 2 - 1) * 9;
+      air.y = f.y + 2 + Math.random() * 3;
+      air.z = f.z - 5 + (Math.random() * 2 - 1) * 12;
+      return air;
+    };
+    // Leaves, snow or fireflies in the air around your critter.
+    if (theme.ambient)
+      for (let i = 0; i < 2; i++) effects.trail(theme.ambient, somewhere(), dt);
+    if (rule === "gadget-fest" && Math.random() < FEST_RATE * dt)
+      effects.burst(
+        "sparkle",
+        somewhere(),
+        1,
+        FEST[Math.floor(Math.random() * FEST.length)],
+      );
+    weather?.update(dt, f);
     effects.update(dt);
     world.update(dt);
     // Water, clouds, and the sun's shadow box, which follows your critter.

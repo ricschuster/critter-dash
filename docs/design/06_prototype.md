@@ -130,6 +130,9 @@ counts as the ceiling in that cup.
 - Special rules, from cup 2, on one or two races a cup, shown in the preview:
   `rain` (swim sections x0.9 speed for all), `tailwind` (fly x1.15),
   `gadget-fest` (all gadget boosts x1.5), `mud` (run x0.9).
+- Each rule shows in the race: falling rain, rings on the water and dimmer
+  light; streaks of wind along the glides; party flags along the track and
+  coloured sparkles; brown tiles with puddles, and splats behind the runners.
 
 ### Balance targets (harness)
 

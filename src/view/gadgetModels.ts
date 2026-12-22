@@ -14,13 +14,11 @@ import {
   MeshStandardMaterial,
   type Object3D,
 } from "three";
+import type { Tier } from "../core/gadgets";
 import type { AttachSlot } from "./critterModels";
 import { withRim } from "./critters/palette";
-import {
-  gadgetShape,
-  releaseGadgetShapes,
-  type ShapeName,
-} from "./gadgets/shapes";
+import { releaseJokeShapes } from "./gadgets/jokeShapes";
+import { gadgetShapes, type ShapeName } from "./gadgets/shapes";
 
 export interface GadgetModel {
   object: Object3D;
@@ -29,7 +27,7 @@ export interface GadgetModel {
   update(dt: number): void;
 }
 
-const TOY = withRim(
+export const TOY = withRim(
   new MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.4,
@@ -66,11 +64,34 @@ const HALO = new MeshBasicMaterial({
   toneMapped: false,
   side: DoubleSide,
 });
-const MATERIALS = [TOY, LIT, FIRE, CLEAR, HALO];
+
+/** One bright colour per tier, for the burst and streaks of a boost. */
+export const TIER_COLOURS: Record<Tier, number> = {
+  sprout: 0x9dff4a,
+  splash: 0x4fe0ff,
+  sparkle: 0xe08bff,
+  sunburst: 0xffd23f,
+};
+const streak = (color: number) =>
+  new MeshBasicMaterial({
+    color,
+    transparent: true,
+    opacity: 0.8,
+    depthWrite: false,
+    side: DoubleSide,
+  });
+const STREAKS: Record<Tier, MeshBasicMaterial> = {
+  sprout: streak(TIER_COLOURS.sprout),
+  splash: streak(TIER_COLOURS.splash),
+  sparkle: streak(TIER_COLOURS.sparkle),
+  sunburst: streak(TIER_COLOURS.sunburst),
+};
+const MATERIALS = [TOY, LIT, FIRE, CLEAR, HALO, ...Object.values(STREAKS)];
 
 /** As releaseCritterArt: call when a scene's renderer is thrown away. */
 export function releaseGadgetArt(): void {
-  releaseGadgetShapes();
+  gadgetShapes.release();
+  releaseJokeShapes();
   for (const m of MATERIALS) m.dispose();
 }
 
@@ -87,7 +108,7 @@ function add(
   material: Material = TOY,
   side: 1 | -1 = 1,
 ): Mesh {
-  const m = new Mesh(gadgetShape(shape, side), material);
+  const m = new Mesh(gadgetShapes.get(shape, side), material);
   m.castShadow = material === TOY;
   parent.add(m);
   return m;
@@ -439,4 +460,26 @@ export function gadgetForDisplay(id: string): Object3D {
     }
   }
   return g.object;
+}
+
+export interface SpeedLines {
+  object: Object3D;
+  update(dt: number, on: boolean): void;
+}
+
+/** Streaks rushing past a critter while its gadget works. One draw call. */
+export function createSpeedLines(tier: Tier): SpeedLines {
+  const m = new Mesh(gadgetShapes.get("speedLines"), STREAKS[tier]);
+  let k = 0;
+  let t = 0;
+  m.visible = false;
+  return {
+    object: m,
+    update(dt, on) {
+      t += dt;
+      k += ((on ? 1 : 0) - k) * (1 - Math.exp(-dt * 10));
+      grow(m, k > 0.02 ? 1 : 0, 1, k * (0.85 + 0.35 * pulse(t, 23)));
+      m.position.z = 0.35 * ((t * 3.1) % 1) - 0.1;
+    },
+  };
 }

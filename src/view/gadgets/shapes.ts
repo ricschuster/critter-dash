@@ -31,7 +31,14 @@ const WHITE = hex(0xffffff);
 const INK = hex(0x24161a);
 
 /** A straight round stick with round ends. */
-const stick = (a: V3, b: V3, ra: number, rb: number, c: Color, seg = 7) =>
+export const stick = (
+  a: V3,
+  b: V3,
+  ra: number,
+  rb: number,
+  c: Color,
+  seg = 7,
+) =>
   sweep(
     [a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], b],
     (t) => {
@@ -753,26 +760,59 @@ const SHAPES = {
       ),
     );
   },
+  /** Streaks along the critter's sides and back, pointing backward. */
+  speedLines: () => {
+    const lines: [number, number, number, number][] = [
+      [-0.46, 0.3, -0.1, 0.9],
+      [0.46, 0.34, 0.15, 0.95],
+      [-0.33, 0.75, 0.35, 0.75],
+      [0.32, 0.8, 0.1, 0.8],
+      [-0.52, 0.55, 0.5, 0.6],
+      [0.54, 0.6, 0.6, 0.65],
+    ];
+    const g = fuse(
+      ...lines.map(([x, y, z, l]) =>
+        sheet(
+          2,
+          4,
+          (u, v) => {
+            const w = 0.045 * Math.sin(Math.PI * (0.06 + 0.9 * v)) ** 0.7;
+            return [x + (u * 2 - 1) * w, y, z + v * l];
+          },
+          () => WHITE,
+        ),
+      ),
+    );
+    return g;
+  },
   cometHalo: () => halo(hex(0xffc23a)),
 } satisfies Record<string, () => BufferGeometry>;
 
 export type ShapeName = keyof typeof SHAPES;
 
-const built = new Map<string, BufferGeometry>();
-
-/** The shared geometry; side -1 gives its mirror image. */
-export function gadgetShape(name: ShapeName, side: 1 | -1 = 1): BufferGeometry {
-  const key = side < 0 ? `${name}|left` : name;
-  let g = built.get(key);
-  if (!g) {
-    g = side < 0 ? mirror(gadgetShape(name)) : SHAPES[name]();
-    g.computeBoundingSphere();
-    built.set(key, g);
-  }
-  return g;
+/** Builds each shape on first use and shares it from then on. */
+export function shapeStore<K extends string>(
+  shapes: Record<K, () => BufferGeometry>,
+) {
+  const built = new Map<string, BufferGeometry>();
+  const get = (name: K, side: 1 | -1 = 1): BufferGeometry => {
+    const key = side < 0 ? `${name}|left` : name;
+    let g = built.get(key);
+    if (!g) {
+      g = side < 0 ? mirror(get(name)) : shapes[name]();
+      g.computeBoundingSphere();
+      built.set(key, g);
+    }
+    return g;
+  };
+  return {
+    /** The shared geometry; side -1 gives its mirror image. */
+    get,
+    /** Free the graphics memory; whatever is still shown uploads again. */
+    release() {
+      for (const g of built.values()) g.dispose();
+    },
+  };
 }
 
-/** Free the graphics memory; whatever is still shown uploads again. */
-export function releaseGadgetShapes(): void {
-  for (const g of built.values()) g.dispose();
-}
+export const gadgetShapes = shapeStore<ShapeName>(SHAPES);

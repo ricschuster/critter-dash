@@ -52,6 +52,8 @@ export interface CritterModel {
   root: Group;
   /** The head bone, for framing portraits and close-ups. */
   readonly head: Object3D;
+  /** Unit metres, tilts with the track: for props shown round the critter. */
+  readonly stage: Object3D;
   /** Pose for this frame. pitch in radians (up positive), speed in m/s. */
   update(dt: number, phase: Phase, pitch: number, speed: number): void;
   /** Wear an object (see the header); replaces what is in the slot. */
@@ -232,6 +234,7 @@ export function createCritterModel(critter: Critter): CritterModel {
   const model: CritterModel = {
     root,
     head,
+    stage: body,
     attach(slot, object) {
       detach(slot);
       const { base, limbs } = spots[slot];
@@ -258,7 +261,7 @@ export function createCritterModel(critter: Critter): CritterModel {
       body.rotation.x = pitchNow;
 
       const f = animator.update(dt, phase, speed, ride > 0);
-      jump.position.y = f.up;
+      jump.position.set(f.side, f.up, 0);
       jump.rotation.y = f.spin;
       jump.scale.set(
         1 / Math.sqrt(f.squash),

@@ -7,12 +7,34 @@ import type { Phase } from "../trackPath";
 import type { Traits } from "./parts";
 import { clamp01, smooth } from "./sculpt";
 
-export type Reaction = "celebrate" | "stumble" | "hop";
+export type Reaction =
+  | "celebrate"
+  | "stumble"
+  | "hop"
+  /** For the quirks: see `react` for what each looks like. */
+  | "leap"
+  | "wobble"
+  | "nibble"
+  | "slide"
+  | "whirl"
+  | "barrel"
+  | "bump"
+  | "swing"
+  | "doze";
 
 const REACTION_SECONDS: Record<Reaction, number> = {
   celebrate: 1.7,
   stumble: 0.9,
   hop: 0.5,
+  leap: 0.9,
+  wobble: 1.3,
+  nibble: 1.3,
+  slide: 1.4,
+  whirl: 1.1,
+  barrel: 1.1,
+  bump: 1.2,
+  swing: 1.4,
+  doze: 1.5,
 };
 
 /** Targets per phase. Angles in radians, lengths in unit metres. */
@@ -169,6 +191,8 @@ export interface Frame {
   ear: [number, number];
   tail: { x: number; y: number };
   tip: { x: number; y: number };
+  /** Sideways shift, kept well inside the lane. */
+  side: number;
   /** 1 open, near 0 shut. */
   eyes: number;
 }
@@ -285,6 +309,7 @@ export function createAnimator(traits: Traits, seed: number) {
           y: swayAt(0.9) * 1.25,
         },
         eyes: 1,
+        side: 0,
       };
 
       const swingEar = traits.earSwing ?? 1;
@@ -314,6 +339,7 @@ export function createAnimator(traits: Traits, seed: number) {
   };
 }
 
+/** One-shot moves; `t` runs from 0 to 1. */
 function react(f: Frame, kind: Reaction, t: number): void {
   switch (kind) {
     case "celebrate": {
@@ -355,6 +381,91 @@ function react(f: Frame, kind: Reaction, t: number): void {
       f.ear[0] += 0.4 * Math.cos(t * Math.PI) * air;
       f.ear[1] += 0.4 * Math.cos(t * Math.PI) * air;
       f.tail.x += 0.4 * Math.cos(t * Math.PI) * air;
+      break;
+    }
+    case "leap": {
+      // Crouch, one long stretched jump, land.
+      const air = bump((t - 0.2) / 0.65);
+      f.up += 0.34 * air;
+      f.squash *= 1 - 0.22 * (bump(t / 0.24) + bump((t - 0.83) / 0.17));
+      f.stretch *= 1 + 0.22 * air;
+      f.rock += 0.5 * Math.cos(clamp01((t - 0.2) / 0.65) * Math.PI) * air;
+      f.arms = 0.9 * air;
+      break;
+    }
+    case "wobble": {
+      const e = bump(t) ** 0.6;
+      f.roll += 0.42 * Math.sin(t * 26) * e;
+      f.side += 0.07 * Math.sin(t * 26 + 1) * e;
+      f.headRoll -= 0.45 * Math.sin(t * 26 - 0.8) * e;
+      f.arms = 0.5 * e;
+      f.tail.y += 0.5 * Math.sin(t * 26 + 2) * e;
+      f.eyes = Math.max(f.eyes, 1 + 0.12 * e);
+      break;
+    }
+    case "nibble": {
+      // Turns to the treat and munches.
+      const e = smooth(0, 0.18, t) * (1 - smooth(0.85, 1, t));
+      f.headYaw -= 0.75 * e;
+      f.headPitch += e * (-0.12 + 0.16 * Math.sin(t * 46));
+      f.squash *= 1 + 0.04 * e * Math.sin(t * 46);
+      break;
+    }
+    case "slide": {
+      // Flat on the belly, limbs out.
+      const e = smooth(0, 0.15, t) * (1 - smooth(0.85, 1, t));
+      f.squash *= 1 - 0.24 * e;
+      f.stretch *= 1 + 0.16 * e;
+      f.roll += 0.1 * Math.sin(t * 16) * e;
+      f.legs[0] += (1.4 - f.legs[0]) * e;
+      f.legs[1] += (1.4 - f.legs[1]) * e;
+      f.legs[2] += (-1.3 - f.legs[2]) * e;
+      f.legs[3] += (-1.3 - f.legs[3]) * e;
+      f.headPitch += 0.2 * e;
+      break;
+    }
+    case "whirl": {
+      // Two dizzy fast turns.
+      f.spin = smooth(0.04, 0.96, t) * Math.PI * 4;
+      f.up += 0.08 * Math.abs(Math.sin(t * Math.PI * 4));
+      f.roll += 0.16 * bump(t);
+      break;
+    }
+    case "barrel": {
+      const e = bump(t);
+      f.roll += smooth(0.08, 0.92, t) * Math.PI * 2;
+      f.up += 0.14 * e;
+      f.stretch *= 1 + 0.14 * e;
+      break;
+    }
+    case "bump": {
+      // Three head butts.
+      const e = Math.max(0, Math.sin(t * Math.PI * 6 - 0.6)) * (1 - t * 0.4);
+      f.headPitch -= 0.55 * e;
+      f.rock -= 0.16 * e;
+      f.stretch *= 1 + 0.12 * e;
+      f.squash *= 1 - 0.08 * e;
+      break;
+    }
+    case "swing": {
+      const e = bump(t) ** 0.5;
+      const s = Math.sin(t * Math.PI * 4);
+      f.roll += 0.6 * s * e;
+      f.side += 0.13 * s * e;
+      f.up += 0.1 * e;
+      f.tail.y -= 1.1 * s * e;
+      f.tail.x -= 0.7 * e;
+      break;
+    }
+    case "doze": {
+      const e = smooth(0, 0.2, t) * (1 - smooth(0.86, 0.97, t));
+      const wake = bump((t - 0.86) / 0.14);
+      f.eyes = Math.min(f.eyes, 1 - 0.93 * e);
+      f.headPitch -= 0.35 * e;
+      f.headRoll += 0.45 * e;
+      f.squash *= 1 - 0.1 * e + 0.05 * e * Math.sin(t * 14) + 0.12 * wake;
+      f.up += 0.08 * wake;
+      for (const i of [0, 1, 2, 3] as const) f.legs[i] *= 1 - 0.85 * e;
       break;
     }
   }

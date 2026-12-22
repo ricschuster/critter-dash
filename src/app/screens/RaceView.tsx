@@ -2,17 +2,19 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { PLAYER_LANE } from "../../core/cups";
 import { Hud } from "../../ui/Hud";
 import { Button, Modal } from "../../ui/kit";
+import { drawAhead } from "../../ui/kit/portraits";
 import type { RacePhase } from "../../ui/Overlay";
+import { useContextLoss } from "../../ui/useContextLoss";
 import { parseRaceOptions } from "../../view/raceOptions";
+import { allFaces } from "../../view/relay";
 import { createScene, type SceneHandle } from "../../view/scene";
 import { beep } from "../../view/sound";
 import { expose } from "../expose";
 import { parentOf } from "../history";
 import { raceSpeed } from "../options";
-import { createRaceRun } from "../raceRun";
+import { createRaceRun, endsStreak } from "../raceRun";
 import { themeVars } from "../themeColours";
 import { useBack } from "../useBack";
-import { useContextLoss } from "../../ui/useContextLoss";
 import type { ScreenProps } from "./index";
 
 /** The usual race view; only the test page has URL options for it. */
@@ -28,7 +30,8 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
   const [phase, setPhase] = useState<RacePhase | "loading">("loading");
   const [count, setCount] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
-  const { track } = run.result.input;
+  const { track, entries } = run.result.input;
+  const gadgetId = entries[PLAYER_LANE]?.gadget?.id;
   /** 1 once the scene was built again after the browser took its context. */
   const [rebuilt, setRebuilt] = useState(0);
   const [failed, setFailed] = useState<unknown>(null);
@@ -70,30 +73,36 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
       hud.current?.();
     };
     // Two frames on, so that the curtain is on screen while the world is built.
+    let cancel = () => {};
     let wait = requestAnimationFrame(() => {
       wait = requestAnimationFrame(() => {
-        if (!stage.current) return;
-        let s: SceneHandle;
-        try {
-          s = createScene(stage.current, VIEW, {
-            input: run.result.input,
-            mine: PLAYER_LANE,
-            ...(run.family && { players: run.family }),
-            speed,
-          });
-        } catch (error) {
-          // Seen before and gone now: the race still counts. Never seen: not.
-          if (rebuilt) last.current();
-          else setFailed(error);
-          return;
-        }
-        scene.current = s;
-        s.startCountdown(run.result);
-        s.onFrame = onFrame;
+        // Behind the curtain too, or the first seconds would miss faces.
+        cancel = drawAhead(allFaces(run.result), gadgetId, build);
       });
     });
+    const build = () => {
+      if (!stage.current) return;
+      let s: SceneHandle;
+      try {
+        s = createScene(stage.current, VIEW, {
+          input: run.result.input,
+          mine: PLAYER_LANE,
+          ...(run.family && { players: run.family }),
+          speed,
+        });
+      } catch (error) {
+        // Seen before and gone now: the race still counts. Never seen: not.
+        if (rebuilt) last.current();
+        else setFailed(error);
+        return;
+      }
+      scene.current = s;
+      s.startCountdown(run.result);
+      s.onFrame = onFrame;
+    };
     return () => {
       cancelAnimationFrame(wait);
+      cancel();
       scene.current?.dispose();
       scene.current = null;
     };
@@ -111,6 +120,13 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
     }
   });
   if (failed) throw failed;
+  const leave = () => {
+    if (phase === "racing") run.forfeit();
+    store.go(parentOf(screen, store.profile) ?? { id: "home" });
+  };
+  const { profile } = store;
+  const costsStreak =
+    phase === "racing" && !!profile && endsStreak(screen.ref, profile);
   // Back asks first; when the question is open, or the race over, it goes on.
   useBack(store, () => (over ? showResults() : setLeaving(!leaving)));
   return (
@@ -157,13 +173,9 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
       {leaving && !over && (
         <Modal label="Leave the race?">
           <h2>Leave the race?</h2>
+          {costsStreak && <p>Your streak will end.</p>}
           <div class="cd-row">
-            <Button
-              tone="coral"
-              onClick={() =>
-                store.go(parentOf(screen, store.profile) ?? { id: "home" })
-              }
-            >
+            <Button tone="coral" onClick={leave}>
               Leave
             </Button>
             <Button tone="green" class="grow" onClick={() => setLeaving(false)}>

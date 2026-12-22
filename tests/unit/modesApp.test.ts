@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { changeFamily, newFamily, togglePlayer } from "../../src/app/family";
 import { gadgetCards } from "../../src/app/gadgetChoice";
-import { parentOf } from "../../src/app/history";
+import { depthOf, parentOf } from "../../src/app/history";
 import { isNewMode, markModeSeen } from "../../src/app/modeHints";
 import { headline, nextUp, trainTip } from "../../src/app/nextUp";
 import { createRaceRun, type Settlement } from "../../src/app/raceRun";
@@ -150,6 +150,64 @@ describe("a race of any mode", () => {
     const ref: RaceRef = { mode: "wild", seed: 2 };
     createRaceRun(store, { id: "race", ref, gadgetId: "", seed: 1 });
     expect(store.profile?.modes.streak).toBe(4);
+  });
+});
+
+describe("a wild race left after Go", () => {
+  const leave = (ref: RaceRef, finished = false) => {
+    const p = {
+      ...mia(),
+      modes: { ...emptyModes(), streak: 4, bestStreak: 5 },
+    };
+    const { store } = storeWith(p, ben());
+    const run = createRaceRun(store, {
+      id: "race",
+      ref,
+      gadgetId: "",
+      seed: 1,
+    });
+    if (finished) run.settle();
+    const before = store.profile as Profile;
+    run.forfeit();
+    return { before, after: store.profile as Profile };
+  };
+
+  it("ends the streak and nothing else", () => {
+    const { before, after } = leave({ mode: "wild", seed: 2 });
+    expect(after).toEqual({
+      ...before,
+      modes: { ...before.modes, streak: 0 },
+    });
+  });
+
+  it("costs nothing in another mode, or once the race is paid", () => {
+    for (const ref of REFS.filter((r) => r.mode !== "wild")) {
+      const { before, after } = leave(ref);
+      expect(after).toBe(before);
+    }
+    const { before, after } = leave({ mode: "wild", seed: 2 }, true);
+    expect(after).toBe(before);
+  });
+});
+
+describe("a dialog on a start screen", () => {
+  it("takes one step of the history while it is open", () => {
+    const { store } = storeWith(mia());
+    let told = 0;
+    let closed = 0;
+    store.subscribeHolds(() => told++);
+    expect([store.screen.id, depthOf(store)]).toEqual(["home", 0]);
+    const release = store.holdBack(() => closed++);
+    expect([depthOf(store), told]).toEqual([1, 1]);
+    store.back();
+    expect([store.screen.id, closed]).toEqual(["home", 1]);
+    release();
+    expect([depthOf(store), told]).toEqual([0, 2]);
+    expect(store.closeTop()).toBe(false);
+    // Deeper screens have their own step already.
+    store.go({ id: "shop" });
+    store.holdBack(() => {});
+    expect(depthOf(store)).toBe(1);
   });
 });
 

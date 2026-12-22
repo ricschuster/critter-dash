@@ -49,6 +49,16 @@ export interface RaceRun {
   readonly family: FamilyRacer[] | undefined;
   /** Pays and saves the race; later calls return the first answer. */
   settle(): Settlement;
+  /**
+   * Left by the player after "Go!": nothing is paid, and a wild streak ends.
+   * Only for the leave button, never for a game closed from outside.
+   */
+  forfeit(): void;
+}
+
+/** Leaving this race after "Go!" costs a streak. */
+export function endsStreak(ref: RaceRef, profile: Profile): boolean {
+  return ref.mode === "wild" && profile.modes.streak > 0;
 }
 
 /** The colour of a player stays the same whoever else takes part. */
@@ -117,6 +127,12 @@ export function createRaceRun(
       settled = { ref, result, place, before, outcome, family: shared };
       store.update(() => outcome.profile);
       return settled;
+    },
+    forfeit() {
+      if (settled) return;
+      store.update((p) =>
+        endsStreak(ref, p) ? { ...p, modes: { ...p.modes, streak: 0 } } : p,
+      );
     },
   };
 }

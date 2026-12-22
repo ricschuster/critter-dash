@@ -270,9 +270,10 @@ export function itemPortrait(id: string): string {
     made = habitatItemForDisplay(id);
     // Items look to +z, and the studio's camera stands at -z.
     made.object.rotation.y = Math.PI;
+    const flat = /path|stones/.test(id);
     return {
       object: made.object,
-      from: new Vector3(-0.4, /path|stones/.test(id) ? 0.9 : 0.35, -1),
+      from: new Vector3(flat ? -1.1 : -0.4, flat ? 1 : 0.35, -1),
       margin: 1.04,
     };
   });

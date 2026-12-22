@@ -5,6 +5,7 @@ import {
   critterPortrait,
   gadgetPortrait,
   hatPortrait,
+  itemPortrait,
 } from "../../view/portraits";
 import "./portraits.css";
 
@@ -81,6 +82,16 @@ export function GadgetPic({ id }: { id: string }) {
 
 export function HatPic({ id }: { id: string }) {
   const url = usePicture(`hat|${id}`, () => hatPortrait(id));
+  return (
+    <span class="cd-pic">
+      {url && <img src={url} alt="" draggable={false} />}
+    </span>
+  );
+}
+
+/** A habitat item. */
+export function ItemPic({ id }: { id: string }) {
+  const url = usePicture(`habitat|${id}`, () => itemPortrait(id));
   return (
     <span class="cd-pic">
       {url && <img src={url} alt="" draggable={false} />}

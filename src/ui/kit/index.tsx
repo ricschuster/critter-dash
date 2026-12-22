@@ -7,7 +7,7 @@ import { TerrainIcon } from "../icons";
 import { Coin, Icon, type IconName, Star } from "./icons";
 
 export { Coin, Icon, type IconName, Star } from "./icons";
-export { CritterFace, GadgetPic, HatPic } from "./portraits";
+export { CritterFace, GadgetPic, HatPic, ItemPic } from "./portraits";
 
 export const SKILL_NAMES: Record<Terrain, string> = {
   run: "Run",

@@ -51,8 +51,13 @@ export function registerOffline(): void {
 }
 
 function takeOver(): void {
+  // Another window has let it start already: this one only has to load it.
+  if (waiting?.state !== "installed") {
+    location.reload();
+    return;
+  }
   asked = true;
-  waiting?.postMessage("take-over");
+  waiting.postMessage("take-over");
 }
 
 /** Starts the new version; null while there is none. */

@@ -10,6 +10,7 @@ import { expose } from "../expose";
 import { raceSpeed } from "../options";
 import { createRaceRun } from "../raceRun";
 import { themeVars } from "../themeColours";
+import { useBack } from "../useBack";
 import type { ScreenProps } from "./index";
 
 /** The usual race view; only the test page has URL options for it. */
@@ -84,6 +85,8 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
   }, [run]);
 
   const over = phase === "finished";
+  // Back asks first; when the question is open, or the race over, it goes on.
+  useBack(store, () => (over ? showResults() : setLeaving(!leaving)));
   return (
     <div class="cd-screen cd-race" style={cup && themeVars(cup.theme)}>
       <div class="cd-stage shown" ref={stage} />

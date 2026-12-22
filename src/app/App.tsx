@@ -2,6 +2,7 @@ import type { ComponentType } from "preact";
 import { useEffect, useLayoutEffect, useReducer } from "preact/hooks";
 import { expose } from "./expose";
 import { FpsMeter } from "./FpsMeter";
+import { followHistory } from "./history";
 import type { ScreenId } from "./screen";
 import { SCREENS, type ScreenProps } from "./screens";
 import type { GameStore } from "./store";
@@ -14,6 +15,7 @@ const showFps = new URLSearchParams(location.search).has("fps");
 export function App({ store }: { store: GameStore }) {
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   useLayoutEffect(() => store.subscribe(() => redraw(undefined)), [store]);
+  useEffect(() => followHistory(store), [store]);
   const { profile } = store;
   // Without a player there is only the players screen.
   const screen = profile ? store.screen : ({ id: "players" } as const);

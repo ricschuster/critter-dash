@@ -35,7 +35,7 @@ export function emptySave(): SaveData {
   return { version: SAVE_VERSION, profiles: [] };
 }
 
-const cleanName = (name: unknown): string =>
+export const cleanName = (name: unknown): string =>
   (typeof name === "string" ? name.trim().slice(0, MAX_NAME) : "") || "Player";
 
 export function createProfile(

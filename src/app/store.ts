@@ -4,6 +4,7 @@
  */
 import type { Profile } from "../core/profile";
 import {
+  cleanName,
   createProfile,
   loadSave,
   MAX_PROFILES,
@@ -11,6 +12,7 @@ import {
   type SaveStorage,
   writeSave,
 } from "../core/save";
+import { parentOf } from "./history";
 import type { Screen } from "./screen";
 
 export class GameStore {
@@ -18,6 +20,7 @@ export class GameStore {
   private playerId: string | null = null;
   private current: Screen = { id: "players" };
   private readonly listeners = new Set<() => void>();
+  private readonly backStoppers: (() => void)[] = [];
 
   constructor(private readonly storage: SaveStorage) {
     this.save = loadSave(storage);
@@ -46,6 +49,26 @@ export class GameStore {
     this.changed();
   }
 
+  /** One screen back, unless something open on the screen takes it. */
+  back(): void {
+    const stopper = this.backStoppers.at(-1);
+    if (stopper) {
+      stopper();
+      return;
+    }
+    const to = parentOf(this.current, this.profile !== undefined);
+    if (to) this.go(to);
+  }
+
+  /** While kept, back calls this instead (see useBack); returns the release. */
+  holdBack(stopper: () => void): () => void {
+    this.backStoppers.push(stopper);
+    return () => {
+      const i = this.backStoppers.indexOf(stopper);
+      if (i >= 0) this.backStoppers.splice(i, 1);
+    };
+  }
+
   /** Runs a core action (`applyTraining`, `buyGadget`, ...) and saves it. */
   update(action: (p: Profile) => Profile): void {
     const before = this.profile;
@@ -69,6 +92,21 @@ export class GameStore {
     if (!this.save.profiles.some((p) => p.id === id)) return;
     this.playerId = id;
     this.go({ id: "home" });
+  }
+
+  renamePlayer(id: string, name: string): void {
+    this.setProfiles(
+      this.save.profiles.map((p) =>
+        p.id === id ? { ...p, name: cleanName(name) } : p,
+      ),
+    );
+    this.changed();
+  }
+
+  removePlayer(id: string): void {
+    this.setProfiles(this.save.profiles.filter((p) => p.id !== id));
+    if (this.playerId === id) this.playerId = null;
+    this.changed();
   }
 
   subscribe(listener: () => void): () => void {

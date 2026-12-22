@@ -16,7 +16,7 @@ import { mix, type Paint, SHAPES, type Tint, type V3 } from "../paint";
 import type { TrainingPath } from "./path";
 
 /** Scenery is drawn in stretches this long, so what is off screen is skipped. */
-const STRETCH = 45;
+const STRETCH = 95;
 
 export interface Spot {
   x: number;

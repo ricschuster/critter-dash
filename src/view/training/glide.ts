@@ -271,9 +271,9 @@ export function createGlide(
   const post = new Paint().add(
     SHAPES.post,
     [0, 0, 0],
-    [0.4, 1, 0.4],
-    0x5f3a24,
-    0x9a6238,
+    [0.62, 1, 0.62],
+    0x4f3324,
+    0x8a5a3a,
   );
   const tall = obstacles.filter((o) => o.kind === "bush");
   const posts = work.own(
@@ -314,6 +314,20 @@ export function createGlide(
     [0.05, 1.45, 0, 0.42],
   ] as const)
     crown.add(SHAPES.ball, [x, y, z], [r, r * 0.92, r], 0xc22a1c, 0xff8a3c);
+  // Wider tiers below the lane, so it reads as the top of a tall tree.
+  for (let i = 0; i < 12; i++) {
+    const a = i * 2.4;
+    const y = -0.7 - (i % 3) * 1.1;
+    const r = 0.45 + (i % 3) * 0.42;
+    const b = 0.85 + (i % 3) * 0.12;
+    crown.add(
+      SHAPES.bead,
+      [Math.cos(a) * r, y, Math.sin(a) * r],
+      [b, b * 0.8, b],
+      0x9c2416,
+      0xe8662e,
+    );
+  }
 
   const clouds: CloudSpot[] = [];
   for (let d = 0; d < length - 30; d += 7 + rnd() * 6) {
@@ -355,9 +369,8 @@ export function createGlide(
     pickup: { h: 0.95, bob: 0.1 },
     cameraHeight: 1,
     phase: (d, waiting) => (waiting || d > landing + 1 ? "run" : "glide"),
-    trail(fx, at, dt) {
-      if (Math.random() < dt * 5) fx.burst("bubbles", at, 1, 0xffffff);
-    },
+    // The streaks show the wind; puffs would hide the lane.
+    trail() {},
     update(_dt, { d, time }) {
       // The streaks drift back a little as the lane rushes by.
       const first = Math.floor((d - 8) / SPACING);

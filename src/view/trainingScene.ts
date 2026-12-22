@@ -39,6 +39,7 @@ import {
   whoosh,
 } from "./sound";
 import { createTrainingCamera } from "./training/camera";
+import { createCrowd } from "./training/crowd";
 import { createSteering } from "./training/input";
 import { createMagnetRing } from "./training/magnetRing";
 import { createObstacles } from "./training/obstacles";
@@ -118,6 +119,7 @@ export function createTrainingScene(
     run.course.obstacles,
   );
   const pickups = createPickups(work.group, path, setting.pickup, run);
+  const crowd = createCrowd(work, length);
   const effects = createEffects({ dust: theme.dust });
   const ring = createMagnetRing();
   scene.add(effects.object, ring.object);
@@ -310,6 +312,7 @@ export function createTrainingScene(
     pickups.update(run, time);
     obstacles.update(dt, time);
     setting.update(dt, focus);
+    crowd.update(time, over > 0);
     ring.update(run.magnetLeft / MAGNET_SECONDS, time);
     if (ring.object.visible) {
       path.place(ring.object.position, x, d, 0.25);

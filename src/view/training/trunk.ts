@@ -2,6 +2,7 @@
 import { DirectionalLight } from "three";
 import type { CloudSpot } from "../environment";
 import { mix, noise2, Paint, SHAPES, sceneryRandom, type V3 } from "../paint";
+import { createProp } from "../props";
 import { THEMES } from "../themes";
 import { type Edge, paintArch, paintLog, type Spot, Workshop } from "./kit";
 import { createPath } from "./path";
@@ -46,56 +47,59 @@ export function createTrunk(length: number): Setting {
       const half: Edge[] = [
         [6.2 + t * 2, -5, c(0, 9)],
         [6.1 + t * 2, -3, c(0.1, 8)],
-        [5.7 + t * 1.5, -1.5, c(0.3, 7)],
-        [5.1 + t, -0.5, c(0.55, 5)],
-        [FACE, 0, c(0.2, 4)],
+        [5.7 + t * 1.5, -1.9, c(0.3, 7)],
+        [5.1 + t, -0.95 * (1 - t), c(0.35, 5)],
+        [FACE, -0.42 * (1 - t), c(0.05, 4)],
+        [2.9, 0, c(0.05, 3)],
       ];
       return [
         ...half.map(([x, h, k]): Edge => [-x, h, k]),
-        [0, 0, c(0.2, 0)],
+        [0, 0, c(0.05, 0)],
         ...half.reverse(),
       ];
     },
   );
 
-  // Long bark plates, staggered, each a little different.
+  // Bark in long scales with pointed ends, set between each other like the
+  // real thing, and following the round of the trunk at the sides.
   const w = (FACE * 2) / COLUMNS;
+  const round = (x: number) => -0.16 * Math.max(0, Math.abs(x) - 2.9) ** 2;
+  const LONG = 3.4;
   for (let from = FROM; from < length; from += 45) {
     const p = new Paint();
     const to = Math.min(length + 1, from + 45);
-    for (let c = 0; c < COLUMNS; c++) {
-      const x = -FACE + c * w;
-      let d = from;
-      while (d < to) {
-        const e = Math.min(to, d + 1.7 + rnd() * 2.6);
-        const k = 0.55 + rnd() * 0.45;
-        const g = 0.055;
-        const h = 0.05 + rnd() * 0.05;
-        const skew = (rnd() - 0.5) * 0.25;
-        const col = bark(d, k);
-        const v = (px: number, pd: number, ph: number): V3 => {
-          // The face is straight, so plain axes will do: up is y, out is z.
-          return [px, pd, ph];
+    for (let c = 0; c <= COLUMNS; c++)
+      for (let k = Math.ceil((from + 34) / LONG); k * LONG - 34 < to; k++) {
+        const x = -FACE + c * w;
+        const mid =
+          k * LONG - 34 + (c % 2 ? LONG / 2 : 0) + (rnd() - 0.5) * 0.7;
+        const half = LONG * (0.44 + rnd() * 0.05);
+        // The face is straight, so plain axes will do: up is y, out is z.
+        const v = (dx: number, dy: number, lift: number): V3 => {
+          const px = Math.min(FACE, Math.max(-FACE, x + dx * w));
+          return [px, mid + dy * half, round(px) + 0.03 + lift];
         };
-        p.quad(
-          v(x + g, d + g + skew, h),
-          v(x + w - g, d + g, h),
-          v(x + w - g, e - g, h),
-          v(x + g, e - g + skew, h),
-          mix(col, 0x000000, 0.1),
-          mix(col, 0x000000, 0.1),
-          mix(col, 0xffe0a8, 0.12),
-          mix(col, 0xffe0a8, 0.12),
-        );
-        d = e;
+        const tone = bark(mid, 0.5 + rnd() * 0.5);
+        const lo = mix(tone, 0x000000, 0.16);
+        const hi = mix(tone, 0xffe0a8, 0.16);
+        const ends = [v(0, -1, 0), v(0, 1, 0)] as const;
+        // Two sloping halves with a ridge down the middle catch the light.
+        for (const s of [-1, 1]) {
+          const a = v(s * 0.46, -0.5, 0);
+          const b = v(s * 0.46, 0.5, 0);
+          const r0 = v(0, -0.6, 0.13);
+          const r1 = v(0, 0.6, 0.13);
+          p.quad(r0, a, b, r1, lo, lo, hi, hi);
+          p.tri(ends[0], a, r0, lo);
+          p.tri(ends[1], r1, b, hi);
+        }
       }
-    }
     // Moss creeping in from the edges.
     for (let i = 0; i < 9; i++) {
       const s = rnd() < 0.5 ? -1 : 1;
       p.add(
         SHAPES.ball,
-        [s * (4.75 + rnd() * 0.5), from + rnd() * (to - from), -0.25],
+        [s * (4.75 + rnd() * 0.5), from + rnd() * (to - from), -0.75],
         [0.5, 0.9 + rnd(), 0.35],
         0x4c9a3c,
         0xa0de52,
@@ -179,6 +183,17 @@ export function createTrunk(length: number): Setting {
     });
   work.scatter(puff, crown, false);
 
+  const blooms: Spot[] = [];
+  for (let i = 0; i < 46; i++)
+    blooms.push({
+      x: (rnd() - 0.5) * 12,
+      d: length + 11 + rnd() * 12,
+      h: 0,
+      size: 1 + rnd() * 0.5,
+      turn: rnd() * 6,
+    });
+  work.scatter(createProp("flowers", theme).lit, blooms, false);
+
   const arch = new Paint();
   paintArch(arch, {
     half: 5,
@@ -230,9 +245,9 @@ export function createTrunk(length: number): Setting {
   ] as const)
     shelf.add(SHAPES.dot, [x, y, 0.12], [r, r * 0.8, r], 0xffffff);
 
-  // The sun is nearly along the trunk, so light its face as well.
-  const fill = new DirectionalLight(0xfff0d8, 1.15);
-  fill.position.set(-3, 4, 10);
+  // The camera looks up at the undersides, so light them as well as the face.
+  const fill = new DirectionalLight(0xfff0d8, 2);
+  fill.position.set(-3, -7, 8);
   work.group.add(fill, fill.target);
 
   const clouds: CloudSpot[] = [];

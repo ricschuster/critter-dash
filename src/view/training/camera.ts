@@ -72,8 +72,8 @@ export function createTrainingCamera(
       camera.fov = lerp(55, 43, t);
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
-      up = lerp(8.6, 5.9, t) * heightShare;
-      back = lerp(11.2, 9.4, t);
+      up = lerp(8.6, 5.4, t) * heightShare;
+      back = lerp(11.2, 9.8, t);
       const half = Math.tan((camera.fov * Math.PI) / 360);
       down = Math.atan2(up - CRITTER_MID, back) - Math.atan(CRITTER_LOW * half);
     },
@@ -89,8 +89,9 @@ export function createTrainingCamera(
         return;
       }
       path.turn(q, d);
-      const far = wide ? 7 : 8.4;
-      path.place(portrait.position, x, d, CRITTER_MID + (wide ? 1.4 : 2.1));
+      const far = wide ? 5.6 : 6.6;
+      const rise = wide ? 0.9 : 1.3;
+      path.place(portrait.position, x, d, CRITTER_MID + rise);
       portrait.position.add(new Vector3(0, 0, far).applyQuaternion(q));
       const half = Math.tan((camera.fov * Math.PI) / 360);
       portrait.quaternion
@@ -104,8 +105,7 @@ export function createTrainingCamera(
         .multiply(
           tip.setFromAxisAngle(
             X,
-            -Math.atan((wide ? 1.4 : 2.1) / far) -
-              Math.atan((wide ? 0 : 0.42) * half),
+            -Math.atan(rise / far) - Math.atan((wide ? 0 : 0.42) * half),
           ),
         );
       blendCameras(camera, chase, portrait, finished / SWING);

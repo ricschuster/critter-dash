@@ -41,7 +41,7 @@ function mia(modes: Partial<ModesState> = {}): Profile {
 }
 const ben = () => createProfile("Ben", "beaver", "ben");
 
-async function start(page: Page, players: Profile[]) {
+async function start(page: Page, players: Profile[], speed = 25) {
   await page.addInitScript((profiles) => {
     if (localStorage.getItem("critter-dash-save")) return;
     localStorage.setItem(
@@ -49,7 +49,7 @@ async function start(page: Page, players: Profile[]) {
       JSON.stringify({ version: 1, profiles }),
     );
   }, players);
-  await page.goto("/?speed=25");
+  await page.goto(`/?speed=${speed}`);
   if (players.length > 1) {
     await onScreen(page, "players");
     await button(page, /^Mia/).click();
@@ -61,24 +61,26 @@ async function start(page: Page, players: Profile[]) {
 async function checkFit(page: Page) {
   for (const size of [SMALL, SIDEWAYS, PHONE]) {
     await page.setViewportSize(size);
-    const bad = await page.evaluate(() => {
-      const box = document.querySelector(".cd-modal, .cd-app");
-      const all = box?.closest(".cd-app")?.querySelectorAll("button") ?? [];
-      return [...all].flatMap((b) => {
-        const r = b.getBoundingClientRect();
-        const name = b.getAttribute("aria-label") ?? b.textContent;
-        const inList = b.closest(
-          ".cd-gadget-list, .cd-results-body, .cd-family, .cd-picker-list, .cd-medal-grid",
-        );
-        const small = r.width < 47.5 || r.height < 47.5;
-        const out =
-          r.left < 0 ||
-          r.right > innerWidth ||
-          (!inList && (r.top < 0 || r.bottom > innerHeight));
-        return small || out ? [`${name}: ${r.width} x ${r.height}`] : [];
+    // A window that has only just opened is still growing.
+    const bad = () =>
+      page.evaluate(() => {
+        const box = document.querySelector(".cd-modal, .cd-app");
+        const all = box?.closest(".cd-app")?.querySelectorAll("button") ?? [];
+        return [...all].flatMap((b) => {
+          const r = b.getBoundingClientRect();
+          const name = b.getAttribute("aria-label") ?? b.textContent;
+          const inList = b.closest(
+            ".cd-gadget-list, .cd-results-body, .cd-family, .cd-picker-list, .cd-medal-grid",
+          );
+          const small = r.width < 47.5 || r.height < 47.5;
+          const out =
+            r.left < 0 ||
+            r.right > innerWidth ||
+            (!inList && (r.top < 0 || r.bottom > innerHeight));
+          return small || out ? [`${name}: ${r.width} x ${r.height}`] : [];
+        });
       });
-    });
-    expect(bad).toEqual([]);
+    await expect.poll(bad).toEqual([]);
   }
 }
 
@@ -151,22 +153,81 @@ test("a wild race: new tracks, a streak, and on", async ({ page }) => {
   await checkFit(page);
   await button(page, "Race on").click();
   await onScreen(page, "setup");
-  // Left early, the streak stays.
-  await button(page, "Go!").click();
-  // At this speed the race is over soon, so the page itself taps.
-  await page.waitForFunction(() => {
-    const all = [...document.querySelectorAll<HTMLElement>(".cd-race button")];
-    const leave = all.find((b) => b.textContent === "Leave");
-    (leave ?? all.find((b) => b.ariaLabel === "Leave the race"))?.click();
-    return leave !== undefined;
-  });
-  await onScreen(page, "setup");
-  const [left] = await saved(page);
-  expect({ ...left, lastGadget: null }).toEqual({ ...after, lastGadget: null });
   await page.goBack();
   await onScreen(page, "races");
   await page.goBack();
   await onScreen(page, "home");
+});
+
+test("leaving a wild race ends the streak only after Go", async ({ page }) => {
+  await start(page, [mia({ streak: 2, bestStreak: 2 })], 1);
+  await button(page, "Race").click();
+  await button(page, "Wild Race").click();
+  const phase = (name: string) =>
+    page.waitForFunction((p) => window.__critterDash?.phase === p, name);
+  const streak = async () => (await saved(page))[0]?.modes.streak;
+  const warning = page.getByText("Your streak will end.");
+
+  await button(page, "Go!").click();
+  await phase("countdown");
+  // The question may still be open at "Go!", so the page itself taps.
+  const early = await page.evaluate(async () => {
+    const tap = (name: string) =>
+      [...document.querySelectorAll<HTMLElement>(".cd-race button")]
+        .find((b) => (b.ariaLabel ?? b.textContent) === name)
+        ?.click();
+    tap("Leave the race");
+    await new Promise((done) => requestAnimationFrame(done));
+    const text = document.querySelector(".cd-modal")?.textContent;
+    tap("Leave");
+    return text;
+  });
+  expect(early).toContain("Leave the race?");
+  expect(early).not.toContain("streak");
+  await onScreen(page, "setup");
+  expect(await streak()).toBe(2);
+
+  await button(page, "Go!").click();
+  await phase("racing");
+  await button(page, "Leave the race").click();
+  await expect(warning).toBeVisible();
+  // Closed from outside, as by a phone call: the streak stays.
+  await page.reload();
+  await onScreen(page, "home");
+  expect(await streak()).toBe(2);
+
+  await button(page, "Race").click();
+  await button(page, "Wild Race").click();
+  await button(page, "Go!").click();
+  await phase("racing");
+  await button(page, "Leave the race").click();
+  await button(page, "Leave").click();
+  await onScreen(page, "setup");
+  await expect(page.getByRole("img", { name: /^Streak 0/ })).toBeVisible();
+  expect(await streak()).toBe(0);
+});
+
+test("a relay has every face at Go", async ({ page }) => {
+  await start(page, [mia()], 1);
+  await button(page, "Race").click();
+  await button(page, "Relay").click();
+  await button(page, /^Race 1:/).click();
+  await button(page, "Go!").click();
+  const faces = await page.waitForFunction(() => {
+    const hud = document.querySelector(".hud");
+    return (
+      hud && {
+        drawn: hud.querySelectorAll("img").length,
+        missing: hud.querySelectorAll(".cd-pic-wait").length,
+      }
+    );
+  });
+  const { drawn, missing } = (await faces.jsonValue()) as {
+    drawn: number;
+    missing: number;
+  };
+  expect(missing).toBe(0);
+  expect(drawn).toBeGreaterThan(10);
 });
 
 test("the sixth trail gold brings Hazel", async ({ page }) => {
@@ -194,17 +255,24 @@ test("the sixth trail gold brings Hazel", async ({ page }) => {
   const ref = { mode: "trail", terrain: "run", step: 0 } as const;
   const due = settle(before, ref, place, lost);
   expect(due.newSpecies).toBe("hedgehog");
-  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Hazel");
-  await button(page, "Hooray!").click();
+  const friendName = page.getByLabel("Name", { exact: true });
+  await expect(friendName).toHaveValue("Hazel");
+  await friendName.fill("Pine");
+  // Back is as good as "Hooray!", but not in the first half second.
+  await page.waitForTimeout(600);
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await onScreen(page, "results");
   await expect(page.getByText("New best!")).toBeVisible();
   const [after] = await saved(page);
   expect(after?.modes.trails.run[0]).toBe(3);
-  expect(after?.critters.map((c) => c.speciesId)).toContain("hedgehog");
+  const hedgehog = after?.critters.find((c) => c.speciesId === "hedgehog");
+  expect(hedgehog?.name).toBe("Pine");
   expect([after?.coins, after?.boxes]).toEqual([due.coins, due.boxes]);
   await checkFit(page);
   await page.goBack();
   await onScreen(page, "trails");
-  await expect(page.getByText("Hazel is here!")).toBeVisible();
+  await expect(page.getByText("Pine is here!")).toBeVisible();
   await page.goBack();
   await onScreen(page, "races");
 });

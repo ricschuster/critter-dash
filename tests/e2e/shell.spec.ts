@@ -80,9 +80,7 @@ test("settings keep their choices", async ({ page }) => {
   });
   await page.goto("/");
   await newPlayer(page, "Mia");
-  expect(await page.evaluate(() => (window as { asked?: number }).asked)).toBe(
-    1,
-  );
+  await page.waitForFunction(() => (window as { asked?: number }).asked === 1);
   await shots(page, "home");
   await button(page, "Settings").click();
   await onScreen(page, "settings");
@@ -104,6 +102,95 @@ test("settings keep their choices", async ({ page }) => {
   await page.goBack();
   await onScreen(page, "home");
 });
+
+test("back and Escape close a dialog and stay in the game", async ({
+  page,
+}) => {
+  await withPlayers(page, "/", "Mia", "Ben");
+  await onScreen(page, "players");
+  const dialog = page.getByRole("dialog");
+  const focused = (selector: string) =>
+    page.waitForFunction((s) => document.activeElement?.matches(s), selector);
+  await button(page, "Change players").click();
+  await button(page, /^Mia/).click();
+  await expect(dialog).toBeVisible();
+  // No keyboard over the card before the field is tapped.
+  await focused(".cd-modal-card");
+  await page.goBack();
+  await expect(dialog).toHaveCount(0);
+  await onScreen(page, "players");
+  await button(page, "Done").click();
+  await button(page, "New player").click();
+  await expect(page.getByLabel("Name your critter")).toBeVisible();
+  await page.goBack();
+  await expect(page.getByLabel("Name your critter")).toHaveCount(0);
+
+  await button(page, /^Mia/).click();
+  await onScreen(page, "home");
+  const rename = button(page, /^Rename/);
+  await rename.click();
+  // Made for typing a name, so the field is ready.
+  await focused(".cd-modal input");
+  for (let i = 0; i < 5; i++) {
+    await page.keyboard.press(i < 3 ? "Tab" : "Shift+Tab");
+    await focused(".cd-modal *");
+  }
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(rename).toBeFocused();
+  await rename.click();
+  await expect(dialog).toBeVisible();
+  await page.goBack();
+  await expect(dialog).toHaveCount(0);
+  await onScreen(page, "home");
+  expect(page.url()).toContain("localhost");
+});
+
+for (const calm of [false, true])
+  test(`the countdown shows with calm effects ${calm ? "on" : "off"}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({
+      reducedMotion: calm ? "reduce" : "no-preference",
+    });
+    await withPlayers(page, "/", "Mia");
+    await onScreen(page, "home");
+    // The system alone decides until the player does.
+    expect(
+      await page.evaluate(() => [
+        document.documentElement.classList.contains("calm"),
+        localStorage.getItem("critterDash.calm"),
+      ]),
+    ).toEqual([calm, null]);
+    await page.evaluate(() => {
+      const seen: Record<string, number> = {};
+      Object.assign(window, { seen });
+      const look = () => {
+        const el = document.querySelector(".cd-race .count");
+        if (el) {
+          const label = el.textContent ?? "";
+          const opacity = Number(getComputedStyle(el).opacity);
+          seen[label] = Math.max(seen[label] ?? 0, opacity);
+        }
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    // Without calm effects the hinted buttons pulse, so the page itself taps.
+    const tap = async (name: RegExp) => {
+      const target = button(page, name);
+      await expect(target).toBeEnabled();
+      await target.dispatchEvent("click");
+    };
+    await tap(/^Race$/);
+    await tap(/^Race 1/);
+    await tap(/^Go!$/);
+    // How clear each was at best; few frames are drawn on a busy machine.
+    await page.waitForFunction(() => {
+      const { seen = {} } = window as { seen?: Record<string, number> };
+      return ["3", "2", "1", "Go!"].every((label) => (seen[label] ?? 0) > 0.3);
+    });
+  });
 
 test("a save copy goes out and comes back", async ({ page }) => {
   await withPlayers(page, "/", "Mia", "Ben");
@@ -222,6 +309,82 @@ test("a lost 3D context is recovered from", async ({ page }) => {
   expect((await saved(page)).profiles[0].racesRun).toBe(1);
 });
 
+test("a training run without its 3D context starts again", async ({ page }) => {
+  await withPlayers(page, "/?bot=best&speed=1", "Mia");
+  await onScreen(page, "home");
+  const before = await saved(page);
+  await button(page, "Train").click();
+  await button(page, "Run").click();
+  const canvas = page.locator(".cd-stage canvas");
+  await expect(canvas).toHaveCount(1);
+  await expect(page.locator(".cd-curtain")).toHaveCount(0);
+  await loseContext(page);
+  await expect(page.getByRole("dialog")).toContainText("Nothing is lost");
+  await button(page, "Start again").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(canvas).toHaveCount(1);
+  const [now] = (await saved(page)).profiles;
+  expect([now.critters, now.coins]).toEqual([
+    before.profiles[0].critters,
+    before.profiles[0].coins,
+  ]);
+});
+
+test("a box keeps its prize without its 3D context", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(
+    (p) =>
+      localStorage.setItem(
+        "critter-dash-save",
+        JSON.stringify({ version: 1, profiles: [{ ...p, boxes: 2 }] }),
+      ),
+    createProfile("Mia", "fox", "mia"),
+  );
+  await page.reload();
+  await button(page, /^Boxes/).click();
+  const canvas = page.locator(".cd-stage canvas");
+  await expect(canvas).toHaveCount(1);
+  // Before the tap: another box takes its place.
+  await loseContext(page);
+  await expect(canvas).toHaveCount(1);
+  expect((await saved(page)).profiles[0].boxes).toBe(2);
+  // While it shakes: the prize shows at once, and is paid once.
+  await button(page, "Open the box").click();
+  await loseContext(page);
+  await expect(page.locator(".cd-prize-card")).toBeVisible();
+  const paid = await saved(page);
+  expect(paid.profiles[0].boxes).toBe(1);
+  await button(page, /^Next box/).click();
+  await expect(canvas).toHaveCount(1);
+  expect(await saved(page)).toEqual(paid);
+  await button(page, "Open the box").click();
+  await expect(page.locator(".cd-prize-card")).toBeVisible();
+  expect((await saved(page)).profiles[0].boxes).toBe(0);
+});
+
+test("the ending goes on after a lost 3D context", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(
+    (p) =>
+      localStorage.setItem(
+        "critter-dash-save",
+        JSON.stringify({
+          version: 1,
+          profiles: [{ ...p, cup: 5, steps: [5, 5, 5, 5, 5, 5] }],
+        }),
+      ),
+    createProfile("Mia", "fox", "mia"),
+  );
+  await page.reload();
+  await onScreen(page, "ending");
+  const canvas = page.locator(".cd-stage canvas");
+  await expect(canvas).toHaveCount(1);
+  await loseContext(page);
+  await expect(canvas).toHaveCount(1);
+  await button(page, "Hooray!").click();
+  await onScreen(page, "home");
+});
+
 const TYPES: Record<string, string> = {
   ".html": "text/html",
   ".js": "text/javascript",
@@ -288,9 +451,19 @@ test("plays offline from a subfolder and offers a new version", async ({
     await page.reload();
     await expect(newVersion).toBeVisible();
     await shots(page, "new-version");
+    // A second window is offered it too, and is not reloaded by the first.
+    const other = await context.newPage();
+    await other.goto(url);
+    const otherNew = button(other, "New version");
+    await expect(otherNew).toBeVisible();
     await Promise.all([page.waitForEvent("load"), newVersion.click()]);
     await onScreen(page, "home");
     await expect(newVersion).toHaveCount(0);
+    await expect(otherNew).toBeVisible();
+    await Promise.all([other.waitForEvent("load"), otherNew.click()]);
+    await onScreen(other, "home");
+    await expect(otherNew).toHaveCount(0);
+    await other.close();
     expect(await page.evaluate(() => caches.keys())).toEqual([
       "critter-dash-newer",
     ]);

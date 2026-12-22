@@ -87,9 +87,21 @@ export function newCritter(speciesId: string, skill?: number): OwnedCritter {
 
 export const MAX_NAME = 16;
 
+/** Whole characters, so that no emoji or flag is cut in half. */
+function characters(text: string): string[] {
+  if (typeof Intl.Segmenter !== "function") return [...text];
+  return Array.from(new Intl.Segmenter().segment(text), (s) => s.segment);
+}
+
 /** A name as it is kept: trimmed, not too long, never empty. */
-export const cleanName = (name: unknown): string =>
-  (typeof name === "string" ? name.trim().slice(0, MAX_NAME) : "") || "Player";
+export function cleanName(name: unknown): string {
+  let kept = "";
+  for (const c of characters(typeof name === "string" ? name.trim() : "")) {
+    if (kept.length + c.length > MAX_NAME) break;
+    kept += c;
+  }
+  return kept.trim() || "Player";
+}
 
 /**
  * A new player's profile: the starter species and the four sprout gadgets.

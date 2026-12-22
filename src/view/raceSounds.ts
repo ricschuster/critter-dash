@@ -1,9 +1,33 @@
-/** Fires your critter's race sounds once each: splash, whoosh, quirk, cheer. */
-import { racerFor } from "../core/simulation";
-import type { RaceResult } from "../core/types";
+/**
+ * The sound of a race: the fly-over, the world's piece from "Go!", its last
+ * stretch, your critter's own noises, and your finish.
+ */
+import { play } from "../audio/effects";
+import type { EffectId, MusicId, StingerId } from "../audio/ids";
+import { createStepper } from "../audio/movement";
+import {
+  playMusic,
+  playStinger,
+  preloadMusic,
+  preloadStinger,
+  START_DELAY,
+  setStretch,
+  stopMusic,
+  stopStinger,
+  wantedMusic,
+} from "../audio/music";
+import { positionAt, racerFor } from "../core/simulation";
+import type { RaceResult, ThemeId } from "../core/types";
 import { relayLegs } from "./relay";
-import { blip, boop, cheer, splash, swap, whoosh } from "./sound";
 import type { Phase } from "./trackPath";
+
+/** The extra layer comes in with this share of your race left. */
+export const STRETCH_LEFT = 0.25;
+/** Taking the lead is not news in the first seconds, nor again at once. */
+const LEAD_FROM = 3;
+const LEAD_EVERY = 6;
+/** Seconds the race piece takes to stop. */
+const STOP = 0.4;
 
 /** Start times of your gadget uses, also when one follows right on another. */
 export function gadgetUseTimes(result: RaceResult, mine: number): number[] {
@@ -12,64 +36,151 @@ export function gadgetUseTimes(result: RaceResult, mine: number): number[] {
   );
 }
 
-interface Cue {
-  time: number;
-  play: () => void;
+/** When your gadget runs out; a use that follows on leaves no gap. */
+export function gadgetEndTimes(result: RaceResult, mine: number): number[] {
+  const { segments, finishTime } = racerFor(result, mine);
+  return segments.flatMap((s, i) =>
+    s.gadgetActive && !segments[i + 1]?.gadgetActive && s.endTime < finishTime
+      ? [s.endTime]
+      : [],
+  );
 }
 
-/** Whooshes, quirk and relay swap sounds of your critter, in time order. */
+/** By your place, or in a family race the best place of the family. */
+export function finishStinger(
+  result: RaceResult,
+  mine: number,
+  family: readonly number[] = [],
+): StingerId {
+  const lanes = family.length ? family : [mine];
+  const place = Math.min(...lanes.map((l) => racerFor(result, l).place));
+  return place === 1 ? "st-win" : place <= 3 ? "st-podium" : "st-finish";
+}
+
+interface Cue {
+  time: number;
+  id: EffectId;
+}
+
+/** Gadget, quirk and relay swap sounds of your critter, in time order. */
 function cuesFor(result: RaceResult, mine: number): Cue[] {
-  const cues = gadgetUseTimes(result, mine).map(
-    (time): Cue => ({ time, play: whoosh }),
-  );
+  const cues = [
+    ...gadgetUseTimes(result, mine).map(
+      (time): Cue => ({ time, id: "whoosh" }),
+    ),
+    ...gadgetEndTimes(result, mine).map(
+      (time): Cue => ({ time, id: "whoosh-end" }),
+    ),
+  ];
   for (const e of result.events)
     if (e.type === "quirk" && e.lane === mine)
-      cues.push({ time: e.time, play: e.helpful ? blip : boop });
+      cues.push({
+        time: e.time,
+        id: e.helpful ? "quirk-good" : "quirk-silly",
+      });
   for (const leg of relayLegs(result, mine).slice(1))
-    cues.push({ time: leg.time, play: swap });
+    cues.push({ time: leg.time, id: "swap" });
   return cues.sort((a, b) => a.time - b.time);
 }
 
 export interface RaceSounds {
-  /** New race (or none); clears what has fired. */
+  /** New race (or none); clears what has fired and stops the last one. */
   reset(result: RaceResult | null): void;
-  /** Call each frame while racing; does nothing when the clock is frozen. */
-  update(time: number, phase: Phase, frozen: boolean): void;
+  /** The fly-over before the countdown. */
+  intro(): void;
+  /** "Go!": its call and the piece start together. */
+  go(): void;
+  /**
+   * Call each frame while racing, with real seconds; does nothing when the
+   * clock is frozen.
+   */
+  update(time: number, phase: Phase, dt: number, frozen: boolean): void;
+  /** The scene goes; a finish stinger plays on. */
+  stop(): void;
 }
 
-export function createRaceSounds(mine: number): RaceSounds {
+export function createRaceSounds(
+  mine: number,
+  theme: ThemeId,
+  family: readonly number[] = [],
+): RaceSounds {
+  const piece: MusicId = `race-${theme}`;
+  let result: RaceResult | null = null;
   let cues: Cue[] = [];
-  let homeAt = Number.POSITIVE_INFINITY;
   let fired = 0;
-  let cheered = false;
-  let splashed = false;
+  let home = false;
   let lastPhase: Phase | null = null;
+  let leading = false;
+  let clock = 0;
+  let ledAt = Number.NEGATIVE_INFINITY;
+  let step = createStepper(theme);
+
+  const stop = () => {
+    stopStinger("st-intro");
+    if (wantedMusic() === piece) stopMusic(STOP);
+  };
   return {
-    reset(result) {
-      cues = result ? cuesFor(result, mine) : [];
-      homeAt = result
-        ? racerFor(result, mine).finishTime
-        : Number.POSITIVE_INFINITY;
+    reset(next) {
+      stop();
+      if (wantedMusic() === "results") stopMusic(STOP);
+      result = next;
+      cues = next ? cuesFor(next, mine) : [];
       fired = 0;
-      cheered = false;
-      splashed = false;
+      home = false;
       lastPhase = null;
+      leading = false;
+      clock = 0;
+      ledAt = Number.NEGATIVE_INFINITY;
+      step = createStepper(theme);
     },
-    update(time, phase, frozen) {
-      if (frozen) return;
-      if (!splashed && phase === "swim" && lastPhase && lastPhase !== "swim") {
-        splashed = true;
-        splash();
-      }
+    intro() {
+      preloadMusic(piece);
+      if (result) preloadStinger(finishStinger(result, mine, family));
+      playStinger("st-intro");
+    },
+    go() {
+      play("go", { delay: START_DELAY });
+      playMusic(piece);
+    },
+    update(time, phase, dt, frozen) {
+      if (frozen || !result) return;
+      clock += dt;
+      if (phase === "swim" && lastPhase && lastPhase !== "swim") play("splash");
       lastPhase = phase;
       for (let c = cues[fired]; c && time >= c.time; c = cues[fired]) {
         fired++;
-        c.play();
+        play(c.id);
       }
-      if (!cheered && time >= homeAt) {
-        cheered = true;
-        cheer();
+      const { finishTime, segments } = racerFor(result, mine);
+      if (home) return;
+      if (time >= finishTime) {
+        home = true;
+        play("cheer");
+        stopMusic(STOP);
+        playStinger(finishStinger(result, mine, family));
+        // Follows the stinger, while the others still run.
+        playMusic("results");
+        return;
       }
+      if (time >= finishTime * (1 - STRETCH_LEFT)) setStretch(true);
+      if (time >= LEAD_FROM) {
+        const at = positionAt(result, mine, time);
+        const now = result.racers.every(
+          (r) =>
+            r.lane === mine ||
+            positionAt(result as RaceResult, r.lane, time) < at,
+        );
+        if (now && !leading && clock - ledAt >= LEAD_EVERY) {
+          ledAt = clock;
+          play("lead");
+        }
+        leading = now;
+      }
+      const segment = segments.find(
+        (s) => time >= s.startTime && time < s.endTime,
+      );
+      step(dt, phase, segment?.speed ?? 0);
     },
+    stop,
   };
 }

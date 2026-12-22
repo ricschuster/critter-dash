@@ -5,6 +5,8 @@ import {
   useLayoutEffect,
   useReducer,
 } from "preact/hooks";
+import { playMusic } from "../audio/music";
+import { musicFor } from "../audio/screenMusic";
 import { CloseTop } from "../ui/kit/Modal";
 import { expose } from "./expose";
 import { FpsMeter } from "./FpsMeter";
@@ -35,6 +37,7 @@ export function App({ store }: { store: GameStore }) {
     profile || store.screen.id === "settings"
       ? store.screen
       : ({ id: "players" } as const);
+  useEffect(() => playMusic(musicFor(screen)), [screen.id]);
   useEffect(() => {
     // Home says so itself, once its 3D scene has been drawn.
     if (screen.id !== "home") screenReady();

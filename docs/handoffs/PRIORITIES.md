@@ -12,13 +12,13 @@ here; the handoffs hold that.
 
 ## FOCUS NOW
 
-Set 2026-12-22: `0.9.0-beta.2` is an app on the phone and the three tablets
-(`docs/android.md`). The biggest gap is sound.
+Set 2026-12-22: `0.9.0-beta.3` has music and sound (`docs/design/09_sound_and_music.md`).
+Next it needs ears and players.
 
-1. Sound and music: the owner says a beta should not be missing them. Settle the
-   design first (#70, questions in `docs/design/09_sound_and_music.md`), then build
-   music (#71) and effects (#72).
-2. Tablet frame rate: one race on the SM-X200, likely the slowest device (ADR 0003).
+1. Owner listens on the phone and a tablet (#71, #72); what to listen for is in the handoff
+   `2026-12-22c.md`. All of it at once: `/dev/audio.html` on the dev server.
+2. Tablet frame rate: one race on the SM-X200, likely the slowest device (ADR 0003), and
+   whether its race music is there at "Go!".
 3. Family playtests: M2 (#32, stars unaided, feel, too alike?) and M3 (#46, a
    full cup, want another?), plus one Family Race with everyone.
 4. Owner tries on a device: steering feel, sharing and loading a save copy, sounds

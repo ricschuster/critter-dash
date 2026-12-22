@@ -1,4 +1,6 @@
-import { useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { play } from "../../audio/effects";
+import { playStinger } from "../../audio/music";
 import { CUPS, PLAYER_LANE, RACES_PER_CUP } from "../../core/cups";
 import { selectCritter } from "../../core/rewards";
 import type { Critter, RacerResult } from "../../core/types";
@@ -51,6 +53,10 @@ export function ResultsView({
     outcome.cupWon || outcome.newSpecies !== null,
   );
   const [seed] = useState(randomSeed);
+  // In step with the coins counting up.
+  useEffect(() => {
+    if (outcome.coins > 0 && !party) play("coins", { delay: 0.5 });
+  }, []);
 
   const { track, entries } = result.input;
   const critterOf = (r: RacerResult) =>
@@ -295,6 +301,9 @@ function Party(p: {
   );
   const showFriend = page === "friend" && friend !== undefined;
   const hooray = () => (friend ? setPage("friend") : p.onDone());
+  useEffect(() => {
+    if (cup !== null) playStinger("st-cup");
+  }, []);
   // The friend's window answers back itself, as it holds the name.
   useBack(p.store, showFriend ? null : hooray);
   return (
@@ -302,7 +311,7 @@ function Party(p: {
       {showFriend ? (
         <NewFriend store={p.store} friend={friend} onDone={p.onDone} />
       ) : (
-        <Modal label="Cup won">
+        <Modal label="Cup won" quiet>
           <div class="cd-party">
             <span class="cd-party-pic">
               <Icon

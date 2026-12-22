@@ -134,6 +134,7 @@ export function CupMap({ store, screen, profile }: ScreenProps<"cups">) {
               <button
                 type="button"
                 aria-label={`Race ${i + 1}: ${race.track.name}`}
+                data-sound="select"
                 disabled={!raceUnlocked(profile, index, i)}
                 onClick={() =>
                   store.go({

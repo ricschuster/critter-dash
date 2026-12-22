@@ -11,6 +11,7 @@
       "!**/test-results",
       "!**/playwright-report",
       "!**/review-out",
+      "!**/.audio-cache",
       "!**/*.md"
     ]
   },

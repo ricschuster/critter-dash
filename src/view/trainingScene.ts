@@ -12,6 +12,9 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
+import { acornSemitones, play as sound } from "../audio/effects";
+import { createStepper } from "../audio/movement";
+import { setMusicDip } from "../audio/music";
 import {
   createRun,
   FIXED_DT,
@@ -28,17 +31,6 @@ import { createCritterModel, releaseCritterArt } from "./critterModels";
 import { createEffects } from "./effects";
 import { createEnvironment, setupRenderer } from "./environment";
 import { createQuality } from "./quality";
-import {
-  beep,
-  boing,
-  cheer,
-  chime,
-  hum,
-  splash,
-  starPop,
-  tick,
-  whoosh,
-} from "./sound";
 import { createTrainingCamera } from "./training/camera";
 import { createCrowd } from "./training/crowd";
 import { createSteering } from "./training/input";
@@ -49,6 +41,8 @@ import { createSetting } from "./training/settings";
 
 /** Seconds each of "3", "2", "1" and "Go!" shows. */
 const COUNT_STEP = 0.5;
+/** Over two a second, so well under the events and the tune. */
+const ACORN_GAIN = 0.55;
 /** After the line: metres and seconds of slowing down, then the panel. */
 const COAST = 9;
 const COAST_SECONDS = 1.6;
@@ -121,6 +115,7 @@ export function createTrainingScene(
   );
   const pickups = createPickups(work.group, path, setting.pickup, run);
   const crowd = createCrowd(work, length);
+  const footfall = createStepper(theme.id);
   const effects = createEffects({ dust: theme.dust });
   const ring = createMagnetRing();
   scene.add(effects.object, ring.object);
@@ -176,7 +171,7 @@ export function createTrainingScene(
   const show = (next: CountLabel | null) => {
     if (next === label) return;
     label = next;
-    if (next) beep(next === "Go!");
+    if (next) sound(next === "Go!" ? "go" : "count");
     onEvent({ type: "count", label: next });
   };
 
@@ -191,8 +186,12 @@ export function createTrainingScene(
       case "acorn":
       case "golden": {
         const golden = e.type === "golden";
-        if (golden) chime();
-        else tick(e.streak);
+        if (golden) sound("golden");
+        else
+          sound("acorn", {
+            semitones: acornSemitones(e.streak),
+            gain: ACORN_GAIN,
+          });
         path.place(at, x, focus.d - 0.3, setting.pickup.h);
         effects.burst("sparkle", at, golden ? 26 : 5);
         onEvent({
@@ -204,15 +203,15 @@ export function createTrainingScene(
         break;
       }
       case "magnetStart":
-        hum();
+        sound("magnet");
         path.place(at, x, focus.d, setting.pickup.h);
         effects.burst("sparkle", at, 18, 0xff5a6e);
         break;
       case "magnetEnd":
         break;
       case "bump": {
-        boing();
-        if (opts.terrain === "swim") splash();
+        sound("boing");
+        if (opts.terrain === "swim") sound("splash");
         model.react("stumble");
         obstacles.bump(e.distance, e.x);
         const { puff } = setting.obstacles[e.kind];
@@ -221,13 +220,13 @@ export function createTrainingScene(
         break;
       }
       case "starReached":
-        starPop(e.star);
+        sound(`star-${e.star}`);
         onEvent({ type: "star", star: e.star });
         break;
       case "finish":
         stage = "over";
         stars = e.stars;
-        cheer();
+        sound("cheer");
         path.place(at, 0, length + 1, 3);
         effects.burst("confetti", at);
         onEvent({ type: "finish", stars: e.stars });
@@ -245,7 +244,7 @@ export function createTrainingScene(
         return;
       }
       stage = "run";
-      if (opts.terrain === "fly" && run.distance === 0) whoosh();
+      if (opts.terrain === "fly" && run.distance === 0) sound("whoosh");
       show("Go!");
       return;
     }
@@ -263,7 +262,7 @@ export function createTrainingScene(
     } else for (const e of stepRun(run, steering.take(dt), dt)) play(e);
   };
 
-  const draw = (dt: number) => {
+  const draw = (dt: number, real: number) => {
     time += dt;
     let d = run.distance + run.speed * (bot ? owed : run.pending);
     let speed = stage === "run" ? run.speed : 0;
@@ -304,6 +303,7 @@ export function createTrainingScene(
     // A climber waiting for "Go!" holds on almost still.
     const pace = stage === "count" && phase === "climbUp" ? 0.2 : 1;
     model.update(dt * pace, phase, 0, speed);
+    if (stage === "run") footfall(real, phase, speed);
 
     if (speed > 1) {
       path.place(feet, x, d - 0.75, 0.2);
@@ -341,7 +341,7 @@ export function createTrainingScene(
     quality.frame(now);
     const dt = real * speedUp;
     step(dt);
-    draw(dt);
+    draw(dt, real);
     if (over > DONE_SECONDS && !done) {
       done = true;
       opts.onDone(stars);
@@ -356,6 +356,7 @@ export function createTrainingScene(
     setPaused(on) {
       if (on === paused) return;
       paused = on;
+      setMusicDip(on);
       last = -1;
       // Whatever the thumb did meanwhile is forgotten.
       steering.take(0);
@@ -367,6 +368,7 @@ export function createTrainingScene(
     dispose() {
       renderer.setAnimationLoop(null);
       window.removeEventListener("resize", resize);
+      setMusicDip(false);
       steering.dispose();
       pickups.dispose();
       ring.dispose();

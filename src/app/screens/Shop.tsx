@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+import { play } from "../../audio/effects";
 import {
   COLOURS,
   colourHex,
@@ -30,7 +31,6 @@ import {
   TopBar,
 } from "../../ui/kit";
 import type { Framing } from "../../view/homeScene";
-import { blip, cheer } from "../../view/sound";
 import { CritterArrows } from "../CritterArrows";
 import { markReachSeen, newInReach } from "../collect";
 import { useCritterStage } from "../critterStage";
@@ -108,7 +108,8 @@ export function Shop({ store, profile }: ScreenProps<"shop">) {
     setCalm(true);
     setTimeout(() => setCalm(false), CALM_MS);
     scene.current?.celebrate();
-    cheer();
+    play("buy");
+    play("coins", { delay: 0.15 });
   };
 
   const card = (id: string, name: string, pic: preact.ComponentChildren) => (
@@ -116,6 +117,7 @@ export function Shop({ store, profile }: ScreenProps<"shop">) {
       type="button"
       key={id}
       class={`cd-item${tried === id ? " on" : ""}`}
+      data-sound="select"
       aria-pressed={tried === id}
       aria-label={`${name}${worn(id) ? (placed(id) ? ", placed" : ", worn") : owns(id) ? ", yours" : ""}`}
       onClick={() => setTried(id)}
@@ -151,6 +153,7 @@ export function Shop({ store, profile }: ScreenProps<"shop">) {
             <button
               type="button"
               role="tab"
+              data-sound="select"
               key={t.id}
               class={t.id === tab ? "on" : ""}
               aria-selected={t.id === tab}
@@ -240,7 +243,11 @@ export function Shop({ store, profile }: ScreenProps<"shop">) {
                 <CoinsShort short={short} />
               </>
             ) : worn(tried) ? (
-              <Button disabled={calm || tried === NATURAL} onClick={takeOff}>
+              <Button
+                sound={calm ? "none" : undefined}
+                disabled={calm || tried === NATURAL}
+                onClick={takeOff}
+              >
                 {item ? "Put away" : "Take off"}
               </Button>
             ) : (
@@ -250,7 +257,7 @@ export function Shop({ store, profile }: ScreenProps<"shop">) {
                 onClick={() => {
                   put(tried);
                   scene.current?.celebrate();
-                  blip();
+                  play("equip");
                 }}
               >
                 {item ? "Place" : "Wear"}

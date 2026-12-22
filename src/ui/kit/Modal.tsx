@@ -1,6 +1,7 @@
 /** A window over the screen. The keyboard stays inside while it is open. */
 import { type ComponentChildren, createContext } from "preact";
 import { useContext, useLayoutEffect, useRef } from "preact/hooks";
+import { play } from "../../audio/effects";
 
 /** Closes what is open on top, as the phone's back button does. */
 export const CloseTop = createContext<() => void>(() => {});
@@ -22,6 +23,8 @@ export function Modal(p: {
   label: string;
   /** It is there to type in, so the phone's keyboard may come up at once. */
   typing?: boolean;
+  /** It comes with a tune of its own. */
+  quiet?: boolean;
   children: ComponentChildren;
 }) {
   const card = useRef<HTMLDivElement>(null);
@@ -29,6 +32,7 @@ export function Modal(p: {
   useLayoutEffect(() => {
     const at = card.current;
     if (!at) return;
+    if (!p.quiet) play("open");
     const before = document.activeElement;
     const field = p.typing ? at.querySelector("input") : null;
     (field ?? at).focus({ preventScroll: true });

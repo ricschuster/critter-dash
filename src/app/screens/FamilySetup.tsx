@@ -51,6 +51,7 @@ export function FamilySetup(p: {
             type="button"
             class="cd-fair"
             role="switch"
+            data-sound={race.fair ? "toggle-off" : "toggle-on"}
             aria-checked={race.fair}
             onClick={() =>
               change(
@@ -89,6 +90,7 @@ export function FamilySetup(p: {
                   <button
                     type="button"
                     class="cd-family-who"
+                    data-sound="select"
                     aria-pressed={isIn}
                     aria-disabled={opener}
                     aria-label={player.name}

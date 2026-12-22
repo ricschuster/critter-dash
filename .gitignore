@@ -30,3 +30,6 @@ tmp/
 
 # Review screenshots
 review-out/
+
+# Audio samples and work files (scripts/audio)
+.audio-cache/

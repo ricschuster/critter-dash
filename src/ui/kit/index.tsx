@@ -1,6 +1,7 @@
 /** The UI kit: every screen is built from these (styles in kit.css). */
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
+import type { EffectId } from "../../audio/ids";
 import type { Terrain } from "../../core/types";
 import { TerrainIcon } from "../icons";
 import { Coin, Icon, type IconName, Star } from "./icons";
@@ -30,6 +31,8 @@ export interface ButtonProps {
   badge?: number | string;
   disabled?: boolean;
   class?: string;
+  /** What a tap sounds like, where it is not the usual one (clicks.ts). */
+  sound?: EffectId | "none" | undefined;
   onClick: () => void;
   children?: ComponentChildren;
 }
@@ -41,6 +44,10 @@ export function Button(p: ButtonProps) {
       type="button"
       class={`cd-btn ${p.tone ?? "white"} ${p.size ?? ""}${p.hint ? " hint" : ""} ${p.class ?? ""}`}
       aria-label={p.label}
+      data-sound={
+        p.sound ??
+        (p.icon === "back" || p.icon === "close" ? "back" : undefined)
+      }
       disabled={p.disabled}
       onClick={p.onClick}
     >

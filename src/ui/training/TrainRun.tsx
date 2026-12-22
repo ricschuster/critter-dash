@@ -1,9 +1,10 @@
 /** One training run: the 3D scene, its HUD, and the end panel. */
 import { useEffect, useRef, useState } from "preact/hooks";
+import { play } from "../../audio/effects";
+import { isSilent, toggleSilence } from "../../audio/mixer";
 import type { Stars } from "../../core/training";
 import type { PlayerKind } from "../../core/training/players";
 import type { Critter, Terrain } from "../../core/types";
-import { isMuted, setMuted } from "../../view/sound";
 import {
   type CountLabel,
   createTrainingScene,
@@ -32,7 +33,7 @@ export interface TrainRunProps {
 }
 
 function SoundButton() {
-  const [muted, setNow] = useState(isMuted());
+  const [muted, setNow] = useState(isSilent);
   return (
     <button
       type="button"
@@ -40,8 +41,9 @@ function SoundButton() {
       aria-label="Sound"
       aria-pressed={!muted}
       onClick={() => {
-        setMuted(!muted);
-        setNow(!muted);
+        toggleSilence();
+        setNow(isSilent());
+        play("toggle-on");
       }}
     >
       <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">

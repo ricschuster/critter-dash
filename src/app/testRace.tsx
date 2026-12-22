@@ -3,6 +3,8 @@
  * options (`?auto`, `?at`, `?results`, `?cam`, `?seed` and the setup ones).
  */
 import { render } from "preact";
+import { play, preloadEffects } from "../audio/effects";
+import { unlock } from "../audio/mixer";
 import { simulateRace } from "../core/simulation";
 import type { RaceResult } from "../core/types";
 import { Overlay, type RacePhase } from "../ui/Overlay";
@@ -14,7 +16,6 @@ import {
   yourLane,
 } from "../view/raceOptions";
 import { createScene } from "../view/scene";
-import { beep, unlock } from "../view/sound";
 import { expose } from "./expose";
 
 const app = document.getElementById("app");
@@ -28,6 +29,7 @@ const jumpToResults = opts.auto && params.has("results");
 const showFps = params.has("fps");
 const reviewCam = opts.cam !== "chase";
 const players = reviewPlayers(opts);
+preloadEffects();
 let scene = createScene(app, opts);
 
 let result: RaceResult | null = null;
@@ -173,7 +175,7 @@ function onFrame(now: number) {
   const label = scene.countdownLabel;
   if (label !== count) {
     count = label;
-    if (label !== null) beep(label === "Go!");
+    if (label !== null && label !== "Go!") play("count");
     publish();
   }
   if (phase === "racing" && scene.finished) {

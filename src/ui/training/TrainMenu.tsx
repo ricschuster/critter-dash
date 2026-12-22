@@ -36,6 +36,7 @@ export function TrainMenu(p: TrainMenuProps) {
             key={t}
             class={`cd-btn tr-tile t-${t}${room && t === p.suggested ? " hint" : ""}`}
             aria-label={SKILL_NAMES[t]}
+            data-sound="select"
             onClick={() => p.onPick(t)}
           >
             <PlacePicture terrain={t} />

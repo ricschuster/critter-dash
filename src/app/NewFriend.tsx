@@ -1,5 +1,8 @@
 /** The welcome window for a new friend, where they can be named at once. */
-import { useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { play } from "../audio/effects";
+import { critterSound } from "../audio/ids";
+import { playStinger } from "../audio/music";
 import { type OwnedCritter, renameCritter } from "../core/profile";
 import { MAX_NAME } from "../core/save";
 import { Button, CritterFace, Modal } from "../ui/kit";
@@ -24,8 +27,16 @@ export function NewFriend(p: {
     p.onDone();
   };
   useBack(p.store, done);
+  useEffect(() => {
+    // The new friend's own motif, once the tune is over.
+    const tune = playStinger("st-friend");
+    const motif = critterSound(speciesId);
+    if (!motif) return;
+    const id = setTimeout(() => play(motif), (tune || 0.3) * 1000);
+    return () => clearTimeout(id);
+  }, []);
   return (
-    <Modal label="New friend">
+    <Modal label="New friend" quiet>
       <div class="cd-party">
         <span class="cd-party-pic">
           <CritterFace speciesId={speciesId} />

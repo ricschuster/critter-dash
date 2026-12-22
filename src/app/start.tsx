@@ -1,10 +1,12 @@
 /** Opens the game. */
 import { render } from "preact";
+import { listenForClicks } from "../audio/clicks";
+import { preloadEffects } from "../audio/effects";
+import { unlock } from "../audio/mixer";
 import { STARTER_SPECIES } from "../core/critters";
 import { activeOwned, toRaceCritter } from "../core/profile";
 import type { SaveStorage } from "../core/save";
 import { drawAhead } from "../ui/kit/portraits";
-import { unlock } from "../view/sound";
 import { App } from "./App";
 import { codeLoaded, faceDrawn, isLoading } from "./loading";
 import { trainingOptions } from "./options";
@@ -59,6 +61,9 @@ const ui = document.getElementById("ui");
 if (!ui) throw new Error("missing mount point");
 // Sound may only start inside a tap.
 window.addEventListener("pointerup", unlock);
+window.addEventListener("keydown", unlock);
+listenForClicks(document);
+preloadEffects();
 const store = new GameStore(storage());
 if (trainingOptions(new URLSearchParams(location.search))) {
   // Straight into a mini-game, as the first player there is.

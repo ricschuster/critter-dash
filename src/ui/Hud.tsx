@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { play } from "../audio/effects";
+import { isSilent, toggleSilence } from "../audio/mixer";
 import type { RaceResult, SectionKind } from "../core/types";
 import {
   type HudGadget,
@@ -9,7 +11,6 @@ import {
 } from "../view/hudState";
 import { overhead } from "../view/readout";
 import { allFriends, type TeamSlot } from "../view/relay";
-import { isMuted, setMuted } from "../view/sound";
 import { Face, KindIcon } from "./icons";
 import { GadgetPic } from "./kit/portraits";
 import "./hud.css";
@@ -173,7 +174,7 @@ export function Hud({ result, mine, players, getTime, subscribe }: HudProps) {
   const [state, setState] = useState<HudState>(() =>
     hudState(result, mine, getTime(), players),
   );
-  const [muted, setMutedState] = useState(isMuted());
+  const [muted, setMutedState] = useState(isSilent);
   const sig = useRef(signature(state));
 
   useEffect(() => {
@@ -222,8 +223,9 @@ export function Hud({ result, mine, players, getTime, subscribe }: HudProps) {
         aria-label="Sound"
         aria-pressed={muted}
         onClick={() => {
-          setMuted(!muted);
-          setMutedState(!muted);
+          toggleSilence();
+          setMutedState(isSilent());
+          play("toggle-on");
         }}
       >
         <SoundIcon muted={muted} />

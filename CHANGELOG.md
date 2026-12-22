@@ -5,6 +5,21 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.9.0-beta.3] - 2026-12-22
+
+### Added
+
+- Music: a Critter Dash theme, a piece for each of the six worlds that lifts for the last
+  stretch, pieces for training, the race menus, the shop, the results and the ending, and
+  short fanfares.
+- A full set of sound effects, among them buttons, steps, paddling, flapping and climbing,
+  and a tiny tune for each critter.
+- Music and sounds have a switch each in the settings.
+
+### Changed
+
+- All earlier sounds are replaced by ones made from recorded instruments and objects.
+
 ## [0.9.0-beta.2] - 2026-12-22
 
 ### Added

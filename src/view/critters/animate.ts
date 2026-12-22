@@ -32,7 +32,10 @@ const REST = {
   hindBase: 0,
   hindSwing: 0,
   hindOut: 0,
+  /** Raises the face; below 0 looks at the wall when climbing. */
   headUp: 0,
+  /** Share of quick looks to the side while busy. */
+  glance: 0,
   earBack: 0,
   tailUp: 0,
   tailBob: 0,
@@ -94,7 +97,8 @@ const POSES: Record<Phase | "idle", Partial<Pose>> = {
     hindBase: 0.1,
     hindSwing: 0.7,
     hindOut: 0.4,
-    headUp: 0.25,
+    headUp: -0.95,
+    glance: 1,
     earBack: 0.15,
     tailUp: 0.25,
     tailBob: 0.1,
@@ -116,7 +120,7 @@ const POSES: Record<Phase | "idle", Partial<Pose>> = {
     hindBase: -0.2,
     hindSwing: 0.9,
     hindOut: 0.2,
-    headUp: 0.1,
+    headUp: -0.6,
     tailBob: 0.25,
     sway: 0.2,
     flutter: 0.6,
@@ -191,7 +195,7 @@ export function createAnimator(traits: Traits, seed: number) {
       if (!idle) goal.lean += traits.lean?.[leanKey] ?? 0;
       if (phase === "swim") goal.lift += traits.float ?? 0;
       if (traits.biped && phase === "glide") goal.headUp += 0.75;
-      if (traits.biped && phase === "climbUp") goal.headUp += 0.2;
+      if (traits.biped && phase === "climbUp") goal.headUp += 0.25;
       if (riding) {
         // Sitting on a ride: legs out, no running.
         Object.assign(goal, {
@@ -241,6 +245,9 @@ export function createAnimator(traits: Traits, seed: number) {
       const slow = Math.sin(time * 0.8 + seed * 2);
       const look =
         pose.calm * smooth(0.2, 0.7, Math.abs(slow)) * Math.sign(slow);
+      const peek = Math.sin(time * 1.1 + seed * 3);
+      const glance =
+        pose.glance * smooth(0.86, 0.97, Math.abs(peek)) * Math.sign(peek);
       const waddle = traits.biped ? Math.sin(step) * 0.16 * pose.gallop : 0;
       const swayAt = (lag: number) =>
         pose.sway *
@@ -256,7 +263,7 @@ export function createAnimator(traits: Traits, seed: number) {
         squash: 1 + pose.calm * 0.012 * breath,
         stretch: 1 + pose.stretch * Math.sin(step + 0.4),
         breathe: 1 + 0.018 * breath,
-        headYaw: look * 0.3 + swayAt(2) * 0.15,
+        headYaw: look * 0.3 + glance * 0.75 + swayAt(2) * 0.15,
         headRoll: look * 0.12 - pose.roll * 0.5 * Math.sin(step) - waddle * 0.6,
         headPitch:
           pose.headUp -

@@ -33,7 +33,7 @@ section, then ask what to take from it.
 
 ## Scope
 
-A free, offline hobby game: web first (Android wrapper maybe later), races
+A free, offline hobby game: web first, also an Android app (ADR 0005), races
 against computer critters or the family on one device, watch-only races,
 mini-game training, cups and other race modes, critter collecting, cosmetics, a
 home habitat. Not: online play or accounts, ads or
@@ -44,7 +44,8 @@ anything from Pocket Champs. Do not expand scope without a design note in
 ## Stack
 
 TypeScript (strict), Three.js (pinned), Vite, and Preact for HTML and CSS menus
-over the 3D canvas; Vitest, Playwright and Biome for checks (ADR 0003). Game
+over the 3D canvas; Vitest, Playwright and Biome for checks (ADR 0003), Capacitor for
+the Android app (ADR 0005). Game
 rules live in `src/core/` and never import Three.js, Preact or the DOM. No
 server; saves on the device. Every dependency's licence must allow the
 project's non-commercial licences (ADR 0002).
@@ -67,6 +68,8 @@ All are quick; the whole `check` runs in a few seconds.
 - `npm run playui -- [play|themes|memory|storage|modes]`: plays the real game in a browser and checks it (not a gate).
 - `npm run watch -- [query] [portrait|landscape]`: plays one live race on an emulated Pixel 7 and writes a frame sheet to `review-out/watch-<orientation>/sheet.png` for camera review (not a gate).
 - `npm run icons`: redraws the app icons from our own critter art.
+- `npm run android:apk`: builds the Android app (debug APK; `docs/android.md`).
+- `npm run android:install`: installs it on every connected device and starts it.
 
 Review URLs: `?test` opens the old race test menu, `?auto&seed=7&at=<s>` freezes a
 race, `?theme=<id>` and `?gadget=<id>` override it, `?relay` makes every lane a

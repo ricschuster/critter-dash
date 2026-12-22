@@ -62,6 +62,12 @@ The sky at the top is `#2f9bf0`, the foot `#d6f3ff`.
 - `npm run android:apk` builds, `npm run android:install` puts it on every connected
   device and starts it. Steps for the owner: `docs/android.md`.
 
+**Built.** `android/` is the Capacitor 8 project; `MainActivity` handles full
+screen, cutout and back (Capacitor alone would close the app). Capacitor's own
+inset handling stays on, as it shrinks the page above the keyboard. `src/app/native.ts`
+is the one module that knows of the app. The version code comes from the version
+(0.9.0-beta.2 is 90002). Rotation follows the device's rotation lock.
+
 ## Checks on the devices (owner, when the cable is there)
 
 - One race with frame rate shown on the slowest tablet (ADR 0003).

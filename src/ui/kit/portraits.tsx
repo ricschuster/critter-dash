@@ -89,8 +89,13 @@ export function drawAhead(
 
 function usePicture(key: string, draw: () => string): string {
   const [, setDrawn] = useState("");
+  const url = done.get(key);
   useEffect(() => {
-    if (done.has(key)) return;
+    if (done.has(key)) {
+      // Drawn ahead between the render and now: render again to show it.
+      if (!url) setDrawn(key);
+      return;
+    }
     let wanted = true;
     enqueue(() => {
       if (!wanted) return;
@@ -101,7 +106,7 @@ function usePicture(key: string, draw: () => string): string {
       wanted = false;
     };
   }, [key]);
-  return done.get(key) ?? "";
+  return url ?? "";
 }
 
 export function CritterFace(look: Look) {

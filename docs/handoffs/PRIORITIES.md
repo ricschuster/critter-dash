@@ -12,26 +12,23 @@ here; the handoffs hold that.
 
 ## FOCUS NOW
 
-Set 2026-12-21: M1 done, playtest passed. All four training mini-games
-designed (`docs/design/05_training_mini_games.md`): one game, four looks.
+Set 2026-12-21: playable prototype built (`docs/design/06_prototype.md`). It now
+needs people, not code.
 
-1. #26 training rewards rules (stars to points, cup ceiling, soft slowdown),
-   pure core code with unit tests.
-2. #27 run mini-game, with the base all four share.
-3. Tablet frame-rate check for ADR 0003 (phone passed at 60 fps), with the
-   race scene: open the game with `?fps`.
-4. Owner reads the brief and core design note and corrects them (#7).
+1. Owner plays it on the phone and reads the rulings in note 06, most of all
+   the changed numbers (training gain, cup 1 rivals, Cloud Whale terrains).
+2. Tablet frame-rate check (ADR 0003): add `?fps`, play a cup race.
+3. Family playtests: M2 (#32, stars unaided, feel, too alike?) and M3 (#46, a
+   full cup, want another?).
+4. Sounds: nobody has listened to the new ones.
+5. Owner reads the brief and core design note (#7).
 
-## NOW: M2 training
+## NOW: after the playtests
 
-Exit test: the youngest player gets at least 1 star in each mini-game unaided;
-each game feels good on a phone (#32). Also ask whether the four feel too
-alike. Order: #26, #27, then swim (#28), climb (#29), fly (#30) as new looks,
-and the training screen (#31).
-
-Small leftovers from M1: gadget icon is a plain ring, climb icon reads as
-")))", `leaningSwing` cleanup in `harness.ts`, no unit tests for `main.tsx`
-flow edge cases.
+- Tune pace, steering and star levels from what the playtests show.
+- Hosting: installing to a home screen needs https (for example GitHub Pages).
+- More species, up to the 10 to 12 in the core design note.
+- Races from later cups are a sure top 3 for a fully trained critter in race 1.
 
 ## Milestone order
 

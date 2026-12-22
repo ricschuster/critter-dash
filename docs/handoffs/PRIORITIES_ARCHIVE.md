@@ -5,6 +5,11 @@ read at session start; search it when you need the history of an item.
 
 ## 2026-12-21
 
+- Playable prototype built in one session (`06_prototype.md`): training rewards
+  and the four mini-games (#26 to #31), the MVP loop (#33 to #43, #45), cups 2
+  to 6, boxes, shop, species, cosmetics and special rules (#47 to #53), and the
+  home habitat (#54).
+- M1 leftovers done: gadget and climb icons.
 - Owner approved the test menu and results (#20).
 - M1 playtest passed (#21); races fine without commentary, #44 closed.
 - Training mini-games designed (#22 to #25): one steer-and-collect game with

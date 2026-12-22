@@ -453,11 +453,12 @@ export class RacePlayer {
   /** Your whole team cheers at the finish. */
   private cheerers(lane: Lane, i: number, dt: number): void {
     if (!this.result || i !== this.mine || lane.members.length === 1) return;
-    if (this.time < racerFor(this.result, i).finishTime) return;
+    const since = this.time - racerFor(this.result, i).finishTime;
+    if (since < 0) return;
     const rest = lane.members.filter((m) => m !== lane.active);
     rest.forEach((m, k) => {
       const [x, z] = CHEERS[k % CHEERS.length] as readonly [number, number];
-      const wait = this.sinceFinish - (k + 1) * CHEER_STEP;
+      const wait = since - (k + 1) * CHEER_STEP;
       if (wait < 0) return;
       if (!m.greeted) {
         m.greeted = true;

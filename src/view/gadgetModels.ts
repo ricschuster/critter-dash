@@ -120,6 +120,8 @@ function paws(root: Group, shape: ShapeName, four: boolean): Mesh[] {
   return names.map((name, i) => {
     const m = add(root, shape, TOY, i % 2 ? 1 : -1);
     m.name = name;
+    // Lost in the critter's own shadow, and each would cost a draw call.
+    m.castShadow = false;
     return m;
   });
 }
@@ -279,7 +281,7 @@ const BUILDS: Record<string, Build> = {
           (0.06 + 0.12 * k) * wave(t, 2.6 + 3 * k),
         );
         clock.rotation.y = turn;
-        clock.scale.setScalar(0.86 + k * (0.24 + 0.05 * wave(t, 9)));
+        clock.scale.setScalar(0.84 + k * (0.12 + 0.05 * wave(t, 9)));
         const u = (t * 1.3) % 1;
         seeds.position.set(0, 0.56 + 0.22 * u, 0.02 + 0.3 * u);
         seeds.rotation.y = -turn * 0.6;

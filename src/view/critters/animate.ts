@@ -142,7 +142,7 @@ const POSES: Record<Phase | "idle", Partial<Pose>> = {
     hindBase: -0.2,
     hindSwing: 0.9,
     hindOut: 0.2,
-    headUp: -0.6,
+    headUp: -0.85,
     tailBob: 0.25,
     sway: 0.2,
     flutter: 0.6,

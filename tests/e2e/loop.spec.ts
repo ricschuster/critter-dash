@@ -176,6 +176,7 @@ test("winning a cup brings a trophy and a new friend", async ({ page }) => {
   await shot(page, "home-small");
 
   await button(page, "Race").click();
+  await button(page, "Cups").click();
   await onScreen(page, "cups");
   await checkFit(page);
   await shot(page, "cups-small");
@@ -233,6 +234,7 @@ test("leaving a race early costs nothing", async ({ page }) => {
   await page.goto("/");
   await onScreen(page, "home");
   await button(page, "Race").click();
+  await button(page, "Cups").click();
   await button(page, /^Race 5/).click();
   await button(page, "Go!").click();
   await page.waitForFunction(() => window.__critterDash?.phase === "countdown");
@@ -272,6 +274,7 @@ test("winning the last cup ends in a celebration", async ({ page }) => {
   await onScreen(page, "home");
   await expect(page.locator(".cd-champion")).toHaveCount(0);
   await button(page, "Race").click();
+  await button(page, "Cups").click();
   await button(page, /^Race 5/).click();
   await button(page, "Go!").click();
   await onScreen(page, "results");
@@ -299,6 +302,7 @@ test("winning the last cup ends in a celebration", async ({ page }) => {
   await page.waitForTimeout(1200);
   await page.screenshot({ path: "review-out/final-home-champion.png" });
   await button(page, "Race").click();
+  await button(page, "Cups").click();
   await onScreen(page, "cups");
   await expect(
     page.getByRole("heading", { name: "Starlight Cup" }),

@@ -6,6 +6,7 @@
  *   play     from an empty save through cup 1 and into cup 2 with the new friend
  *   themes   one race in every cup, upright and sideways, from a made-up save
  *   memory   20 rounds of home, train, race and results; counts WebGL objects
+ *   modes    several races of every mode from different saves
  *   storage  opens with a broken and with a blocked localStorage
  * Settings: PLAY_BOT=loose|decent|best, PLAY_SEED=<n>, PLAY_SPEED=<n>,
  * PLAY_ROUNDS=<n>.
@@ -23,8 +24,9 @@ import {
 import { cosmeticPrice } from "../src/core/cosmetics";
 import { CUPS } from "../src/core/cups";
 import { GADGETS, TIER_INFO, tierOpenFrom } from "../src/core/gadgets";
+import { type RaceRef, settle, settleFamily } from "../src/core/modes";
 import { activeOwned, newCritter, type Profile } from "../src/core/profile";
-import { applyRace, applyTraining } from "../src/core/rewards";
+import { applyTraining } from "../src/core/rewards";
 import { createRng } from "../src/core/rng";
 import { createProfile } from "../src/core/save";
 import type { Stars } from "../src/core/training";
@@ -213,9 +215,13 @@ class Player {
     });
   }
 
-  async save(): Promise<Profile> {
+  async saves(): Promise<Profile[]> {
     const text = await this.page.evaluate((k) => localStorage.getItem(k), KEY);
-    const profile = JSON.parse(text ?? "null")?.profiles?.[0] as Profile;
+    return JSON.parse(text ?? "null")?.profiles ?? [];
+  }
+
+  async save(): Promise<Profile> {
+    const [profile] = await this.saves();
     if (!profile) throw new Error("nothing saved");
     check(profile.coins >= 0, `${this.name}: ${profile.coins} coins`);
     return profile;
@@ -270,9 +276,40 @@ class Player {
     return stars;
   }
 
-  /** From the setup screen to the results, checked against the core rules. */
+  /** From home to the cup map, past the hub once it is there. */
+  async toCups(): Promise<void> {
+    const cleared = (await this.save()).steps.some((n) => n > 0);
+    await this.tap("Race");
+    if (cleared) {
+      await this.screen("races");
+      await this.tap("Cups");
+    }
+    await this.screen("cups");
+  }
+
+  /** The skill that the results say lost the most time. */
+  async lostSkill(): Promise<Terrain | undefined> {
+    const row = this.page.locator(".cd-why .why-row:has(.train)");
+    return (await row.count())
+      ? ((await row.getAttribute("data-terrain")) as Terrain)
+      : undefined;
+  }
+
   async race(cup: number, race: number, picture = "") {
+    return this.raceOf({ mode: "cup", cup, race }, picture);
+  }
+
+  /** From the setup screen to the results, checked against the core rules. */
+  async raceOf(ref: RaceRef, picture = "") {
     const { page } = this;
+    const title =
+      ref.mode === "cup"
+        ? `${ref.cup + 1}.${ref.race + 1}`
+        : ref.mode === "trail"
+          ? `${ref.terrain} trail ${ref.step + 1}`
+          : ref.mode === "relay"
+            ? `relay ${ref.step + 1}`
+            : ref.mode;
     const before = await this.save();
     await this.tap("Go!");
     if (picture) {
@@ -286,16 +323,16 @@ class Player {
     await this.screen("results");
     const text = await page.locator(".cd-places li.mine > b").innerText();
     const place = Number(text);
-    const due = applyRace(before, cup, race, place);
+    const due = settle(before, ref, place, await this.lostSkill());
     const after = await this.save();
     check(
       same(due.profile, { ...after, lastGadget: before.lastGadget }),
-      `race ${cup + 1}.${race + 1}, place ${place}, was not paid exactly once`,
+      `race ${title}, place ${place}, was not paid exactly once`,
     );
     const gain = await page.locator(".cd-gain").first().innerText();
     check(gain.trim() === `+${due.coins}`, `results show ${gain}`);
     log(
-      `race ${cup + 1}.${race + 1} with ${after.lastGadget}: place ${place}, ` +
+      `race ${title} with ${after.lastGadget}: place ${place}, ` +
         `+${due.coins} coins, ${due.boxes} boxes, now ${after.coins} coins` +
         `${due.advanced ? ", through" : ""}${due.cupWon ? ", CUP WON" : ""}`,
     );
@@ -462,8 +499,7 @@ async function play(browser: Browser): Promise<void> {
     const cup = p.cup;
     const race = p.steps[cup] as number;
     if (cup > 0 && race >= 2) break;
-    await me.tap("Race");
-    await me.screen("cups");
+    await me.toCups();
     if (once(`cups${cup}`)) await me.shot(`cups-${cup + 1}`);
     await me.tap(new RegExp(`^Race ${race + 1}:`));
     await me.screen("setup");
@@ -496,6 +532,8 @@ async function play(browser: Browser): Promise<void> {
         await me.shot("retry-setup");
         await me.tap("Back");
         await me.tap("Back");
+        // A replay may be lost before the first race is cleared.
+        if ((await me.save()).steps.some((n) => n > 0)) await me.tap("Back");
       } else if (rng.next() < 0.35) await me.reload("the results");
       else await me.tap("Home");
     }
@@ -566,8 +604,7 @@ async function themes(browser: Browser): Promise<void> {
       });
       await me.screen("home");
       await me.shot("home");
-      await me.tap("Race");
-      await me.screen("cups");
+      await me.toCups();
       await me.shot("cups");
       await me.tap(new RegExp(`^Race ${race + 1}:`));
       await me.screen("setup");
@@ -620,7 +657,7 @@ async function memory(browser: Browser): Promise<void> {
     );
     await me.tap("Done");
     await me.tap("Back");
-    await me.tap("Race");
+    await me.toCups();
     // Every race of the last cup in turn, as each builds another world.
     await me.tap(new RegExp(`^Race ${(i % 4) + 1}:`));
     await me.race(5, i % 4);
@@ -690,7 +727,122 @@ async function storage(browser: Browser): Promise<void> {
   await blocked.context.close();
 }
 
-const PARTS = { play, themes, memory, storage };
+/** Every mode from a modest, a middling and a full save, three races each. */
+async function modes(browser: Browser): Promise<void> {
+  for (const [cup, race] of [
+    [1, 0],
+    [3, 2],
+    [5, 4],
+  ] as const) {
+    const others = [playerAt(0, 1), playerAt(cup, 0)].map((p, i) => ({
+      ...p,
+      id: `other${i}`,
+      name: ["Ben", "Ada"][i] as string,
+    }));
+    const name = `modes${cup + 1}`;
+    const me = await Player.open(browser, name, {
+      profiles: [playerAt(cup, race), ...others],
+      sideways: cup === 3,
+      query: "speed=25",
+    });
+    const enter = async (mode: string) => {
+      await me.tap("Race");
+      await me.screen("races");
+      await me.tap(mode);
+    };
+    /** Closes the window of a new friend, if there is one. */
+    const welcome = async () => {
+      const hooray = me.page.getByRole("button", { name: "Hooray!" });
+      if (!(await hooray.count())) return;
+      await me.shot("new-friend");
+      await me.tap("Hooray!");
+    };
+    await me.tap(/^Mia/);
+    await me.screen("home");
+
+    await enter("Wild Race");
+    for (let i = 0; i < 4; i++) {
+      await me.screen("setup");
+      if (i === 1) await me.tap("New track");
+      await me.raceOf({ mode: "wild", seed: 0 });
+      await me.tap("Race on");
+    }
+    await me.tap("Back");
+    await me.tap("Back");
+
+    await enter("Skill Trails");
+    for (const [i, terrain] of (
+      ["run", "swim", "climb", "fly"] as const
+    ).entries()) {
+      await me.screen("trails");
+      await me.page.locator(`.cd-trail-tabs button.t-${terrain}`).tap();
+      const step = i % (cup + 1);
+      await me.tap(new RegExp(`^Race ${step + 1}:`));
+      await me.raceOf({ mode: "trail", terrain, step });
+      await welcome();
+      await me.tap("Back");
+    }
+    await me.tap("Back");
+    await me.tap("Back");
+
+    await enter("Relay");
+    for (let i = 0; i < 3; i++) {
+      await me.screen("relays");
+      const step = i % cup;
+      await me.tap(new RegExp(`^Race ${step + 1}:`));
+      await me.raceOf({ mode: "relay", step });
+      await welcome();
+      await me.tap("Back");
+    }
+    await me.tap("Back");
+    await me.tap("Back");
+    await enter("Family Race");
+    for (let i = 0; i < 3; i++) {
+      await me.screen("setup");
+      const ids = ["mia", "other0", "other1"].slice(0, i === 2 ? 2 : 3);
+      if (i === 1) await me.page.getByRole("switch").tap();
+      if (i === 2) await me.tap("Ada");
+      const before = await me.saves();
+      await me.tap("Go!");
+      await me.screen("results");
+      const placed = await me.page
+        .locator(".cd-places li.member")
+        .evaluateAll((rows) =>
+          rows.map((li) => [
+            li.querySelector(".cd-place-name")?.textContent ?? "",
+            Number(li.querySelector("b")?.textContent),
+          ]),
+        );
+      const places = Object.fromEntries(
+        placed.map(([n, place]) => [
+          before.find((p) => p.name === n)?.id ?? "",
+          Number(place),
+        ]),
+      );
+      const due = settleFamily(
+        before,
+        {
+          mode: "family",
+          seed: 0,
+          fair: i === 0,
+          players: ids.map((profileId) => ({ profileId, gadgetId: null })),
+        },
+        places,
+      );
+      check(due.winner !== "", `${name}: family places are incomplete`);
+      check(
+        same(due.profiles, await me.saves()),
+        `${name}: family race ${i + 1} was not paid exactly once`,
+      );
+      log(`family race: ${JSON.stringify(places)}, winner ${due.winner}`);
+      if (i < 2) await me.tap("Again!");
+    }
+    await me.shot("family-results");
+    await me.context.close();
+  }
+}
+
+const PARTS = { play, themes, memory, modes, storage };
 type Part = keyof typeof PARTS;
 const wanted = process.argv.slice(2);
 const parts = (Object.keys(PARTS) as Part[]).filter(

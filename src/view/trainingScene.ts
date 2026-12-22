@@ -1,0 +1,376 @@
+/**
+ * One training run in 3D: the shared base of the four mini-games
+ * (docs/design/05_training_mini_games.md). It steps the core rules, draws the
+ * state and passes events on; the HUD and the rewards are the caller's.
+ */
+import {
+  Color,
+  type Fog,
+  Group,
+  Quaternion,
+  Scene,
+  Vector3,
+  WebGLRenderer,
+} from "three";
+import {
+  createRun,
+  FIXED_DT,
+  MAGNET_SECONDS,
+  type RunEvent,
+  type RunState,
+  type Stars,
+  steerRun,
+  stepRun,
+} from "../core/training";
+import { createPlayer, type PlayerKind } from "../core/training/players";
+import type { Critter, Terrain } from "../core/types";
+import { createCritterModel, releaseCritterArt } from "./critterModels";
+import { createEffects } from "./effects";
+import { createEnvironment, setupRenderer } from "./environment";
+import {
+  beep,
+  boing,
+  cheer,
+  chime,
+  hum,
+  splash,
+  starPop,
+  tick,
+  whoosh,
+} from "./sound";
+import { createTrainingCamera } from "./training/camera";
+import { createSteering } from "./training/input";
+import { createMagnetRing } from "./training/magnetRing";
+import { createObstacles } from "./training/obstacles";
+import { createPickups } from "./training/pickups";
+import { createSetting } from "./training/settings";
+
+/** Seconds each of "3", "2", "1" and "Go!" shows. */
+const COUNT_STEP = 0.5;
+/** After the line: metres and seconds of slowing down, then the panel. */
+const COAST = 9;
+const COAST_SECONDS = 1.6;
+const DONE_SECONDS = 2.1;
+/** Seconds for the critter to turn to the camera. */
+const TURN_SECONDS = 0.45;
+
+export type CountLabel = "3" | "2" | "1" | "Go!";
+
+export type TrainingEvent =
+  | { type: "count"; label: CountLabel | null }
+  /** An acorn (1) or golden acorn (5) at a place on the screen, in pixels. */
+  | { type: "collect"; worth: number; points: number; x: number; y: number }
+  | { type: "star"; star: Stars }
+  | { type: "steered" }
+  /** Crossed the line: the run counts from here. */
+  | { type: "finish"; stars: Stars };
+
+export interface TrainingOptions {
+  terrain: Terrain;
+  critter: Critter;
+  seed: number;
+  onEvent(event: TrainingEvent): void;
+  /** The critter has cheered; time for the end panel. */
+  onDone(stars: Stars): void;
+  /** Runs the clock this many times as fast; 1 is normal. */
+  speed?: number;
+  /** A simulated player steers, for tests and review. */
+  bot?: PlayerKind;
+}
+
+export interface TrainingScene {
+  /** Stops the clock, or counts down again and goes on. */
+  setPaused(paused: boolean): void;
+  readonly run: Readonly<RunState>;
+  /** Draw calls of the last frame, shadows included. */
+  readonly drawCalls: number;
+  dispose(): void;
+}
+
+export function createTrainingScene(
+  container: HTMLElement,
+  opts: TrainingOptions,
+): TrainingScene {
+  const { onEvent } = opts;
+  const speedUp = opts.speed ?? 1;
+  const renderer = new WebGLRenderer({
+    antialias: true,
+    powerPreference: "high-performance",
+  });
+  setupRenderer(renderer);
+  container.appendChild(renderer.domElement);
+
+  const run = createRun(opts.seed);
+  const { length } = run.course;
+  const bot = opts.bot ? createPlayer(opts.bot, opts.seed) : null;
+  const setting = createSetting(opts.terrain, run.course);
+  const { path, work, theme } = setting;
+
+  const scene = new Scene();
+  scene.add(work.group);
+  const env = createEnvironment(scene, theme, setting.environment);
+  const fog = scene.fog as Fog | null;
+  const farFog = new Color(setting.fog ?? theme.sky.horizon);
+  const nearFog = new Color(theme.sky.horizon);
+  const obstacles = createObstacles(
+    work,
+    setting.obstacles,
+    run.course.obstacles,
+  );
+  const pickups = createPickups(work.group, path, setting.pickup, run);
+  const effects = createEffects({ dust: theme.dust });
+  const ring = createMagnetRing();
+  scene.add(effects.object, ring.object);
+
+  const model = createCritterModel(opts.critter);
+  const body = new Group();
+  body.add(model.root);
+  scene.add(body);
+
+  const cam = createTrainingCamera(path, length, setting.cameraHeight);
+  let width = 1;
+  let height = 1;
+  const resize = () => {
+    width = container.clientWidth || window.innerWidth;
+    height = container.clientHeight || window.innerHeight;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(width, height, false);
+    cam.resize(width, height);
+  };
+  resize();
+  window.addEventListener("resize", resize);
+  const steering = createSteering(container, () => {
+    onEvent({ type: "steered" });
+  });
+
+  let stage: "count" | "run" | "over" = "count";
+  let paused = false;
+  let label: CountLabel | null = null;
+  /** Seconds into the countdown; "Go!" shows on for a moment after it. */
+  let count = 0;
+  /** Seconds since the finish line. */
+  let over = 0;
+  let stars: Stars = 1;
+  let done = false;
+  let time = 0;
+  let owed = 0;
+  let drawCalls = 0;
+  /** The critter as drawn: eased a little, so steps never show. */
+  let x = 0;
+  let sideways = 0;
+  let cheered = false;
+  const focus = { x: 0, d: 0, time: 0 };
+  const at = new Vector3();
+  const feet = new Vector3();
+  const lean = new Quaternion();
+  const AXIS = {
+    x: new Vector3(1, 0, 0),
+    y: new Vector3(0, 1, 0),
+    z: new Vector3(0, 0, 1),
+  };
+
+  const show = (next: CountLabel | null) => {
+    if (next === label) return;
+    label = next;
+    if (next) beep(next === "Go!");
+    onEvent({ type: "count", label: next });
+  };
+
+  /** Where a place on the course is on the screen, in pixels. */
+  const toScreen = (px: number, d: number) => {
+    path.place(at, px, d, setting.pickup.h).project(cam.camera);
+    return { x: ((at.x + 1) / 2) * width, y: ((1 - at.y) / 2) * height };
+  };
+
+  const play = (e: RunEvent) => {
+    switch (e.type) {
+      case "acorn":
+      case "golden": {
+        const golden = e.type === "golden";
+        if (golden) chime();
+        else tick(e.streak);
+        path.place(at, x, focus.d - 0.3, setting.pickup.h);
+        effects.burst("sparkle", at, golden ? 26 : 5);
+        onEvent({
+          type: "collect",
+          worth: golden ? 5 : 1,
+          points: run.points,
+          ...toScreen(x, focus.d),
+        });
+        break;
+      }
+      case "magnetStart":
+        hum();
+        path.place(at, x, focus.d, setting.pickup.h);
+        effects.burst("sparkle", at, 18, 0xff5a6e);
+        break;
+      case "magnetEnd":
+        break;
+      case "bump": {
+        boing();
+        if (opts.terrain === "swim") splash();
+        model.react("stumble");
+        obstacles.bump(e.distance, e.x);
+        const { puff } = setting.obstacles[e.kind];
+        path.place(at, e.x, e.distance, 0.8);
+        effects.burst(puff.kind, at, undefined, puff.colour);
+        break;
+      }
+      case "starReached":
+        starPop(e.star);
+        onEvent({ type: "star", star: e.star });
+        break;
+      case "finish":
+        stage = "over";
+        stars = e.stars;
+        cheer();
+        path.place(at, 0, length + 1, 3);
+        effects.burst("confetti", at);
+        onEvent({ type: "finish", stars: e.stars });
+        break;
+    }
+  };
+
+  const step = (dt: number) => {
+    if (stage === "over") return;
+    if (stage === "count") {
+      count += dt;
+      if (!bot) steerRun(run, steering.take(dt), dt);
+      if (count < COUNT_STEP * 3) {
+        show(String(3 - Math.floor(count / COUNT_STEP)) as CountLabel);
+        return;
+      }
+      stage = "run";
+      if (opts.terrain === "fly" && run.distance === 0) whoosh();
+      show("Go!");
+      return;
+    }
+    if (label) {
+      count += dt;
+      if (count >= COUNT_STEP * 4) show(null);
+    }
+    if (bot) {
+      // The bot expects to be asked before every fixed step.
+      owed += dt;
+      while (owed >= FIXED_DT && !run.finished) {
+        owed -= FIXED_DT;
+        for (const e of stepRun(run, bot(run), FIXED_DT)) play(e);
+      }
+    } else for (const e of stepRun(run, steering.take(dt), dt)) play(e);
+  };
+
+  const draw = (dt: number) => {
+    time += dt;
+    let d = run.distance + run.speed * (bot ? owed : run.pending);
+    let speed = stage === "run" ? run.speed : 0;
+    let turned = 0;
+    if (stage === "over") {
+      over += dt;
+      const t = Math.min(1, over / COAST_SECONDS);
+      d = length + COAST * (1 - (1 - t) ** 2);
+      speed = ((2 * COAST) / COAST_SECONDS) * (1 - t);
+      turned = Math.min(
+        1,
+        Math.max(0, (over - COAST_SECONDS + 0.4) / TURN_SECONDS),
+      );
+      if (turned > 0.6 && !cheered) {
+        cheered = true;
+        model.react("celebrate");
+        path.place(at, x, d, 2.6);
+        effects.burst("confetti", at);
+      }
+    }
+    const before = x;
+    const goal = stage === "over" ? run.x * Math.max(0, 1 - over) : run.x;
+    x += (goal - x) * (1 - Math.exp(-dt * 50));
+    const rate = dt > 0 ? (x - before) / dt : 0;
+    sideways += (rate - sideways) * (1 - Math.exp(-dt * 13));
+
+    focus.x = x;
+    focus.d = d;
+    focus.time = time;
+    path.place(body.position, x, d, 0);
+    path.turn(body.quaternion, d);
+    const s = Math.min(1, Math.max(-1, sideways / 11));
+    body.quaternion
+      .multiply(lean.setFromAxisAngle(AXIS.y, -s * 0.42 + turned * Math.PI))
+      .multiply(lean.setFromAxisAngle(AXIS.z, -s * 0.34));
+    const waiting = stage === "count" && run.distance === 0;
+    const phase = setting.phase(d, waiting);
+    // A climber waiting for "Go!" holds on almost still.
+    const pace = stage === "count" && phase === "climbUp" ? 0.2 : 1;
+    model.update(dt * pace, phase, 0, speed);
+
+    if (speed > 1) {
+      path.place(feet, x, d - 0.75, 0.2);
+      setting.trail(effects, feet, dt);
+      if (phase === "run" && Math.abs(sideways) > 5)
+        effects.trail("dust", feet, dt * 2);
+    }
+    pickups.update(run, time);
+    obstacles.update(dt, time);
+    setting.update(dt, focus);
+    ring.update(run.magnetLeft / MAGNET_SECONDS, time);
+    if (ring.object.visible) {
+      path.place(ring.object.position, x, d, 0.25);
+      path.turn(ring.object.quaternion, d);
+    }
+    effects.update(dt);
+    env.update(dt, body.position);
+    // High up the fog is sky blue; near the end it turns to the horizon's.
+    fog?.color.lerpColors(
+      farFog,
+      nearFog,
+      Math.min(1, Math.max(0, (d - length + 25) / 25)),
+    );
+    cam.update(dt, x, d, speed, over);
+    renderer.render(scene, cam.camera);
+    drawCalls = renderer.info.render.calls;
+  };
+
+  let last = -1;
+  renderer.setAnimationLoop((now: number) => {
+    const real = last < 0 ? 0 : Math.min((now - last) / 1000, 0.1);
+    last = now;
+    if (paused) return;
+    const dt = real * speedUp;
+    step(dt);
+    draw(dt);
+    if (over > DONE_SECONDS && !done) {
+      done = true;
+      opts.onDone(stars);
+    }
+  });
+
+  return {
+    run,
+    get drawCalls() {
+      return drawCalls;
+    },
+    setPaused(on) {
+      if (on === paused) return;
+      paused = on;
+      last = -1;
+      // Whatever the thumb did meanwhile is forgotten.
+      steering.take(0);
+      if (!on && stage === "run") {
+        stage = "count";
+        count = 0;
+      }
+    },
+    dispose() {
+      renderer.setAnimationLoop(null);
+      window.removeEventListener("resize", resize);
+      steering.dispose();
+      pickups.dispose();
+      ring.dispose();
+      effects.dispose();
+      work.dispose();
+      env.dispose();
+      releaseCritterArt();
+      renderer.dispose();
+      renderer.forceContextLoss();
+      renderer.domElement.remove();
+    },
+  };
+}

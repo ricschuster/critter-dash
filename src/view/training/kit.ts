@@ -1,0 +1,250 @@
+/** Building helpers shared by the four training settings. */
+import {
+  type BufferGeometry,
+  Euler,
+  Group,
+  InstancedMesh,
+  type Material,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  Quaternion,
+  Vector3,
+} from "three";
+import { mix, type Paint, SHAPES, type Tint, type V3 } from "../paint";
+import type { TrainingPath } from "./path";
+
+/** Scenery is drawn in stretches this long, so what is off screen is skipped. */
+const STRETCH = 45;
+
+export interface Spot {
+  x: number;
+  d: number;
+  h: number;
+  size: number;
+  /** Turn about the upright axis. */
+  turn?: number;
+  /** Lean along the course (x) and across it (z). */
+  lean?: readonly [number, number];
+}
+
+/** One point of a cross-section: across, off the surface, colour. */
+export type Edge = readonly [number, number, Tint];
+
+/** Sorts things by stretch; keys only matter for grouping. */
+function byStretch<T extends { d: number }>(list: readonly T[]): T[][] {
+  const out = new Map<number, T[]>();
+  for (const s of list) {
+    const k = Math.floor(s.d / STRETCH);
+    const group = out.get(k);
+    if (group) group.push(s);
+    else out.set(k, [s]);
+  }
+  return [...out.values()];
+}
+
+/** Holds the meshes of a setting and frees them all at once. */
+export class Workshop {
+  readonly group = new Group();
+  readonly lit = new MeshLambertMaterial({ vertexColors: true, side: 2 });
+  readonly shine = new MeshBasicMaterial({ vertexColors: true });
+  private readonly owned: { dispose(): void }[] = [this.lit, this.shine];
+
+  constructor(readonly path: TrainingPath) {}
+
+  own<T extends { dispose(): void }>(thing: T): T {
+    this.owned.push(thing);
+    return thing;
+  }
+
+  /** A mesh in world coordinates; it takes shadows and may cast them. */
+  mesh(shape: Paint | BufferGeometry, shadow = false, material?: Material) {
+    const geo = this.own("build" in shape ? shape.build() : shape);
+    const mesh = new Mesh(geo, material ?? this.lit);
+    mesh.receiveShadow = true;
+    mesh.castShadow = shadow;
+    this.group.add(mesh);
+    return mesh;
+  }
+
+  /** A mesh built about one point of the course (y off the surface). */
+  stand(shape: Paint, d: number, shadow = true): Mesh {
+    const mesh = this.mesh(shape, shadow);
+    this.path.place(mesh.position, 0, d, 0);
+    this.path.turn(mesh.quaternion, d);
+    return mesh;
+  }
+
+  /** Ground between d0 and d1: `row` gives the cross-section, left to right. */
+  sweep(
+    p: Paint,
+    d0: number,
+    d1: number,
+    step: number,
+    row: (d: number) => readonly Edge[],
+  ): void {
+    const n = Math.max(1, Math.round((d1 - d0) / step));
+    const v = new Vector3();
+    const line = (d: number) =>
+      row(d).map(([x, h, c]) => {
+        this.path.place(v, x, d, h);
+        return { v: [v.x, v.y, v.z] as V3, c };
+      });
+    let near = line(d0);
+    for (let i = 1; i <= n; i++) {
+      const far = line(d0 + ((d1 - d0) * i) / n);
+      for (let k = 1; k < near.length; k++) {
+        const a = near[k - 1];
+        const b = near[k];
+        const c = far[k];
+        const d = far[k - 1];
+        if (a && b && c && d) p.quad(a.v, b.v, c.v, d.v, a.c, b.c, c.c, d.c);
+      }
+      near = far;
+    }
+  }
+
+  /** The same sweep in pieces, one mesh each. */
+  ground(
+    d0: number,
+    d1: number,
+    step: number,
+    make: () => Paint,
+    row: (d: number) => readonly Edge[],
+  ): void {
+    for (let d = d0; d < d1; d += STRETCH) {
+      const p = make();
+      this.sweep(p, d, Math.min(d1, d + STRETCH), step, row);
+      this.mesh(p);
+    }
+  }
+
+  /** Copies of one shape along the course. */
+  scatter(shape: Paint, spots: readonly Spot[], shadow = true): void {
+    if (shape.empty || spots.length === 0) return;
+    const geo = this.own(shape.build());
+    const m = new Matrix4();
+    for (const list of byStretch(spots)) {
+      const mesh = this.own(new InstancedMesh(geo, this.lit, list.length));
+      mesh.castShadow = shadow;
+      mesh.receiveShadow = shadow;
+      list.forEach((s, i) => {
+        mesh.setMatrixAt(i, spotMatrix(m, this.path, s));
+      });
+      mesh.computeBoundingSphere();
+      this.group.add(mesh);
+    }
+  }
+
+  dispose(): void {
+    this.group.removeFromParent();
+    for (const o of this.owned) o.dispose();
+  }
+}
+
+const pos = new Vector3();
+const size = new Vector3();
+const quat = new Quaternion();
+const own = new Quaternion();
+const eul = new Euler(0, 0, 0, "YXZ");
+
+export function spotMatrix(m: Matrix4, path: TrainingPath, s: Spot): Matrix4 {
+  path.place(pos, s.x, s.d, s.h);
+  path.turn(quat, s.d);
+  const [lx, lz] = s.lean ?? [0, 0];
+  quat.multiply(own.setFromEuler(eul.set(lx, s.turn ?? 0, lz)));
+  return m.compose(pos, quat, size.setScalar(s.size));
+}
+
+export interface ArchLook {
+  /** Half the distance between the posts. */
+  half: number;
+  post: number;
+  postLight: number;
+  leafLow: number;
+  leafHigh: number;
+  /** Bottom of the posts; below 0 for posts that stand in something. */
+  foot: number;
+}
+
+/** The finish: two log posts, a garland of leaves and a checkered banner. */
+export function paintArch(p: Paint, look: ArchLook): void {
+  const { half, foot } = look;
+  const H = 4.4;
+  for (const s of [-1, 1]) {
+    p.add(
+      SHAPES.post,
+      [s * half, foot, 0],
+      [0.42, H - foot, 0.42],
+      look.post,
+      look.postLight,
+    );
+    p.add(SHAPES.ball, [s * half, 0.1, 0], [0.8, 0.45, 0.8], look.leafLow);
+  }
+  const n = 13;
+  for (let i = 0; i <= n; i++) {
+    const t = (i / n) * 2 - 1;
+    const r = 0.55 + 0.2 * Math.abs(Math.sin(i * 2.3));
+    p.add(
+      SHAPES.ball,
+      [t * (half + 0.1), H + 0.95 * (1 - t * t), 0],
+      [r, r * 0.85, r],
+      look.leafLow,
+      look.leafHigh,
+    );
+    if (i % 2)
+      p.add(
+        SHAPES.dot,
+        [t * half, H + 0.95 * (1 - t * t) + 0.35, 0.42],
+        0.2,
+        [0xffffff, 0xff7fb0, 0xffd23f][i % 3] ?? 0xffffff,
+      );
+  }
+  // The banner leans back to face the high camera.
+  const cols = 14;
+  const w = (half * 2 - 0.9) / cols;
+  for (let r = 0; r < 2; r++)
+    for (let i = 0; i < cols; i++) {
+      const x = -half + 0.45 + i * w;
+      const y0 = H - 0.85 + r * 0.5;
+      const z0 = 0.75 - r * 0.32;
+      p.quad(
+        [x, y0, z0],
+        [x + w, y0, z0],
+        [x + w, y0 + 0.5, z0 - 0.32],
+        [x, y0 + 0.5, z0 - 0.32],
+        (i + r) % 2 ? 0x2b2d42 : 0xffffff,
+      );
+    }
+}
+
+/** A log 2.4 m long lying across the course, cut ends showing. */
+export function paintLog(
+  p: Paint,
+  low: number,
+  high: number,
+  cut: number,
+  radius = 0.42,
+): void {
+  const r = radius;
+  p.add(SHAPES.post, [-1.2, r, 0], [r, 2.4, r], low, high, [0, 0, -1.5708]);
+  for (const s of [-1, 1]) {
+    const k = s < 0 ? r : r * 0.8;
+    p.add(SHAPES.ball, [s * 1.2, r, 0], [0.05, k * 0.92, k * 0.92], cut);
+    p.add(
+      SHAPES.ball,
+      [s * 1.24, r, 0],
+      [0.03, k * 0.5, k * 0.5],
+      mix(cut, low, 0.45),
+    );
+  }
+  // Bark ridges along the top.
+  for (let i = 0; i < 5; i++)
+    p.add(
+      SHAPES.bead,
+      [-0.85 + i * 0.42, r * 1.85, (i % 2 ? 0.14 : -0.12) * 1.1],
+      [0.26, 0.05, 0.07],
+      mix(low, 0x000000, 0.18),
+    );
+}

@@ -1,0 +1,114 @@
+/**
+ * The training camera: behind the critter and above the surface, in the frame
+ * of the path, so left on the screen is always left on the course. It follows
+ * sideways at half strength and never shakes. After the finish it swings round
+ * to a portrait of the critter that leaves room for the end panel.
+ */
+import { Object3D, PerspectiveCamera, Quaternion, Vector3 } from "three";
+import { blendCameras } from "../cameraBlend";
+import { CRITTER_MID } from "../critterModels";
+import type { TrainingPath } from "./path";
+
+/** Where the critter's middle sits: this far below the screen's middle. */
+const CRITTER_LOW = 0.44;
+const SIDE_FOLLOW = 0.5;
+/** How fast it closes in on the critter, forward and sideways. */
+const FORWARD_RATE = 7;
+const SIDE_RATE = 9;
+/** Seconds to swing to the finish shot. */
+const SWING = 1.3;
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+export interface TrainingCamera {
+  readonly camera: PerspectiveCamera;
+  resize(width: number, height: number): void;
+  /** `speed` is the critter's; `finished` counts seconds since the line. */
+  update(
+    dt: number,
+    x: number,
+    d: number,
+    speed: number,
+    finished: number,
+  ): void;
+}
+
+export function createTrainingCamera(
+  path: TrainingPath,
+  length: number,
+  heightShare: number,
+): TrainingCamera {
+  const camera = new PerspectiveCamera(50, 1, 0.3, 700);
+  const chase = new Object3D();
+  const portrait = new Object3D();
+  let wide = false;
+  let back = 11;
+  let up = 8.8;
+  let down = 0.4;
+  let camX = 0;
+  let camD = 0;
+  const q = new Quaternion();
+  const tip = new Quaternion();
+  const X = new Vector3(1, 0, 0);
+  const Y = new Vector3(0, 1, 0);
+
+  const aim = (d: number) => {
+    path.place(chase.position, camX, d, up);
+    // Back along the frame at the critter, so bends turn round the critter.
+    path.turn(chase.quaternion, d);
+    chase.position.add(
+      new Vector3(0, 0, back).applyQuaternion(chase.quaternion),
+    );
+    chase.quaternion.multiply(tip.setFromAxisAngle(X, -down));
+  };
+
+  return {
+    camera,
+    resize(w, h) {
+      const aspect = w / h;
+      wide = aspect > 1;
+      // 0 for a tall phone, 1 for a phone on its side; tablets in between.
+      const t = Math.min(1, Math.max(0, (aspect - 0.46) / 1.3));
+      camera.fov = lerp(55, 43, t);
+      camera.aspect = aspect;
+      camera.updateProjectionMatrix();
+      up = lerp(8.6, 5.9, t) * heightShare;
+      back = lerp(11.2, 9.4, t);
+      const half = Math.tan((camera.fov * Math.PI) / 360);
+      down = Math.atan2(up - CRITTER_MID, back) - Math.atan(CRITTER_LOW * half);
+    },
+    update(dt, x, d, speed, finished) {
+      camX += (x * SIDE_FOLLOW - camX) * (1 - Math.exp(-dt * SIDE_RATE));
+      // Aiming ahead by the lag puts the critter in its place at full speed.
+      const goal = Math.min(length, d) + speed / FORWARD_RATE;
+      camD += (goal - camD) * (1 - Math.exp(-dt * FORWARD_RATE));
+      aim(camD);
+      if (finished <= 0) {
+        camera.position.copy(chase.position);
+        camera.quaternion.copy(chase.quaternion);
+        return;
+      }
+      path.turn(q, d);
+      const far = wide ? 7 : 8.4;
+      path.place(portrait.position, x, d, CRITTER_MID + (wide ? 1.4 : 2.1));
+      portrait.position.add(new Vector3(0, 0, far).applyQuaternion(q));
+      const half = Math.tan((camera.fov * Math.PI) / 360);
+      portrait.quaternion
+        .copy(q)
+        .multiply(
+          tip.setFromAxisAngle(
+            Y,
+            wide ? -Math.atan(0.42 * half * camera.aspect) : 0,
+          ),
+        )
+        .multiply(
+          tip.setFromAxisAngle(
+            X,
+            -Math.atan((wide ? 1.4 : 2.1) / far) -
+              Math.atan((wide ? 0 : 0.42) * half),
+          ),
+        );
+      blendCameras(camera, chase, portrait, finished / SWING);
+    },
+  };
+}

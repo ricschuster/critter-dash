@@ -1,18 +1,29 @@
-/** Fires your critter's race sounds once each: splash, whoosh, cheer. */
+/** Fires your critter's race sounds once each: splash, whoosh, quirk, cheer. */
 import type { RaceResult } from "../core/types";
-import { cheer, splash, whoosh } from "./sound";
+import { blip, boop, cheer, splash, whoosh } from "./sound";
 import type { Phase } from "./trackPath";
 
-/** Start times of your gadget uses (contiguous gadget segments are one use). */
+/** Start times of your gadget uses, also when one follows right on another. */
 export function gadgetUseTimes(result: RaceResult, mine: number): number[] {
-  const me = result.racers.find((r) => r.lane === mine);
-  const times: number[] = [];
-  let prevActive = false;
-  for (const s of me?.segments ?? []) {
-    if (s.gadgetActive && !prevActive) times.push(s.startTime);
-    prevActive = s.gadgetActive;
-  }
-  return times;
+  return result.events.flatMap((e) =>
+    e.type === "gadgetFire" && e.lane === mine ? [e.time] : [],
+  );
+}
+
+interface Cue {
+  time: number;
+  play: () => void;
+}
+
+/** Whooshes and quirk sounds of your critter, in time order. */
+function cuesFor(result: RaceResult, mine: number): Cue[] {
+  const cues = gadgetUseTimes(result, mine).map(
+    (time): Cue => ({ time, play: whoosh }),
+  );
+  for (const e of result.events)
+    if (e.type === "quirk" && e.lane === mine)
+      cues.push({ time: e.time, play: e.helpful ? blip : boop });
+  return cues.sort((a, b) => a.time - b.time);
 }
 
 export interface RaceSounds {
@@ -23,7 +34,7 @@ export interface RaceSounds {
 }
 
 export function createRaceSounds(mine: number): RaceSounds {
-  let whooshAt: number[] = [];
+  let cues: Cue[] = [];
   let winAt = Number.POSITIVE_INFINITY;
   let fired = 0;
   let cheered = false;
@@ -31,7 +42,7 @@ export function createRaceSounds(mine: number): RaceSounds {
   let lastPhase: Phase | null = null;
   return {
     reset(result) {
-      whooshAt = result ? gadgetUseTimes(result, mine) : [];
+      cues = result ? cuesFor(result, mine) : [];
       winAt = result
         ? Math.min(...result.racers.map((r) => r.finishTime))
         : Number.POSITIVE_INFINITY;
@@ -47,9 +58,9 @@ export function createRaceSounds(mine: number): RaceSounds {
         splash();
       }
       lastPhase = phase;
-      while (fired < whooshAt.length && time >= (whooshAt[fired] as number)) {
+      for (let c = cues[fired]; c && time >= c.time; c = cues[fired]) {
         fired++;
-        whoosh();
+        c.play();
       }
       if (!cheered && time >= winAt) {
         cheered = true;

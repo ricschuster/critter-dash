@@ -160,3 +160,22 @@ export function cheer(): void {
   tone(c, t + 0.2, 0.6, 660, 990, 0.1, "triangle");
   tone(c, t + 0.4, 0.9, 780, 1170, 0.09, "triangle");
 }
+
+/** A helpful quirk: three quick happy notes going up. */
+export function blip(): void {
+  const c = live();
+  if (!c) return;
+  const t = c.currentTime + 0.01;
+  [660, 880, 1320].forEach((f, i) => {
+    tone(c, t + i * 0.08, 0.13, f, f * 1.06, 0.13, "triangle");
+  });
+}
+
+/** A silly quirk: a wobbly "boo-oop". */
+export function boop(): void {
+  const c = live();
+  if (!c) return;
+  const t = c.currentTime + 0.01;
+  tone(c, t, 0.2, 420, 210, 0.16, "triangle");
+  tone(c, t + 0.2, 0.26, 190, 470, 0.14, "triangle");
+}

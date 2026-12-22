@@ -147,8 +147,15 @@
 }
 .cd-faces {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
+}
+.cd-new-player h2 {
+  margin: 0;
+  font-size: 22px;
+  color: var(--ink);
+  text-shadow: none;
+  text-align: center;
 }
 .cd-app .cd-face-pick {
   aspect-ratio: 1;
@@ -162,7 +169,8 @@
   box-shadow: 0 0 0 4px var(--yellow);
 }
 .cd-new-player input,
-.cd-change input {
+.cd-change input,
+.cd-party input {
   width: 100%;
   height: 56px;
   padding: 0 16px;
@@ -174,7 +182,8 @@
   text-align: center;
 }
 .cd-new-player input:focus,
-.cd-change input:focus {
+.cd-change input:focus,
+.cd-party input:focus {
   border-color: var(--yellow);
   outline: 0;
 }
@@ -254,7 +263,17 @@
   margin-bottom: 8px;
 }
 .cd-critter-head h1 {
+  min-width: 0;
+  overflow: hidden;
   font-size: 25px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cd-app .cd-btn.round.cd-rename {
+  align-self: center;
+  width: 48px;
+  min-height: 48px;
+  margin: -10px auto -10px 8px;
 }
 .cd-power {
   color: var(--ink-soft);
@@ -928,6 +947,22 @@
 .cd-party h2 {
   margin: 0;
   font-size: 32px;
+}
+.cd-party form {
+  width: 100%;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .cd-party:has(input) {
+    gap: 6px;
+  }
+  .cd-party:has(input) .cd-party-pic {
+    width: 96px;
+    height: 96px;
+  }
+  .cd-party:has(input) .cd-pic {
+    width: 100%;
+    height: 100%;
+  }
 }
 .cd-party p {
   margin-bottom: 8px;

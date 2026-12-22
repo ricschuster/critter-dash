@@ -9,6 +9,7 @@ import { findGadget, TIER_INFO } from "./gadgets";
 import { cleanHabitat, findHabitatItem } from "./habitat";
 import {
   ceilingFor,
+  cleanName,
   newCritter,
   newProfile,
   type OwnedCritter,
@@ -20,7 +21,6 @@ export const SAVE_KEY = "critter-dash-save";
 export const BACKUP_KEY = "critter-dash-save-backup";
 export const SAVE_VERSION = 1;
 export const MAX_PROFILES = 6;
-export const MAX_NAME = 16;
 const MAX_COINS = 1_000_000;
 
 export interface SaveData {
@@ -37,8 +37,7 @@ export function emptySave(): SaveData {
   return { version: SAVE_VERSION, profiles: [] };
 }
 
-export const cleanName = (name: unknown): string =>
-  (typeof name === "string" ? name.trim().slice(0, MAX_NAME) : "") || "Player";
+export { cleanName, MAX_NAME } from "./profile";
 
 export function createProfile(
   name: string,
@@ -91,8 +90,9 @@ function cleanProfile(raw: Raw, id: string): Profile {
   );
   const top = ceilingFor({ ...base, cup });
 
+  // Species names: the new profile's own critter carries the player's name.
   const critters = new Map<string, OwnedCritter>(
-    base.critters.map((c) => [c.speciesId, c]),
+    base.critters.map((c) => [c.speciesId, newCritter(c.speciesId)]),
   );
   CUPS.forEach((c, i) => {
     if (steps[i] === RACES_PER_CUP && c.prizeSpecies)
@@ -117,13 +117,21 @@ function cleanProfile(raw: Raw, id: string): Profile {
     });
   }
 
+  const active = String(raw.activeCritter);
+  const activeCritter = critters.has(active) ? active : base.activeCritter;
+  // Once: saves from before names gave the player's name to no critter.
+  if (raw.named !== true) {
+    const theirs = critters.get(base.face) ?? critters.get(activeCritter);
+    if (theirs && theirs.name === findSpecies(theirs.speciesId)?.name)
+      theirs.name = base.name;
+  }
+
   const gadgets = { ...base.gadgets };
   for (const [gid, level] of Object.entries(object(raw.gadgets))) {
     const g = findGadget(gid);
     if (g) gadgets[gid] = whole(level, 1, TIER_INFO[g.tier].topLevel);
   }
 
-  const active = String(raw.activeCritter);
   const last = String(raw.lastGadget);
   const pity = object(raw.pity);
   const practice = object(raw.practice);
@@ -132,7 +140,7 @@ function cleanProfile(raw: Raw, id: string): Profile {
     ...base,
     coins: whole(raw.coins, 0, MAX_COINS),
     critters: [...critters.values()],
-    activeCritter: critters.has(active) ? active : base.activeCritter,
+    activeCritter,
     gadgets,
     lastGadget: Object.hasOwn(gadgets, last) ? last : null,
     cosmetics,

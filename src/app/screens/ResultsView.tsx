@@ -21,6 +21,7 @@ import { WhyTable } from "../../ui/WhyTable";
 import { podiumOrder } from "../../view/resultsState";
 import { Hills } from "../Hills";
 import { MoreBelow } from "../MoreBelow";
+import { NewFriend } from "../NewFriend";
 import type { Settlement } from "../raceRun";
 import type { Screen } from "../screen";
 import { themeVars } from "../themeColours";
@@ -167,6 +168,7 @@ export function ResultsView({
       </footer>
       {party && (
         <CupParty
+          store={store}
           settlement={s}
           onDone={() => {
             setParty(false);
@@ -178,51 +180,43 @@ export function ResultsView({
   );
 }
 
-/** Taps this soon after the last one do not count (ms). */
-const CALM_MS = 500;
-
 /** The trophy first, then the new friend if the cup had one. */
-function CupParty(p: { settlement: Settlement; onDone: () => void }) {
+function CupParty(p: {
+  store: ScreenProps<"results">["store"];
+  settlement: Settlement;
+  onDone: () => void;
+}) {
   const { cup, outcome } = p.settlement;
   const [page, setPage] = useState<"cup" | "friend">("cup");
-  const turned = useRef(-CALM_MS);
   const friend = outcome.profile.critters.find(
     (c) => c.speciesId === outcome.newSpecies,
   );
-  const showFriend = page === "friend" && friend;
   return (
     <>
-      <Modal label={showFriend ? "New friend" : "Cup won"}>
-        <div class="cd-party" key={page}>
-          <span class="cd-party-pic">
-            {showFriend ? (
-              <CritterFace speciesId={friend.speciesId} />
-            ) : (
+      {page === "friend" && friend ? (
+        <NewFriend store={p.store} friend={friend} onDone={p.onDone} />
+      ) : (
+        <Modal label="Cup won">
+          <div class="cd-party">
+            <span class="cd-party-pic">
               <Icon
                 name={cup === CUPS.length - 1 ? "acorn" : "trophy"}
                 size={150}
               />
-            )}
-          </span>
-          <h2>{showFriend ? friend.name : CUPS[cup]?.name}</h2>
-          <p>{showFriend ? "A new friend!" : "You won the cup!"}</p>
-          <Button
-            tone="green"
-            size="big"
-            hint
-            onClick={() => {
-              // A quick double tap must not skip the new friend.
-              const now = performance.now();
-              if (now - turned.current < CALM_MS) return;
-              turned.current = now;
-              if (friend && page === "cup") setPage("friend");
-              else p.onDone();
-            }}
-          >
-            Hooray!
-          </Button>
-        </div>
-      </Modal>
+            </span>
+            <h2>{CUPS[cup]?.name}</h2>
+            <p>You won the cup!</p>
+            <Button
+              tone="green"
+              size="big"
+              hint
+              onClick={() => (friend ? setPage("friend") : p.onDone())}
+            >
+              Hooray!
+            </Button>
+          </div>
+        </Modal>
+      )}
       <Confetti />
     </>
   );

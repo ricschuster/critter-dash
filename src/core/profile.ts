@@ -38,6 +38,8 @@ export interface Profile {
   name: string;
   /** Species id shown on the players screen. */
   face: string;
+  /** The player's name has been offered to their critter (old saves once). */
+  named: boolean;
   coins: number;
   critters: OwnedCritter[];
   /** Species id. */
@@ -80,18 +82,31 @@ export function newCritter(speciesId: string, skill?: number): OwnedCritter {
   };
 }
 
-/** A new player's profile: the starter species and the four sprout gadgets. */
+export const MAX_NAME = 16;
+
+/** A name as it is kept: trimmed, not too long, never empty. */
+export const cleanName = (name: unknown): string =>
+  (typeof name === "string" ? name.trim().slice(0, MAX_NAME) : "") || "Player";
+
+/**
+ * A new player's profile: the starter species and the four sprout gadgets.
+ * The starter of their face takes the typed name.
+ */
 export function newProfile(id: string, name: string, face: string): Profile {
   const faceId = findSpecies(face) ? face : (STARTER_SPECIES[0] as string);
+  const active = STARTER_SPECIES.includes(faceId)
+    ? faceId
+    : (STARTER_SPECIES[0] as string);
   return {
     id,
     name,
     face: faceId,
+    named: true,
     coins: 0,
-    critters: STARTER_SPECIES.map((s) => newCritter(s)),
-    activeCritter: STARTER_SPECIES.includes(faceId)
-      ? faceId
-      : (STARTER_SPECIES[0] as string),
+    critters: STARTER_SPECIES.map((s) =>
+      s === active ? { ...newCritter(s), name } : newCritter(s),
+    ),
+    activeCritter: active,
     gadgets: Object.fromEntries(
       GADGETS.filter((g) => g.tier === "sprout").map((g) => [g.id, 1]),
     ),
@@ -119,6 +134,22 @@ export function findOwned(
 
 export function activeOwned(p: Profile): OwnedCritter {
   return findOwned(p, p.activeCritter) ?? (p.critters[0] as OwnedCritter);
+}
+
+/** A new name for an owned critter; a blank one changes nothing. */
+export function renameCritter(
+  p: Profile,
+  speciesId: string,
+  name: string,
+): Profile {
+  const owned = findOwned(p, speciesId);
+  if (!owned || name.trim() === "") return p;
+  const next = cleanName(name);
+  if (next === owned.name) return p;
+  return {
+    ...p,
+    critters: p.critters.map((c) => (c === owned ? { ...c, name: next } : c)),
+  };
 }
 
 /** The training ceiling: that of the highest open cup. */

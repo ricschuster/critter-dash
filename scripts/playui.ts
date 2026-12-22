@@ -346,7 +346,7 @@ async function play(browser: Browser): Promise<void> {
   const { page } = me;
   await me.screen("players");
   await me.shot("players");
-  await page.getByLabel("Your name").fill("Mia");
+  await page.getByLabel("Name your critter").fill("Mia");
   await me.tap("fox");
   await me.tap("Play");
   await me.screen("home");
@@ -659,7 +659,7 @@ async function storage(browser: Browser): Promise<void> {
     },
   });
   await broken.screen("players");
-  await broken.page.getByLabel("Your name").fill("Mia");
+  await broken.page.getByLabel("Name your critter").fill("Mia");
   await broken.tap("Play");
   await broken.screen("home");
   const kept = await broken.page.evaluate(() =>
@@ -679,7 +679,7 @@ async function storage(browser: Browser): Promise<void> {
     },
   });
   await blocked.screen("players");
-  await blocked.page.getByLabel("Your name").fill("Mia");
+  await blocked.page.getByLabel("Name your critter").fill("Mia");
   await blocked.tap("Play");
   await blocked.screen("home");
   await blocked.tap("Race");

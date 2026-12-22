@@ -63,12 +63,15 @@ test("a new player gets from the opening to the results", async ({ page }) => {
   await checkFit(page);
   await shot(page, "players-new");
   await expect(button(page, "Play")).toBeDisabled();
-  await page.getByLabel("Your name").fill("Mia");
+  await expect(
+    page.getByRole("heading", { name: "Pick your critter" }),
+  ).toBeVisible();
+  await page.getByLabel("Name your critter").fill("Mia");
   await button(page, "fox").click();
   await button(page, "Play").click();
 
   await onScreen(page, "home");
-  await expect(page.getByRole("heading", { name: "Finn" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Mia" })).toBeVisible();
   await checkFit(page);
   await shot(page, "home");
   // Training is the first hint; its slot has a way back.
@@ -79,6 +82,10 @@ test("a new player gets from the opening to the results", async ({ page }) => {
   await expect(button(page, "Race")).toHaveClass(/hint/);
   await button(page, "Next critter").click();
   await expect(page.getByRole("heading", { name: "Sky" })).toBeVisible();
+  await button(page, "Rename Sky").click();
+  await page.getByLabel("Name", { exact: true }).fill("Pip");
+  await button(page, "Save").click();
+  await expect(page.getByRole("heading", { name: "Pip" })).toBeVisible();
 
   await button(page, "Race").click();
   await onScreen(page, "cups");
@@ -189,8 +196,10 @@ test("winning a cup brings a trophy and a new friend", async ({ page }) => {
   await shot(page, "cup-won");
   // A double tap still shows the new friend.
   await button(page, "Hooray!").dblclick();
-  await expect(page.getByRole("heading", { name: "Ollie" })).toBeVisible();
+  const friendName = page.getByLabel("Name", { exact: true });
+  await expect(friendName).toHaveValue("Ollie");
   await shot(page, "new-friend");
+  await friendName.fill("Bubbles");
   await button(page, "Hooray!").click();
   await checkFit(page);
   await page.setViewportSize(SIDEWAYS);
@@ -208,6 +217,9 @@ test("winning a cup brings a trophy and a new friend", async ({ page }) => {
   const mia = (await saved(page)).profiles[0];
   expect(mia.cup).toBe(1);
   expect(mia.critters).toHaveLength(4);
+  expect(mia.critters.map((c: { name: string }) => c.name)).toContain(
+    "Bubbles",
+  );
   await button(page, "Next cup").click();
   await expect(
     page.getByRole("heading", { name: "Seashell Cup" }),

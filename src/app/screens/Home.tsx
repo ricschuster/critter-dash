@@ -1,3 +1,4 @@
+import { useState } from "preact/hooks";
 import { power, TERRAINS } from "../../core/critters";
 import {
   activeOwned,
@@ -19,6 +20,7 @@ import { CritterArrows } from "../CritterArrows";
 import { shopReady, upgradesReady } from "../collect";
 import { useCritterStage } from "../critterStage";
 import { homeHint, TRAIN_HINT } from "../hints";
+import { RenameCritter } from "../RenameCritter";
 import type { ScreenProps } from "./index";
 
 export function Home({ store, profile }: ScreenProps<"home">) {
@@ -26,6 +28,7 @@ export function Home({ store, profile }: ScreenProps<"home">) {
   const critter = toRaceCritter(profile, owned);
   const { stage, shown } = useCritterStage(profile, critter);
   const hint = homeHint(profile);
+  const [renaming, setRenaming] = useState(false);
   return (
     <div class="cd-screen cd-home">
       <div class={`cd-stage${shown ? " shown" : ""}`} ref={stage} />
@@ -48,10 +51,25 @@ export function Home({ store, profile }: ScreenProps<"home">) {
         <CoinPill coins={profile.coins} />
       </header>
       <CritterArrows store={store} />
+      {renaming && (
+        <RenameCritter
+          key={owned.speciesId}
+          store={store}
+          critter={owned}
+          onClose={() => setRenaming(false)}
+        />
+      )}
       <div class="cd-home-panel">
         <Card class="cd-critter-card">
           <div class="cd-critter-head">
             <h1>{owned.name}</h1>
+            <Button
+              size="round"
+              icon="edit"
+              class="cd-rename"
+              label={`Rename ${owned.name}`}
+              onClick={() => setRenaming(true)}
+            />
             <span class="cd-power">
               Power <b>{power(critter)}</b>
             </span>

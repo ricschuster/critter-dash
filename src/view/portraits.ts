@@ -12,6 +12,7 @@ import {
   MeshStandardMaterial,
   type Object3D,
   PerspectiveCamera,
+  Plane,
   Scene,
   SkinnedMesh,
   Vector3,
@@ -20,6 +21,7 @@ import {
 import { createCritterModel } from "./critterModels";
 import { hatGeometry } from "./critters/hats";
 import { gadgetForDisplay } from "./gadgetModels";
+import { habitatItemForDisplay } from "./habitat";
 
 /** Pixels per side. */
 export const PORTRAIT_SIZE = 256;
@@ -40,6 +42,8 @@ export interface Subject {
   from: Vector3;
   /** Room around the subject; 1 touches the edges. */
   margin?: number;
+  /** A bust: nothing behind the framed part shows, and the bottom is round. */
+  bust?: boolean;
   /** Pixels per side, PORTRAIT_SIZE when left out. */
   size?: number;
 }
@@ -109,6 +113,24 @@ function boundsIn(object: Object3D, frame: Object3D, view: Matrix4): Box3 {
   return box;
 }
 
+/** The picture with its lower half cut to a half circle, as a data URL. */
+function roundBottom(from: HTMLCanvasElement, side: number): string {
+  const canvas = document.createElement("canvas");
+  canvas.width = side;
+  canvas.height = side;
+  const c = canvas.getContext("2d");
+  if (!c) return from.toDataURL("image/png");
+  const r = side / 2;
+  c.moveTo(0, 0);
+  c.lineTo(side, 0);
+  c.lineTo(side, r);
+  c.arc(r, r, r, 0, Math.PI);
+  c.closePath();
+  c.clip();
+  c.drawImage(from, 0, 0);
+  return canvas.toDataURL("image/png");
+}
+
 /** Draw a subject once and remember it under `key`. */
 export function snapshot(key: string, make: () => Subject): string {
   const known = cache.get(key);
@@ -145,14 +167,22 @@ export function snapshot(key: string, make: () => Subject): string {
     s.camera.lookAt(mid);
     const side = subject.size ?? PORTRAIT_SIZE;
     s.renderer.setSize(side, side, false);
+    if (subject.bust) {
+      // Critters look down -z, so their back and tail are at a higher z.
+      const { max } = boundsIn(object, subject.frame ?? object, new Matrix4());
+      s.renderer.clippingPlanes = [new Plane(new Vector3(0, 0, -1), max.z)];
+    }
     s.renderer.render(s.scene, s.camera);
-    const url = s.renderer.domElement.toDataURL("image/png");
+    const url = subject.bust
+      ? roundBottom(s.renderer.domElement, side)
+      : s.renderer.domElement.toDataURL("image/png");
     if (s.renderer.getContext().isContextLost()) return "";
     cache.set(key, url);
     return url;
   } catch {
     return "";
   } finally {
+    s.renderer.clippingPlanes = [];
     object?.removeFromParent();
   }
 }
@@ -179,9 +209,10 @@ export function critterPortrait(
       object: model.root,
       // Head with ears and hat, plus a little of the shoulders.
       frame: model.head,
-      below: 0.12,
+      below: 0.02,
       from: new Vector3(-0.5, 0.16, -1),
       margin: 1.04,
+      bust: true,
     };
   });
 }
@@ -230,4 +261,21 @@ export function hatPortrait(id: string): string {
       margin: 1.08,
     };
   });
+}
+
+/** A habitat item on its own, from the front and above to one side. */
+export function itemPortrait(id: string): string {
+  let made: ReturnType<typeof habitatItemForDisplay> | null = null;
+  const url = snapshot(`habitat|${id}`, () => {
+    made = habitatItemForDisplay(id);
+    // Items look to +z, and the studio's camera stands at -z.
+    made.object.rotation.y = Math.PI;
+    return {
+      object: made.object,
+      from: new Vector3(-0.4, /path|stones/.test(id) ? 0.9 : 0.35, -1),
+      margin: 1.04,
+    };
+  });
+  (made as ReturnType<typeof habitatItemForDisplay> | null)?.dispose();
+  return url;
 }

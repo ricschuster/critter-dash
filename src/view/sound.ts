@@ -41,6 +41,14 @@ function out(c: AudioContext): GainNode {
   return master;
 }
 
+/** Silent in the background; a sound under way goes on after the return. */
+function followVisibility(): void {
+  if (!ctx) return;
+  // A refusal is fine: the next tap unlocks again.
+  if (document.hidden) ctx.suspend().catch(() => {});
+  else ctx.resume().catch(() => {});
+}
+
 /** Call synchronously inside a tap: creates and resumes the audio context. */
 export function unlock(): void {
   try {
@@ -51,6 +59,7 @@ export function unlock(): void {
           .webkitAudioContext;
       if (!Ctor) return;
       ctx = new Ctor();
+      document.addEventListener("visibilitychange", followVisibility);
     }
     if (ctx.state === "suspended") void ctx.resume();
   } catch {

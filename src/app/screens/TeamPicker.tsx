@@ -1,4 +1,5 @@
 /** Who runs this leg of the relay? Friends of other legs trade places. */
+import { useMemo } from "preact/hooks";
 import { TERRAINS } from "../../core/critters";
 import { relayTeam } from "../../core/modes";
 import { type Profile, toRaceCritter } from "../../core/profile";
@@ -25,7 +26,7 @@ export function TeamPicker(p: {
 }) {
   const { profile, terrain } = p;
   useBack(p.store, p.onClose);
-  const team = relayTeam(profile);
+  const team = useMemo(() => relayTeam(profile), [profile]);
   const friends = [...profile.critters].sort(
     (a, b) => b.stats[terrain] - a.stats[terrain],
   );

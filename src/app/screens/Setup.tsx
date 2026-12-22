@@ -6,7 +6,6 @@ import {
   type RacePlan,
   type RaceRef,
   raceTeam,
-  relayTeam,
   setRelayTeam,
   swapTeam,
 } from "../../core/modes";
@@ -95,9 +94,12 @@ function OwnSetup({
     store.update((p) => chooseGadget(p, picked));
     store.go({ id: "race", ref: race, gadgetId: picked, seed: randomSeed() });
   };
-  const isBest =
-    race.mode !== "relay" ||
-    TERRAINS.every((t) => relayTeam(profile)[t] === bestTeam(profile)[t]);
+  const isBest = useMemo(() => {
+    // Without a team picked by hand it is the best one, with no need to look.
+    if (!team || !profile.modes.relayTeam) return true;
+    const best = bestTeam(profile);
+    return TERRAINS.every((t) => team[t].speciesId === best[t]);
+  }, [profile, team]);
   return (
     <div
       class={`cd-screen cd-setup ${race.mode}`}

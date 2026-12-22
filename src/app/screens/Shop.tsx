@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import {
   COLOURS,
   colourHex,
@@ -32,6 +32,7 @@ import {
 import type { Framing } from "../../view/homeScene";
 import { blip, cheer } from "../../view/sound";
 import { CritterArrows } from "../CritterArrows";
+import { markReachSeen, newInReach } from "../collect";
 import { useCritterStage } from "../critterStage";
 import { CoinsShort, GadgetSheet } from "../GadgetSheet";
 import type { ScreenProps } from "./index";
@@ -58,6 +59,9 @@ export function Shop({ store, profile }: ScreenProps<"shop">) {
   const [tried, setTried] = useState<string | null>(null);
   const [offer, setOffer] = useState<string | null>(null);
   const [calm, setCalm] = useState(false);
+  /** The home tab has something new in reach: why the shop had its badge. */
+  const [fresh, setFresh] = useState(() => newInReach(profile).length > 0);
+  useEffect(() => store.update(markReachSeen), [store]);
   const item = tried ? findHabitatItem(tried) : undefined;
   const isHat = tried !== null && findHat(tried) !== undefined;
   const critter = toRaceCritter(profile, mine);
@@ -152,11 +156,17 @@ export function Shop({ store, profile }: ScreenProps<"shop">) {
               aria-selected={t.id === tab}
               onClick={() => {
                 setTab(t.id);
+                if (t.id === "home") setFresh(false);
                 setTried(null);
               }}
             >
               <Icon name={t.icon} size={22} />
               {t.name}
+              {t.id === "home" && fresh && (
+                <span class="cd-badge" aria-hidden="true">
+                  !
+                </span>
+              )}
             </button>
           ))}
         </div>

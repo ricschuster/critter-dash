@@ -32,6 +32,20 @@ describe("parseRaceOptions", () => {
       cam: "side",
     });
   });
+  it("reads a gadget id, and still takes 0 and 1", () => {
+    const o = parseRaceOptions("gadget=snail-turbo");
+    expect(o.gadget).toBe(true);
+    expect(o.gadgetId).toBe("snail-turbo");
+    for (const [q, on] of [
+      ["1", true],
+      ["0", false],
+      ["nope", true],
+    ] as const) {
+      const p = parseRaceOptions(`gadget=${q}`);
+      expect(p.gadget).toBe(on);
+      expect(p.gadgetId).toBeUndefined();
+    }
+  });
   it("falls back on unknown ids and bad numbers", () => {
     const o = parseRaceOptions(
       new URLSearchParams("track=nope&critter=zed&seed=abc&at=-3&cam=up"),
@@ -77,6 +91,19 @@ describe("buildRaceInput", () => {
     ]);
     expect(input.entries[2]?.gadget).not.toBeNull();
     expect(input.entries.filter((e) => e.gadget !== null)).toHaveLength(1);
+  });
+  it("gives your critter the gadget named in the URL", () => {
+    const input = buildRaceInput(parseRaceOptions("gadget=duck-boat"), 1);
+    expect(input.entries.map((e) => e.gadget?.id ?? null)).toEqual([
+      null,
+      null,
+      "duck-boat",
+      null,
+      null,
+      null,
+    ]);
+    const plain = buildRaceInput(parseRaceOptions("gadget=1"), 1);
+    expect(plain.entries[2]?.gadget?.id).toBe("puff-floaties");
   });
   it("gives nobody a gadget with gadget=0", () => {
     const input = buildRaceInput(parseRaceOptions("gadget=0"), 1);

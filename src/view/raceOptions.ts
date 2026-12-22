@@ -3,7 +3,7 @@
  * Pure: no DOM access, takes a query string or URLSearchParams.
  */
 import { M1_CRITTERS } from "../core/critters";
-import { PUFF_FLOATIES } from "../core/gadgets";
+import { findGadget, PUFF_FLOATIES } from "../core/gadgets";
 import { TRACKS } from "../core/tracks";
 import type { Critter, RaceInput, Track } from "../core/types";
 import { at } from "./trackPath";
@@ -14,6 +14,8 @@ export interface RaceOptions {
   trackId: string;
   critterId: string;
   gadget: boolean;
+  /** Your gadget, from `?gadget=<id>`; Puff Floaties when left out. */
+  gadgetId?: string;
   /** Null means a random seed per race. */
   seed: number | null;
   /** Skip the first tap. */
@@ -52,11 +54,13 @@ export function parseRaceOptions(
   const cam: CamMode =
     camRaw === "side" || camRaw === "start" ? camRaw : "chase";
 
+  const gadgetId = findGadget(p.get("gadget") ?? "")?.id;
   const autoRaw = p.get("auto");
   return {
     trackId,
     critterId,
     gadget: p.get("gadget") !== "0",
+    ...(gadgetId ? { gadgetId } : {}),
     seed,
     auto: autoRaw !== null && autoRaw !== "0" && autoRaw !== "false",
     at: atSec,
@@ -100,13 +104,14 @@ export function raceCritters(
 /** All six racers in lanes 0 to 5; only your critter carries the gadget. */
 export function buildRaceInput(opts: RaceOptions, seed: number): RaceInput {
   const mine = yourLane(opts);
+  const gadget = findGadget(opts.gadgetId ?? "") ?? PUFF_FLOATIES;
   return {
     track: trackFor(opts),
     seed,
     entries: laneOrder(opts.critterId).map((critter, lane) => ({
       critter,
       lane,
-      gadget: opts.gadget && lane === mine ? PUFF_FLOATIES : null,
+      gadget: opts.gadget && lane === mine ? gadget : null,
     })),
   };
 }

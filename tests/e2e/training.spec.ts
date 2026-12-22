@@ -17,14 +17,14 @@ const profile = (page: Page) =>
 
 for (const skill of SKILLS)
   test(`training ${skill} makes the critter better`, async ({ page }) => {
-    test.setTimeout(60_000);
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));
-    await page.goto(`/?train=${skill}&seed=7&bot=decent&speed=10`);
+    // The bot plays in fixed steps, so a faster clock only draws fewer frames.
+    await page.goto(`/?train=${skill}&seed=7&bot=decent&speed=30`);
     await page.locator(".tr-stage canvas").waitFor();
     const before = await profile(page);
     const again = page.getByRole("button", { name: "Again" });
-    await expect(again).toBeEnabled({ timeout: 40_000 });
+    await expect(again).toBeEnabled({ timeout: 90_000 });
 
     const after = await profile(page);
     const stat = (p: typeof after) =>

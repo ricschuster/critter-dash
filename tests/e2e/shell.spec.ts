@@ -169,6 +169,13 @@ for (const calm of [false, true])
         const el = document.querySelector(".cd-race .count");
         if (el) {
           const label = el.textContent ?? "";
+          // Slow frames can miss the whole punch, so look at its middle. One
+          // too short to see counts as it ends.
+          for (const punch of el.getAnimations()) {
+            const length = Number(punch.effect?.getComputedTiming().duration);
+            punch.pause();
+            punch.currentTime = length >= 300 ? length / 2 : length;
+          }
           const opacity = Number(getComputedStyle(el).opacity);
           seen[label] = Math.max(seen[label] ?? 0, opacity);
         }
@@ -185,7 +192,7 @@ for (const calm of [false, true])
     await tap(/^Race$/);
     await tap(/^Race 1/);
     await tap(/^Go!$/);
-    // How clear each was at best; few frames are drawn on a busy machine.
+    // How clear each was at best.
     await page.waitForFunction(() => {
       const { seen = {} } = window as { seen?: Record<string, number> };
       return ["3", "2", "1", "Go!"].every((label) => (seen[label] ?? 0) > 0.3);

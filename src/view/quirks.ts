@@ -1,0 +1,306 @@
+/**
+ * The 16 quirks as short jokes (docs/design/06_prototype.md, "Species"): a
+ * one-shot move of the critter, one or two props and a puff of particles. The
+ * critter stays on its simulated spot; only its pose moves.
+ */
+import { Group, Mesh, Vector3 } from "three";
+import type { CritterModel, Reaction } from "./critterModels";
+import type { Effects, ParticleKind } from "./effects";
+import { TOY } from "./gadgetModels";
+import { type JokeShape, jokeShape } from "./gadgets/jokeShapes";
+
+/** `u` runs from 0 to 1 over the joke, `t` is seconds. */
+type Move = (props: Mesh[], u: number, t: number) => void;
+
+interface Joke {
+  react: Reaction;
+  seconds: number;
+  props: JokeShape[];
+  move: Move;
+  /** Particles at the start and at these shares of the joke. */
+  puff?: { kind: ParticleKind; at: number[] };
+}
+
+/** Pops up, stays, pops away. */
+const pop = (u: number, a = 0.14, b = 0.84) => {
+  if (u <= 0 || u >= 1) return 0;
+  if (u < a) {
+    const k = u / a;
+    return k * (1 + 0.5 * Math.sin(k * Math.PI));
+  }
+  return u > b ? (1 - u) / (1 - b) : 1;
+};
+const show = (m: Mesh | undefined, k: number) => {
+  if (!m) return;
+  m.visible = k > 0.01;
+  if (m.visible) m.scale.setScalar(k);
+};
+const arc = (u: number) => Math.sin(Math.min(1, Math.max(0, u)) * Math.PI);
+
+/** Three bites, each making the treat smaller. */
+const munch: Move = ([m], u, t) => {
+  if (!m) return;
+  const bites = Math.min(3, Math.floor(Math.max(0, u - 0.3) / 0.17));
+  m.position.set(0.5, 0.42 + 0.35 * arc(u / 0.24), -0.42);
+  m.rotation.set(0, t * 2, 0.12 * Math.sin(t * 20));
+  show(m, pop(u) * (1.35 - 0.33 * bites));
+};
+
+/** Dizzy stars turning over the head. */
+const dizzy: Move = ([m], u, t) => {
+  m?.position.set(0, 1.12, -0.24);
+  if (m) m.rotation.y = t * 7;
+  show(m, pop(u) * 1.15);
+};
+
+const JOKES: Record<string, Joke> = {
+  "log-ride": {
+    react: "wobble",
+    seconds: 1.4,
+    props: ["log"],
+    move: ([m], u, t) => {
+      m?.position.set(0, 0.04, -0.5);
+      if (m) m.rotation.x = -t * 12;
+      show(m, pop(u) * 1.25);
+    },
+    puff: { kind: "splash", at: [0, 0.4] },
+  },
+  "snack-stop": {
+    react: "nibble",
+    seconds: 1.4,
+    props: ["apple"],
+    move: munch,
+    puff: { kind: "dust", at: [0.4] },
+  },
+  pounce: {
+    react: "leap",
+    seconds: 1.1,
+    props: ["butterfly"],
+    move: ([m], u, t) => {
+      m?.position.set(0.18 * Math.sin(t * 5), 0.75 + 0.5 * u, -0.75 - 0.35 * u);
+      show(m, pop(u, 0.1) * 1.5);
+      if (m?.visible) m.scale.x *= 0.45 + 0.55 * Math.abs(Math.sin(t * 16));
+    },
+    puff: { kind: "dust", at: [0.15, 0.8] },
+  },
+  sniff: {
+    react: "nibble",
+    seconds: 1.4,
+    props: ["flower"],
+    move: ([m], u, t) => {
+      m?.position.set(0.5, 0, -0.45);
+      if (m) m.rotation.z = 0.2 * Math.sin(t * 9);
+      show(m, pop(u) * 1.6);
+    },
+    puff: { kind: "sparkle", at: [0.45] },
+  },
+  "long-glide": {
+    react: "slide",
+    seconds: 1.3,
+    props: ["hoop"],
+    move: ([m], u, t) => {
+      m?.position.set(0, 0.42, -1.3 + 2.5 * u);
+      if (m) m.rotation.z = t * 3;
+      show(m, pop(u, 0.2));
+    },
+    puff: { kind: "sparkle", at: [0.25, 0.5, 0.75] },
+  },
+  "wobble-landing": {
+    react: "wobble",
+    seconds: 1.4,
+    props: ["stars"],
+    move: dizzy,
+    puff: { kind: "dust", at: [0.1] },
+  },
+  "belly-slide": {
+    react: "slide",
+    seconds: 1.4,
+    props: ["waves"],
+    move: ([m], u, t) => {
+      m?.position.set(0, 0, 0);
+      show(m, pop(u));
+      m?.scale.multiply(new Vector3(1, 1 + 0.25 * Math.sin(t * 18), 1));
+    },
+    puff: { kind: "splash", at: [0, 0.35, 0.7] },
+  },
+  "shell-juggle": {
+    react: "nibble",
+    seconds: 1.5,
+    props: ["shell", "shell", "shell"],
+    move: (props, u, t) => {
+      props.forEach((m, i) => {
+        const a = t * 6.5 + (i / 3) * Math.PI * 2;
+        m.position.set(
+          Math.cos(a) * 0.42,
+          1.0 + 0.32 * Math.sin(a),
+          -0.3 - 0.22 * Math.sin(a),
+        );
+        m.rotation.y = a * 2;
+        show(m, pop(u) * 1.3);
+      });
+    },
+    puff: { kind: "bubbles", at: [0] },
+  },
+  zoomies: {
+    react: "whirl",
+    seconds: 1.1,
+    props: ["gust"],
+    move: ([m], u, t) => {
+      // Stood on end, the wind cone is a little whirlwind.
+      m?.position.set(0, 0.55, -0.4);
+      m?.rotation.set(Math.PI / 2, 0, t * 14, "XYZ");
+      show(m, pop(u) * 0.95);
+    },
+    puff: { kind: "dust", at: [0, 0.3, 0.6] },
+  },
+  "ear-tangle": {
+    react: "wobble",
+    seconds: 1.4,
+    props: ["knot"],
+    move: ([m], u, t) => {
+      m?.position.set(0, 1.02, -0.18);
+      m?.rotation.set(0, 0.5 * Math.sin(t * 11), 0.25 * Math.sin(t * 15));
+      show(m, pop(u) * 1.35);
+    },
+  },
+  "cliff-hop": {
+    react: "leap",
+    seconds: 1.1,
+    props: ["ledge"],
+    move: ([m], u) => {
+      m?.position.set(0, 0.12, 0.4);
+      if (m) m.rotation.x = -1.4;
+      show(m, pop(u) * 1.15);
+    },
+    puff: { kind: "sparkle", at: [0.15, 0.5] },
+  },
+  "head-butt": {
+    react: "bump",
+    seconds: 1.3,
+    props: ["chips", "stars"],
+    move: ([chips, stars], u, t) => {
+      const v = (u * 3) % 1;
+      chips?.position.set(0, 0.3 + 0.35 * v, -0.75);
+      if (chips) chips.rotation.y = t * 3;
+      show(chips, u < 0.95 ? (0.8 + 1.1 * v) * (1 - v * 0.5) : 0);
+      stars?.position.set(0, 0.8, -0.6);
+      if (stars) stars.rotation.y = t * 7;
+      show(stars, u > 0.35 ? pop((u - 0.35) / 0.65) : 0);
+    },
+    puff: { kind: "dust", at: [0.1, 0.45] },
+  },
+  "tail-swing": {
+    react: "swing",
+    seconds: 1.4,
+    props: ["vine"],
+    move: ([m], u) => {
+      m?.position.set(0, 0.72, -0.15);
+      if (m) m.rotation.y = 0.4 * Math.sin(u * Math.PI * 4);
+      show(m, pop(u) * 1.2);
+    },
+    puff: { kind: "leaves", at: [0.1, 0.5] },
+  },
+  nap: {
+    react: "doze",
+    seconds: 1.5,
+    props: ["zzz"],
+    move: ([m], u, t) => {
+      // Up the wall, facing away from it.
+      m?.position.set(0.15, 1.05, -0.62 - 0.25 * u);
+      m?.rotation.set(-2.1, 0, 0.12 * Math.sin(t * 5));
+      show(m, pop(u) * (0.5 + 0.25 * u));
+    },
+  },
+  "dive-bomb": {
+    react: "barrel",
+    seconds: 1.2,
+    props: ["gust"],
+    move: ([m], u, t) => {
+      m?.position.set(0, 0.05, 0);
+      show(m, pop(u));
+      if (m) m.rotation.z = Math.sin(t * 9) * 0.5;
+    },
+    puff: { kind: "sparkle", at: [0.2, 0.6] },
+  },
+  "fish-snack": {
+    react: "nibble",
+    seconds: 1.4,
+    props: ["fish"],
+    move: ([m], u) => {
+      // Leaps out of the water at the side, over and into the beak.
+      const v = Math.min(1, u / 0.62);
+      m?.position.set(0.85 - 0.75 * v, 1.05 * arc(v * 0.8 + 0.02), -0.6);
+      m?.rotation.set(0, Math.PI / 2, 0.9 - 2.4 * v, "ZYX");
+      show(m, u < 0.62 ? 1.35 : Math.max(0, 1.35 * (1 - (u - 0.62) / 0.14)));
+    },
+    puff: { kind: "splash", at: [0, 0.75] },
+  },
+};
+
+export const QUIRK_IDS = Object.keys(JOKES);
+
+export interface QuirkPlayer {
+  /** Starts a joke on this critter; unknown ids do nothing. */
+  play(id: string): void;
+  update(dt: number): void;
+  stop(): void;
+  readonly playing: boolean;
+}
+
+/** Plays jokes on one critter; its props are made when first needed. */
+export function createQuirkPlayer(
+  model: CritterModel,
+  effects: Effects | null,
+): QuirkPlayer {
+  const group = new Group();
+  model.stage.add(group);
+  let joke: Joke | null = null;
+  let props: Mesh[] = [];
+  let t = 0;
+  let puffs = 0;
+  const spot = new Vector3();
+  const stop = () => {
+    joke = null;
+    props = [];
+    group.clear();
+  };
+  return {
+    get playing() {
+      return joke !== null;
+    },
+    stop,
+    play(id) {
+      const next = JOKES[id];
+      if (!next) return;
+      stop();
+      joke = next;
+      t = 0;
+      puffs = 0;
+      props = next.props.map((name) => {
+        const m = new Mesh(jokeShape(name), TOY);
+        m.castShadow = true;
+        m.visible = false;
+        group.add(m);
+        return m;
+      });
+      model.react(next.react);
+    },
+    update(dt) {
+      if (!joke) return;
+      t += dt;
+      const u = t / joke.seconds;
+      if (u >= 1) {
+        stop();
+        return;
+      }
+      const due = joke.puff?.at[puffs];
+      if (joke.puff && due !== undefined && u >= due) {
+        puffs++;
+        spot.set(0, 0.2, -0.3);
+        model.stage.localToWorld(spot);
+        effects?.burst(joke.puff.kind, spot);
+      }
+      joke.move(props, u, t);
+    },
+  };
+}

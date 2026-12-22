@@ -7,6 +7,11 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
+- Playable prototype: eight species with quirks, 14 gadgets with levels, six
+  themed cups with 30 tracks and named rivals, four training mini-games,
+  coins, surprise boxes, shop, cosmetics, home habitat, player profiles and
+  saving on the device.
+- New art for critters, worlds, gadgets and screens, all procedural.
 - CI: `changes` job so docs-only PRs skip stack jobs, a single required
   `checks` job, a commented cache example, and an opt-in `warm-cache.yml`.
 - Hints in `CLAUDE.md`, `CONTRIBUTING.md`, `.gitignore` and the handoff

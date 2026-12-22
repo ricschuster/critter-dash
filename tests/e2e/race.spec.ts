@@ -18,6 +18,8 @@ async function shot(
 
 test.describe("race review shots", () => {
   test("landscape", async ({ page }) => {
+    // Five full page loads, slow where WebGL runs in software.
+    test.setTimeout(60_000);
     await page.setViewportSize({ width: 1280, height: 720 });
     for (const t of LANDSCAPE) await shot(page, t, `review-out/race-${t}.png`);
   });
@@ -82,7 +84,7 @@ test.describe("results", () => {
 
 test("menu picks a track and critter, then races", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/?test");
   await page.waitForFunction(() => window.__critterDash?.ready === true);
   await expect(page.locator(".critter-card")).toHaveCount(6);
   await page.getByRole("button", { name: /Splash Run/ }).click();

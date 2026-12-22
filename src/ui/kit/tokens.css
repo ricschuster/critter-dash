@@ -1,0 +1,43 @@
+/* The look of every screen: change it here, not in the components. */
+:root {
+  --font:
+    ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", Nunito,
+    Quicksand, "Varela Round", system-ui, sans-serif;
+
+  --ink: #3b2f4a;
+  --ink-soft: #7a6c80;
+  --cream: #fffaf0;
+  --cream-low: #f3e8d3;
+  --edge: #e2d3b8;
+
+  /* Terrains, as on the race strip. */
+  --run: #4caf50;
+  --swim: #2e86de;
+  --climb: #a06a3c;
+  --fly: #4fc3f7;
+
+  /* Button faces and their lower edges. */
+  --green: #45c554;
+  --green-edge: #2a913a;
+  --yellow: #ffc62e;
+  --yellow-edge: #d99408;
+  --blue: #37a9f5;
+  --blue-edge: #1b78bd;
+  --coral: #ff7a59;
+  --coral-edge: #d14e2e;
+  --purple: #a274ee;
+  --purple-edge: #7447bd;
+
+  --sprout: #6cc644;
+  --splash: #37a9f5;
+  --sparkle: #a274ee;
+  --sunburst: #ffab1a;
+
+  --radius: 22px;
+  --tap: 48px;
+  --gap: 10px;
+  --safe-t: max(10px, env(safe-area-inset-top));
+  --safe-r: max(12px, env(safe-area-inset-right));
+  --safe-b: max(12px, env(safe-area-inset-bottom));
+  --safe-l: max(12px, env(safe-area-inset-left));
+}

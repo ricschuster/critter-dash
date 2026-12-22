@@ -4,6 +4,8 @@ import {
   M1_CRITTERS,
   power,
   SPECIES,
+  STARTER_SPECIES,
+  startingStats,
   validateCritter,
 } from "../../src/core/critters";
 import type { Critter, Species, Terrain } from "../../src/core/types";
@@ -27,6 +29,37 @@ describe("species leanings", () => {
   });
   it("flying squirrel: run 1, swim 0.92, climb 1.03, fly 1.08", () => {
     expect(factors("flying-squirrel")).toEqual([1, 0.92, 1.03, 1.08]);
+  });
+});
+
+describe("the eight species", () => {
+  it("have names, colours and one helpful and one silly quirk", () => {
+    expect(SPECIES.map((s) => s.name)).toEqual([
+      "Bodo",
+      "Finn",
+      "Sky",
+      "Ollie",
+      "Hattie",
+      "Gus",
+      "Ruby",
+      "Pip",
+    ]);
+    for (const s of SPECIES) {
+      expect(s.colour).toMatch(/^#[0-9a-f]{6}$/);
+      expect(new Set([s.strong, s.second, s.weak]).size).toBe(3);
+      expect(s.quirks.map((q) => q.helpful)).toEqual([true, false]);
+    }
+    const quirks = SPECIES.flatMap((s) => s.quirks.map((q) => q.id));
+    expect(new Set(quirks).size).toBe(16);
+  });
+  it("start at 7, 6, 5 and 4", () => {
+    expect(startingStats(sp("fox"))).toEqual({
+      run: 7,
+      climb: 6,
+      fly: 5,
+      swim: 4,
+    });
+    expect(STARTER_SPECIES).toEqual(["beaver", "fox", "flying-squirrel"]);
   });
 });
 

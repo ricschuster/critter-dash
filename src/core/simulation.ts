@@ -6,7 +6,9 @@ import type {
   RaceInput,
   RaceResult,
   RacerResult,
+  RuleId,
   Segment,
+  Terrain,
 } from "./types";
 
 /** Tuning constants (design note, "Speed"); the harness (#17) may override them. */
@@ -21,6 +23,8 @@ export interface SimConfig {
   leadSampleHz: number;
   /** Finish times within this many seconds tie. */
   tieSeconds: number;
+  /** Chance a matching quirk fires on a section. */
+  quirkChance: number;
 }
 
 export const SIM_CONFIG: SimConfig = {
@@ -29,7 +33,24 @@ export const SIM_CONFIG: SimConfig = {
   wobble: 0.15,
   leadSampleHz: 10,
   tieSeconds: 0.001,
+  quirkChance: 0.25,
 };
+
+/** Speed multiplier on a section with a helpful or a silly quirk. */
+export const QUIRK_HELPFUL = 1.12;
+export const QUIRK_SILLY = 0.94;
+/** Gadget boosts are multiplied by this under the gadget-fest rule. */
+export const GADGET_FEST = 1.5;
+
+const RULE_SPEED: Record<RuleId, Partial<Record<Terrain, number>>> = {
+  rain: { swim: 0.9 },
+  tailwind: { fly: 1.15 },
+  mud: { run: 0.9 },
+  "gadget-fest": {},
+};
+
+/** Slack for floating point when a use or a charge ends on a section edge. */
+const EPS = 1e-9;
 
 /** (stat + 0.5 C) / (1.1 C); 1 for a reference racer at 60% of the ceiling. */
 export function statFactor(
@@ -72,8 +93,8 @@ export function positionAt(
 
 interface RacerRun {
   racer: Omit<RacerResult, "place">;
-  /** gadgetFire and gadgetEnd events for this racer. */
-  gadgetEvents: RaceEvent[];
+  /** gadgetFire, gadgetEnd and quirk events for this racer. */
+  ownEvents: RaceEvent[];
 }
 
 function simulateRacer(
@@ -88,17 +109,22 @@ function simulateRacer(
   const rng = createRng(hashSeed(seed, entry.lane, "wobble"));
   const segments: Segment[] = [];
   const sectionTimes: number[] = [];
-  const gadgetEvents: RaceEvent[] = [];
+  const ownEvents: RaceEvent[] = [];
   const gadget = entry.gadget;
+  const quirkRng = createRng(hashSeed(seed, entry.lane, "quirk"));
+  const boost = gadget
+    ? gadget.boost * (input.rule === "gadget-fest" ? GADGET_FEST : 1)
+    : 0;
   let time = 0;
   let usesFired = 0;
-  let charged = !gadget || gadget.chargeDistance <= 0;
-  let chargedMetres = 0;
+  let charged = !gadget || gadget.chargeSeconds <= 0;
+  let chargedSeconds = 0;
   let running = false;
   let useRemaining = 0;
   let gadgetSaved = 0;
+  let quirkSaved = 0;
   const endUse = (cutShort: boolean) => {
-    gadgetEvents.push({
+    ownEvents.push({
       type: "gadgetEnd",
       time,
       lane: entry.lane,
@@ -111,8 +137,33 @@ function simulateRacer(
   track.sections.forEach((section, sectionIndex) => {
     const type = sectionType(section.kind);
     const wobble = 1 + config.wobble * (rng.next() * 2 - 1);
+    // Helpful quirks are rolled first; at most one fires.
+    const quirk = species.quirks
+      .filter((q) => q.terrain === type.terrain)
+      .sort((a, b) => Number(b.helpful) - Number(a.helpful))
+      .find(() => quirkRng.next() < config.quirkChance);
+    const quirkFactor = !quirk
+      ? 1
+      : quirk.helpful
+        ? QUIRK_HELPFUL
+        : QUIRK_SILLY;
+    if (quirk) {
+      ownEvents.push({
+        type: "quirk",
+        time,
+        lane: entry.lane,
+        quirkId: quirk.id,
+        helpful: quirk.helpful,
+        sectionIndex,
+      });
+    }
+    const ruleFactor = input.rule
+      ? (RULE_SPEED[input.rule][type.terrain] ?? 1)
+      : 1;
     const plainSpeed =
       type.baseSpeed *
+      ruleFactor *
+      quirkFactor *
       statFactor(entry.critter.stats[type.terrain], track.cupCeiling, config) *
       leaningFactor(species, type.terrain) *
       wobble;
@@ -134,8 +185,8 @@ function simulateRacer(
         if (!running && charged && usesFired < gadget.uses) {
           usesFired++;
           running = true;
-          useRemaining = gadget.distancePerUse;
-          gadgetEvents.push({
+          useRemaining = gadget.secondsPerUse;
+          ownEvents.push({
             type: "gadgetFire",
             time,
             lane: entry.lane,
@@ -144,17 +195,18 @@ function simulateRacer(
         }
         if (running) {
           boosted = true;
-          if (useRemaining <= remaining) {
-            segLen = useRemaining;
+          const left = useRemaining * type.baseSpeed;
+          if (left <= remaining + EPS) {
+            segLen = Math.min(left, remaining);
             useEnds = true;
           }
         } else if (!charged) {
-          const need = gadget.chargeDistance - chargedMetres;
-          if (need <= remaining) {
-            segLen = need;
+          const need = (gadget.chargeSeconds - chargedSeconds) * type.baseSpeed;
+          if (need <= remaining + EPS) {
+            segLen = Math.min(need, remaining);
             chargeDone = true;
           } else {
-            chargedMetres += segLen;
+            chargedSeconds += segLen / type.baseSpeed;
           }
         }
       }
@@ -162,12 +214,11 @@ function simulateRacer(
       const endDist = atEnd
         ? sectionStart + length
         : sectionStart + offset + segLen;
-      const speed =
-        boosted && gadget ? plainSpeed * (1 + gadget.boost) : plainSpeed;
+      const speed = boosted ? plainSpeed * (1 + boost) : plainSpeed;
       const duration = segLen / speed;
-      if (boosted && gadget) {
-        gadgetSaved += segLen / (speed / (1 + gadget.boost)) - duration;
-      }
+      // Quirks do not move segment distances, so both savings are exact.
+      if (boosted) gadgetSaved += duration * boost;
+      quirkSaved += duration * (quirkFactor - 1);
       segments.push({
         startTime: time,
         endTime: time + duration,
@@ -181,12 +232,9 @@ function simulateRacer(
       sectionTime += duration;
       curDist = endDist;
       offset = atEnd ? length : offset + segLen;
-      if (chargeDone) {
-        charged = true;
-        chargedMetres = gadget ? gadget.chargeDistance : 0;
-      }
+      if (chargeDone) charged = true;
       if (useEnds) endUse(false);
-      else if (running) useRemaining -= segLen;
+      else if (running) useRemaining -= segLen / type.baseSpeed;
     }
     sectionTimes.push(sectionTime);
   });
@@ -200,8 +248,9 @@ function simulateRacer(
       finishTime: time,
       gadgetSaved,
       gadgetUsesFired: usesFired,
+      quirkSaved,
     },
-    gadgetEvents,
+    ownEvents,
   };
 }
 
@@ -254,7 +303,7 @@ export function simulateRace(
         });
       }
     }
-    events.push(...(runs[ri] as RacerRun).gadgetEvents);
+    events.push(...(runs[ri] as RacerRun).ownEvents);
     events.push({
       type: "finish",
       time: r.finishTime,

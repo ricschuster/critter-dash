@@ -1,0 +1,273 @@
+/** Small props for the quirk jokes (src/view/quirks.ts), in unit metres. */
+import { type BufferGeometry, TorusGeometry, TorusKnotGeometry } from "three";
+import { bead, tint, turned } from "../critters/hats";
+import { hex, mix } from "../critters/palette";
+import { both, fuse, place, smooth, sweep, type V3 } from "../critters/sculpt";
+import { shapeStore, stick } from "./shapes";
+
+const WHITE = hex(0xffffff);
+const YELLOW = hex(0xffd93b);
+const GREEN = hex(0x63c73e);
+
+/** A fat letter Z, standing up. */
+const zed = (k: number, at: V3) => {
+  const c = hex(0x7a5cff);
+  const r = 0.028 * k;
+  const w = 0.085 * k;
+  const h = 0.1 * k;
+  return place(
+    fuse(
+      stick([-w, h, 0], [w, h, 0], r, r, c, 6),
+      stick([w, h, 0], [-w, -h, 0], r, r, c, 6),
+      stick([-w, -h, 0], [w, -h, 0], r, r, c, 6),
+    ),
+    at,
+  );
+};
+
+const SHAPES = {
+  /** Lies across, ready to roll about x. */
+  log: () => {
+    const bark = hex(0x9a5f2e);
+    const wood = hex(0xf0c98a);
+    return fuse(
+      turned(
+        [
+          [0.125, -0.42],
+          [0.14, -0.38],
+          [0.13, 0],
+          [0.14, 0.38],
+          [0.125, 0.42],
+        ],
+        (x, _y, z) =>
+          Math.floor((Math.atan2(z, x) / Math.PI) * 5 + 5) % 2
+            ? bark
+            : hex(0x7c4820),
+        14,
+      ).rotateZ(Math.PI / 2),
+      ...both(
+        fuse(
+          bead([0.42, 0, 0], [0.012, 0.125, 0.125], wood, 2),
+          bead([0.43, 0, 0], [0.01, 0.06, 0.06], hex(0xd39a55), 1),
+        ),
+      ),
+      bead([0.16, 0.15, 0], [0.09, 0.05, 0.05], GREEN, 1),
+    );
+  },
+  apple: () =>
+    fuse(
+      bead([0, 0, 0], [0.15, 0.135, 0.15], hex(0xf2404a), 3),
+      bead([-0.06, 0.09, 0.05], [0.035, 0.022, 0.035], WHITE, 1),
+      stick([0, 0.12, 0], [0.02, 0.2, 0], 0.014, 0.012, hex(0x7c4820), 6),
+      bead([0.075, 0.17, 0], [0.065, 0.018, 0.035], GREEN, 1),
+    ),
+  butterfly: () =>
+    fuse(
+      stick([0, 0, 0.08], [0, 0, -0.09], 0.02, 0.026, hex(0x4a2f6a)),
+      ...both(
+        fuse(
+          bead([0.12, 0.05, -0.05], [0.11, 0.014, 0.085], hex(0xff6fb5), 2),
+          bead([0.095, 0.03, 0.07], [0.075, 0.014, 0.065], YELLOW, 2),
+          bead([0.14, 0.064, -0.05], [0.045, 0.01, 0.038], WHITE, 1),
+        ),
+      ),
+    ),
+  flower: () =>
+    fuse(
+      sweep(
+        [
+          [0, 0, 0],
+          [0.02, 0.15, 0],
+          [0, 0.3, 0],
+        ],
+        () => [0.02, 0.02],
+        GREEN,
+        { rings: 4, segments: 6 },
+      ),
+      bead([0.09, 0.1, 0], [0.08, 0.018, 0.04], GREEN, 1),
+      ...Array.from({ length: 6 }, (_, i) => {
+        const a = (i / 6) * Math.PI * 2;
+        return bead(
+          [Math.cos(a) * 0.1, 0.32, Math.sin(a) * 0.1],
+          [0.066, 0.026, 0.066],
+          i % 2 ? hex(0xff7ab8) : hex(0xffa6d2),
+          1,
+        );
+      }),
+      bead([0, 0.335, 0], [0.06, 0.045, 0.06], YELLOW, 2),
+    ),
+  /** A rainbow hoop to fly through. */
+  hoop: () =>
+    fuse(
+      ...[0xff5f6d, 0xffd93b, 0x57d68d, 0x4fb8ff].map((c, i) =>
+        tint(new TorusGeometry(0.62 - i * 0.05, 0.027, 6, 28), hex(c)),
+      ),
+    ),
+  /** Little stars in a ring round the origin. */
+  stars: () =>
+    fuse(
+      ...Array.from({ length: 5 }, (_, i) => {
+        const a = (i / 5) * Math.PI * 2;
+        const c = i % 2 ? hex(0xfff3a0) : YELLOW;
+        return place(
+          fuse(
+            ...Array.from({ length: 5 }, (_, j) => {
+              const b = (j / 5) * Math.PI * 2;
+              return stick(
+                [0, 0, 0],
+                [Math.sin(b) * 0.075, 0, Math.cos(b) * 0.075],
+                0.032,
+                0.008,
+                c,
+                5,
+              );
+            }),
+          ),
+          [Math.cos(a) * 0.29, 0.02 * (i % 2), Math.sin(a) * 0.29],
+        );
+      }),
+    ),
+  /** Two white bow waves. */
+  waves: () =>
+    fuse(
+      ...both(
+        fuse(
+          sweep(
+            [
+              [0.16, 0.05, -0.62],
+              [0.36, 0.14, -0.3],
+              [0.52, 0.1, 0.1],
+              [0.62, 0.02, 0.5],
+            ],
+            (t) => {
+              const r = 0.02 + 0.075 * Math.sin(Math.PI * (0.05 + 0.9 * t));
+              return [r, r];
+            },
+            (t) => mix(WHITE, hex(0x9befff), smooth(0.4, 1, t)),
+            { rings: 9, segments: 8 },
+          ),
+          bead([0.5, 0.2, -0.18], 0.045, WHITE),
+          bead([0.64, 0.16, 0.08], 0.035, hex(0xc9f6ff)),
+        ),
+      ),
+    ),
+  /** A fan shell. */
+  shell: () =>
+    fuse(
+      ...[-2, -1, 0, 1, 2].map((i) =>
+        stick(
+          [0, 0, 0.08],
+          [i * 0.052, 0.012, -0.075 + Math.abs(i) * 0.02],
+          0.016,
+          0.04,
+          i % 2 ? hex(0xffe3c2) : hex(0xff8f8a),
+          7,
+        ),
+      ),
+      bead([0, 0, 0.095], [0.045, 0.028, 0.025], hex(0xff8f8a)),
+    ),
+  /** A silly knot with two loose ends. */
+  knot: () =>
+    fuse(
+      tint(
+        new TorusKnotGeometry(0.105, 0.04, 54, 7, 2, 3).rotateX(Math.PI / 2),
+        hex(0xff8fb8),
+      ),
+      ...both(
+        stick([0.1, 0, 0], [0.27, 0.05, 0.06], 0.045, 0.03, hex(0xe0b07c)),
+      ),
+    ),
+  /** A springy rock ledge. */
+  ledge: () =>
+    fuse(
+      bead([0, 0, 0], [0.36, 0.06, 0.16], hex(0xd98a4e), 2),
+      bead([0, 0.035, 0], [0.33, 0.045, 0.14], hex(0x7bd04f), 2),
+      bead([-0.2, -0.05, 0.03], [0.12, 0.08, 0.1], hex(0xb56a38), 1),
+      bead([0.17, -0.06, 0.02], [0.14, 0.07, 0.1], hex(0xc4783f), 1),
+    ),
+  /** Chips of rock flying out from the origin. */
+  chips: () =>
+    fuse(
+      ...Array.from({ length: 8 }, (_, i) => {
+        const a = (i / 8) * Math.PI * 2;
+        const r = 0.24 + 0.09 * (i % 3);
+        return bead(
+          [Math.cos(a) * r, 0.06 * (i % 2), Math.sin(a) * r],
+          [0.05, 0.035, 0.04],
+          i % 2 ? hex(0xe0a068) : hex(0xb56a38),
+          0,
+        );
+      }),
+    ),
+  /** Hangs down from the origin along +z, with leaves. */
+  vine: () =>
+    fuse(
+      sweep(
+        [
+          [0, 0, -0.9],
+          [0.03, 0, -0.5],
+          [-0.03, 0, 0],
+          [0.02, 0, 0.45],
+        ],
+        () => [0.03, 0.03],
+        hex(0x4fae3a),
+        { rings: 10, segments: 7 },
+      ),
+      ...[-0.75, -0.5, -0.25, 0, 0.25, 0.42].map((z, i) =>
+        bead(
+          [i % 2 ? 0.085 : -0.085, 0.01, z],
+          [0.085, 0.02, 0.05],
+          i % 2 ? hex(0x8fdc52) : GREEN,
+          1,
+        ),
+      ),
+    ),
+  zzz: () =>
+    fuse(zed(1, [0, 0, 0]), zed(1.35, [0.2, 0.31, 0]), zed(1.75, [0, 0.69, 0])),
+  fish: () => {
+    const c = hex(0x4fc3ff);
+    return fuse(
+      bead([0, 0, 0], [0.07, 0.085, 0.17], c, 3),
+      ...both(
+        fuse(
+          bead([0.05, 0.0, 0.2], [0.055, 0.03, 0.075], hex(0xffa53b), 1),
+          bead([0.058, 0.03, -0.1], 0.026, WHITE, 1),
+          bead([0.072, 0.033, -0.112], 0.015, hex(0x24161a), 0),
+        ),
+      ),
+      bead([0, 0.085, 0.02], [0.018, 0.05, 0.07], hex(0xffa53b), 1),
+    );
+  },
+  /** A wind cone that wraps a diving critter. */
+  gust: () =>
+    fuse(
+      ...Array.from({ length: 5 }, (_, i) => {
+        const a = (i / 5) * Math.PI * 2;
+        const at = (r: number, z: number, w: number): V3 => [
+          Math.cos(a + w) * r,
+          0.4 + Math.sin(a + w) * r,
+          z,
+        ];
+        return sweep(
+          [
+            at(0.12, -0.95, 0),
+            at(0.38, -0.5, 0.35),
+            at(0.5, 0.05, 0.75),
+            at(0.56, 0.6, 1.2),
+          ],
+          (t) => {
+            const r = 0.006 + 0.026 * Math.sin(Math.PI * t);
+            return [r, r];
+          },
+          i % 2 ? hex(0xbdefff) : WHITE,
+          { rings: 9, segments: 5 },
+        );
+      }),
+    ),
+} satisfies Record<string, () => BufferGeometry>;
+
+export type JokeShape = keyof typeof SHAPES;
+
+const store = shapeStore<JokeShape>(SHAPES);
+export const jokeShape = store.get;
+export const releaseJokeShapes = store.release;

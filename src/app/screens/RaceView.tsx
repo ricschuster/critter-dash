@@ -1,0 +1,153 @@
+import { useEffect, useRef, useState } from "preact/hooks";
+import { CUPS, PLAYER_LANE } from "../../core/cups";
+import { Hud } from "../../ui/Hud";
+import { Button, Modal } from "../../ui/kit";
+import type { RacePhase } from "../../ui/Overlay";
+import { parseRaceOptions } from "../../view/raceOptions";
+import { createScene, type SceneHandle } from "../../view/scene";
+import { beep } from "../../view/sound";
+import { expose } from "../expose";
+import { raceSpeed } from "../options";
+import { createRaceRun } from "../raceRun";
+import { themeVars } from "../themeColours";
+import { useBack } from "../useBack";
+import type { ScreenProps } from "./index";
+
+/** The usual race view; only the test page has URL options for it. */
+const VIEW = parseRaceOptions("");
+/** How long the last racer home stays on screen before the results (ms). */
+const HOLD_MS = 1200;
+
+export function RaceView({ store, screen }: ScreenProps<"race">) {
+  const stage = useRef<HTMLDivElement>(null);
+  const scene = useRef<SceneHandle | null>(null);
+  const hud = useRef<(() => void) | null>(null);
+  const [run] = useState(() => createRaceRun(store, screen));
+  const [phase, setPhase] = useState<RacePhase | "loading">("loading");
+  const [count, setCount] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const cup = CUPS[screen.cup];
+
+  const showResults = () =>
+    store.go({ id: "results", settlement: run.settle() });
+  const last = useRef(showResults);
+  last.current = showResults;
+
+  useEffect(() => {
+    const speed = raceSpeed(new URLSearchParams(location.search));
+    let now: RacePhase | "loading" = "loading";
+    let label: string | null = null;
+    let heldSince = 0;
+    const enter = (next: RacePhase) => {
+      now = next;
+      setPhase(next);
+      expose({ phase: next });
+    };
+    const onFrame = (time: number) => {
+      const s = scene.current;
+      if (!s) return;
+      if (now === "loading") enter("countdown");
+      if (now === "countdown" && s.stage === "racing") enter("racing");
+      if (s.countdownLabel !== label) {
+        label = s.countdownLabel;
+        if (label !== null) beep(label === "Go!");
+        setCount(label);
+      }
+      if (now === "racing" && s.raceTime >= run.finishTime) {
+        // Paid and saved here: whatever comes after, the race counts.
+        run.settle();
+        enter("finished");
+      }
+      if (now === "finished" && s.finished) {
+        heldSince ||= time;
+        if (time - heldSince > HOLD_MS / speed) last.current();
+      }
+      hud.current?.();
+    };
+    // Two frames on, so that the curtain is on screen while the world is built.
+    let wait = requestAnimationFrame(() => {
+      wait = requestAnimationFrame(() => {
+        if (!stage.current) return;
+        const s = createScene(stage.current, VIEW, {
+          input: run.result.input,
+          speed,
+        });
+        scene.current = s;
+        s.startCountdown(run.result);
+        s.onFrame = onFrame;
+      });
+    });
+    return () => {
+      cancelAnimationFrame(wait);
+      scene.current?.dispose();
+      scene.current = null;
+    };
+  }, [run]);
+
+  const over = phase === "finished";
+  // Back asks first; when the question is open, or the race over, it goes on.
+  useBack(store, () => (over ? showResults() : setLeaving(!leaving)));
+  return (
+    <div class="cd-screen cd-race" style={cup && themeVars(cup.theme)}>
+      <div class="cd-stage shown" ref={stage} />
+      {(phase === "racing" || over) && (
+        <Hud
+          result={run.result}
+          mine={PLAYER_LANE}
+          getTime={() => scene.current?.raceTime ?? 0}
+          subscribe={(cb) => {
+            hud.current = cb;
+            return () => {
+              if (hud.current === cb) hud.current = null;
+            };
+          }}
+        />
+      )}
+      {count !== null && (
+        <div class="count" key={count}>
+          {count}
+        </div>
+      )}
+      {over ? (
+        <Button
+          tone="green"
+          size="big"
+          class="cd-skip"
+          hint
+          onClick={showResults}
+        >
+          Results
+        </Button>
+      ) : (
+        <Button
+          size="round"
+          class="cd-leave"
+          icon="close"
+          label="Leave the race"
+          onClick={() => setLeaving(true)}
+        />
+      )}
+      {leaving && !over && (
+        <Modal label="Leave the race?">
+          <h2>Leave the race?</h2>
+          <div class="cd-row">
+            <Button
+              tone="coral"
+              onClick={() => store.go({ id: "cups", cup: screen.cup })}
+            >
+              Leave
+            </Button>
+            <Button tone="green" class="grow" onClick={() => setLeaving(false)}>
+              Keep racing
+            </Button>
+          </div>
+        </Modal>
+      )}
+      {phase === "loading" && (
+        <div class="cd-curtain">
+          <h1>{cup?.races[screen.race]?.track.name}</h1>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Critter gallery (dev only)</title>
+    <style>
+      body { margin: 0; font: 600 13px system-ui, sans-serif; background: #b9e08a; }
+      nav { padding: 6px 8px; background: #fff; height: 20px; overflow: auto; white-space: nowrap; }
+      nav a { margin-right: 10px; }
+      #stage { position: relative; }
+      canvas { display: block; }
+      .label { position: absolute; color: #2b3a1a; pointer-events: none; }
+      #portraits { background: #fff; display: flex; flex-wrap: wrap; }
+      #portraits img { width: 128px; height: 128px; }
+    </style>
+  </head>
+  <body>
+    <nav></nav>
+    <div id="stage"></div>
+    <div id="portraits"></div>
+    <script type="module" src="./gallery.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,89 @@
+/** The 3D meadow with the current critter, as used by home and the shop. */
+import { useEffect, useRef, useState } from "preact/hooks";
+import type { HabitatSpot } from "../core/habitat";
+import { activeOwned, type Profile, toRaceCritter } from "../core/profile";
+import { selectCritter } from "../core/rewards";
+import type { Critter } from "../core/types";
+import {
+  createHomeScene,
+  type Framing,
+  type HomeScene,
+  MAX_FRIENDS,
+} from "../view/homeScene";
+import type { GameStore } from "./store";
+
+/** The other critters out in the meadow: all get a turn as races go by. */
+export function friendsOf(p: Profile): Critter[] {
+  const others = p.critters.filter((c) => c !== activeOwned(p));
+  const from = p.racesRun % Math.max(1, others.length);
+  return [...others.slice(from), ...others.slice(0, from)]
+    .slice(0, MAX_FRIENDS)
+    .map((c) => toRaceCritter(p, c));
+}
+
+export interface StageOptions {
+  framing?: (w: number, h: number) => Framing;
+  /** A habitat item to show on its spot, bought or not. */
+  tried?: { spot: HabitatSpot; id: string | null } | null;
+}
+
+/** Put `stage` on an empty box; `shown` turns true once the scene is there. */
+export function useCritterStage(
+  profile: Profile,
+  critter: Critter,
+  { framing, tried = null }: StageOptions = {},
+) {
+  const habitat = tried
+    ? { ...profile.habitat, [tried.spot]: tried.id }
+    : profile.habitat;
+  const friends = friendsOf(profile);
+  const stage = useRef<HTMLDivElement>(null);
+  const scene = useRef<HomeScene | null>(null);
+  const [shown, setShown] = useState(false);
+  const look = `${critter.speciesId}|${critter.colour}|${critter.hat ?? ""}`;
+  const drawn = useRef(look);
+
+  useEffect(() => {
+    if (!stage.current) return;
+    try {
+      scene.current = createHomeScene(stage.current, critter, {
+        ...(framing ? { framing } : {}),
+        habitat,
+        friends,
+      });
+    } catch {
+      // No WebGL: the menu still works, over a plain sky.
+    }
+    setShown(true);
+    return () => {
+      scene.current?.dispose();
+      scene.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    if (drawn.current === look) return;
+    drawn.current = look;
+    scene.current?.setCritter(critter);
+  }, [look]);
+  useEffect(() => {
+    scene.current?.setHabitat(habitat);
+  }, [JSON.stringify(habitat)]);
+  useEffect(() => {
+    scene.current?.setFriends(friends);
+  }, [JSON.stringify(friends)]);
+  const spot = tried?.spot ?? null;
+  useEffect(() => {
+    scene.current?.look(spot);
+  }, [spot]);
+  return { stage, scene, shown };
+}
+
+/** Makes the critter before (-1) or after (1) the current one. */
+export function stepCritter(store: GameStore, by: 1 | -1): void {
+  store.update((p) => {
+    const n = p.critters.length;
+    const i = p.critters.indexOf(activeOwned(p));
+    const next = p.critters[(i + by + n) % n];
+    return next ? selectCritter(p, next.speciesId) : p;
+  });
+}

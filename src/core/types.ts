@@ -17,11 +17,26 @@ export interface TrackSection {
   refSeconds: number;
 }
 
+export type ThemeId =
+  "meadow" | "beach" | "autumn" | "canyon" | "snow" | "night";
+
+/** Special cup race rules, shown in the preview (docs/design/06_prototype.md). */
+export type RuleId = "rain" | "tailwind" | "gadget-fest" | "mud";
+
 export interface Track {
   id: string;
   name: string;
   cupCeiling: number;
   sections: TrackSection[];
+  theme: ThemeId;
+}
+
+export interface Quirk {
+  id: string;
+  name: string;
+  terrain: Terrain;
+  /** Helpful quirks speed the section up; silly ones slow it down. */
+  helpful: boolean;
 }
 
 export interface Species {
@@ -29,6 +44,10 @@ export interface Species {
   strong: Terrain;
   second: Terrain;
   weak: Terrain;
+  name: string;
+  /** Default colour, "#rrggbb". */
+  colour: string;
+  quirks: Quirk[];
 }
 
 export interface Critter {
@@ -38,6 +57,8 @@ export interface Critter {
   /** Placeholder colour, "#rrggbb". */
   colour: string;
   stats: Record<Terrain, number>;
+  /** Cosmetic only, used by the view. */
+  hat?: string;
 }
 
 export interface Gadget {
@@ -47,8 +68,10 @@ export interface Gadget {
   terrains: Terrain[];
   boost: number;
   uses: number;
-  distancePerUse: number;
-  chargeDistance: number;
+  /** Length of a use in reference seconds; metres are this times base speed. */
+  secondsPerUse: number;
+  /** Reference seconds of matching terrain before the first use. */
+  chargeSeconds: number;
 }
 
 export interface Entry {
@@ -61,6 +84,7 @@ export interface RaceInput {
   track: Track;
   entries: Entry[];
   seed: number;
+  rule?: RuleId;
 }
 
 /** A stretch of a racer's race at constant speed (design note, "Simulation"). */
@@ -87,6 +111,14 @@ export type RaceEvent =
       use: number;
       cutShort: boolean;
     }
+  | {
+      type: "quirk";
+      time: number;
+      lane: number;
+      quirkId: string;
+      helpful: boolean;
+      sectionIndex: number;
+    }
   | { type: "leadChange"; time: number; lane: number }
   | { type: "finish"; time: number; lane: number; place: number };
 
@@ -100,6 +132,8 @@ export interface RacerResult {
   /** Seconds the gadget saved over the same race without it; 0 with no gadget. */
   gadgetSaved: number;
   gadgetUsesFired: number;
+  /** Seconds won (or lost, if negative) against the same race without quirks. */
+  quirkSaved: number;
   /** 1 is the winner. */
   place: number;
 }

@@ -1,5 +1,5 @@
-import type { ComponentChildren } from "preact";
 import type { SectionKind, Terrain } from "../core/types";
+import { CritterFace } from "./kit/portraits";
 
 export function KindIcon({
   kind,
@@ -43,7 +43,11 @@ export function KindIcon({
       return (
         <svg {...common}>
           <title>Climb</title>
-          <path d="M7 3c3 4 3 14 0 18M12 3c3 4 3 14 0 18M17 3c3 4 3 14 0 18" />
+          <path
+            d="M1.5 20.5 8.5 7l3 5 3.5-8.5 7.5 17z"
+            fill="#fff"
+            stroke="none"
+          />
         </svg>
       );
     case "glide":
@@ -60,47 +64,13 @@ export function KindIcon({
   }
 }
 
-/** A simple species face on a circle in the critter's colour. */
-export function Face({
-  speciesId,
-  colour,
-}: {
+/** A critter's portrait, filling its box. */
+export function Face(p: {
   speciesId: string;
   colour: string;
+  hat?: string | undefined;
 }) {
-  let ears: ComponentChildren;
-  if (speciesId === "fox")
-    ears = (
-      <>
-        <path d="M4 12 5 2l7 6z M20 12 19 2l-7 6z" fill={colour} />
-      </>
-    );
-  else if (speciesId === "flying-squirrel")
-    ears = (
-      <>
-        <ellipse cx="6" cy="5" rx="3" ry="4" fill={colour} />
-        <ellipse cx="18" cy="5" rx="3" ry="4" fill={colour} />
-      </>
-    );
-  else
-    ears = (
-      <>
-        <circle cx="5.5" cy="5.5" r="3" fill={colour} />
-        <circle cx="18.5" cy="5.5" r="3" fill={colour} />
-      </>
-    );
-  return (
-    <svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true">
-      <title>{speciesId}</title>
-      <g stroke="#fff" stroke-width="1.2" stroke-linejoin="round">
-        {ears}
-        <circle cx="12" cy="13" r="9" fill={colour} />
-      </g>
-      <circle cx="8.8" cy="12" r="1.6" fill="#222" />
-      <circle cx="15.2" cy="12" r="1.6" fill="#222" />
-      <ellipse cx="12" cy="16.5" rx="1.8" ry="1.3" fill="#222" />
-    </svg>
-  );
+  return <CritterFace {...p} />;
 }
 
 /** Terrain icon: fly uses the glide icon. */

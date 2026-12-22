@@ -1,0 +1,38 @@
+/** The router's table: one component per screen. */
+import type { ComponentType } from "preact";
+import type { Profile } from "../../core/profile";
+import type { ScreenId, ScreenOf } from "../screen";
+import type { GameStore } from "../store";
+import { Box } from "./Box";
+import { CupMap } from "./CupMap";
+import { Ending } from "./Ending";
+import { Gadgets } from "./Gadgets";
+import { Home } from "./Home";
+import { Players } from "./Players";
+import { RaceView } from "./RaceView";
+import { ResultsView } from "./ResultsView";
+import { Setup } from "./Setup";
+import { Shop } from "./Shop";
+import { Train } from "./Train";
+
+export interface ScreenProps<K extends ScreenId> {
+  store: GameStore;
+  /** What the screen was opened with. */
+  screen: ScreenOf<K>;
+  /** The player; drawn again on every change. */
+  profile: Profile;
+}
+
+export const SCREENS: { [K in ScreenId]: ComponentType<ScreenProps<K>> } = {
+  players: Players,
+  home: Home,
+  cups: CupMap,
+  setup: Setup,
+  race: RaceView,
+  results: ResultsView,
+  ending: Ending,
+  train: Train,
+  gadgets: Gadgets,
+  shop: Shop,
+  box: Box,
+};

@@ -1,0 +1,175 @@
+/** One training run: the 3D scene, its HUD, and the end panel. */
+import { useEffect, useRef, useState } from "preact/hooks";
+import type { Stars } from "../../core/training";
+import type { PlayerKind } from "../../core/training/players";
+import type { Critter, Terrain } from "../../core/types";
+import { isMuted, setMuted } from "../../view/sound";
+import {
+  type CountLabel,
+  createTrainingScene,
+  type TrainingScene,
+} from "../../view/trainingScene";
+import { Button, SKILL_NAMES } from "../kit";
+import { EndPanel, type TrainingGain } from "./EndPanel";
+import { HandIcon, PlacePicture } from "./pictures";
+import { StarBar, type StarBarHandle } from "./StarBar";
+import "./training.css";
+
+export interface TrainRunProps {
+  terrain: Terrain;
+  critter: Critter;
+  seed: number;
+  speed: number;
+  bot: PlayerKind | null;
+  /** Show the sliding hand until the player steers. */
+  hint: boolean;
+  onSteered: () => void;
+  /** Crossed the line: pays and saves the run, and says what it paid. */
+  onFinish: (stars: Stars) => TrainingGain;
+  onAgain: () => void;
+  onLeave: () => void;
+}
+
+function SoundButton() {
+  const [muted, setNow] = useState(isMuted());
+  return (
+    <button
+      type="button"
+      class="cd-btn white round tr-sound"
+      aria-label="Sound"
+      aria-pressed={!muted}
+      onClick={() => {
+        setMuted(!muted);
+        setNow(!muted);
+      }}
+    >
+      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+        <title>{muted ? "Sound off" : "Sound on"}</title>
+        <path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor" />
+        <path
+          d={
+            muted
+              ? "m16 9 6 6m0-6-6 6"
+              : "M16 8.5c2 2 2 5 0 7M18.5 6c3.4 3.4 3.4 8.6 0 12"
+          }
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.4"
+          stroke-linecap="round"
+        />
+      </svg>
+    </button>
+  );
+}
+
+export function TrainRun(p: TrainRunProps) {
+  const stage = useRef<HTMLDivElement>(null);
+  const bar = useRef<StarBarHandle>(null);
+  const [ready, setReady] = useState(false);
+  const [count, setCount] = useState<CountLabel | null>(null);
+  const [points, setPoints] = useState(0);
+  const [stars, setStars] = useState(0);
+  const [steered, setSteered] = useState(!p.hint || p.bot !== null);
+  const [gain, setGain] = useState<TrainingGain | null>(null);
+  const [ended, setEnded] = useState<Stars | null>(null);
+  // The scene lives for one run; it always calls the latest props.
+  const props = useRef(p);
+  props.current = p;
+
+  useEffect(() => {
+    const { terrain, critter, seed, speed, bot } = props.current;
+    let scene: TrainingScene | null = null;
+    const follow = () => scene?.setPaused(document.hidden);
+    // Two frames on, so the curtain is on screen while the world is built.
+    let wait = requestAnimationFrame(() => {
+      wait = requestAnimationFrame(() => {
+        if (!stage.current) return;
+        scene = createTrainingScene(stage.current, {
+          terrain,
+          critter,
+          seed,
+          speed,
+          ...(bot && { bot }),
+          onEvent(e) {
+            switch (e.type) {
+              case "count":
+                setReady(true);
+                setCount(e.label);
+                break;
+              case "collect":
+                setPoints(e.points);
+                bar.current?.fly(e.x, e.y, e.points, e.worth > 1);
+                break;
+              case "star":
+                setStars(e.star);
+                break;
+              case "steered":
+                setSteered(true);
+                props.current.onSteered();
+                break;
+              case "finish":
+                setGain(props.current.onFinish(e.stars));
+                break;
+            }
+          },
+          onDone: setEnded,
+        });
+        document.addEventListener("visibilitychange", follow);
+        follow();
+        if (import.meta.env.DEV) Object.assign(window, { __training: scene });
+      });
+    });
+    return () => {
+      cancelAnimationFrame(wait);
+      document.removeEventListener("visibilitychange", follow);
+      scene?.dispose();
+    };
+  }, []);
+
+  return (
+    <div class="cd-screen tr-run">
+      <div class="cd-stage shown tr-stage" ref={stage} />
+      {ended === null && (
+        <div class="tr-hud">
+          <Button
+            size="round"
+            icon="close"
+            label="Leave"
+            class="tr-leave"
+            onClick={p.onLeave}
+          />
+          <StarBar points={points} stars={stars} handle={bar} />
+          <SoundButton />
+        </div>
+      )}
+      {!steered && ready && gain === null && (
+        <div class="tr-hand" role="img" aria-label="Slide left and right">
+          <i />
+          <span>
+            <HandIcon />
+          </span>
+        </div>
+      )}
+      {count !== null && (
+        <div class="count tr-count" key={count}>
+          {count}
+        </div>
+      )}
+      {ended !== null && gain && (
+        <EndPanel
+          terrain={p.terrain}
+          stars={ended}
+          gain={gain}
+          onAgain={p.onAgain}
+          onDone={p.onLeave}
+        />
+      )}
+      {!ready && (
+        <div class="cd-curtain tr-curtain">
+          <PlacePicture terrain={p.terrain} />
+          <h1>{SKILL_NAMES[p.terrain]}</h1>
+        </div>
+      )}
+    </div>
+  );
+}

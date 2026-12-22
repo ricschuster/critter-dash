@@ -17,10 +17,10 @@ and text are our own. See `docs/design/00_project_brief.md`.
 
 ## Project status
 
-M1 race slice done; the #21 playtest passed and no announcer is needed. M0 is
-done except a tablet frame-rate check and the owner review (#7). M2 training:
-all four mini-games designed (`docs/design/05_training_mini_games.md`). Next:
-build the training rewards rules (#26), then the run mini-game (#27).
+Playable prototype (2026-12-21): the whole loop works, from a new player through
+training, races and six cups to the ending, with gadgets, boxes, shop, cosmetics
+and a home habitat. Rulings and contracts: `docs/design/06_prototype.md`. Next:
+the owner's review and the family playtests (#7, #32, #46), then tuning from them.
 Open GitHub issues, grouped by GitHub milestones M0 to M5, are the live task
 tracker; `docs/design/03_milestones.md` is the shape of the plan.
 
@@ -58,10 +58,18 @@ All are quick; the whole `check` runs in a few seconds.
 - `npm run typecheck`: `tsc --noEmit`, **gate**, about 1 s.
 - `npm test`: Vitest unit tests, **gate**, about 1 s.
 - `npm run build`: typecheck plus Vite build, **gate**, about 2 s.
-- `npm run e2e`: Playwright smoke test in chromium, **gate**, about 5 s; writes `review-out/scaffold.png`. First run needs `npx playwright install chromium`.
+- `npm run e2e`: Playwright smoke test in chromium, **gate**, about 3 minutes; writes screenshots to `review-out/`. First run needs `npx playwright install chromium`.
 - `npm run check`: lint, typecheck, test and build in one go (not e2e).
-- `npm run tune`: tuning harness, prints luck and gadget tables (not a gate).
+- `npm run tune`: tuning harness, prints luck, gadget and cup balance tables, about 20 s (not a gate).
+- `npm run playthrough`: simulates whole players through all six cups and prints the pace (not a gate).
+- `npm run playui -- [play|themes|memory|storage]`: plays the real game in a browser and checks it (not a gate).
 - `npm run watch -- [query] [portrait|landscape]`: plays one live race on an emulated Pixel 7 and writes a frame sheet to `review-out/watch-<orientation>/sheet.png` for camera review (not a gate).
+- `npm run icons`: redraws the app icons from our own critter art.
+
+Review URLs: `?test` opens the old race test menu, `?auto&seed=7&at=<s>` freezes a
+race, `?theme=<id>` and `?gadget=<id>` override it, `?train=<skill>&bot=<kind>&speed=<n>`
+opens a mini-game, `?fps` shows frame rate and draw calls. Art gallery (dev server
+only): `/dev/gallery.html`.
 
 ## Repo structure
 

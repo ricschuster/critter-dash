@@ -1,0 +1,129 @@
+import { power, TERRAINS } from "../../core/critters";
+import {
+  activeOwned,
+  ceilingFor,
+  isChampion,
+  toRaceCritter,
+} from "../../core/profile";
+import { markHintSeen } from "../../core/rewards";
+import {
+  Button,
+  Card,
+  CoinPill,
+  CritterFace,
+  Icon,
+  SoundButton,
+  StatBar,
+} from "../../ui/kit";
+import { CritterArrows } from "../CritterArrows";
+import { shopReady, upgradesReady } from "../collect";
+import { useCritterStage } from "../critterStage";
+import { homeHint, TRAIN_HINT } from "../hints";
+import type { ScreenProps } from "./index";
+
+export function Home({ store, profile }: ScreenProps<"home">) {
+  const owned = activeOwned(profile);
+  const critter = toRaceCritter(profile, owned);
+  const { stage, shown } = useCritterStage(profile, critter);
+  const hint = homeHint(profile);
+  return (
+    <div class="cd-screen cd-home">
+      <div class={`cd-stage${shown ? " shown" : ""}`} ref={stage} />
+      <header class="cd-top">
+        <button
+          type="button"
+          class="cd-me"
+          aria-label={`Change player${isChampion(profile) ? ", has the golden acorn" : ""}`}
+          onClick={() => store.go({ id: "players" })}
+        >
+          <CritterFace speciesId={profile.face} />
+          <b>{profile.name}</b>
+          {isChampion(profile) && (
+            <span class="cd-champion">
+              <Icon name="acorn" size={30} />
+            </span>
+          )}
+        </button>
+        <SoundButton />
+        <CoinPill coins={profile.coins} />
+      </header>
+      <CritterArrows store={store} />
+      <div class="cd-home-panel">
+        <Card class="cd-critter-card">
+          <div class="cd-critter-head">
+            <h1>{owned.name}</h1>
+            <span class="cd-power">
+              Power <b>{power(critter)}</b>
+            </span>
+          </div>
+          <div class="cd-stats">
+            {TERRAINS.map((t) => (
+              <StatBar
+                key={t}
+                terrain={t}
+                value={owned.stats[t]}
+                ceiling={ceilingFor(profile)}
+              />
+            ))}
+          </div>
+        </Card>
+        <Button
+          tone="green"
+          size="big"
+          icon="flag"
+          class="cd-race-btn"
+          hint={hint.go === "race"}
+          onClick={() => store.go({ id: "cups" })}
+        >
+          Race
+        </Button>
+        <div class="cd-tiles">
+          <Button
+            tone="coral"
+            size="tile"
+            icon="train"
+            hint={hint.go === "train"}
+            onClick={() => {
+              store.update((p) => markHintSeen(p, TRAIN_HINT));
+              store.go({
+                id: "train",
+                ...(hint.terrain && { terrain: hint.terrain }),
+              });
+            }}
+          >
+            Train
+          </Button>
+          <Button
+            tone="purple"
+            size="tile"
+            icon="gadgets"
+            hint={hint.go === "gadgets"}
+            badge={upgradesReady(profile).length > 0 ? "!" : ""}
+            onClick={() => store.go({ id: "gadgets" })}
+          >
+            Gadgets
+          </Button>
+          <Button
+            tone="blue"
+            size="tile"
+            icon="shop"
+            badge={shopReady(profile) ? "!" : ""}
+            onClick={() => store.go({ id: "shop" })}
+          >
+            Shop
+          </Button>
+          <Button
+            tone="yellow"
+            size="tile"
+            icon="box"
+            hint={hint.go === "box"}
+            badge={profile.boxes}
+            onClick={() => store.go({ id: "box" })}
+          >
+            Boxes
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

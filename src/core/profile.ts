@@ -1,0 +1,258 @@
+/** The player profile and the questions screens ask of it. Re-exported by progress.ts. */
+import { colourHex } from "./cosmetics";
+import {
+  findSpecies,
+  STARTER_SPECIES,
+  startingStats,
+  TERRAINS,
+} from "./critters";
+import { CUPS, RACES_PER_CUP } from "./cups";
+import {
+  findGadget,
+  GADGETS,
+  gadgetAtLevel,
+  levelCost,
+  TIER_INFO,
+} from "./gadgets";
+import { emptyHabitat, type Habitat } from "./habitat";
+import { racerFor, SIM_CONFIG, simulateRace } from "./simulation";
+import type { Critter, Gadget, RuleId, Terrain, Track } from "./types";
+
+export interface OwnedCritter {
+  speciesId: string;
+  name: string;
+  stats: Record<Terrain, number>;
+  hat: string | null;
+  colour: string;
+}
+
+/** What the last lost race says to train, until enough runs are done. */
+export interface Practice {
+  terrain: Terrain;
+  /** Training runs left before racing again makes sense. */
+  runs: number;
+}
+
+export interface Profile {
+  id: string;
+  name: string;
+  /** Species id shown on the players screen. */
+  face: string;
+  coins: number;
+  critters: OwnedCritter[];
+  /** Species id. */
+  activeCritter: string;
+  /** Gadget id to level. */
+  gadgets: Record<string, number>;
+  lastGadget: string | null;
+  cosmetics: string[];
+  /** What stands on each spot of the home meadow. */
+  habitat: Habitat;
+  /** Habitat items bought, placed or not. */
+  habitatOwned: string[];
+  /** Highest open cup index. */
+  cup: number;
+  /** Races cleared per cup, 0 to 5. */
+  steps: number[];
+  /** Unopened boxes. */
+  boxes: number;
+  /** Gadget draws since the last one of that tier or better. */
+  pity: { splash: number; sparkle: number };
+  racesRun: number;
+  practice: Practice | null;
+  trophies: string[];
+  seenHints: string[];
+}
+
+export function newCritter(speciesId: string, skill?: number): OwnedCritter {
+  const species = findSpecies(speciesId);
+  if (!species) throw new Error(`Unknown species ${speciesId}`);
+  const stats =
+    skill === undefined
+      ? startingStats(species)
+      : { run: skill, swim: skill, climb: skill, fly: skill };
+  return {
+    speciesId,
+    name: species.name,
+    stats,
+    hat: null,
+    colour: "natural",
+  };
+}
+
+/** A new player's profile: the starter species and the four sprout gadgets. */
+export function newProfile(id: string, name: string, face: string): Profile {
+  const faceId = findSpecies(face) ? face : (STARTER_SPECIES[0] as string);
+  return {
+    id,
+    name,
+    face: faceId,
+    coins: 0,
+    critters: STARTER_SPECIES.map((s) => newCritter(s)),
+    activeCritter: STARTER_SPECIES.includes(faceId)
+      ? faceId
+      : (STARTER_SPECIES[0] as string),
+    gadgets: Object.fromEntries(
+      GADGETS.filter((g) => g.tier === "sprout").map((g) => [g.id, 1]),
+    ),
+    lastGadget: null,
+    cosmetics: [],
+    habitat: emptyHabitat(),
+    habitatOwned: [],
+    cup: 0,
+    steps: CUPS.map(() => 0),
+    boxes: 0,
+    pity: { splash: 0, sparkle: 0 },
+    racesRun: 0,
+    practice: null,
+    trophies: [],
+    seenHints: [],
+  };
+}
+
+export function findOwned(
+  p: Profile,
+  speciesId: string,
+): OwnedCritter | undefined {
+  return p.critters.find((c) => c.speciesId === speciesId);
+}
+
+export function activeOwned(p: Profile): OwnedCritter {
+  return findOwned(p, p.activeCritter) ?? (p.critters[0] as OwnedCritter);
+}
+
+/** The training ceiling: that of the highest open cup. */
+export function ceilingFor(p: Profile): number {
+  return (CUPS[p.cup] ?? (CUPS[0] as (typeof CUPS)[number])).ceiling;
+}
+
+export function cupUnlocked(p: Profile, cupIndex: number): boolean {
+  return CUPS[cupIndex] !== undefined && cupIndex <= p.cup;
+}
+
+export function cupWon(p: Profile, cupIndex: number): boolean {
+  return (p.steps[cupIndex] ?? 0) >= RACES_PER_CUP;
+}
+
+/** The last cup is won: the golden acorn is theirs. */
+export function isChampion(p: Profile): boolean {
+  return cupWon(p, CUPS.length - 1);
+}
+
+/** The next step of an open cup, or any step already cleared. */
+export function raceUnlocked(
+  p: Profile,
+  cupIndex: number,
+  raceIndex: number,
+): boolean {
+  return (
+    cupUnlocked(p, cupIndex) &&
+    Number.isInteger(raceIndex) &&
+    raceIndex >= 0 &&
+    raceIndex < RACES_PER_CUP &&
+    raceIndex <= (p.steps[cupIndex] ?? 0)
+  );
+}
+
+export interface UpgradeInfo {
+  ok: boolean;
+  /** "ok", or why not. */
+  reason: "ok" | "coins" | "top" | "not-owned";
+  level: number;
+  top: number;
+  /** Coins for the next level; null at the top or for a gadget not owned. */
+  cost: number | null;
+}
+
+export function canUpgrade(p: Profile, id: string): UpgradeInfo {
+  const g = findGadget(id);
+  const level = p.gadgets[id];
+  const top = g ? TIER_INFO[g.tier].topLevel : 0;
+  if (!g || level === undefined)
+    return { ok: false, reason: "not-owned", level: 0, top, cost: null };
+  if (level >= top) return { ok: false, reason: "top", level, top, cost: null };
+  const cost = levelCost(g.tier, level);
+  const ok = p.coins >= cost;
+  return { ok, reason: ok ? "ok" : "coins", level, top, cost };
+}
+
+/** The core critter for a race, in its colour and hat. */
+export function toRaceCritter(p: Profile, owned: OwnedCritter): Critter {
+  const critter: Critter = {
+    id: `player-${p.id}-${owned.speciesId}`,
+    name: owned.name,
+    speciesId: owned.speciesId,
+    colour: colourHex(owned.speciesId, owned.colour),
+    stats: { ...owned.stats },
+  };
+  if (owned.hat) critter.hat = owned.hat;
+  return critter;
+}
+
+/** The lowest skill of an owned critter; ties go run, swim, climb, fly. */
+export function weakestSkill(p: Profile, speciesId: string): Terrain {
+  const stats = (findOwned(p, speciesId) ?? activeOwned(p)).stats;
+  return TERRAINS.reduce((low, t) => (stats[t] < stats[low] ? t : low));
+}
+
+/** The asked skill of the active critter, or its weakest when that is full. */
+export function skillToTrain(p: Profile, asked?: Terrain): Terrain {
+  const { stats, speciesId } = activeOwned(p);
+  return asked && stats[asked] < ceilingFor(p)
+    ? asked
+    : weakestSkill(p, speciesId);
+}
+
+/** No wobble or quirks, so gadgets compare fairly. */
+const CALM = { ...SIM_CONFIG, wobble: 0, quirkChance: 0 };
+
+function secondsSaved(
+  gadget: Gadget,
+  track: Track,
+  critter: Critter,
+  rule?: RuleId,
+): number {
+  const input = { track, seed: 1, entries: [{ critter, gadget, lane: 0 }] };
+  const result = simulateRace(rule ? { ...input, rule } : input, CALM);
+  return racerFor(result, 0).gadgetSaved;
+}
+
+/**
+ * Seconds a gadget saves a middling critter on a track; higher matches better,
+ * 0 means it never fires. For sorting and marking the gadget cards.
+ */
+export function matchScore(
+  gadget: Gadget,
+  track: Track,
+  rule?: RuleId,
+): number {
+  const v = 0.6 * track.cupCeiling;
+  const critter: Critter = {
+    id: "reference",
+    name: "Reference",
+    speciesId: "fox",
+    colour: "#888888",
+    stats: { run: v, swim: v, climb: v, fly: v },
+  };
+  return secondsSaved(gadget, track, critter, rule);
+}
+
+/** The owned gadget, at its level, that helps the active critter most here. */
+export function bestOwnedGadget(
+  p: Profile,
+  track: Track,
+  rule?: RuleId,
+): Gadget | null {
+  const critter = toRaceCritter(p, activeOwned(p));
+  let best: Gadget | null = null;
+  let bestSaved = -1;
+  for (const [id, level] of Object.entries(p.gadgets)) {
+    const gadget = gadgetAtLevel(id, level);
+    const saved = secondsSaved(gadget, track, critter, rule);
+    if (saved > bestSaved) {
+      best = gadget;
+      bestSaved = saved;
+    }
+  }
+  return best;
+}

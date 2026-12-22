@@ -1,0 +1,349 @@
+/** The collecting half: gadgets, shop, boxes, players and the back button. */
+import { expect, type Page, test } from "@playwright/test";
+import type { Profile } from "../../src/core/profile";
+import { createProfile } from "../../src/core/save";
+
+const PHONE = { width: 390, height: 844 };
+const SIDEWAYS = { width: 844, height: 390 };
+const SMALL = { width: 360, height: 640 };
+
+const button = (page: Page, name: string | RegExp) =>
+  page.getByRole("button", { name, exact: typeof name === "string" });
+
+// Playwright waits for a button to hold still, which a pulsing one never does.
+test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+async function onScreen(page: Page, id: string) {
+  await page.waitForFunction((s) => window.__critterDash?.screen === s, id);
+}
+
+const mia = async (page: Page): Promise<Profile> =>
+  page.evaluate(
+    () =>
+      JSON.parse(localStorage.getItem("critter-dash-save") ?? "null")
+        .profiles[0],
+  );
+
+/** Every button is big enough and on the screen; only lists may scroll. */
+async function checkFit(page: Page) {
+  const bad = await page.evaluate(() => {
+    const out: string[] = [];
+    for (const b of document.querySelectorAll(".cd-app button")) {
+      const r = b.getBoundingClientRect();
+      const name = b.getAttribute("aria-label") ?? b.textContent;
+      if (r.width < 47.5 || r.height < 47.5)
+        out.push(`${name} is ${r.width} x ${r.height}`);
+      if (r.left < 0 || r.right > innerWidth) out.push(`${name} sticks out`);
+      if (b.closest(".cd-scroll, .cd-players")) continue;
+      if (r.top < 0 || r.bottom > innerHeight) out.push(`${name} is cut off`);
+    }
+    for (const c of document.querySelectorAll(
+      ".cd-modal-card, .cd-prize-card",
+    )) {
+      const r = c.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > innerHeight + 0.5)
+        out.push(`card from ${r.top} to ${r.bottom}`);
+      if (c.scrollHeight > c.clientHeight + 1) out.push("card is cut off");
+    }
+    return out;
+  });
+  expect(bad).toEqual([]);
+}
+
+/** The same screen on a phone, on its side and on a small phone. */
+async function shots(page: Page, name: string) {
+  for (const [size, viewport] of [
+    ["", PHONE],
+    ["-landscape", SIDEWAYS],
+    ["-small", SMALL],
+  ] as const) {
+    await page.setViewportSize(viewport);
+    await expect(page.locator(".cd-pic-wait")).toHaveCount(0);
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: `review-out/collect-${name}${size}.png` });
+    await checkFit(page);
+  }
+  await page.setViewportSize(PHONE);
+}
+
+/** Second cup open, some coins and two boxes. */
+function collector(): Profile {
+  const p = createProfile("Mia", "fox", "mia");
+  return {
+    ...p,
+    coins: 900,
+    boxes: 2,
+    cup: 1,
+    racesRun: 8,
+    steps: [5, 1, 0, 0, 0, 0],
+    gadgets: {
+      ...p.gadgets,
+      "acorn-skates": 4,
+      "leaf-kite": 2,
+      "snail-turbo": 1,
+    },
+    cosmetics: ["party-hat"],
+  };
+}
+
+/** A picture for the habitat review, on the three screens. */
+async function habitatShots(page: Page, name: string) {
+  for (const [size, viewport] of [
+    ["portrait", PHONE],
+    ["landscape", SIDEWAYS],
+    ["small", SMALL],
+  ] as const) {
+    await page.setViewportSize(viewport);
+    await expect(page.locator(".cd-pic-wait")).toHaveCount(0);
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `review-out/habitat-${name}-${size}.png` });
+    await checkFit(page);
+  }
+  await page.setViewportSize(PHONE);
+}
+
+async function start(page: Page, players: Profile[]) {
+  await page.addInitScript((profiles) => {
+    if (localStorage.getItem("critter-dash-save")) return;
+    localStorage.setItem(
+      "critter-dash-save",
+      JSON.stringify({ version: 1, profiles }),
+    );
+  }, players);
+  await page.setViewportSize(PHONE);
+  await page.goto("/");
+}
+
+test("upgrades, buys, wears and opens boxes, and keeps it all", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await start(page, [collector()]);
+  await onScreen(page, "home");
+  await expect(button(page, /^Boxes/)).toHaveClass(/hint/);
+  await shots(page, "home");
+
+  // Gadgets: a level up, and back closes the card before the screen.
+  await button(page, /^Gadgets/).click();
+  await onScreen(page, "gadgets");
+  await shots(page, "gadgets");
+  await button(page, "Acorn Skates").click();
+  await expect(page.getByText("Top level!")).toBeVisible();
+  await button(page, "Close").click();
+  await button(page, /^Cloud Whale/).click();
+  await expect(
+    page.getByRole("dialog").getByText("Red Rock Cup"),
+  ).toBeVisible();
+  await shots(page, "gadget-unknown");
+  await button(page, "Close").click();
+  await button(page, "Snail Turbo").click();
+  await shots(page, "gadget");
+  await button(page, /^Level up/).click();
+  await expect(page.getByText("Level 2", { exact: true })).toBeVisible();
+  await shots(page, "gadget-up");
+  expect((await mia(page)).gadgets["snail-turbo"]).toBe(2);
+  expect((await mia(page)).coins).toBe(840);
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await onScreen(page, "gadgets");
+  await page.goBack();
+  await onScreen(page, "home");
+
+  // Shop: a gadget, then a hat and a colour on the critter.
+  await button(page, /^Shop/).click();
+  await onScreen(page, "shop");
+  await shots(page, "shop");
+  await page.locator(".cd-shop-items .cd-item").first().click();
+  await button(page, /^Buy/).click();
+  await expect(page.getByText("New!")).toBeVisible();
+  expect(Object.keys((await mia(page)).gadgets)).toHaveLength(6);
+  await button(page, "Close").click();
+  await page.getByRole("tab", { name: "Hats" }).click();
+  await button(page, "Beanie").click();
+  await shots(page, "shop-hats");
+  await button(page, /^Buy/).click();
+  await expect(button(page, "Beanie, worn")).toBeVisible();
+  await button(page, "Take off").click();
+  expect((await mia(page)).critters[1]?.hat).toBeNull();
+  await button(page, "Party Hat, yours").click();
+  await button(page, "Wear").click();
+  await page.getByRole("tab", { name: "Colours" }).click();
+  await button(page, "Minty").click();
+  await button(page, /^Buy/).click();
+  await button(page, "Golden").click();
+  await expect(button(page, /^Buy/)).toBeDisabled();
+  await shots(page, "shop-colours");
+  const dressed = (await mia(page)).critters.find((c) => c.speciesId === "fox");
+  expect([dressed?.hat, dressed?.colour]).toEqual(["party-hat", "minty"]);
+  await page.goBack();
+
+  // Boxes: saved at the tap, before the show.
+  await onScreen(page, "home");
+  await button(page, /^Boxes/).click();
+  await onScreen(page, "box");
+  await page.waitForTimeout(1500);
+  await shots(page, "box");
+  await button(page, "Open the box").click();
+  expect((await mia(page)).boxes).toBe(1);
+  await expect(page.locator(".cd-prize-card")).toBeVisible();
+  await shots(page, "prize");
+  await button(page, /^Next box/).click();
+  await button(page, "Open the box").click();
+  await button(page, "Done").click({ timeout: 15_000 });
+  await onScreen(page, "home");
+  await expect(button(page, "Boxes")).not.toHaveClass(/hint/);
+  await button(page, "Boxes").click();
+  await expect(page.getByText("No boxes left")).toBeVisible();
+  await shots(page, "no-boxes");
+
+  const before = await mia(page);
+  await page.reload();
+  await onScreen(page, "home");
+  await expect(
+    page.getByRole("status", { name: `${before.coins} coins` }),
+  ).toBeVisible();
+  expect(await mia(page)).toEqual(before);
+  expect(errors).toEqual([]);
+});
+
+test("each kind of prize has its own card", async ({ page }) => {
+  test.setTimeout(120_000);
+  await start(page, [{ ...collector(), boxes: 60 }]);
+  await onScreen(page, "home");
+  await button(page, /^Boxes/).click();
+  // The first draw picks the kind: gadget, coins, cosmetic (see core/boxes.ts).
+  const seen = new Set<string>();
+  for (let i = 0; i < 25 && seen.size < 4; i++) {
+    const had = await mia(page);
+    await button(page, "Open the box").click();
+    const card = page.locator(".cd-prize-card");
+    await expect(card).toBeVisible();
+    const has = await mia(page);
+    const kind =
+      has.cosmetics.length > had.cosmetics.length
+        ? "cosmetic"
+        : Object.keys(has.gadgets).length > Object.keys(had.gadgets).length
+          ? "gadget"
+          : (await card.getByText("You have it").count()) > 0
+            ? "double"
+            : "coins";
+    if (!seen.has(kind)) {
+      seen.add(kind);
+      await page.waitForTimeout(1300);
+      await shots(page, `prize-${kind}`);
+      if (kind === "cosmetic") {
+        await button(page, "Wear").click();
+        await expect(button(page, "Wearing")).toBeDisabled();
+      }
+    }
+    await button(page, /^Next box/).click();
+  }
+  expect(seen.size).toBeGreaterThanOrEqual(3);
+});
+
+test("back asks in a race, and players can be renamed and deleted", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const ben = createProfile("Ben", "beaver", "ben");
+  await start(page, [collector(), ben]);
+  await onScreen(page, "players");
+  await button(page, /^Mia/).click();
+  await onScreen(page, "home");
+  await button(page, "Race").click();
+  await button(page, /^Race 1/).click();
+  await button(page, "Go!").click();
+  await page.waitForFunction(() => window.__critterDash?.phase === "countdown");
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await button(page, "Leave").click();
+  await onScreen(page, "cups");
+  await page.goBack();
+  await onScreen(page, "home");
+
+  await button(page, "Change player").click();
+  await button(page, "Change players").click();
+  await button(page, /^Mia/).click();
+  await shots(page, "player");
+  await page.getByLabel("Name", { exact: true }).fill("Mila");
+  await button(page, "Save name").click();
+  await expect(button(page, /^Mila/)).toBeVisible();
+  await button(page, /^Ben/).click();
+  // A short press does nothing.
+  await button(page, "Hold to delete").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await button(page, "Hold to delete").click({ delay: 2300 });
+  await expect(button(page, /^Ben/)).toHaveCount(0);
+  expect((await mia(page)).name).toBe("Mila");
+  await page.goBack();
+  await onScreen(page, "home");
+});
+
+test("buys, places, swaps and puts away things for the meadow", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await start(page, [collector()]);
+  await onScreen(page, "home");
+  await button(page, /^Shop/).click();
+  await page.getByRole("tab", { name: "Home" }).click();
+  await expect(page.locator(".cd-shop-items .cd-item")).toHaveCount(18);
+
+  // Trying on costs and keeps nothing.
+  await button(page, "Toadstool Cottage").click();
+  await habitatShots(page, "shop");
+  expect((await mia(page)).habitat.house).toBeNull();
+
+  await button(page, /^Buy/).click();
+  await expect(button(page, "Toadstool Cottage, placed")).toBeVisible();
+  expect((await mia(page)).coins).toBe(450);
+  await button(page, "Treetop Den").click();
+  await expect(button(page, /^Buy/)).toBeDisabled();
+  await button(page, "Snuggle Log").click();
+  await button(page, /^Buy/).click();
+  expect((await mia(page)).habitat.house).toBe("log-house");
+  await button(page, "Toadstool Cottage, yours").click();
+  await button(page, "Place").click();
+  await button(page, "Sunny Giant").click();
+  await button(page, /^Buy/).click();
+  await button(page, "Put away").click();
+  await expect(button(page, "Sunny Giant, yours")).toBeVisible();
+
+  const before = await mia(page);
+  expect(before.coins).toBe(100);
+  expect(before.habitat.house).toBe("mushroom-cottage");
+  expect(before.habitat.tree).toBeNull();
+  expect(before.habitatOwned).toHaveLength(3);
+  await page.reload();
+  await onScreen(page, "home");
+  expect(await mia(page)).toEqual(before);
+  await button(page, /^Shop/).click();
+  await page.getByRole("tab", { name: "Home" }).click();
+  await expect(button(page, "Toadstool Cottage, placed")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("pictures leave nothing on the graphics card", async ({ page }) => {
+  await page.goto("/");
+  const held = await page.evaluate(async () => {
+    // The module the page itself uses, so the same portrait renderer.
+    const path = "/src/view/portraits.ts";
+    const art: typeof import("../../src/view/portraits") = await import(path);
+    const pictures = [
+      art.critterPortrait("fox", "#ff8800"),
+      art.critterPortrait("puffin", "#3366aa", "crown"),
+      art.hatPortrait("crown"),
+      art.gadgetPortrait("duck-boat"),
+      art.itemPortrait("duck-pond"),
+    ];
+    return { drawn: pictures.every(Boolean), ...art.portraitMemory() };
+  });
+  expect(held.drawn).toBe(true);
+  expect(held.geometries).toBe(0);
+  // What three.js keeps for itself.
+  expect(held.textures).toBeLessThanOrEqual(2);
+});

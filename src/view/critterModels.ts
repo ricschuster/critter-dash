@@ -1,27 +1,72 @@
 /**
- * Placeholder critter models: chunky low-poly primitives, flat shaded, in the
- * racer's colour. About 1 m long (along -z, the running direction) and 0.6 m
- * tall at unit size, then scaled by CRITTER_SCALE. Real art replaces them later.
+ * Critter models: eight species of smooth, chunky toy animals built from code
+ * (src/view/critters/). A critter faces -z with its feet at y = 0 on the path
+ * point, about 0.55 wide and 0.8 tall in unit metres, scaled by CRITTER_SCALE.
+ *
+ * Attach slots, for gadgets (createGadgetModel) and anything else worn:
+ * - Units are the critter's own unit metres (1 unit = CRITTER_SCALE metres on
+ *   the track), before a small per-species size factor. Axes in every slot:
+ *   +x the critter's right, +y up out of the slot, -z forward (nose side).
+ * - "head": origin on top of the skull. The usual skull is a ball of radius
+ *   0.25 whose centre is at y = -0.2; eyes near (0.11, -0.18, -0.21).
+ *   Worn hats use the same anchor.
+ * - "back": origin on the skin in the middle of the back, +y away from the
+ *   back, -z toward the head. The back is about 0.36 wide and 0.45 long.
+ * - "hands" and "feet": origin at the centre of a paw about 0.15 wide, 0.1 tall
+ *   and 0.18 long; the sole is at y = -0.045 and the leg goes up along +y.
+ *   Children of the object named "left" and "right" are moved onto the two
+ *   paws. In "feet" those are the hind paws; "frontLeft" and "frontRight" ride
+ *   the front paws too (dropped on the puffin, which has only two feet). In
+ *   "hands" the puffin wears them near its wing tips. Anything else in the
+ *   object stays at the body's middle, at sole height (y = 0 on the ground):
+ *   it leans and hops with the body but does not swing with the legs.
+ * - "under": origin on the ground below the body's middle, for things ridden
+ *   on. Set `object.userData.rideHeight` (unit metres) to lift the critter
+ *   that far; it then sits still instead of running.
+ * attach() replaces what was in the slot. detach() puts moved children back in
+ * the object, so the caller can keep and animate references to its own parts.
  */
 import {
-  BoxGeometry,
+  Bone,
+  BufferAttribute,
+  BufferGeometry,
   Color,
-  ConeGeometry,
   Group,
-  type Material,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
-  MeshStandardMaterial,
   type Object3D,
-  SphereGeometry,
 } from "three";
 import type { Critter } from "../core/types";
+import { createAnimator, type Reaction } from "./critters/animate";
+import { hatGeometry } from "./critters/hats";
+import type { Part } from "./critters/parts";
+import { mirror } from "./critters/sculpt";
+import {
+  createSkin,
+  type Finish,
+  releaseSkins,
+  type SkinPiece,
+} from "./critters/skin";
+import { partsFor } from "./critters/species";
 import type { Phase } from "./trackPath";
+
+export type { Reaction } from "./critters/animate";
+export type AttachSlot = "head" | "back" | "hands" | "feet" | "under";
 
 export interface CritterModel {
   root: Group;
+  /** The head bone, for framing portraits and close-ups. */
+  readonly head: Object3D;
+  /** Unit metres, tilts with the track: for props shown round the critter. */
+  readonly stage: Object3D;
   /** Pose for this frame. pitch in radians (up positive), speed in m/s. */
   update(dt: number, phase: Phase, pitch: number, speed: number): void;
+  /** Wear an object (see the header); replaces what is in the slot. */
+  attach(slot: AttachSlot, object: Object3D): void;
+  detach(slot: AttachSlot): void;
+  /** Play a one-shot move on top of whatever it is doing. */
+  react(kind: Reaction): void;
 }
 
 /**
@@ -33,199 +78,342 @@ export const CRITTER_SCALE = 2.2;
 /** Height of a critter's middle above its path point (metres, scaled). */
 export const CRITTER_MID = 0.45 * CRITTER_SCALE;
 /** Height of the top of a critter's head above its path point (metres). */
-export const CRITTER_TOP = 0.85 * CRITTER_SCALE;
+export const CRITTER_TOP = 0.95 * CRITTER_SCALE;
 
-const SPH = new SphereGeometry(1, 8, 6);
-const BOX = new BoxGeometry(1, 1, 1);
-const CONE = new ConeGeometry(1, 1, 6);
-
-const flat = (c: Color | number) =>
-  new MeshStandardMaterial({ color: c, flatShading: true });
-
-function part(
-  parent: Object3D,
-  geo: Mesh["geometry"],
-  mat: Material,
-  pos: [number, number, number],
-  scale: [number, number, number],
-): Mesh {
-  const m = new Mesh(geo, mat);
-  m.position.set(...pos);
-  m.scale.set(...scale);
-  m.castShadow = true;
-  parent.add(m);
+const mirrored = new WeakMap<BufferGeometry, BufferGeometry>();
+function leftOf(g: BufferGeometry): BufferGeometry {
+  let m = mirrored.get(g);
+  if (!m) {
+    m = mirror(g);
+    mirrored.set(g, m);
+  }
   return m;
 }
 
-const LEG_SPOTS: [number, number, number][] = [
-  [-0.16, -0.12, -0.22], // front left
-  [0.16, -0.12, -0.22], // front right
-  [-0.16, -0.12, 0.22], // rear left
-  [0.16, -0.12, 0.22], // rear right
-];
-
-export function createCritterModel(critter: Critter): CritterModel {
-  const root = new Group();
-  const body = new Group();
-  const rig = new Group();
-  body.scale.setScalar(CRITTER_SCALE);
-  root.add(body);
-  body.add(rig);
-
-  const col = new Color(critter.colour);
-  const skin = flat(col);
-  const dark = flat(col.clone().multiplyScalar(0.55));
-  const limb = flat(col.clone().multiplyScalar(0.8));
-  const white = flat(0xffffff);
-  const black = flat(0x15110e);
-
-  const legs = LEG_SPOTS.map((p) => {
-    const pivot = new Group();
-    pivot.position.set(...p);
-    rig.add(pivot);
-    part(pivot, BOX, limb, [0, -0.11, 0], [0.1, 0.22, 0.12]);
-    return pivot;
-  });
-  const flaps: Group[] = [];
-
-  const eyes = (z: number, y: number, r: number) => {
-    for (const s of [-1, 1]) part(rig, SPH, black, [s * 0.09, y, z], [r, r, r]);
-  };
-
-  switch (critter.speciesId) {
-    case "fox": {
-      part(rig, SPH, skin, [0, 0, 0], [0.24, 0.22, 0.46]);
-      part(rig, SPH, white, [0, -0.08, -0.2], [0.18, 0.12, 0.2]);
-      part(rig, SPH, skin, [0, 0.13, -0.42], [0.17, 0.16, 0.17]);
-      const snout = part(rig, CONE, skin, [0, 0.1, -0.6], [0.09, 0.28, 0.09]);
-      snout.rotation.x = -Math.PI / 2;
-      part(rig, SPH, black, [0, 0.11, -0.74], [0.04, 0.04, 0.04]);
-      for (const s of [-1, 1])
-        part(rig, CONE, dark, [s * 0.09, 0.34, -0.4], [0.07, 0.2, 0.07]);
-      const tail = part(rig, SPH, skin, [0, 0.08, 0.6], [0.14, 0.14, 0.34]);
-      tail.rotation.x = -0.35;
-      part(rig, SPH, white, [0, 0.15, 0.9], [0.11, 0.11, 0.12]);
-      eyes(-0.55, 0.19, 0.03);
-      break;
-    }
-    case "flying-squirrel": {
-      part(rig, SPH, skin, [0, 0, 0], [0.22, 0.22, 0.4]);
-      part(rig, SPH, white, [0, -0.08, -0.15], [0.15, 0.12, 0.2]);
-      part(rig, SPH, skin, [0, 0.13, -0.36], [0.18, 0.17, 0.17]);
-      for (const s of [-1, 1]) {
-        part(rig, SPH, white, [s * 0.1, 0.2, -0.48], [0.085, 0.085, 0.05]);
-        part(rig, SPH, black, [s * 0.1, 0.2, -0.52], [0.045, 0.045, 0.03]);
-        part(rig, CONE, dark, [s * 0.11, 0.34, -0.33], [0.05, 0.1, 0.05]);
-        const pivot = new Group();
-        pivot.position.set(s * 0.2, 0, 0);
-        rig.add(pivot);
-        part(pivot, BOX, limb, [s * 0.15, 0, 0], [0.3, 0.02, 0.42]);
-        flaps.push(pivot);
-      }
-      part(rig, SPH, dark, [0, 0.25, 0.5], [0.17, 0.3, 0.17]);
-      break;
-    }
-    default: {
-      // Beaver: round body, big head, flat dark paddle tail.
-      part(rig, SPH, skin, [0, 0, 0], [0.3, 0.27, 0.46]);
-      part(rig, SPH, skin, [0, 0.1, -0.42], [0.2, 0.19, 0.19]);
-      part(rig, SPH, dark, [0, 0.07, -0.6], [0.07, 0.06, 0.05]);
-      part(rig, BOX, white, [0, -0.02, -0.62], [0.08, 0.07, 0.02]);
-      for (const s of [-1, 1])
-        part(rig, SPH, dark, [s * 0.13, 0.27, -0.38], [0.06, 0.06, 0.05]);
-      const tail = part(rig, BOX, dark, [0, -0.06, 0.7], [0.34, 0.05, 0.5]);
-      tail.rotation.x = 0.12;
-      eyes(-0.55, 0.16, 0.03);
-      break;
-    }
-  }
-
-  let anim = 0;
-  let gait = 0;
-  let pitchNow = 0;
-  let first = true;
-
-  return {
-    root,
-    update(dt, phase, pitch, speed) {
-      anim += dt;
-      pitchNow = first
-        ? pitch
-        : pitchNow + (pitch - pitchNow) * (1 - Math.exp(-dt * 14));
-      first = false;
-      body.rotation.x = pitchNow;
-
-      let lift = 0.34;
-      let bob = 0;
-      let roll = 0;
-      let swing = 0;
-      let base = 0;
-      let spread = 0;
-      let flap = 0.3;
-      const idle = speed < 0.05;
-
-      switch (phase) {
-        case "run":
-          gait += dt * (idle ? 0 : 2.4 + speed * 0.95);
-          bob = idle
-            ? Math.abs(Math.sin(anim * 3)) * 0.03
-            : Math.abs(Math.sin(gait)) * 0.07;
-          swing = idle ? 0 : 0.9 * Math.sin(gait);
-          break;
-        case "swim":
-          gait += dt * 5;
-          lift = 0.02;
-          bob = Math.sin(anim * 2.2) * 0.04;
-          roll = Math.sin(anim * 1.6) * 0.05;
-          swing = 0.5 * Math.sin(gait);
-          break;
-        case "climbUp":
-          gait += dt * 9;
-          lift = 0.3;
-          roll = Math.sin(gait) * 0.2;
-          base = -0.6;
-          swing = 0.7 * Math.sin(gait);
-          break;
-        case "lip":
-          // Hauling over the edge up to standing.
-          gait += dt * 7;
-          lift = 0.12;
-          bob = Math.abs(Math.sin(gait)) * 0.05;
-          roll = Math.sin(gait) * 0.1;
-          base = -0.3;
-          swing = 0.6 * Math.sin(gait);
-          break;
-        case "glide":
-          lift = 0.42;
-          bob = Math.sin(anim * 2) * 0.05;
-          roll = Math.sin(anim * 1.5) * 0.1;
-          spread = 0.95;
-          flap = 1;
-          break;
-      }
-
-      rig.position.y = lift + bob;
-      rig.rotation.z = roll;
-      legs.forEach((leg, i) => {
-        const sign = i === 0 || i === 3 ? 1 : -1;
-        leg.rotation.x = base + sign * swing;
-        leg.rotation.z = (i % 2 === 0 ? -1 : 1) * spread;
-      });
-      for (const f of flaps) f.scale.x = 0.25 + 0.75 * flap;
-    },
-  };
+/**
+ * Critter art is shared by all scenes and outlives them. Call this when a
+ * scene's renderer is thrown away: it frees the graphics memory and lets go of
+ * the old renderer. Safe at any time; whatever is still shown uploads again.
+ */
+export function releaseCritterArt(): void {
+  releaseSkins();
 }
 
-/** A small bright arrow that bounces above your critter. */
-export function createMarker(): Group {
+function anchor(
+  parent: Object3D,
+  fit: { at: [number, number, number]; tilt?: number; scale: number },
+  side = 1,
+): Group {
   const g = new Group();
-  const mat = new MeshBasicMaterial({ color: 0xffd400, fog: false });
-  const cone = new Mesh(CONE, mat);
-  cone.scale.set(0.24, 0.42, 0.24);
-  cone.rotation.x = Math.PI;
-  const stem = new Mesh(BOX, mat);
-  stem.scale.set(0.12, 0.2, 0.12);
-  stem.position.y = 0.3;
-  g.add(cone, stem);
+  g.position.set(fit.at[0] * side, fit.at[1], fit.at[2]);
+  g.rotation.x = fit.tilt ?? 0;
+  g.scale.setScalar(fit.scale);
+  parent.add(g);
   return g;
+}
+
+/** A steady number per critter, so a row of them does not move in step. */
+function seedOf(text: string): number {
+  let h = 7;
+  for (const ch of text) h = (h * 31 + ch.charCodeAt(0)) % 9973;
+  return (h / 9973) * 6;
+}
+
+export function createCritterModel(critter: Critter): CritterModel {
+  const parts = partsFor(critter.speciesId, critter.colour);
+  const { fit, traits } = parts;
+  const root = new Group();
+  /** Scale and track pitch. */
+  const body = new Group();
+  body.scale.setScalar(CRITTER_SCALE);
+  root.add(body);
+  /** Whole-critter hop, spin and squash, about the feet. */
+  const jump = new Group();
+  body.add(jump);
+  /** Lean and roll, about the body's middle. */
+  const rig = new Group();
+  const mid = parts.torso.at[1];
+  rig.position.y = mid;
+  jump.add(rig);
+  const inner = new Group();
+  inner.position.y = -mid;
+  rig.add(inner);
+
+  // Every part is a bone; one mesh with all their shapes follows them.
+  const bones: Bone[] = [];
+  const shapes: { part: Part; side: number; finish: Finish }[] = [];
+  const bone = (
+    parent: Object3D,
+    part: Part,
+    side = 1,
+    finish: Finish = "fur",
+  ): Bone => {
+    const b = new Bone();
+    b.position.set(part.at[0] * side, part.at[1], part.at[2]);
+    parent.add(b);
+    bones.push(b);
+    shapes.push({ part, side, finish });
+    return b;
+  };
+
+  const torso = bone(inner, parts.torso);
+  const head = bone(inner, parts.head);
+  head.rotation.order = "YXZ";
+  const eyes = bone(head, parts.eyes, 1, "gloss");
+  const ears = parts.ear
+    ? [bone(head, parts.ear, -1), bone(head, parts.ear)]
+    : [];
+  const legs = [
+    bone(inner, parts.front, -1),
+    bone(inner, parts.front),
+    bone(inner, parts.hind, -1),
+    bone(inner, parts.hind),
+  ] as const;
+  const tail = bone(inner, parts.tail);
+  const tip = parts.tip ? bone(tail, parts.tip) : null;
+  const flaps = parts.flap
+    ? [bone(torso, parts.flap, -1), bone(torso, parts.flap)]
+    : [];
+
+  const headSlot = anchor(head, fit.head);
+  const backSlot = anchor(torso, fit.back);
+  const under = new Group();
+  jump.add(under);
+  /** For hand and foot objects that do not split into paws. */
+  const middle = new Group();
+  inner.add(middle);
+  const paws = {
+    handL: anchor(legs[0], fit.hand, -1),
+    handR: anchor(legs[1], fit.hand),
+    footL: anchor(legs[2], fit.foot, -1),
+    footR: anchor(legs[3], fit.foot),
+  };
+  const spots: Record<
+    AttachSlot,
+    { base: Group; limbs: Record<string, Group> }
+  > = {
+    head: { base: headSlot, limbs: {} },
+    back: { base: backSlot, limbs: {} },
+    under: { base: under, limbs: {} },
+    hands: {
+      base: middle,
+      limbs: { left: paws.handL, right: paws.handR },
+    },
+    feet: {
+      base: middle,
+      limbs: {
+        left: paws.footL,
+        right: paws.footR,
+        frontLeft: paws.handL,
+        frontRight: paws.handR,
+      },
+    },
+  };
+
+  const hat = critter.hat ? hatGeometry(critter.hat) : null;
+  const pieces = (): SkinPiece[] => {
+    const list = shapes.map(
+      ({ part, side, finish }, i): SkinPiece => ({
+        geo: side < 0 ? leftOf(part.geo) : part.geo,
+        bone: i,
+        finish,
+        noShadow: finish === "gloss",
+      }),
+    );
+    if (hat) {
+      const place =
+        critter.hat === "headphones" && fit.phones
+          ? anchor(head, fit.phones)
+          : headSlot;
+      place.updateMatrix();
+      list.push({
+        geo: hat,
+        bone: bones.indexOf(head),
+        finish: "hat",
+        matrix: new Matrix4().copy(place.matrix),
+      });
+      if (place !== headSlot) place.removeFromParent();
+    }
+    return list;
+  };
+  body.add(
+    createSkin(
+      [critter.speciesId, critter.colour, hat ? critter.hat : ""]
+        .join("|")
+        .toLowerCase(),
+      bones,
+      pieces,
+      hat !== null,
+    ),
+  );
+
+  const worn = new Map<AttachSlot, { object: Object3D; moved: Object3D[] }>();
+  const detach = (slot: AttachSlot) => {
+    const w = worn.get(slot);
+    if (!w) return;
+    for (const m of w.moved) {
+      m.visible = true;
+      w.object.add(m);
+    }
+    w.object.removeFromParent();
+    worn.delete(slot);
+  };
+
+  const animator = createAnimator(traits, seedOf(critter.id));
+  let pitchNow = 0;
+  let rideNow = 0;
+  let first = true;
+
+  const model: CritterModel = {
+    root,
+    head,
+    stage: body,
+    attach(slot, object) {
+      detach(slot);
+      const { base, limbs } = spots[slot];
+      base.add(object);
+      const moved: Object3D[] = [];
+      for (const child of [...object.children]) {
+        const limb = limbs[child.name];
+        if (!limb) continue;
+        limb.add(child);
+        moved.push(child);
+        if (traits.biped && child.name.startsWith("front"))
+          child.visible = false;
+      }
+      worn.set(slot, { object, moved });
+    },
+    detach,
+    react: (kind) => animator.react(kind),
+    update(dt, phase, pitch, speed) {
+      const ride = Number(worn.get("under")?.object.userData.rideHeight) || 0;
+      const k = first ? 1 : 1 - Math.exp(-dt * 14);
+      first = false;
+      pitchNow += (pitch - pitchNow) * k;
+      rideNow += (ride - rideNow) * k;
+      body.rotation.x = pitchNow;
+
+      const f = animator.update(dt, phase, speed, ride > 0);
+      jump.position.set(f.side, f.up, 0);
+      jump.rotation.y = f.spin;
+      jump.scale.set(
+        1 / Math.sqrt(f.squash),
+        f.squash,
+        1 / Math.sqrt(f.squash),
+      );
+      rig.position.y = mid + rideNow;
+      rig.rotation.set(f.rock, 0, f.roll);
+      const thin = 1 / Math.sqrt(f.stretch);
+      torso.scale.set(thin * f.breathe, thin * f.breathe, f.stretch);
+      head.rotation.set(f.headPitch, f.headYaw, f.headRoll);
+      eyes.scale.y = f.eyes;
+      ears.forEach((e, i) => {
+        e.rotation.x = f.ear[i as 0 | 1];
+      });
+
+      legs.forEach((leg, i) => {
+        const side = i % 2 ? 1 : -1;
+        const front = i < 2;
+        const p = f.pose;
+        if (front && traits.biped) {
+          // Wings hang at the sides, beat when moving and open wide to fly.
+          const open =
+            0.16 + p.frontOut * 1.05 + f.arms * 1.2 + Math.abs(f.flutter) * 0.5;
+          leg.rotation.set(
+            p.frontOut > 1 ? 0 : p.frontSwing * 0.25 * f.flutter,
+            0,
+            side * (open + f.flutter * 0.5 * p.frontOut),
+          );
+          return;
+        }
+        leg.rotation.set(
+          f.legs[i as 0 | 1 | 2 | 3] + (front ? f.arms : 0),
+          side * (front ? p.frontTurn : -p.frontTurn * 0.6),
+          side * (front ? p.frontOut + f.arms * 0.2 : p.hindOut),
+        );
+      });
+
+      tail.rotation.set(f.tail.x - (traits.tailRest ?? 0), f.tail.y, 0);
+      tip?.rotation.set(f.tip.x, f.tip.y, 0);
+      flaps.forEach((m, i) => {
+        const side = i ? 1 : -1;
+        const open = f.pose.flap;
+        m.scale.x = 0.3 + 0.7 * open;
+        m.rotation.z =
+          side * (-1.4 * (1 - open) + open * (0.1 + f.flutter * 0.9));
+      });
+    },
+  };
+  return model;
+}
+
+/** Outline of the marker arrow: tip at the origin, about 0.8 wide. */
+const ARROW: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [0.42, 0.46],
+  [0.17, 0.46],
+  [0.17, 0.86],
+  [-0.17, 0.86],
+  [-0.17, 0.46],
+  [-0.42, 0.46],
+];
+
+/** The arrow and a dark copy grown by `rim`, in one flat geometry. */
+function arrowGeometry(rim: number): BufferGeometry {
+  const pos: number[] = [];
+  const col: number[] = [];
+  const add = (
+    points: readonly (readonly [number, number])[],
+    z: number,
+    top: Color,
+    low: Color,
+  ) => {
+    for (const [a, b, c] of [
+      [0, 1, 6],
+      [2, 3, 4],
+      [2, 4, 5],
+    ] as const)
+      for (const i of [a, b, c]) {
+        const [x, y] = points[i] as readonly [number, number];
+        pos.push(x, y, z);
+        const k = y > 0.5 ? top : low;
+        col.push(k.r, k.g, k.b);
+      }
+  };
+  const ink = new Color(0x3b2f4a);
+  const grown = ARROW.map(([x, y], i): [number, number] => {
+    const s = Math.sign(x);
+    if (i === 0) return [0, -rim * 1.5];
+    // The two wing corners stick out further than the stem.
+    if (i === 1 || i === 6) return [x + s * rim * 2.2, y + rim];
+    if (i === 2 || i === 5) return [x + s * rim, y + rim];
+    return [x + s * rim, y + rim];
+  });
+  add(grown, 0, ink, ink);
+  add(ARROW, 0.02, new Color(0xffe45c), new Color(0xffb300));
+  const g = new BufferGeometry();
+  g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute("color", new BufferAttribute(new Float32Array(col), 3));
+  return g;
+}
+
+/**
+ * The "you" arrow that bounces above your critter. Flat, pointing down at its
+ * origin; turn it to the camera each frame. One draw call.
+ */
+export function createMarker(): Mesh {
+  const m = new Mesh(
+    arrowGeometry(0.09),
+    new MeshBasicMaterial({
+      vertexColors: true,
+      fog: false,
+      toneMapped: false,
+      side: 2,
+      // Drawn last and over everything: a wall must not swallow it.
+      depthTest: false,
+      transparent: true,
+    }),
+  );
+  m.renderOrder = 20;
+  return m;
 }

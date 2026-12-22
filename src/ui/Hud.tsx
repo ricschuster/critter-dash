@@ -1,8 +1,16 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { RaceResult, SectionKind } from "../core/types";
-import { type HudState, hudState, ordinal } from "../view/hudState";
+import {
+  type HudGadget,
+  type HudRacer,
+  type HudState,
+  hudState,
+  ordinal,
+} from "../view/hudState";
+import { overhead } from "../view/readout";
 import { isMuted, setMuted } from "../view/sound";
 import { Face, KindIcon } from "./icons";
+import { GadgetPic } from "./kit/portraits";
 import "./hud.css";
 
 export interface HudProps {
@@ -17,13 +25,16 @@ export interface HudProps {
 /** Dots move in steps of this share of the track (about half a pixel). */
 const DOT_STEP = 0.002;
 
+/** The boost bar shrinks in this many steps. */
+const BAR_STEPS = 40;
+
 /** Changes only when something the HUD draws changes. */
 function signature(s: HudState): string {
   const g = s.gadget;
   return [
     s.place,
     s.finished ? 1 : 0,
-    g ? `${g.used}${g.active ? "a" : ""}` : "-",
+    g ? `${g.used}${g.active ? "a" : ""}${Math.ceil(g.left * BAR_STEPS)}` : "-",
     ...s.racers.map((r) => Math.round(r.frac / DOT_STEP)),
   ].join(",");
 }
@@ -59,6 +70,83 @@ function SoundIcon({ muted }: { muted: boolean }) {
   );
 }
 
+function Pips({ gadget: g }: { gadget: HudGadget }) {
+  return (
+    <div class="pips">
+      {Array.from({ length: g.uses }, (_, i) => (
+        <span
+          key={i}
+          class={
+            i < g.uses - g.used
+              ? "pip full"
+              : g.active && i === g.uses - g.used
+                ? "pip now"
+                : "pip"
+          }
+        />
+      ))}
+    </div>
+  );
+}
+
+/** Floats over your critter while a use runs: a bar that drains, a burst. */
+function Boost({ gadget: g }: { gadget: HudGadget }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Follows the critter every frame without drawing the HUD again.
+    let id = 0;
+    const follow = () => {
+      const el = box.current;
+      if (el) {
+        // Kept on screen, and clear of the place and the card.
+        const x = Math.min(0.8, Math.max(0.2, overhead.x));
+        const y = Math.min(0.85, Math.max(0.24, overhead.y));
+        el.style.left = `${x * 100}%`;
+        el.style.top = `${y * 100}%`;
+        el.style.visibility = overhead.shown ? "visible" : "hidden";
+      }
+      id = requestAnimationFrame(follow);
+    };
+    follow();
+    return () => cancelAnimationFrame(id);
+  }, []);
+  return (
+    <div class={`boost tier-${g.tier}`} ref={box}>
+      <span class="boost-burst">
+        <span>+{g.boost}%</span>
+      </span>
+      <div class="boost-bar">
+        <span class="boost-pic">
+          <GadgetPic id={g.id} />
+        </span>
+        <span class="boost-track">
+          <span
+            class="boost-fill"
+            style={{
+              width: `${(Math.ceil(g.left * BAR_STEPS) / BAR_STEPS) * 100}%`,
+            }}
+          />
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function Runner({ racer: r }: { racer: HudRacer }) {
+  return (
+    <span
+      class={r.mine ? "runner mine" : "runner"}
+      style={{
+        left: `${Math.round(r.frac / DOT_STEP) * DOT_STEP * 100}%`,
+        "--fur": r.colour,
+        zIndex: r.mine ? 9 : 1,
+      }}
+    >
+      <Face speciesId={r.speciesId} colour={r.colour} hat={r.hat} />
+    </span>
+  );
+}
+
 export function Hud({ result, mine, getTime, subscribe }: HudProps) {
   const [state, setState] = useState<HudState>(() =>
     hudState(result, mine, getTime()),
@@ -80,7 +168,7 @@ export function Hud({ result, mine, getTime, subscribe }: HudProps) {
 
   const g = state.gadget;
   const placeClass = state.place <= 3 ? `p${state.place}` : "p0";
-  const me = state.racers.find((r) => r.mine);
+  const [, number, suffix] = ordinal(state.place).match(/^(\d+)(.*)$/) ?? [];
   return (
     <div class="hud">
       <div class="hud-top">
@@ -88,42 +176,24 @@ export function Hud({ result, mine, getTime, subscribe }: HudProps) {
           class={`place ${placeClass}${state.finished ? " final" : ""}`}
           key={`${state.place}${state.finished}`}
         >
-          {ordinal(state.place)}
-          {state.finished ? "!" : ""}
+          {number}
+          <small>
+            {suffix}
+            {state.finished ? "!" : ""}
+          </small>
         </div>
         {g && (
           <div
-            class={`gadget${g.active ? " active" : ""}${g.idle ? " idle" : ""}`}
+            class={`gadget tier-${g.tier}${g.active ? " active" : ""}${g.idle ? " idle" : ""}`}
           >
-            <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
-              <title>Gadget</title>
-              <circle
-                cx="12"
-                cy="12"
-                r="8"
-                fill="none"
-                stroke="#ff7a59"
-                stroke-width="5"
-              />
-              <path
-                d="M12 4v16M4 12h16"
-                stroke="#fff"
-                stroke-width="2"
-                opacity=".7"
-              />
-            </svg>
-            <div class="pips">
-              {Array.from({ length: g.uses }, (_, i) => (
-                <span
-                  // biome-ignore lint/suspicious/noArrayIndexKey: fixed list
-                  key={i}
-                  class={i < g.uses - g.used ? "pip full" : "pip"}
-                />
-              ))}
-            </div>
+            <span class="gadget-pic">
+              <GadgetPic id={g.id} />
+            </span>
+            <Pips gadget={g} />
           </div>
         )}
       </div>
+      {g?.active && <Boost gadget={g} key={g.used} />}
       <button
         type="button"
         class="sound"
@@ -148,28 +218,9 @@ export function Hud({ result, mine, getTime, subscribe }: HudProps) {
             </div>
           ))}
         </div>
-        {state.racers
-          .filter((r) => !r.mine)
-          .map((r) => (
-            <span
-              key={r.lane}
-              class="dot"
-              style={{
-                left: `${Math.round(r.frac / DOT_STEP) * DOT_STEP * 100}%`,
-                background: r.colour,
-              }}
-            />
-          ))}
-        {me && (
-          <span
-            class="dot mine"
-            style={{
-              left: `${Math.round(me.frac / DOT_STEP) * DOT_STEP * 100}%`,
-            }}
-          >
-            <Face speciesId={me.speciesId} colour={me.colour} />
-          </span>
-        )}
+        {state.racers.map((r) => (
+          <Runner key={r.lane} racer={r} />
+        ))}
       </div>
     </div>
   );

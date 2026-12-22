@@ -52,6 +52,19 @@ describe("hudState", () => {
     expect(g0?.idle).toBe(false);
   });
 
+  it("drains the running use from 1 to 0", () => {
+    const mine = result.events.filter(
+      (e) => "lane" in e && e.lane === MINE && e.type.startsWith("gadget"),
+    );
+    const [fire, end] = mine.map((e) => e.time) as [number, number];
+    const left = (t: number) => hudState(result, MINE, t).gadget?.left ?? -1;
+    expect(mine[0]?.type).toBe("gadgetFire");
+    expect(left(fire - 0.01)).toBe(0);
+    expect(left(fire)).toBeCloseTo(1);
+    expect(left((fire + end) / 2)).toBeCloseTo(0.5);
+    expect(left(end - 1e-6)).toBeCloseTo(0);
+  });
+
   it("has no gadget card when the gadget is off", () => {
     expect(hudState(race("gadget=0"), MINE, 3).gadget).toBeNull();
   });

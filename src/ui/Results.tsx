@@ -1,16 +1,11 @@
-import { useState } from "preact/hooks";
 import { M1_CRITTERS } from "../core/critters";
 import type { RaceResult, RacerResult } from "../core/types";
 import { raceWhy } from "../core/why";
 import { ordinal } from "../view/hudState";
-import {
-  barFraction,
-  barScale,
-  podiumOrder,
-  secondsLabel,
-} from "../view/resultsState";
-import { Face, TerrainIcon } from "./icons";
+import { podiumOrder } from "../view/resultsState";
+import { Face } from "./icons";
 import "./menu.css";
+import { WhyTable } from "./WhyTable";
 
 export interface ResultsProps {
   result: RaceResult;
@@ -32,10 +27,7 @@ function nameOf(racer: RacerResult): string {
 }
 
 export function Results({ result, mine, seed, onAgain, onBack }: ResultsProps) {
-  const [open, setOpen] = useState<string | null>(null);
-  const toggle = (key: string) => setOpen(open === key ? null : key);
   const why = raceWhy(result, mine);
-  const scale = barScale(why);
   const target = result.racers.find((r) => r.lane === why.against);
   const sorted = [...result.racers].sort((a, b) => a.place - b.place);
   return (
@@ -67,85 +59,10 @@ export function Results({ result, mine, seed, onAgain, onBack }: ResultsProps) {
             </li>
           ))}
         </ol>
-        <div class="why-head">
-          <span>Why?</span>
-          {target && (
-            <span class="vs">
-              vs
-              <span class="mini-face">
-                <RacerFace racer={target} />
-              </span>
-            </span>
-          )}
-        </div>
-        <div class="why">
-          {why.rows.map((row) => {
-            const gained = row.delta < 0;
-            const frac = barFraction(row.delta, scale) * 100;
-            const key = row.terrain;
-            return (
-              <button
-                type="button"
-                key={key}
-                class="why-row"
-                aria-expanded={open === key}
-                data-terrain={row.terrain}
-                onClick={() => toggle(key)}
-              >
-                <span
-                  class={`kind kind-${row.terrain === "fly" ? "glide" : row.terrain}`}
-                >
-                  <TerrainIcon terrain={row.terrain} size={22} />
-                </span>
-                <span class="bar-area">
-                  <span class="bar-mid" />
-                  <span
-                    class={`bar ${gained ? "gain" : "loss"}`}
-                    style={{ width: `${frac / 2}%` }}
-                  />
-                </span>
-                <span class="why-end">
-                  {open === key ? (
-                    <span class="secs">{secondsLabel(row.delta)}</span>
-                  ) : (
-                    row.trainThis && <span class="train">{"\u25B2"} train</span>
-                  )}
-                </span>
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            class="why-row gadget-row"
-            aria-expanded={open === "gadget"}
-            data-terrain="gadget"
-            onClick={() => toggle("gadget")}
-          >
-            <span class="kind kind-gadget">
-              <span class="bubble" />
-            </span>
-            <span class="bar-area">
-              <span class="bar-mid" />
-              {why.gadget && (
-                <span
-                  class="bar gain"
-                  style={{
-                    width: `${barFraction(why.gadget.saved, scale) * 50}%`,
-                  }}
-                />
-              )}
-            </span>
-            <span class="why-end">
-              {why.gadget === null ? (
-                <span class="off">off</span>
-              ) : (
-                open === "gadget" && (
-                  <span class="secs">{secondsLabel(-why.gadget.saved)}</span>
-                )
-              )}
-            </span>
-          </button>
-        </div>
+        <WhyTable
+          why={why}
+          rival={target ? <RacerFace racer={target} /> : null}
+        />
         <div class="menu-actions">
           <button type="button" class="back-btn" onClick={onBack}>
             Back

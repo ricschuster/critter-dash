@@ -9,6 +9,7 @@ import {
   HemisphereLight,
   Matrix4,
   Mesh,
+  MeshStandardMaterial,
   type Object3D,
   PerspectiveCamera,
   Scene,
@@ -17,6 +18,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { createCritterModel } from "./critterModels";
+import { hatGeometry } from "./critters/hats";
 import { gadgetForDisplay } from "./gadgetModels";
 
 /** Pixels per side. */
@@ -38,6 +40,8 @@ export interface Subject {
   from: Vector3;
   /** Room around the subject; 1 touches the edges. */
   margin?: number;
+  /** Pixels per side, PORTRAIT_SIZE when left out. */
+  size?: number;
 }
 
 let studio: Studio | null = null;
@@ -139,6 +143,8 @@ export function snapshot(key: string, make: () => Subject): string {
       .multiplyScalar(far)
       .add(mid);
     s.camera.lookAt(mid);
+    const side = subject.size ?? PORTRAIT_SIZE;
+    s.renderer.setSize(side, side, false);
     s.renderer.render(s.scene, s.camera);
     const url = s.renderer.domElement.toDataURL("image/png");
     if (s.renderer.getContext().isContextLost()) return "";
@@ -156,8 +162,9 @@ export function critterPortrait(
   speciesId: string,
   colourHex: string,
   hat?: string,
+  size = PORTRAIT_SIZE,
 ): string {
-  const key = `critter|${speciesId}|${colourHex.toLowerCase()}|${hat ?? ""}`;
+  const key = `critter|${speciesId}|${colourHex.toLowerCase()}|${hat ?? ""}|${size}`;
   return snapshot(key, () => {
     const model = createCritterModel({
       id: "portrait",
@@ -176,6 +183,7 @@ export function critterPortrait(
       below: 0.12,
       from: new Vector3(-0.5, 0.16, -1),
       margin: 1.04,
+      size,
     };
   });
 }
@@ -187,4 +195,21 @@ export function gadgetPortrait(id: string): string {
     from: new Vector3(-0.75, 0.75, -1),
     margin: 1.06,
   }));
+}
+
+/** A hat on its own, from the front and a little above. */
+export function hatPortrait(id: string): string {
+  return snapshot(`hat|${id}`, () => {
+    const geometry = hatGeometry(id);
+    if (!geometry) throw new Error(`Unknown hat ${id}`);
+    const material = new MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.7,
+    });
+    return {
+      object: new Mesh(geometry, material),
+      from: new Vector3(-0.45, 0.45, -1),
+      margin: 1.08,
+    };
+  });
 }

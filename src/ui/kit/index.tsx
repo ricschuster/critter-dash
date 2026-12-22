@@ -2,11 +2,12 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { Terrain } from "../../core/types";
+import { isMuted, setMuted } from "../../view/sound";
 import { TerrainIcon } from "../icons";
 import { Coin, Icon, type IconName, Star } from "./icons";
 
 export { Coin, Icon, type IconName, Star } from "./icons";
-export { CritterFace, GadgetPic } from "./portraits";
+export { CritterFace, GadgetPic, HatPic } from "./portraits";
 
 export const SKILL_NAMES: Record<Terrain, string> = {
   run: "Run",
@@ -25,8 +26,8 @@ export interface ButtonProps {
   label?: string;
   /** Pulses to show the next sensible step. */
   hint?: boolean;
-  /** A count in the corner; 0 hides it. */
-  badge?: number;
+  /** A count or mark in the corner; 0 and "" hide it. */
+  badge?: number | string;
   disabled?: boolean;
   class?: string;
   onClick: () => void;
@@ -49,6 +50,35 @@ export function Button(p: ButtonProps) {
       )}
       {!!p.badge && <span class="cd-badge">{p.badge}</span>}
     </button>
+  );
+}
+
+/** Turns all sound off and on; the choice is kept on the device. */
+export function SoundButton() {
+  const [off, setOff] = useState(() => isMuted());
+  return (
+    <button
+      type="button"
+      class="cd-btn white round"
+      aria-label="Sound"
+      aria-pressed={!off}
+      onClick={() => {
+        setMuted(!off);
+        setOff(!off);
+      }}
+    >
+      <Icon name={off ? "mute" : "sound"} size={26} />
+    </button>
+  );
+}
+
+/** What it costs, on a button. */
+export function Price({ coins }: { coins: number }) {
+  return (
+    <span class="cd-price">
+      <Coin size={26} />
+      {coins}
+    </span>
   );
 }
 

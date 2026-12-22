@@ -1,7 +1,11 @@
 /** Pictures of critters and gadgets, drawn one per frame so screens open fast. */
 import { useEffect, useState } from "preact/hooks";
 import { findSpecies } from "../../core/critters";
-import { critterPortrait, gadgetPortrait } from "../../view/portraits";
+import {
+  critterPortrait,
+  gadgetPortrait,
+  hatPortrait,
+} from "../../view/portraits";
 import "./portraits.css";
 
 const done = new Map<string, string>();
@@ -68,6 +72,15 @@ export function CritterFace({
 
 export function GadgetPic({ id }: { id: string }) {
   const url = usePicture(`gadget|${id}`, () => gadgetPortrait(id));
+  return (
+    <span class="cd-pic">
+      {url && <img src={url} alt="" draggable={false} />}
+    </span>
+  );
+}
+
+export function HatPic({ id }: { id: string }) {
+  const url = usePicture(`hat|${id}`, () => hatPortrait(id));
   return (
     <span class="cd-pic">
       {url && <img src={url} alt="" draggable={false} />}

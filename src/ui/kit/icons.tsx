@@ -16,7 +16,16 @@ export type IconName =
   | "home"
   | "retry"
   | "players"
-  | "trophy";
+  | "trophy"
+  | "bolt"
+  | "clock"
+  | "up"
+  | "sound"
+  | "mute"
+  | "edit"
+  | "bin"
+  | "hat"
+  | "colour";
 
 /** Chunky one-colour shapes in the text colour, except the trophy and box. */
 const SHAPES: Record<IconName, ComponentChildren> = {
@@ -88,6 +97,47 @@ const SHAPES: Record<IconName, ComponentChildren> = {
       <circle cx="17.5" cy="9" r="3.5" />
       <path d="M18.5 21h5c0-5-3-7-6.5-6.8 1.5 1.8 1.7 4 1.5 6.8z" />
     </>
+  ),
+  bolt: <path d="M14 1.5 3.5 14H11l-1.5 8.5L20.5 10H13z" />,
+  clock: (
+    <path
+      fill-rule="evenodd"
+      d="M12 1.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21zM10.6 6h2.8v5.3l4 2.4-1.5 2.4-5.3-3.2z"
+    />
+  ),
+  up: <path d="M12 2 2.5 12H8v9.5h8V12h5.5z" />,
+  sound: (
+    <>
+      <path d="M2.5 8.5v7H7l6 5v-17l-6 5z" />
+      <path
+        d="M16.5 8.5c2 2 2 5 0 7M19.3 5.5c3.6 3.6 3.6 9.4 0 13"
+        class="line thin"
+      />
+    </>
+  ),
+  mute: (
+    <>
+      <path d="M2.5 8.5v7H7l6 5v-17l-6 5z" />
+      <path d="m16.5 9 6 6m0-6-6 6" class="line thin" />
+    </>
+  ),
+  edit: (
+    <path d="M15.5 3.2a2 2 0 0 1 2.8 0l2.5 2.5a2 2 0 0 1 0 2.8L19 10.3 13.7 5zM12.3 6.4l5.3 5.3-9.4 9.4L2 22l.9-6.2z" />
+  ),
+  bin: (
+    <>
+      <path d="M8.5 2h7l1 2.2h5v3.3h-19V4.2h5z" />
+      <path d="M4 9h16l-1.2 11.2A2 2 0 0 1 16.8 22H7.2a2 2 0 0 1-2-1.8z" />
+    </>
+  ),
+  hat: (
+    <>
+      <path d="M6 15.5C6 4 9 3 12 3s6 1 6 12.5z" />
+      <rect x="1" y="15" width="22" height="5.5" rx="2.7" />
+    </>
+  ),
+  colour: (
+    <path d="M12 1.5C8 7 4.5 10.5 4.5 15a7.5 7.5 0 0 0 15 0c0-4.5-3.5-8-7.5-13.5z" />
   ),
   trophy: (
     <>

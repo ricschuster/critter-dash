@@ -13,10 +13,10 @@ import {
 import { hex } from "./palette";
 import { ball, blend, fuse, place, skin, sweep, type V3 } from "./sculpt";
 
-type Tint = Color | ((x: number, y: number, z: number) => Color);
+export type Tint = Color | ((x: number, y: number, z: number) => Color);
 
 /** Give a stock geometry our attributes: colour in, uv out. */
-function tint(g: BufferGeometry, c: Tint): BufferGeometry {
+export function tint(g: BufferGeometry, c: Tint): BufferGeometry {
   const p = g.getAttribute("position");
   const out: number[] = [];
   for (let i = 0; i < p.count; i++) {
@@ -29,7 +29,7 @@ function tint(g: BufferGeometry, c: Tint): BufferGeometry {
 }
 
 /** A turned shape from [radius, height] pairs. */
-const turned = (pts: [number, number][], c: Tint, seg = 20) =>
+export const turned = (pts: [number, number][], c: Tint, seg = 20) =>
   tint(
     new LatheGeometry(
       pts.map((p) => new Vector2(p[0], p[1])),
@@ -37,12 +37,12 @@ const turned = (pts: [number, number][], c: Tint, seg = 20) =>
     ),
     c,
   );
-const hoop = (r: number, thick: number, y: number, c: Tint) =>
+export const hoop = (r: number, thick: number, y: number, c: Tint) =>
   tint(
     new TorusGeometry(r, thick, 6, 20).rotateX(Math.PI / 2).translate(0, y, 0),
     c,
   );
-const bead = (at: V3, r: V3 | number, c: Color, detail = 1) =>
+export const bead = (at: V3, r: V3 | number, c: Color, detail = 1) =>
   skin(ball(at, r), detail, c, at);
 
 const pompom = (at: V3, r: number, c: Color) =>

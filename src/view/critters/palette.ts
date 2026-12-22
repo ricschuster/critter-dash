@@ -42,7 +42,7 @@ export function paletteFor(colour: string): Palette {
 }
 
 /** Adds a soft bright edge, so shapes read as round and furry. */
-function withRim(m: MeshStandardMaterial, strength: number) {
+export function withRim(m: MeshStandardMaterial, strength: number) {
   m.onBeforeCompile = (s) => {
     s.fragmentShader = s.fragmentShader.replace(
       "#include <emissivemap_fragment>",

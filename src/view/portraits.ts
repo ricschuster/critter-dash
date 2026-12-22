@@ -1,0 +1,155 @@
+/**
+ * Small pictures of critters for menus, as cached data URLs. One offscreen
+ * renderer is shared by every portrait; `snapshot` is open to other subjects
+ * (gadgets later). Without WebGL the answer is an empty string, never an error.
+ */
+import {
+  Box3,
+  DirectionalLight,
+  HemisphereLight,
+  Matrix4,
+  Mesh,
+  type Object3D,
+  PerspectiveCamera,
+  Scene,
+  Vector3,
+  WebGLRenderer,
+} from "three";
+import { createCritterModel } from "./critterModels";
+
+/** Pixels per side. */
+export const PORTRAIT_SIZE = 256;
+
+interface Studio {
+  renderer: WebGLRenderer;
+  scene: Scene;
+  camera: PerspectiveCamera;
+}
+
+export interface Subject {
+  object: Object3D;
+  /** The part that must be in frame; the whole object when left out. */
+  frame?: Object3D;
+  /** Extra room below the framed part (metres). */
+  below?: number;
+  /** Direction from the subject to the camera. */
+  from: Vector3;
+  /** Room around the subject; 1 touches the edges. */
+  margin?: number;
+}
+
+let studio: Studio | null = null;
+let broken = false;
+const cache = new Map<string, string>();
+
+function openStudio(): Studio | null {
+  if (studio && !studio.renderer.getContext().isContextLost()) return studio;
+  if (broken) return null;
+  studio?.renderer.dispose();
+  studio = null;
+  try {
+    const renderer = new WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(1);
+    renderer.setSize(PORTRAIT_SIZE, PORTRAIT_SIZE, false);
+    renderer.setClearColor(0x000000, 0);
+    const scene = new Scene();
+    scene.add(new HemisphereLight(0xffffff, 0xffd9b8, 2.1));
+    const key = new DirectionalLight(0xfff1d6, 2.4);
+    key.position.set(-3, 5, -5);
+    const back = new DirectionalLight(0xbfe4ff, 1.6);
+    back.position.set(4, 4, 5);
+    scene.add(key, back);
+    studio = { renderer, scene, camera: new PerspectiveCamera(24, 1, 0.1, 60) };
+  } catch {
+    broken = true;
+  }
+  return studio;
+}
+
+function boundsIn(object: Object3D, view: Matrix4): Box3 {
+  const box = new Box3();
+  const p = new Vector3();
+  object.traverse((o) => {
+    if (!(o instanceof Mesh)) return;
+    const pos = o.geometry.getAttribute("position");
+    for (let i = 0; i < pos.count; i++)
+      box.expandByPoint(
+        p
+          .fromBufferAttribute(pos, i)
+          .applyMatrix4(o.matrixWorld)
+          .applyMatrix4(view),
+      );
+  });
+  return box;
+}
+
+/** Draw a subject once and remember it under `key`. */
+export function snapshot(key: string, make: () => Subject): string {
+  const known = cache.get(key);
+  if (known !== undefined) return known;
+  const s = openStudio();
+  if (!s) return "";
+  let object: Object3D | null = null;
+  try {
+    const subject = make();
+    object = subject.object;
+    s.scene.add(object);
+    object.updateMatrixWorld(true);
+    // Measure as the camera sees it, so the picture is centred.
+    const turn = new Matrix4().lookAt(
+      subject.from,
+      new Vector3(),
+      new Vector3(0, 1, 0),
+    );
+    const box = boundsIn(subject.frame ?? object, turn.clone().invert());
+    box.min.y -= subject.below ?? 0;
+    const mid = box.getCenter(new Vector3()).applyMatrix4(turn);
+    const size = box.getSize(new Vector3());
+    const half = (Math.max(size.x, size.y) / 2) * (subject.margin ?? 1.1);
+    const far = half / Math.tan((s.camera.fov * Math.PI) / 360) + size.z / 2;
+    s.camera.position
+      .copy(subject.from)
+      .normalize()
+      .multiplyScalar(far)
+      .add(mid);
+    s.camera.lookAt(mid);
+    s.renderer.render(s.scene, s.camera);
+    const url = s.renderer.domElement.toDataURL("image/png");
+    if (s.renderer.getContext().isContextLost()) return "";
+    cache.set(key, url);
+    return url;
+  } catch {
+    return "";
+  } finally {
+    object?.removeFromParent();
+  }
+}
+
+/** Head and shoulders from the front, a little to one side. */
+export function critterPortrait(
+  speciesId: string,
+  colourHex: string,
+  hat?: string,
+): string {
+  const key = `critter|${speciesId}|${colourHex.toLowerCase()}|${hat ?? ""}`;
+  return snapshot(key, () => {
+    const model = createCritterModel({
+      id: "portrait",
+      name: "",
+      speciesId,
+      colour: colourHex,
+      stats: { run: 0, swim: 0, climb: 0, fly: 0 },
+      ...(hat ? { hat } : {}),
+    });
+    model.update(0, "run", 0, 0);
+    model.head.rotation.set(0.02, 0, -0.06);
+    return {
+      object: model.root,
+      // Head with ears and hat, plus a little of the shoulders.
+      frame: model.head,
+      below: 0.12,
+      from: new Vector3(-0.5, 0.16, -1),
+      margin: 1.04,
+    };
+  });
+}

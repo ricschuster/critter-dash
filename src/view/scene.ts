@@ -1,17 +1,10 @@
-import {
-  AmbientLight,
-  Color,
-  DirectionalLight,
-  Fog,
-  PCFShadowMap,
-  PerspectiveCamera,
-  Scene,
-  WebGLRenderer,
-} from "three";
+import { PerspectiveCamera, Scene, WebGLRenderer } from "three";
 
 import type { RaceResult } from "../core/types";
 import { blendCameras } from "./cameraBlend";
 import type { CameraDirector } from "./cameraDirector";
+import { createEffects } from "./effects";
+import { createEnvironment, setupRenderer } from "./environment";
 import { createRaceCamera, NEAR_HIDE, RACE_VFOV } from "./raceCamera";
 import {
   type RaceOptions,
@@ -28,6 +21,7 @@ import {
   createStartFlyover,
   FLY_SECONDS,
 } from "./startFlyover";
+import { themeFor } from "./themes";
 import { createTrackMeshes } from "./trackMeshes";
 import { at, buildTrackPath } from "./trackPath";
 
@@ -60,39 +54,32 @@ export function createScene(
   opts: RaceOptions,
 ): SceneHandle {
   const renderer = new WebGLRenderer({ antialias: true });
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFShadowMap;
+  setupRenderer(renderer);
   container.appendChild(renderer.domElement);
 
   const track = trackFor(opts);
   const path = buildTrackPath(track);
 
-  const sky = new Color(0x87ceeb);
+  const theme = themeFor(track, window.location.search);
   const scene = new Scene();
-  scene.background = sky;
-  if (opts.cam !== "side") scene.fog = new Fog(sky, 100, 420);
-
-  scene.add(new AmbientLight(0xffffff, 1.2));
-  const sun = new DirectionalLight(0xffffff, 2.2);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  sun.shadow.radius = 4;
-  Object.assign(sun.shadow.camera, {
-    left: -14,
-    right: 14,
-    top: 14,
-    bottom: -14,
-    near: 1,
-    far: 45,
+  const world = createTrackMeshes(path, track, theme);
+  scene.add(world.group);
+  const env = createEnvironment(scene, theme, {
+    floorY: world.bottom - 15,
+    cloudY: world.bottom - 4,
+    zRange: [30, at(path.points, path.points.length - 1).z - 30],
+    clouds: world.gapClouds,
+    fog: opts.cam !== "side",
   });
-  scene.add(sun, sun.target);
-  scene.add(createTrackMeshes(path, track));
+  const effects = createEffects({ dust: theme.dust });
+  scene.add(effects.object);
 
   const player = new RacePlayer(
     path,
     raceCritters(opts.critterId),
     yourLane(opts),
     opts.at,
+    effects,
   );
   scene.add(player.group);
 
@@ -166,12 +153,16 @@ export function createScene(
     dispose() {
       renderer.setAnimationLoop(null);
       window.removeEventListener("resize", resize);
+      effects.dispose();
+      world.dispose();
+      env.dispose();
       renderer.dispose();
       // Free the GL context now; the menu rebuilds the scene on each pick.
       renderer.forceContextLoss();
     },
   };
 
+  const air = { x: 0, y: 0, z: 0 };
   let last = -1;
   renderer.setAnimationLoop((now: number) => {
     const dt = last < 0 ? 0 : Math.min((now - last) / 1000, 0.1);
@@ -209,10 +200,22 @@ export function createScene(
       }
       player.hideNear(cam.position, NEAR_HIDE);
     }
-    // The sun's shadow box follows your critter so nearby critters always cast.
     const f = player.focus;
-    sun.target.position.set(f.x, f.y, f.z);
-    sun.position.set(f.x + 6, f.y + 12, f.z + 8);
+    if (theme.ambient) {
+      // Leaves, snow or fireflies in the air around your critter.
+      for (let i = 0; i < 2; i++) {
+        const x = f.x - 5 + (Math.random() * 2 - 1) * 9;
+        const z = f.z - 5 + (Math.random() * 2 - 1) * 12;
+        air.x = x;
+        air.y = f.y + 2 + Math.random() * 3;
+        air.z = z;
+        effects.trail(theme.ambient, air, dt);
+      }
+    }
+    effects.update(dt);
+    world.update(dt);
+    // Water, clouds, and the sun's shadow box, which follows your critter.
+    env.update(dt, f);
     renderer.render(scene, cam);
     handle.onFrame?.(now);
   });

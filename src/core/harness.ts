@@ -18,14 +18,7 @@ import {
   type SimConfig,
   simulateRace,
 } from "./simulation";
-import type {
-  Critter,
-  Gadget,
-  RuleId,
-  Species,
-  Terrain,
-  Track,
-} from "./types";
+import type { Critter, Gadget, RuleId, Species, Terrain, Track } from "./types";
 
 /** Tuning harness (design note "Tuning harness", #17). Pure: no Node or DOM. */
 

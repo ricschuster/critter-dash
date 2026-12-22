@@ -1,4 +1,10 @@
 {
+  "ending": {
+    "bpm": 112,
+    "loopStart": 0.25,
+    "loopEnd": 60.25,
+    "stretch": false
+  },
   "home": {
     "bpm": 98,
     "loopStart": 0.25,
@@ -46,6 +52,18 @@
     "loopStart": 0.25,
     "loopEnd": 48.25,
     "stretch": true
+  },
+  "results": {
+    "bpm": 96,
+    "loopStart": 0.25,
+    "loopEnd": 45.25,
+    "stretch": false
+  },
+  "shop": {
+    "bpm": 100,
+    "loopStart": 0.25,
+    "loopEnd": 48.25,
+    "stretch": false
   },
   "st-cup": {
     "duration": 5.33

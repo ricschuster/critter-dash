@@ -1,12 +1,129 @@
-import type { Critter, Species, Terrain } from "./types";
+import type { Critter, Quirk, Species, Terrain } from "./types";
 
 export const TERRAINS: readonly Terrain[] = ["run", "swim", "climb", "fly"];
 
+const quirk = (
+  id: string,
+  name: string,
+  terrain: Terrain,
+  helpful: boolean,
+): Quirk => ({ id, name, terrain, helpful });
+
+/** The eight species (docs/design/06_prototype.md, "Species"). */
 export const SPECIES: readonly Species[] = [
-  { id: "beaver", strong: "swim", second: "run", weak: "climb" },
-  { id: "fox", strong: "run", second: "climb", weak: "swim" },
-  { id: "flying-squirrel", strong: "fly", second: "climb", weak: "swim" },
+  {
+    id: "beaver",
+    name: "Bodo",
+    colour: "#8b5a2b",
+    strong: "swim",
+    second: "run",
+    weak: "climb",
+    quirks: [
+      quirk("log-ride", "Log ride", "swim", true),
+      quirk("snack-stop", "Snack stop", "run", false),
+    ],
+  },
+  {
+    id: "fox",
+    name: "Finn",
+    colour: "#e8661c",
+    strong: "run",
+    second: "climb",
+    weak: "swim",
+    quirks: [
+      quirk("pounce", "Pounce", "run", true),
+      quirk("sniff", "Sniffing about", "run", false),
+    ],
+  },
+  {
+    id: "flying-squirrel",
+    name: "Sky",
+    colour: "#6c8ebf",
+    strong: "fly",
+    second: "climb",
+    weak: "swim",
+    quirks: [
+      quirk("long-glide", "Long glide", "fly", true),
+      quirk("wobble-landing", "Wobbly landing", "fly", false),
+    ],
+  },
+  {
+    id: "otter",
+    name: "Ollie",
+    colour: "#7a5646",
+    strong: "swim",
+    second: "climb",
+    weak: "fly",
+    quirks: [
+      quirk("belly-slide", "Belly slide", "swim", true),
+      quirk("shell-juggle", "Shell juggle", "swim", false),
+    ],
+  },
+  {
+    id: "hare",
+    name: "Hattie",
+    colour: "#c9a06a",
+    strong: "run",
+    second: "fly",
+    weak: "climb",
+    quirks: [
+      quirk("zoomies", "Zoomies", "run", true),
+      quirk("ear-tangle", "Ear tangle", "run", false),
+    ],
+  },
+  {
+    id: "goat",
+    name: "Gus",
+    colour: "#d9d2c3",
+    strong: "climb",
+    second: "run",
+    weak: "swim",
+    quirks: [
+      quirk("cliff-hop", "Cliff hop", "climb", true),
+      quirk("head-butt", "Head butt", "climb", false),
+    ],
+  },
+  {
+    id: "red-panda",
+    name: "Ruby",
+    colour: "#c4472d",
+    strong: "climb",
+    second: "fly",
+    weak: "run",
+    quirks: [
+      quirk("tail-swing", "Tail swing", "climb", true),
+      quirk("nap", "Quick nap", "climb", false),
+    ],
+  },
+  {
+    id: "puffin",
+    name: "Pip",
+    colour: "#2f3a52",
+    strong: "fly",
+    second: "swim",
+    weak: "climb",
+    quirks: [
+      quirk("dive-bomb", "Dive bomb", "fly", true),
+      quirk("fish-snack", "Fish snack", "swim", false),
+    ],
+  },
 ];
+
+/** Species a new player owns. */
+export const STARTER_SPECIES: readonly string[] = [
+  "beaver",
+  "fox",
+  "flying-squirrel",
+];
+
+/** Starting skills: strong 7, second 6, neutral 5, weak 4. */
+export function startingStats(species: Species): Record<Terrain, number> {
+  const stats = { run: 5, swim: 5, climb: 5, fly: 5 };
+  stats[species.strong] = 7;
+  stats[species.second] = 6;
+  stats[species.weak] = 4;
+  return stats;
+}
 
 export function findSpecies(id: string): Species | undefined {
   return SPECIES.find((s) => s.id === id);

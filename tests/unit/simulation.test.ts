@@ -25,7 +25,7 @@ const inputFor = (track: Track, seed: number): RaceInput => ({
     lane,
   })),
 });
-const noWobble = { ...SIM_CONFIG, wobble: 0 };
+const noWobble = { ...SIM_CONFIG, wobble: 0, quirkChance: 0 };
 
 describe("statFactor", () => {
   it("matches the design note", () => {
@@ -69,7 +69,10 @@ describe("simulateRace", () => {
   });
 
   it("wobble stays within plus or minus the configured share", () => {
-    const res = simulateRace(inputFor(meadow, 3));
+    const res = simulateRace(inputFor(meadow, 3), {
+      ...SIM_CONFIG,
+      quirkChance: 0,
+    });
     const r = racerFor(res, 0);
     r.segments.forEach((s, i) => {
       const sec = meadow.sections[i];

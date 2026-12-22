@@ -9,6 +9,7 @@ const track = (
   id,
   name,
   cupCeiling: 20,
+  theme: "meadow",
   sections: parts.map(([kind, refSeconds]) => ({ kind, refSeconds })),
 });
 

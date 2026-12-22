@@ -3,6 +3,7 @@ import type { RaceResult, SectionKind } from "../core/types";
 import { type HudState, hudState, ordinal } from "../view/hudState";
 import { isMuted, setMuted } from "../view/sound";
 import { Face, KindIcon } from "./icons";
+import { GadgetPic } from "./kit/portraits";
 import "./hud.css";
 
 export interface HudProps {
@@ -79,6 +80,8 @@ export function Hud({ result, mine, getTime, subscribe }: HudProps) {
   }, [result, mine, getTime, subscribe]);
 
   const g = state.gadget;
+  const gadgetId =
+    result.input.entries.find((e) => e.lane === mine)?.gadget?.id ?? "";
   const placeClass = state.place <= 3 ? `p${state.place}` : "p0";
   const me = state.racers.find((r) => r.mine);
   return (
@@ -95,23 +98,9 @@ export function Hud({ result, mine, getTime, subscribe }: HudProps) {
           <div
             class={`gadget${g.active ? " active" : ""}${g.idle ? " idle" : ""}`}
           >
-            <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
-              <title>Gadget</title>
-              <circle
-                cx="12"
-                cy="12"
-                r="8"
-                fill="none"
-                stroke="#ff7a59"
-                stroke-width="5"
-              />
-              <path
-                d="M12 4v16M4 12h16"
-                stroke="#fff"
-                stroke-width="2"
-                opacity=".7"
-              />
-            </svg>
+            <span class="gadget-pic">
+              <GadgetPic id={gadgetId} />
+            </span>
             <div class="pips">
               {Array.from({ length: g.uses }, (_, i) => (
                 <span

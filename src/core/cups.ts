@@ -432,9 +432,15 @@ function matchingSeconds(track: Track, g: Gadget): number {
     .reduce((sum, s) => sum + s.refSeconds, 0);
 }
 
+/** From this many of a gadget in a race, the next rival takes another one. */
+export const SAME_GADGET_MAX = 2;
+/** That other one must still work on this share of the track. */
+const OTHER_HELPS = 1 / 3;
+
 /**
  * A rival's gadget: the one of its tier that suits the track best, or worst for
- * a rival that picks badly. Ties rotate by rival so the field varies.
+ * a rival that picks badly. Ties rotate by rival so the field varies. `taken`
+ * holds what the rivals before it carry.
  */
 function rivalGadget(
   track: Track,
@@ -442,13 +448,21 @@ function rivalGadget(
   level: number,
   badly: boolean,
   turn: number,
+  taken: readonly Gadget[],
 ): Gadget {
   const sign = badly ? -1 : 1;
   const pool = GADGETS.filter((g) => g.tier === tier);
   const rotated = pool.map((_, i) => pool[(i + turn) % pool.length] as Gadget);
-  const best = rotated.sort(
+  const ranked = rotated.sort(
     (a, b) => sign * (matchingSeconds(track, b) - matchingSeconds(track, a)),
-  )[0] as Gadget;
+  );
+  const needed = OTHER_HELPS * trackRefSeconds(track);
+  const other = ranked.find(
+    (g) =>
+      taken.filter((t) => t.id === g.id).length < SAME_GADGET_MAX &&
+      matchingSeconds(track, g) >= needed,
+  );
+  const best = ((!badly && other) || ranked[0]) as Gadget;
   return gadgetAtLevel(best.id, Math.min(level, TIER_INFO[tier].topLevel));
 }
 
@@ -471,16 +485,23 @@ function buildCup(spec: CupSpec): Cup {
       const share = first + ((final - first) * raceIndex) / (RACES_PER_CUP - 1);
       // One rival a race picks badly, so the choice of gadget shows.
       const badRival = (raceIndex * 2 + 1) % RIVALS_PER_RACE;
+      const taken: Gadget[] = [];
       const rivals = spec.rivals.map((r, i) => {
         const [tier, level] = spec.kit[i] as readonly [Tier, number];
         // The best of the five moves round, so no rival leads every race.
         const spread = RIVAL_SPREAD[
           (i + raceIndex) % RIVALS_PER_RACE
         ] as number;
-        return {
-          critter: rivalCritter(spec, r, share, spread),
-          gadget: rivalGadget(track, tier, level, i === badRival, i),
-        };
+        const gadget = rivalGadget(
+          track,
+          tier,
+          level,
+          i === badRival,
+          i,
+          taken,
+        );
+        taken.push(gadget);
+        return { critter: rivalCritter(spec, r, share, spread), gadget };
       });
       return t.rule ? { track, rule: t.rule, rivals } : { track, rivals };
     }),

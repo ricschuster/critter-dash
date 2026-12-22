@@ -59,6 +59,13 @@ describe("cups", () => {
     }
   });
 
+  it("gives rivals different gadgets where another one helps", () => {
+    const icyInlet = CUPS[4]?.races[1];
+    const ids = icyInlet?.rivals.map((r) => r.gadget?.id) ?? [];
+    expect(ids.filter((id) => id === "duck-boat")).toHaveLength(2);
+    expect(ids).toContain("firefly-boots");
+  });
+
   it("flags a broken cup", () => {
     const cup = CUPS[0];
     if (!cup) throw new Error("cup");

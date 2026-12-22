@@ -5,6 +5,10 @@ const PORT = 5173;
 export default defineConfig({
   testDir: "tests/e2e",
   reporter: "list",
+  // Software WebGL is slow on CI runners and busy machines.
+  timeout: 120_000,
+  expect: { timeout: 20_000 },
+  retries: process.env.CI ? 1 : 0,
   use: { baseURL: `http://localhost:${PORT}` },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {

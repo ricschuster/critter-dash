@@ -224,6 +224,11 @@
   top: auto;
   bottom: 304px;
 }
+@media (orientation: portrait) and (max-height: 700px) {
+  .cd-home > .cd-arrows {
+    bottom: 287px;
+  }
+}
 .cd-arrows .cd-btn {
   pointer-events: auto;
 }

@@ -75,8 +75,11 @@ export const PLACES: Record<HabitatSpot, Place> = {
   },
 };
 
-/** Middle height of the sky spot, on a tall and on a wide screen. */
-export const SKY_HEIGHT = { tall: 2.3, wide: 2.9 } as const;
+/** Middle height of the sky spot: clear of the buttons at the screen's top. */
+export function skyHeight(w: number, h: number): number {
+  if (w > h) return 2.9;
+  return h > 2 * w ? 2.3 : 1.75;
+}
 
 export interface Circle {
   x: number;

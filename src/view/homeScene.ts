@@ -27,7 +27,7 @@ import {
 import { createEffects } from "./effects";
 import { createEnvironment, setupRenderer } from "./environment";
 import { createHabitatView } from "./habitat";
-import { groundY, MEADOW, PLACES, SKY_HEIGHT } from "./habitat/layout";
+import { groundY, MEADOW, PLACES, skyHeight } from "./habitat/layout";
 import { createStroller, distanceToWay, type Stroller } from "./habitat/stroll";
 import { Paint, SHAPES, sceneryRandom } from "./paint";
 import { createProp, type PropKind } from "./props";
@@ -236,12 +236,7 @@ export function createHomeScene(
     }
     const { x, z, look } = PLACES[spot];
     const [ax, az] = look.at ?? [x, z];
-    const y =
-      spot === "sky"
-        ? wide
-          ? SKY_HEIGHT.wide
-          : SKY_HEIGHT.tall
-        : groundY(ax, az) + look.y;
+    const y = spot === "sky" ? skyHeight(w, h) : groundY(ax, az) + look.y;
     goal.at.set(ax, y, az);
     // Fit the item in the part of the screen that is free.
     const shareX = wide ? 0.38 : 0.8;
@@ -279,7 +274,7 @@ export function createHomeScene(
       w,
       h,
     );
-    habitat.setTall(h >= w);
+    habitat.resize(w, h);
     aim();
     // A turned screen gets its new picture at once.
     shot.at.copy(goal.at);

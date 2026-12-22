@@ -22,7 +22,7 @@ import {
   Kit,
   type Puff,
 } from "./habitat/kit";
-import { groundY, PLACES, SKY_HEIGHT } from "./habitat/layout";
+import { groundY, PLACES, skyHeight } from "./habitat/layout";
 import {
   bubbleSpring,
   duckPond,
@@ -101,8 +101,8 @@ export interface HabitatView {
   readonly object: Group;
   /** Shows these items; a changed one pops up. */
   set(habitat: Habitat): void;
-  /** The sky spot hangs lower on a tall screen. */
-  setTall(tall: boolean): void;
+  /** Hangs the sky spot where this screen has room for it. */
+  resize(w: number, h: number): void;
   update(time: number, dt: number): void;
   dispose(): void;
 }
@@ -126,7 +126,7 @@ export function createHabitatView(
   const object = new Group();
   const art: HabitatArt = createHabitatArt();
   const shown = new Map<HabitatSpot, Shown>();
-  let sky: number = SKY_HEIGHT.wide;
+  let sky = skyHeight(2, 1);
 
   const place = (spot: HabitatSpot, id: string | null, age: number) => {
     shown.get(spot)?.kit.dispose();
@@ -153,8 +153,8 @@ export function createHabitatView(
       for (const spot of HABITAT_SPOTS)
         if (shown.get(spot)?.id !== next[spot]) place(spot, next[spot], 0);
     },
-    setTall(tall) {
-      sky = tall ? SKY_HEIGHT.tall : SKY_HEIGHT.wide;
+    resize(w, h) {
+      sky = skyHeight(w, h);
       const s = shown.get("sky");
       if (s) s.kit.root.position.y = sky;
     },

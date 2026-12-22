@@ -116,11 +116,22 @@ export function arriving(age: number): { up: number; scale: number } {
   return { up: 0.75 * air, scale: 0.55 + 0.45 * k + 0.2 * air };
 }
 
-/** Every friend of every team, for drawing their faces before the race. */
-export function allFriends(result: RaceResult): Critter[] {
-  const all = result.input.entries.flatMap((e) => (e.team ? friendsOf(e) : []));
+/** One critter for each different face. */
+function byLook(all: Critter[]): Critter[] {
   const look = (c: Critter) => `${c.speciesId}${c.colour}${c.hat ?? ""}`;
   return all.filter((c, i) => all.findIndex((o) => look(o) === look(c)) === i);
+}
+
+/** Every friend of every team, for drawing their faces before the race. */
+export function allFriends(result: RaceResult): Critter[] {
+  return byLook(
+    result.input.entries.flatMap((e) => (e.team ? friendsOf(e) : [])),
+  );
+}
+
+/** Every face that shows in a race, in a team or not. */
+export function allFaces(result: RaceResult): Critter[] {
+  return byLook(result.input.entries.flatMap(friendsOf));
 }
 
 export interface TeamSlot {

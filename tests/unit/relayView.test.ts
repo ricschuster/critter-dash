@@ -6,7 +6,9 @@ import { simulateRace } from "../../src/core/simulation";
 import type { RaceResult } from "../../src/core/types";
 import { hudState } from "../../src/view/hudState";
 import { buildRaceInput, parseRaceOptions } from "../../src/view/raceOptions";
+import { RacePlayer } from "../../src/view/racePlayer";
 import {
+  allFaces,
   allFriends,
   arriving,
   friendFor,
@@ -18,6 +20,7 @@ import {
   sectionAt,
   teamRow,
 } from "../../src/view/relay";
+import { buildTrackPath } from "../../src/view/trackPath";
 
 const relay = simulateRace(buildRaceInput(parseRaceOptions("relay"), 7));
 const solo = simulateRace(buildRaceInput(parseRaceOptions(""), 7));
@@ -91,6 +94,27 @@ describe("swap moment", () => {
   });
 });
 
+describe("the finish", () => {
+  it("lets the rest of the team hop in one by one, never at once", () => {
+    const path = buildTrackPath(relay.input.track);
+    const { entries } = relay.input;
+    const player = new RacePlayer(path, entries, PLAYER_LANE, null);
+    player.setResult(relay);
+    const home = relay.racers.find((r) => r.lane === PLAYER_LANE)?.finishTime;
+    // One child a member; the arrow over your critter comes last.
+    const lane = player.group.children[PLAYER_LANE];
+    const team = lane?.children.slice(0, 4) ?? [];
+    const inSight = () => team.filter((m) => m.visible).length;
+    player.update((home ?? 0) + 0.001);
+    expect(inSight()).toBe(1);
+    const seen = [0.25, 0.2, 0.2].map((dt) => {
+      player.update(dt);
+      return inSight();
+    });
+    expect(seen).toEqual([2, 3, 4]);
+  });
+});
+
 describe("relay HUD", () => {
   it("shows the four friends in terrain order, the racing one lit", () => {
     const entry = entryOf(relay, PLAYER_LANE);
@@ -99,6 +123,10 @@ describe("relay HUD", () => {
     expect(row?.filter((t) => t.on).map((t) => t.terrain)).toEqual(["swim"]);
     expect(teamRow(entryOf(solo, PLAYER_LANE), "run")).toBeNull();
     expect(hudState(solo, PLAYER_LANE, 5).team).toBeNull();
+  });
+  it("knows every face of the race beforehand", () => {
+    expect(allFaces(solo)).toHaveLength(6);
+    expect(allFaces(relay)).toEqual(allFriends(relay));
   });
   it("lets every face follow the friend who races", () => {
     const legs = relayLegs(relay, PLAYER_LANE);

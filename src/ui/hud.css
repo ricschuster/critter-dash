@@ -385,7 +385,78 @@
     0 4px 4px rgba(59, 47, 74, 0.5);
 }
 
+/* A family player's colour round their face. */
+.runner.ringed {
+  border: 4px solid var(--ring);
+  box-shadow: 0 0 0 1px #3b2f4a;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+}
+.runner.mine.ringed {
+  width: 50px;
+  height: 50px;
+  margin: -31px 0 0 -25px;
+  border-width: 6px;
+  box-shadow: 0 0 0 2px #3b2f4a;
+}
+
+/* The relay team, above the left end of the strip. */
+.team {
+  position: absolute;
+  left: var(--pad-l);
+  bottom: calc(var(--pad-b) + 52px);
+  display: flex;
+  gap: 4px;
+}
+.friend {
+  width: 34px;
+  height: 34px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--fur) 45%, #fff);
+  box-shadow: 0 2px 2px rgba(59, 47, 74, 0.4);
+  opacity: 0.6;
+}
+/* The rim says which terrain each friend runs. */
+.friend.run {
+  border-color: #4caf50;
+}
+.friend.swim {
+  border-color: #2e86de;
+}
+.friend.climb {
+  border-color: #8d6038;
+}
+.friend.fly {
+  border-color: #4fc3f7;
+}
+.friend.on {
+  opacity: 1;
+  width: 42px;
+  height: 42px;
+  margin: -4px 1px;
+  background: #ffd23f;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 5px #3b2f4a;
+}
+
 @media (orientation: landscape) {
+  .team {
+    bottom: var(--pad-b);
+    gap: 2px;
+  }
+  .friend {
+    width: 30px;
+    height: 30px;
+  }
+  .friend.on {
+    width: 36px;
+    height: 36px;
+    margin: -3px 2px;
+  }
   .strip {
     left: 50%;
     right: auto;

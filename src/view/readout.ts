@@ -9,8 +9,12 @@ export const overhead = { x: 0.5, y: 0.4, shown: false };
 
 const spot = new Vector3();
 
-export function trackOverhead(over: Object3D, camera: Camera): void {
-  over.localToWorld(spot.set(0, 1.05, 0)).project(camera);
+export function trackOverhead(
+  over: Object3D,
+  camera: Camera,
+  lift = 1.05,
+): void {
+  over.localToWorld(spot.set(0, lift, 0)).project(camera);
   overhead.x = (spot.x + 1) / 2;
   overhead.y = (1 - spot.y) / 2;
   overhead.shown = Math.abs(spot.x) < 1 && Math.abs(spot.y) < 1 && spot.z < 1;

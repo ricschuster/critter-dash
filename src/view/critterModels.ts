@@ -366,7 +366,10 @@ const ARROW: readonly (readonly [number, number])[] = [
 ];
 
 /** The arrow and a dark copy grown by `rim`, in one flat geometry. */
-function arrowGeometry(rim: number): BufferGeometry {
+function arrowGeometry(
+  rim: number,
+  colour: string | undefined,
+): BufferGeometry {
   const pos: number[] = [];
   const col: number[] = [];
   const add = (
@@ -397,7 +400,9 @@ function arrowGeometry(rim: number): BufferGeometry {
     return [x + s * rim, y + rim];
   });
   add(grown, 0, ink, ink);
-  add(ARROW, 0.02, new Color(0xffe45c), new Color(0xffb300));
+  if (colour === undefined)
+    add(ARROW, 0.02, new Color(0xffe45c), new Color(0xffb300));
+  else add(ARROW, 0.02, new Color(colour), new Color(colour));
   const g = new BufferGeometry();
   g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
   g.setAttribute("color", new BufferAttribute(new Float32Array(col), 3));
@@ -406,11 +411,12 @@ function arrowGeometry(rim: number): BufferGeometry {
 
 /**
  * The "you" arrow that bounces above your critter. Flat, pointing down at its
- * origin; turn it to the camera each frame. One draw call.
+ * origin; turn it to the camera each frame. One draw call. In a family race
+ * each player has one in their own colour.
  */
-export function createMarker(): Mesh {
+export function createMarker(colour?: string): Mesh {
   const m = new Mesh(
-    arrowGeometry(0.09),
+    arrowGeometry(0.09, colour),
     new MeshBasicMaterial({
       vertexColors: true,
       fog: false,

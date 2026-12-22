@@ -18,7 +18,7 @@ import {
 import {
   buildRaceInput,
   type RaceOptions,
-  raceCritters,
+  reviewPlayers,
   trackFor,
   yourLane,
 } from "./raceOptions";
@@ -71,6 +71,10 @@ export interface RaceSetup {
   input: RaceInput;
   /** Runs everything this many times as fast; 1 is normal. */
   speed: number;
+  /** Your lane; PLAYER_LANE when left out. */
+  mine?: number;
+  /** Family race: these lanes get a marker with a name. */
+  players?: { lane: number; name: string; colour: string }[];
 }
 
 export function createScene(
@@ -103,19 +107,22 @@ export function createScene(
   const weather = createWeather(rule, path);
   if (weather) scene.add(weather.object);
 
+  const { entries } = setup?.input ?? buildRaceInput(opts, 0);
+  const mine = setup?.mine ?? yourLane(opts);
   const player = new RacePlayer(
     path,
-    setup?.input.entries.map((e) => e.critter) ?? raceCritters(opts.critterId),
-    yourLane(opts),
+    entries,
+    mine,
     opts.at,
     effects,
+    setup ? setup.players : reviewPlayers(opts),
   );
-  player.equip((setup?.input ?? buildRaceInput(opts, 0)).entries);
+  player.equip(entries);
   scene.add(player.group);
 
   const race =
     opts.cam === "chase" ? createRaceCamera(path, () => player.focus) : null;
-  const sounds = createRaceSounds(yourLane(opts));
+  const sounds = createRaceSounds(mine);
   const newRace = (result: RaceResult | null) => {
     player.setResult(result);
     race?.reset();
@@ -148,6 +155,11 @@ export function createScene(
   };
   resize();
   window.addEventListener("resize", resize);
+  // Overwritten by the first frame before anyone sees it.
+  player.warmUp(() => {
+    fly?.at(COUNT_SECONDS);
+    renderer.render(scene, fly?.camera ?? director.camera);
+  });
 
   const handle: SceneHandle = {
     onFrame: null,
@@ -187,6 +199,7 @@ export function createScene(
       overhead.shown = false;
       window.removeEventListener("resize", resize);
       effects.dispose();
+      player.dispose();
       weather?.dispose();
       world.dispose();
       env.dispose();
@@ -267,11 +280,11 @@ export function createScene(
     world.update(dt);
     // Water, clouds, and the sun's shadow box, which follows your critter.
     env.update(dt, f);
-    player.face(cam);
+    player.face(cam, renderer.domElement.clientHeight);
     draws.begin();
     renderer.render(scene, cam);
     draws.end(now);
-    trackOverhead(player.marker, cam);
+    trackOverhead(player.marker, cam, player.overheadLift);
     handle.onFrame?.(now);
   });
 

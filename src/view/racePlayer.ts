@@ -1,5 +1,5 @@
 /** Plays a RaceResult back: places and poses every critter each frame. */
-import { type Camera, Group, type Vector3 } from "three";
+import { type Camera, Group, Vector3 } from "three";
 import { positionAt, racerFor } from "../core/simulation";
 import type { Critter, Entry, RaceEvent, RaceResult } from "../core/types";
 import type { Focus } from "./cameraDirector";
@@ -10,6 +10,7 @@ import {
   createMarker,
 } from "./critterModels";
 import type { Effects } from "./effects";
+import { stackUp } from "./family";
 import {
   createGadgetModel,
   createSpeedLines,
@@ -17,7 +18,17 @@ import {
   type SpeedLines,
   TIER_COLOURS,
 } from "./gadgetModels";
+import { createNameTag, type NameTag, TAG_HEIGHT } from "./nameTag";
 import { createQuirkPlayer, type QuirkPlayer } from "./quirks";
+import {
+  arriving,
+  friendKey,
+  friendsOf,
+  type Leg,
+  leaving,
+  legIndex,
+  relayLegs,
+} from "./relay";
 import { laneX, type Phase, type TrackPath } from "./trackPath";
 
 /** Seconds the finished racers stay on screen before the race counts as done. */
@@ -25,8 +36,64 @@ export const FINISH_HOLD = 1.5;
 
 /** A quirk this recent still shows when the race clock is frozen. */
 const FROZEN_QUIRK = 1.4;
+/** A swap this recent still gets its hop and sparkle. */
+const HOP_REACT = 0.3;
 
 type ShowEvent = Extract<RaceEvent, { type: "gadgetFire" | "quirk" }>;
+
+/** How far to the side the friend who has done its part steps (metres). */
+const ASIDE = 0.65;
+/** How far before the edge it stops. */
+const BEFORE_EDGE = 0.4;
+/**
+ * Where the rest of your team cheers, x and z from you: a row beyond the
+ * finish line, as the race camera sees it.
+ */
+const CHEERS: readonly (readonly [number, number])[] = [
+  [-2, -0.4],
+  [-0.9, -1.45],
+  [0.3, -2.4],
+];
+/** Seconds between one friend's cheer and the next one's. */
+const CHEER_STEP = 0.2;
+/** Height of a name tag above its arrow's tip, in the arrow's units. */
+const TAG_Y = 1.2;
+/** A name tag is never lower than this on screen (CSS pixels). */
+const TAG_MIN_PX = 18;
+
+/** One critter of a lane: the only one, or one friend of a relay team. */
+interface Member {
+  key: string;
+  critter: Critter;
+  model: CritterModel;
+  quirks: QuirkPlayer;
+  /** Has begun its wave or its cheer. */
+  greeted: boolean;
+}
+
+interface Lane {
+  /** Sits where the racer is. */
+  root: Group;
+  /** Everyone who races in this lane; only those on screen are visible. */
+  members: Member[];
+  active: Member;
+  legs: Leg[];
+}
+
+/** A family player, with the arrow and name over their critter. */
+export interface PlayerMark {
+  lane: number;
+  name: string;
+  colour: string;
+}
+
+interface Mark {
+  lane: number;
+  arrow: ReturnType<typeof createMarker>;
+  tag: NameTag;
+  /** How far the tag is pushed up to stay clear of the others. */
+  lift: number;
+}
 
 /** What a critter wears in this race. */
 interface Kit {
@@ -34,7 +101,11 @@ interface Kit {
   gadget: GadgetModel;
   lines: SpeedLines;
   colour: number;
+  /** Who wears it now. */
+  on: CritterModel | null;
 }
+
+const spot = new Vector3();
 
 function segmentAt(result: RaceResult, lane: number, t: number) {
   const racer = racerFor(result, lane);
@@ -55,9 +126,11 @@ export class RacePlayer {
   phase: Phase = "run";
 
   private result: RaceResult | null = null;
-  private readonly models: CritterModel[];
+  /** By lane number. */
+  private readonly lanes: Lane[];
   /** The arrow over your critter. */
-  readonly marker = createMarker();
+  readonly marker: ReturnType<typeof createMarker>;
+  private readonly marks: Mark[] = [];
   /** Seconds since your gadget last fired, on the clock of the picture. */
   sinceBoost = Number.POSITIVE_INFINITY;
   private clock = 0;
@@ -68,56 +141,120 @@ export class RacePlayer {
   private sinceFinish = 0;
   private waves = 0;
   private readonly kits: (Kit | null)[] = [];
-  private readonly quirks: QuirkPlayer[];
   /** Gadget uses and quirks in time order, and how many have been shown. */
   private events: ShowEvent[] = [];
   private shown = 0;
 
   constructor(
     private readonly path: TrackPath,
-    critters: readonly Critter[],
+    entries: readonly Pick<Entry, "critter" | "team" | "lane">[],
     private readonly mine: number,
     private readonly frozenAt: number | null,
     private readonly effects: Effects | null = null,
+    players: readonly PlayerMark[] = [],
   ) {
-    this.models = critters.map((c) => {
-      const m = createCritterModel(c);
-      this.group.add(m.root);
-      return m;
-    });
-    this.quirks = this.models.map((m) => createQuirkPlayer(m, effects));
-    this.models[mine]?.root.add(this.marker);
+    this.lanes = [...entries]
+      .sort((a, b) => a.lane - b.lane)
+      .map((entry) => {
+        const root = new Group();
+        this.group.add(root);
+        // All of a team is made now, so that no swap has to wait for it.
+        const members = friendsOf(entry).map((critter, i): Member => {
+          const model = createCritterModel(critter);
+          model.root.visible = i === 0;
+          root.add(model.root);
+          return {
+            key: friendKey(critter),
+            critter,
+            model,
+            quirks: createQuirkPlayer(model, effects),
+            greeted: false,
+          };
+        });
+        return { root, members, active: members[0] as Member, legs: [] };
+      });
+    const own = players.find((p) => p.lane === mine);
+    this.marker = createMarker(own?.colour);
+    this.lanes[mine]?.root.add(this.marker);
+    for (const p of players) {
+      const arrow = p.lane === mine ? this.marker : createMarker(p.colour);
+      const tag = createNameTag(p.name, p.colour);
+      tag.mesh.position.y = TAG_Y;
+      arrow.add(tag.mesh);
+      this.lanes[p.lane]?.root.add(arrow);
+      this.marks.push({ lane: p.lane, arrow, tag, lift: 0 });
+    }
     this.place(0);
+  }
+
+  /** How far above your arrow the boost bar has to float (arrow units). */
+  get overheadLift(): number {
+    const own = this.marks.find((m) => m.lane === this.mine);
+    return own ? TAG_Y + own.lift + 0.65 : 1.05;
+  }
+
+  /**
+   * Draws once with every friend of every team on screen, so that their shapes
+   * are on the graphics card before the first swap.
+   */
+  warmUp(draw: () => void): void {
+    if (this.lanes.every((l) => l.members.length === 1)) return;
+    const all = this.lanes.flatMap((l) => l.members);
+    const were = all.map((m) => m.model.root.visible);
+    for (const m of all) m.model.root.visible = true;
+    draw();
+    all.forEach((m, i) => {
+      m.model.root.visible = were[i] as boolean;
+    });
+  }
+
+  dispose(): void {
+    for (const m of this.marks) m.tag.dispose();
   }
 
   /** Puts everyone's gadget on, in lane order. */
   equip(entries: readonly Entry[]): void {
-    this.models.forEach((model, lane) => {
-      const gadget = entries.find((e) => e.lane === lane)?.gadget ?? null;
-      const old = this.kits[lane];
+    this.lanes.forEach((lane, i) => {
+      const gadget = entries.find((e) => e.lane === i)?.gadget ?? null;
+      const old = this.kits[i];
       if (old?.id === gadget?.id) return;
       if (old) {
-        model.detach(old.gadget.slot);
+        old.on?.detach(old.gadget.slot);
         old.lines.object.removeFromParent();
       }
-      this.kits[lane] = null;
+      this.kits[i] = null;
       if (!gadget) return;
-      const kit: Kit = {
+      this.kits[i] = {
         id: gadget.id,
         gadget: createGadgetModel(gadget.id),
         lines: createSpeedLines(gadget.tier),
         colour: TIER_COLOURS[gadget.tier],
+        on: null,
       };
-      model.attach(kit.gadget.slot, kit.gadget.object);
-      model.stage.add(kit.lines.object);
-      this.kits[lane] = kit;
+      this.wear(i, lane.active.model);
     });
+  }
+
+  /** The gadget goes to whoever races. */
+  private wear(lane: number, model: CritterModel): void {
+    const kit = this.kits[lane];
+    if (!kit || kit.on === model) return;
+    kit.on?.detach(kit.gadget.slot);
+    model.attach(kit.gadget.slot, kit.gadget.object);
+    model.stage.add(kit.lines.object);
+    kit.on = model;
   }
 
   setResult(result: RaceResult | null): void {
     this.result = result;
     if (result) this.equip(result.input.entries);
-    for (const q of this.quirks) q.stop();
+    this.lanes.forEach((lane, i) => {
+      lane.legs = result ? relayLegs(result, i) : [];
+      for (const m of lane.members) {
+        m.quirks.stop();
+        m.greeted = false;
+      }
+    });
     this.events = (result?.events ?? []).filter(
       (e): e is ShowEvent => e.type === "gadgetFire" || e.type === "quirk",
     );
@@ -144,35 +281,109 @@ export class RacePlayer {
     if (this.result && this.frozenAt === null && !this.hold)
       this.time += dt * this.rate;
     this.place(dt);
-    // Never smaller than from the usual race distance.
-    const s = 0.62 * Math.max(1, markerScale);
-    this.marker.scale.set(s, s * (1 + 0.08 * Math.sin(this.clock * 8)), s);
-    this.marker.position.y =
+    // Never smaller than from the usual race distance. Smaller when several
+    // arrows share the screen.
+    const size = this.marks.length ? 0.5 : 0.62;
+    const s = size * Math.max(1, markerScale);
+    const stretch = 1 + 0.08 * Math.sin(this.clock * 8);
+    const y =
       CRITTER_TOP + (0.12 + Math.abs(Math.sin(this.clock * 4)) * 0.18) * s;
+    for (const arrow of this.marks.length
+      ? this.marks.map((m) => m.arrow)
+      : [this.marker]) {
+      arrow.scale.set(s, s * stretch, s);
+      arrow.position.y = y;
+    }
   }
 
-  /** Turns the flat arrow to the camera; call it once the camera is placed. */
-  face(camera: Camera): void {
+  /**
+   * Turns the flat arrows to the camera; call it once the camera is placed.
+   * `viewHeight` is the picture's height in CSS pixels.
+   */
+  face(camera: Camera, viewHeight = 800): void {
     this.marker.quaternion.copy(camera.quaternion);
+    if (!this.marks.length) return;
+    for (const m of this.marks) m.arrow.quaternion.copy(camera.quaternion);
+    this.spreadTags(camera, viewHeight);
+  }
+
+  /** Pushes name tags up, where they would cover each other on screen. */
+  private spreadTags(camera: Camera, viewHeight: number): void {
+    camera.updateMatrixWorld();
+    // CSS pixels of one unit at depth 1.
+    const zoom = (camera.projectionMatrix.elements[5] as number) * viewHeight;
+    const tags = this.marks.map((mark) => {
+      mark.arrow.updateWorldMatrix(true, false);
+      spot
+        .set(0, TAG_Y, 0)
+        .applyMatrix4(mark.arrow.matrixWorld)
+        .applyMatrix4(camera.matrixWorldInverse);
+      // Sizes and places as they appear on screen: divided by the depth.
+      const depth = Math.max(1, -spot.z);
+      const s = mark.arrow.scale.x;
+      // Grown where it would be too small to read (a phone on its side).
+      const px = (TAG_HEIGHT * s * zoom) / 2 / depth;
+      const grow = Math.max(1, TAG_MIN_PX / px);
+      mark.tag.mesh.scale.setScalar(grow);
+      return {
+        mark,
+        depth,
+        s,
+        x: spot.x / depth,
+        y: spot.y / depth,
+        w: (mark.tag.width * grow * s * 1.04) / depth,
+        h: (TAG_HEIGHT * grow * s * 1.08) / depth,
+        base: TAG_Y + ((grow - 1) * TAG_HEIGHT) / 2,
+      };
+    });
+    // Yours stays where it is; then from the bottom of the screen up.
+    tags.sort(
+      (a, b) =>
+        Number(b.mark.lane === this.mine) - Number(a.mark.lane === this.mine) ||
+        a.y - b.y,
+    );
+    stackUp(tags).forEach((dy, i) => {
+      const t = tags[i] as (typeof tags)[number];
+      const want = (dy * t.depth) / t.s;
+      t.mark.lift += (want - t.mark.lift) * 0.35;
+      t.mark.tag.mesh.position.y = t.base + t.mark.lift;
+    });
   }
 
   /** Hide rivals closer than `near` metres to the camera (never your own). */
   hideNear(camera: Vector3, near: number): void {
-    this.models.forEach((model, lane) => {
-      model.root.visible =
+    this.lanes.forEach(({ root }, lane) => {
+      root.visible =
         lane === this.mine ||
-        model.root.position.distanceToSquared(camera) >= near * near;
+        root.position.distanceToSquared(camera) >= near * near;
     });
   }
 
   private place(dt: number): void {
-    this.models.forEach((model, lane) => {
-      const dist = this.result ? positionAt(this.result, lane, this.time) : 0;
+    this.lanes.forEach((lane, i) => {
+      const dist = this.result ? positionAt(this.result, i, this.time) : 0;
       const p = this.path.pointAt(dist);
-      const segment = this.result && segmentAt(this.result, lane, this.time);
+      const segment = this.result && segmentAt(this.result, i, this.time);
       const speed = segment?.speed ?? 0;
-      model.root.position.set(laneX(lane), p.y, p.z);
-      const kit = this.kits[lane];
+      lane.root.position.set(laneX(i), p.y, p.z);
+
+      const at = legIndex(lane.legs, this.time);
+      const leg = lane.legs[at];
+      const next = leg
+        ? (lane.members.find((m) => m.key === friendKey(leg.critter)) as Member)
+        : (lane.members[0] as Member);
+      const age =
+        leg && at > 0 ? this.time - leg.time : Number.POSITIVE_INFINITY;
+      if (next !== lane.active) this.takeOver(i, lane, next, age);
+      for (const m of lane.members) m.model.root.visible = false;
+
+      const { model } = lane.active;
+      const hop = arriving(age);
+      model.root.visible = true;
+      model.root.position.set(0, hop.up, 0);
+      model.root.scale.setScalar(hop.scale);
+      this.wear(i, model);
+      const kit = this.kits[i];
       if (kit) {
         const on = segment?.gadgetActive ?? false;
         kit.gadget.setActive(on);
@@ -180,11 +391,14 @@ export class RacePlayer {
         kit.lines.update(dt, on);
       }
       model.update(dt, p.phase, p.pitch, speed);
-      this.quirks[lane]?.update(dt);
+      lane.active.quirks.update(dt);
+      this.leavers(lane, at, i, dt);
+      this.cheerers(lane, i, dt);
+
       const mud = p.kind === "run" && this.result?.input.rule === "mud";
-      this.play(lane, p.phase, speed, dt, model.root.position, mud);
-      if (lane === this.mine) {
-        this.focus.x = laneX(lane);
+      this.play(i, p.phase, speed, dt, lane.root.position, mud);
+      if (i === this.mine) {
+        this.focus.x = laneX(i);
         this.focus.y = p.y;
         this.focus.z = p.z;
         this.focus.dist = dist;
@@ -192,6 +406,69 @@ export class RacePlayer {
       }
     });
     this.showEvents();
+  }
+
+  /** The next friend hops in. */
+  private takeOver(i: number, lane: Lane, next: Member, age: number): void {
+    lane.active.quirks.stop();
+    lane.active.greeted = false;
+    lane.active = next;
+    next.greeted = false;
+    // Not after a jump of the clock, only at the moment itself.
+    if (age > HOP_REACT) return;
+    next.model.react("hop");
+    if (i !== this.mine) return;
+    const p = lane.root.position;
+    this.effects?.burst("sparkle", { x: p.x, y: p.y + 1, z: p.z }, 30);
+  }
+
+  /** Friends who have done their part wave beside the edge, then go. */
+  private leavers(lane: Lane, at: number, i: number, dt: number): void {
+    for (let j = 0; j < at; j++) {
+      const leg = lane.legs[j] as Leg;
+      const after = lane.legs[j + 1] as Leg;
+      const look = leaving(this.time - after.time);
+      if (!look) continue;
+      const m = lane.members.find((x) => x.key === friendKey(leg.critter));
+      if (!m || m === lane.active) continue;
+      if (!m.greeted) {
+        m.greeted = true;
+        m.model.react("celebrate");
+      }
+      const p = this.path.pointAt(after.dist - BEFORE_EDGE);
+      const root = lane.root.position;
+      // Toward the middle of the track from the outer right lanes.
+      const side = i < this.lanes.length - 1 ? 1 : -1;
+      m.model.root.visible = true;
+      m.model.root.position.set(
+        side * ASIDE * look.side,
+        p.y - root.y,
+        p.z - root.z,
+      );
+      m.model.root.scale.setScalar(look.scale);
+      m.model.update(dt, p.phase === "swim" ? "swim" : "run", 0, 0);
+    }
+  }
+
+  /** Your whole team cheers at the finish. */
+  private cheerers(lane: Lane, i: number, dt: number): void {
+    if (!this.result || i !== this.mine || lane.members.length === 1) return;
+    if (this.time < racerFor(this.result, i).finishTime) return;
+    const rest = lane.members.filter((m) => m !== lane.active);
+    rest.forEach((m, k) => {
+      const [x, z] = CHEERS[k % CHEERS.length] as readonly [number, number];
+      const wait = this.sinceFinish - (k + 1) * CHEER_STEP;
+      if (wait < 0) return;
+      if (!m.greeted) {
+        m.greeted = true;
+        m.model.react("celebrate");
+      }
+      const pop = arriving(wait);
+      m.model.root.visible = true;
+      m.model.root.position.set(x, pop.up, z);
+      m.model.root.scale.setScalar(pop.scale * 0.82);
+      m.model.update(dt, "run", 0, 0);
+    });
   }
 
   /** Starts the boosts and jokes whose moment has come. */
@@ -206,14 +483,14 @@ export class RacePlayer {
       this.shown++;
       const old = this.frozenAt !== null && this.time - e.time > FROZEN_QUIRK;
       if (old) continue;
-      if (e.type === "quirk") this.quirks[e.lane]?.play(e.quirkId);
+      if (e.type === "quirk") this.lanes[e.lane]?.active.quirks.play(e.quirkId);
       else this.boost(e.lane);
     }
   }
 
   /** A burst in the colour of the gadget's tier. */
   private boost(lane: number): void {
-    const root = this.models[lane]?.root.position;
+    const root = this.lanes[lane]?.root.position;
     const kit = this.kits[lane];
     if (!root || !kit) return;
     if (lane === this.mine) this.sinceBoost = 0;
@@ -264,7 +541,9 @@ export class RacePlayer {
     const mine = lane === this.mine;
     if (!this.cheered.has(lane)) {
       this.cheered.add(lane);
-      this.models[lane]?.react(mine || place <= 3 ? "celebrate" : "hop");
+      this.lanes[lane]?.active.model.react(
+        mine || place <= 3 ? "celebrate" : "hop",
+      );
       if (mine) this.sinceFinish = 0;
     }
     if (!mine || this.waves > 2 || this.sinceFinish < this.waves * 0.55) return;

@@ -180,6 +180,16 @@ export function boop(): void {
   tone(c, t + 0.2, 0.26, 190, 470, 0.14, "triangle");
 }
 
+/** The next friend of a relay team takes over: a hop up and a twinkle. */
+export function swap(): void {
+  const c = live();
+  if (!c) return;
+  const t = c.currentTime + 0.01;
+  tone(c, t, 0.18, 330, 880, 0.16, "triangle");
+  tone(c, t + 0.14, 0.22, 1175, 1175, 0.09, "triangle");
+  tone(c, t + 0.2, 0.3, 1568, 1568, 0.08, "triangle");
+}
+
 /** Steps of a major pentatonic scale, in semitones. */
 const SCALE = [0, 2, 4, 7, 9];
 

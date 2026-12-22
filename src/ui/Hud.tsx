@@ -8,6 +8,7 @@ import {
   ordinal,
 } from "../view/hudState";
 import { overhead } from "../view/readout";
+import { allFriends, type TeamSlot } from "../view/relay";
 import { isMuted, setMuted } from "../view/sound";
 import { Face, KindIcon } from "./icons";
 import { GadgetPic } from "./kit/portraits";
@@ -16,6 +17,8 @@ import "./hud.css";
 export interface HudProps {
   result: RaceResult;
   mine: number;
+  /** Family race: faces on the strip get a ring in the player's colour. */
+  players?: readonly { lane: number; colour: string }[] | undefined;
   /** The race clock in seconds. */
   getTime: () => number;
   /** Called once per frame; returns an unsubscribe function. */
@@ -35,7 +38,8 @@ function signature(s: HudState): string {
     s.place,
     s.finished ? 1 : 0,
     g ? `${g.used}${g.active ? "a" : ""}${Math.ceil(g.left * BAR_STEPS)}` : "-",
-    ...s.racers.map((r) => Math.round(r.frac / DOT_STEP)),
+    ...s.racers.map((r) => `${Math.round(r.frac / DOT_STEP)}${r.speciesId}`),
+    s.team?.findIndex((t) => t.on) ?? -1,
   ].join(",");
 }
 
@@ -135,8 +139,9 @@ function Boost({ gadget: g }: { gadget: HudGadget }) {
 function Runner({ racer: r }: { racer: HudRacer }) {
   return (
     <span
-      class={r.mine ? "runner mine" : "runner"}
+      class={`runner${r.mine ? " mine" : ""}${r.ring ? " ringed" : ""}`}
       style={{
+        ...(r.ring ? { "--ring": r.ring } : {}),
         left: `${Math.round(r.frac / DOT_STEP) * DOT_STEP * 100}%`,
         "--fur": r.colour,
         zIndex: r.mine ? 9 : 1,
@@ -147,16 +152,33 @@ function Runner({ racer: r }: { racer: HudRacer }) {
   );
 }
 
-export function Hud({ result, mine, getTime, subscribe }: HudProps) {
+/** Your relay team in terrain order, the friend who races now lit. */
+function TeamRow({ team }: { team: TeamSlot[] }) {
+  return (
+    <div class="team">
+      {team.map((t) => (
+        <span
+          key={t.terrain}
+          class={`friend ${t.terrain}${t.on ? " on" : ""}`}
+          style={{ "--fur": t.colour }}
+        >
+          <Face speciesId={t.speciesId} colour={t.colour} hat={t.hat} />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export function Hud({ result, mine, players, getTime, subscribe }: HudProps) {
   const [state, setState] = useState<HudState>(() =>
-    hudState(result, mine, getTime()),
+    hudState(result, mine, getTime(), players),
   );
   const [muted, setMutedState] = useState(isMuted());
   const sig = useRef(signature(state));
 
   useEffect(() => {
     const tick = () => {
-      const next = hudState(result, mine, getTime());
+      const next = hudState(result, mine, getTime(), players);
       const s = signature(next);
       if (s === sig.current) return;
       sig.current = s;
@@ -164,7 +186,7 @@ export function Hud({ result, mine, getTime, subscribe }: HudProps) {
     };
     tick();
     return subscribe(tick);
-  }, [result, mine, getTime, subscribe]);
+  }, [result, mine, players, getTime, subscribe]);
 
   const g = state.gadget;
   const placeClass = state.place <= 3 ? `p${state.place}` : "p0";
@@ -206,6 +228,7 @@ export function Hud({ result, mine, getTime, subscribe }: HudProps) {
       >
         <SoundIcon muted={muted} />
       </button>
+      {state.team && !state.finished && <TeamRow team={state.team} />}
       <div class="strip">
         <div class="blocks">
           {state.sections.map((s) => (
@@ -220,6 +243,18 @@ export function Hud({ result, mine, getTime, subscribe }: HudProps) {
         </div>
         {state.racers.map((r) => (
           <Runner key={r.lane} racer={r} />
+        ))}
+      </div>
+      {/* Drawn early, so that no face has to be drawn at a swap. Last, so
+          that the faces on screen come first. */}
+      <div hidden>
+        {allFriends(result).map((c) => (
+          <Face
+            key={`${c.speciesId}${c.colour}${c.hat ?? ""}`}
+            speciesId={c.speciesId}
+            colour={c.colour}
+            hat={c.hat}
+          />
         ))}
       </div>
     </div>

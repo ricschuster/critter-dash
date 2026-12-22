@@ -17,11 +17,12 @@ and text are our own. See `docs/design/00_project_brief.md`.
 
 ## Project status
 
-Beta 0.9.0-beta.1 (2026-12-22): the whole game works, from a new player to the
+Beta 0.9.0-beta.2 (2026-12-22): the whole game works, from a new player to the
 ending, with five race modes (cups, Wild Race, Skill Trails, Relay, Family Race),
-ten species, offline play and settings. Rulings and contracts:
-`docs/design/07_beta.md`, on top of `06_prototype.md`. Next: the owner turns on
-hosting, then the device check and family playtests (#7, #32, #46).
+ten species, offline play and settings, and is an Android app on the family's
+devices. Rulings and contracts: `docs/design/07_beta.md` and
+`08_load_screen_and_app.md`, on top of `06_prototype.md`. Next: sound and music
+(#70, `09_sound_and_music.md`), then family playtests (#7, #32, #46).
 Open GitHub issues, grouped by GitHub milestones M0 to M5, are the live task
 tracker; `docs/design/03_milestones.md` is the shape of the plan.
 

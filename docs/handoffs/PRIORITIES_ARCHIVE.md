@@ -5,6 +5,8 @@ read at session start; search it when you need the history of an item.
 
 ## 2026-12-22
 
+- `0.9.0-beta.2`: load screen, and the Android app installed on the phone and three
+  tablets (#58, `08_load_screen_and_app.md`, ADR 0005). Phone frame rate checked.
 - Beta `0.9.0-beta.1`: owner feedback on lane and names, race hub with four new
   modes (Family Race is #57), Hazel and Otto, offline play, settings, error pages,
   hand-started hosting workflow (`07_beta.md`, ADR 0004).

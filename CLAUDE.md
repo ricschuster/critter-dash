@@ -76,7 +76,7 @@ Review URLs: `?test` opens the old race test menu, `?auto&seed=7&at=<s>` freezes
 race, `?theme=<id>` and `?gadget=<id>` override it, `?relay` makes every lane a
 team, `?family=<2 to 6>` adds named players, `?train=<skill>&bot=<kind>&speed=<n>`
 opens a mini-game, `?fps` shows frame rate and draw calls. Art gallery (dev server
-only): `/dev/gallery.html`.
+only): `/dev/gallery.html`; sound and music audition: `/dev/audio.html`.
 
 ## Repo structure
 

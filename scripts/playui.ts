@@ -428,7 +428,8 @@ async function play(browser: Browser): Promise<void> {
     await me.tap(/^Shop/);
     await me.screen("shop");
     await page.getByRole("tab", { name: "Hats" }).tap();
-    await page.locator(".cd-shop-items .cd-item").first().tap();
+    // A box may have given one already, so take one that has a price.
+    await page.locator(".cd-shop-items .cd-item:has(.cd-price)").first().tap();
     await me.shot("shop-hats");
     const buy = page.locator(".cd-shop-act .cd-btn.green:enabled");
     if (await buy.count()) {

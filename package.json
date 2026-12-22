@@ -14,6 +14,7 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "tune": "tsx scripts/tune.ts",
+    "playthrough": "tsx scripts/playthrough.ts",
     "watch": "tsx scripts/watch.ts",
     "check": "npm run lint && npm run typecheck && npm test && npm run build"
   },

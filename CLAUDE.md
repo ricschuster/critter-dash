@@ -17,11 +17,12 @@ and text are our own. See `docs/design/00_project_brief.md`.
 
 ## Project status
 
-Beta 0.9.0-beta.1 (2026-12-22): the whole game works, from a new player to the
+Beta 0.9.0-beta.2 (2026-12-22): the whole game works, from a new player to the
 ending, with five race modes (cups, Wild Race, Skill Trails, Relay, Family Race),
-ten species, offline play and settings. Rulings and contracts:
-`docs/design/07_beta.md`, on top of `06_prototype.md`. Next: the owner turns on
-hosting, then the device check and family playtests (#7, #32, #46).
+ten species, offline play and settings, and is an Android app on the family's
+devices. Rulings and contracts: `docs/design/07_beta.md` and
+`08_load_screen_and_app.md`, on top of `06_prototype.md`. Next: sound and music
+(#70, `09_sound_and_music.md`), then family playtests (#7, #32, #46).
 Open GitHub issues, grouped by GitHub milestones M0 to M5, are the live task
 tracker; `docs/design/03_milestones.md` is the shape of the plan.
 
@@ -33,7 +34,7 @@ section, then ask what to take from it.
 
 ## Scope
 
-A free, offline hobby game: web first (Android wrapper maybe later), races
+A free, offline hobby game: web first, also an Android app (ADR 0005), races
 against computer critters or the family on one device, watch-only races,
 mini-game training, cups and other race modes, critter collecting, cosmetics, a
 home habitat. Not: online play or accounts, ads or
@@ -44,14 +45,15 @@ anything from Pocket Champs. Do not expand scope without a design note in
 ## Stack
 
 TypeScript (strict), Three.js (pinned), Vite, and Preact for HTML and CSS menus
-over the 3D canvas; Vitest, Playwright and Biome for checks (ADR 0003). Game
+over the 3D canvas; Vitest, Playwright and Biome for checks (ADR 0003), Capacitor for
+the Android app (ADR 0005). Game
 rules live in `src/core/` and never import Three.js, Preact or the DOM. No
 server; saves on the device. Every dependency's licence must allow the
 project's non-commercial licences (ADR 0002).
 
 ## Commands
 
-Gates (CI `stack` job, a non-zero exit blocks a merge) are marked **gate**.
+Gates (CI `stack` and `e2e` jobs, a non-zero exit blocks a merge) are marked **gate**.
 All are quick; the whole `check` runs in a few seconds.
 
 - `npm install`: install dependencies (Node 24).
@@ -60,13 +62,15 @@ All are quick; the whole `check` runs in a few seconds.
 - `npm run typecheck`: `tsc --noEmit`, **gate**, about 1 s.
 - `npm test`: Vitest unit tests, **gate**, about 1 s.
 - `npm run build`: typecheck plus Vite build, **gate**, about 2 s.
-- `npm run e2e`: Playwright smoke test in chromium, **gate**, about 3 minutes; writes screenshots to `review-out/`. First run needs `npx playwright install chromium`.
+- `npm run e2e`: Playwright smoke test in chromium, **gate**, about 3 minutes; CI splits it over six machines; writes screenshots to `review-out/`. First run needs `npx playwright install chromium`.
 - `npm run check`: lint, typecheck, test and build in one go (not e2e).
 - `npm run tune`: tuning harness, prints luck, gadget, cup and race mode balance tables, up to 40 s (not a gate).
 - `npm run playthrough`: simulates whole players through all six cups and prints the pace (not a gate).
 - `npm run playui -- [play|themes|memory|storage|modes]`: plays the real game in a browser and checks it (not a gate).
 - `npm run watch -- [query] [portrait|landscape]`: plays one live race on an emulated Pixel 7 and writes a frame sheet to `review-out/watch-<orientation>/sheet.png` for camera review (not a gate).
 - `npm run icons`: redraws the app icons from our own critter art.
+- `npm run android:apk`: builds the Android app (debug APK; `docs/android.md`).
+- `npm run android:install`: installs it on every connected device and starts it.
 
 Review URLs: `?test` opens the old race test menu, `?auto&seed=7&at=<s>` freezes a
 race, `?theme=<id>` and `?gadget=<id>` override it, `?relay` makes every lane a

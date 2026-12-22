@@ -9,6 +9,7 @@ import { CloseTop } from "../ui/kit/Modal";
 import { expose } from "./expose";
 import { FpsMeter } from "./FpsMeter";
 import { followHistory } from "./history";
+import { screenReady } from "./loading";
 import { NewVersion } from "./NewVersion";
 import { SafeScreen } from "./SafeScreen";
 import type { ScreenId } from "./screen";
@@ -35,6 +36,8 @@ export function App({ store }: { store: GameStore }) {
       ? store.screen
       : ({ id: "players" } as const);
   useEffect(() => {
+    // Home says so itself, once its 3D scene has been drawn.
+    if (screen.id !== "home") screenReady();
     // The race reports its own phases; the results are the end of them.
     if (screen.id === "race") expose({ ready: true, screen: screen.id });
     else

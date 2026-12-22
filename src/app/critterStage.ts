@@ -11,6 +11,7 @@ import {
   type HomeScene,
   MAX_FRIENDS,
 } from "../view/homeScene";
+import { screenReady } from "./loading";
 import type { GameStore } from "./store";
 
 /** The other critters out in the meadow: all get a turn as races go by. */
@@ -55,12 +56,14 @@ export function useCritterStage(
         ...(framing ? { framing } : {}),
         habitat,
         friends,
+        onDrawn: screenReady,
       });
       drawn.current = look;
       scene.current.look(tried?.spot ?? null);
     } catch {
       // No WebGL: the menu still works, over a plain sky.
       setNo3d(true);
+      screenReady();
     }
     setShown(true);
     return () => {

@@ -56,6 +56,8 @@ export interface HomeOptions {
   framing?: (w: number, h: number) => Framing;
   habitat?: Habitat;
   friends?: readonly Critter[];
+  /** Called once, after the first frame. */
+  onDrawn?: () => void;
 }
 
 export const MAX_FRIENDS = 3;
@@ -322,6 +324,7 @@ export function createHomeScene(
   const focus = { x: 0, y: 0, z: 0 };
   let time = 0;
   let last = -1;
+  let onDrawn = options.onDrawn;
   renderer.setAnimationLoop((now: number) => {
     quality.frame(now);
     const dt = last < 0 ? 0 : Math.min((now - last) / 1000, 0.1);
@@ -359,6 +362,8 @@ export function createHomeScene(
     );
     camera.lookAt(shot.at);
     renderer.render(scene, camera);
+    onDrawn?.();
+    onDrawn = undefined;
   });
 
   return {

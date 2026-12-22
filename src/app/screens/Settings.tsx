@@ -5,6 +5,7 @@ import { Button, Card, Icon, type IconName, Modal, TopBar } from "../../ui/kit";
 import { isCalm, setCalm } from "../../view/calm";
 import { isMuted, setMuted } from "../../view/sound";
 import { Hills } from "../Hills";
+import { inApp, shareFile } from "../native";
 import type { GameStore } from "../store";
 import { themeVars } from "../themeColours";
 import { useBack } from "../useBack";
@@ -101,13 +102,19 @@ function Switch(p: {
   );
 }
 
+const SHARE_FAILED = "The save could not be shared. Nothing has changed.";
+
+function saveName(): string {
+  return `critter-dash-save-${new Date().toISOString().slice(0, 10)}.json`;
+}
+
 function download(text: string): void {
   const url = URL.createObjectURL(
     new Blob([text], { type: "application/json" }),
   );
   const link = document.createElement("a");
   link.href = url;
-  link.download = `critter-dash-save-${new Date().toISOString().slice(0, 10)}.json`;
+  link.download = saveName();
   link.click();
   // Not at once: some browsers start the download a moment later.
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
@@ -124,6 +131,18 @@ function SaveCopy({
   onRead: (save: SaveData | null) => void;
 }) {
   const file = useRef<HTMLInputElement>(null);
+  const [failed, setFailed] = useState(false);
+  const app = inApp();
+  const keep = () => {
+    const text = exportSave({
+      version: SAVE_VERSION,
+      profiles: [...store.profiles],
+    });
+    setFailed(false);
+    // The app's web view cannot download.
+    if (app) void shareFile(saveName(), text).then((ok) => setFailed(!ok));
+    else download(text);
+  };
   return (
     <Card class="cd-settings-card">
       <h2>Save copy</h2>
@@ -132,16 +151,9 @@ function SaveCopy({
           tone="blue"
           class="grow"
           disabled={store.profiles.length === 0}
-          onClick={() =>
-            download(
-              exportSave({
-                version: SAVE_VERSION,
-                profiles: [...store.profiles],
-              }),
-            )
-          }
+          onClick={keep}
         >
-          Download
+          {app ? "Share" : "Download"}
         </Button>
         <Button class="grow" onClick={() => file.current?.click()}>
           Load a file
@@ -156,6 +168,7 @@ function SaveCopy({
           const input = e.currentTarget;
           const chosen = input.files?.[0];
           if (!chosen) return;
+          setFailed(false);
           void chosen
             .text()
             .then(importSave, () => null)
@@ -166,7 +179,7 @@ function SaveCopy({
             });
         }}
       />
-      {note && <p role="status">{note}</p>}
+      {(failed || note) && <p role="status">{failed ? SHARE_FAILED : note}</p>}
     </Card>
   );
 }

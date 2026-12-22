@@ -8,6 +8,8 @@ export default defineConfig({
   // Software WebGL is slow on CI runners and busy machines.
   timeout: 120_000,
   expect: { timeout: 20_000 },
+  // Lets CI split the tests evenly over its shards, not file by file.
+  fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
   // More games at once than this and the slow software WebGL runs out of time.
   workers: process.env.CI ? 2 : 3,

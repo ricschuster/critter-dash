@@ -116,7 +116,7 @@ See `docs/design/03_milestones.md` once it exists for the phased plan.
   as you like.
 - **No steering during races.** The race is watched, not played; the skill is in
   training and preparation.
-- **No app store release yet.** Web first; an Android wrapper can come later.
+- **No app store release yet.** Web first; the Android app is installed directly (ADR 0005).
 - **No track builder in the MVP.** Wanted, but later.
 
 ## Design principles

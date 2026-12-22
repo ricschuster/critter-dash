@@ -95,7 +95,14 @@ for (const [density, scale] of DENSITIES) {
   await draw(`${dir}/ic_launcher_round.png`, 48 * scale, 0.8, 50);
   // Adaptive: two layers of 108 dp, of which a launcher keeps the middle.
   await draw(`${dir}/ic_launcher_background.png`, 108 * scale, 0, 0);
-  await draw(`${dir}/ic_launcher_foreground.png`, 108 * scale, 0.56, 0, false, 21);
+  await draw(
+    `${dir}/ic_launcher_foreground.png`,
+    108 * scale,
+    0.56,
+    0,
+    false,
+    21,
+  );
 }
 // The start picture's icon: only the middle two thirds are sure to show.
 mkdirSync(`${RES}/drawable-nodpi`, { recursive: true });

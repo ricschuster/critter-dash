@@ -82,7 +82,7 @@ test.describe("results", () => {
 
 test("menu picks a track and critter, then races", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/?test");
   await page.waitForFunction(() => window.__critterDash?.ready === true);
   await expect(page.locator(".critter-card")).toHaveCount(6);
   await page.getByRole("button", { name: /Splash Run/ }).click();

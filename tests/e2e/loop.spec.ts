@@ -1,0 +1,223 @@
+import { expect, type Page, test } from "@playwright/test";
+import type { Profile } from "../../src/core/profile";
+import { createProfile } from "../../src/core/save";
+
+const PHONE = { width: 390, height: 844 };
+const SIDEWAYS = { width: 844, height: 390 };
+const SMALL = { width: 360, height: 640 };
+
+const button = (page: Page, name: string | RegExp) =>
+  page.getByRole("button", { name, exact: typeof name === "string" });
+
+// Playwright waits for a button to hold still, which a pulsing one never does.
+test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+async function onScreen(page: Page, id: string) {
+  await page.waitForFunction((s) => window.__critterDash?.screen === s, id);
+}
+
+/** Waits for pictures and the 3D scene, then takes the shot. */
+async function shot(page: Page, name: string) {
+  await expect(page.locator(".cd-pic-wait")).toHaveCount(0);
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: `review-out/ui-${name}.png` });
+}
+
+/** Nothing sticks out of the screen, and all buttons are big enough. */
+async function checkFit(page: Page) {
+  const bad = await page.evaluate(() => {
+    const out: string[] = [];
+    for (const b of document.querySelectorAll(".cd-app button")) {
+      const r = b.getBoundingClientRect();
+      const name = b.getAttribute("aria-label") ?? b.textContent;
+      if (r.width < 47.5 || r.height < 47.5)
+        out.push(`${name} is ${r.width} x ${r.height}`);
+      if (r.left < 0 || r.right > innerWidth) out.push(`${name} sticks out`);
+      // A list may scroll; anything else must fit in the height.
+      const scrolls = b.closest(
+        ".cd-gadget-list, .cd-results-body, .cd-players",
+      );
+      if (!scrolls && (r.top < 0 || r.bottom > innerHeight))
+        out.push(`${name} is cut off`);
+    }
+    return out;
+  });
+  expect(bad).toEqual([]);
+}
+
+const saved = (page: Page) =>
+  page.evaluate(() =>
+    JSON.parse(localStorage.getItem("critter-dash-save") ?? "null"),
+  );
+
+test("a new player gets from the opening to the results", async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.setViewportSize(PHONE);
+  await page.goto("/?speed=12");
+
+  await onScreen(page, "players");
+  await checkFit(page);
+  await shot(page, "players-new");
+  await expect(button(page, "Play")).toBeDisabled();
+  await page.getByLabel("Your name").fill("Mia");
+  await button(page, "fox").click();
+  await button(page, "Play").click();
+
+  await onScreen(page, "home");
+  await expect(page.getByRole("heading", { name: "Finn" })).toBeVisible();
+  await checkFit(page);
+  await shot(page, "home");
+  // Training is the first hint; its slot has a way back.
+  await expect(button(page, "Train")).toHaveClass(/hint/);
+  await button(page, "Train").click();
+  await onScreen(page, "train");
+  await button(page, "Back").click();
+  await expect(button(page, "Race")).toHaveClass(/hint/);
+  await button(page, "Next critter").click();
+  await expect(page.getByRole("heading", { name: "Sky" })).toBeVisible();
+
+  await button(page, "Race").click();
+  await onScreen(page, "cups");
+  await checkFit(page);
+  await shot(page, "cups");
+  await button(page, "Next cup").click();
+  await expect(button(page, /^Race 1/)).toBeDisabled();
+  await button(page, "Cup before").click();
+  await button(page, /^Race 1/).click();
+
+  await onScreen(page, "setup");
+  await expect(page.locator(".cd-good").first()).toBeVisible();
+  await checkFit(page);
+  await shot(page, "setup");
+  await button(page, "Go!").click();
+
+  await onScreen(page, "race");
+  await page.waitForFunction(() => window.__critterDash?.phase === "racing");
+  // Nothing is paid before the critter is home.
+  expect((await saved(page)).profiles[0].racesRun).toBe(0);
+  await page.screenshot({ path: "review-out/ui-race.png" });
+  await page.waitForFunction(() => window.__critterDash?.phase === "finished");
+  await onScreen(page, "results");
+  await expect(page.locator(".cd-podium .cd-block")).toHaveCount(3);
+  await checkFit(page);
+  await page.waitForTimeout(1500);
+  await shot(page, "results");
+
+  const after = (await saved(page)).profiles[0];
+  expect(after.racesRun).toBe(1);
+  expect(after.coins).toBeGreaterThan(0);
+  await page.reload();
+  await onScreen(page, "home");
+  await expect(
+    page.getByRole("status", { name: `${after.coins} coins` }),
+  ).toBeVisible();
+  expect((await saved(page)).profiles[0]).toEqual(after);
+  expect(errors).toEqual([]);
+});
+
+/** A strong player one race from winning the first cup, and a second player. */
+function almostThere(): Profile {
+  const mia = createProfile("Mia", "fox", "mia");
+  return {
+    ...mia,
+    coins: 345,
+    boxes: 2,
+    racesRun: 9,
+    steps: [4, 0, 0, 0, 0, 0],
+    cosmetics: ["party-hat", "sunny"],
+    critters: mia.critters.map((c) =>
+      c.speciesId === "fox"
+        ? {
+            ...c,
+            hat: "party-hat",
+            stats: { run: 20, swim: 20, climb: 20, fly: 20 },
+          }
+        : c,
+    ),
+  };
+}
+
+async function savedPlayers(page: Page, players: Profile[]) {
+  await page.addInitScript((profiles) => {
+    if (localStorage.getItem("critter-dash-save")) return;
+    localStorage.setItem(
+      "critter-dash-save",
+      JSON.stringify({ version: 1, profiles }),
+    );
+  }, players);
+}
+
+test("winning a cup brings a trophy and a new friend", async ({ page }) => {
+  test.setTimeout(120_000);
+  const players = [almostThere(), createProfile("Ben", "beaver", "ben")];
+  await savedPlayers(page, players);
+  await page.setViewportSize(PHONE);
+  await page.goto("/?speed=20");
+  await onScreen(page, "players");
+  await shot(page, "players");
+  await button(page, /^Mia/).click();
+  await onScreen(page, "home");
+  await page.setViewportSize(SIDEWAYS);
+  await checkFit(page);
+  await shot(page, "home-landscape");
+  await page.setViewportSize(SMALL);
+  await checkFit(page);
+  await shot(page, "home-small");
+
+  await button(page, "Race").click();
+  await onScreen(page, "cups");
+  await checkFit(page);
+  await shot(page, "cups-small");
+  await page.setViewportSize(SIDEWAYS);
+  await checkFit(page);
+  await shot(page, "cups-landscape");
+  await button(page, /^Race 5/).click();
+  await onScreen(page, "setup");
+  await checkFit(page);
+  await shot(page, "setup-landscape");
+  await page.setViewportSize(SMALL);
+  await checkFit(page);
+  await shot(page, "setup-small");
+  await page.setViewportSize(PHONE);
+
+  await button(page, "Go!").click();
+  await onScreen(page, "results");
+  await shot(page, "cup-won");
+  await button(page, "Hooray!").click();
+  await expect(page.getByRole("heading", { name: "Ollie" })).toBeVisible();
+  await shot(page, "new-friend");
+  await button(page, "Hooray!").click();
+  await checkFit(page);
+  await page.setViewportSize(SIDEWAYS);
+  await checkFit(page);
+  await shot(page, "results-landscape");
+  await page.setViewportSize(SMALL);
+  await checkFit(page);
+  await shot(page, "results-small");
+  const mia = (await saved(page)).profiles[0];
+  expect(mia.cup).toBe(1);
+  expect(mia.critters).toHaveLength(4);
+  await button(page, "Next cup").click();
+  await expect(
+    page.getByRole("heading", { name: "Seashell Cup" }),
+  ).toBeVisible();
+});
+
+test("leaving a race early costs nothing", async ({ page }) => {
+  test.setTimeout(60_000);
+  await savedPlayers(page, [almostThere()]);
+  await page.setViewportSize(PHONE);
+  await page.goto("/");
+  await onScreen(page, "home");
+  await button(page, "Race").click();
+  await button(page, /^Race 5/).click();
+  await button(page, "Go!").click();
+  await page.waitForFunction(() => window.__critterDash?.phase === "countdown");
+  await button(page, "Leave the race").click();
+  await button(page, "Leave").click();
+  await onScreen(page, "cups");
+  const mia = (await saved(page)).profiles[0];
+  expect([mia.racesRun, mia.coins]).toEqual([9, 345]);
+});

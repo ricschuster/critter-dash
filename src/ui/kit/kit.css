@@ -366,6 +366,10 @@
   font-size: 26px;
   margin-bottom: 14px;
 }
+/* With the keyboard up there is little height; the field must stay reachable. */
+.cd-modal-card:has(input[type="text"]) {
+  overflow-y: auto;
+}
 @keyframes cd-fade {
   from {
     opacity: 0;

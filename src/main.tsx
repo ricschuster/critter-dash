@@ -1,11 +1,14 @@
 import { skipLoading, startLoading } from "./app/loading";
+import { inApp, keepFieldVisible } from "./app/native";
 import { registerOffline } from "./app/offline";
 import { raceSpeed, trainingOptions, wantsTestPage } from "./app/options";
 import { followCalm } from "./view/calm";
 
 followCalm();
-// The dev server is always fresh and needs no worker.
-if (import.meta.env.PROD) registerOffline();
+// The app carries its files and is updated by installing; the dev server is
+// always fresh. Neither needs a worker.
+if (inApp()) keepFieldVisible();
+else if (import.meta.env.PROD) registerOffline();
 
 const params = new URLSearchParams(location.search);
 const test = wantsTestPage(params);

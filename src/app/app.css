@@ -79,8 +79,9 @@
 
 /* Players */
 .cd-players {
-  align-items: center;
-  justify-content: center;
+  /* safe: with the keyboard up it scrolls from its top. */
+  align-items: safe center;
+  justify-content: safe center;
   gap: 16px;
   overflow-y: auto;
 }

@@ -264,6 +264,47 @@ const SHAPES = {
         );
       }),
     ),
+  /** An autumn leaf lying flat and a little curled, stalk to the back. */
+  leaf: () => {
+    const c = hex(0xf2702c);
+    const vein = hex(0xffc864);
+    return fuse(
+      sweep(
+        [
+          [0, 0.03, -0.24],
+          [0, 0, -0.08],
+          [0, 0, 0.06],
+          [0, 0.025, 0.17],
+        ],
+        (t) => [0.008 + 0.125 * Math.sin(Math.PI * t ** 0.8) ** 0.85, 0.012],
+        (t, a) => mix(c, hex(0xffa23c), (1 - Math.abs(Math.cos(a))) * (1 - t)),
+        { rings: 9, segments: 10 },
+      ),
+      stick([0, 0.022, -0.17], [0, 0.012, 0.06], 0.004, 0.009, vein, 5),
+      stick([0, 0.012, 0.06], [0, 0.06, 0.28], 0.009, 0.014, vein, 5),
+      ...both(
+        fuse(
+          ...[-0.06, 0.03].map((z) =>
+            stick(
+              [0, 0.012, z],
+              [0.075, 0.01, z - 0.06],
+              0.008,
+              0.004,
+              vein,
+              5,
+            ),
+          ),
+        ),
+      ),
+    );
+  },
+  /** A soft white feather lying flat. */
+  feather: () =>
+    fuse(
+      bead([0, 0, -0.03], [0.05, 0.014, 0.14], hex(0xfff6e4), 2),
+      bead([0.012, 0, -0.1], [0.034, 0.016, 0.055], hex(0xe0a452), 1),
+      stick([0, 0.012, -0.12], [0, 0, 0.17], 0.006, 0.01, hex(0xe8c08a), 5),
+    ),
 } satisfies Record<string, () => BufferGeometry>;
 
 export type JokeShape = keyof typeof SHAPES;

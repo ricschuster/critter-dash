@@ -9,7 +9,10 @@ const quirk = (
   helpful: boolean,
 ): Quirk => ({ id, name, terrain, helpful });
 
-/** The eight species (docs/design/06_prototype.md, "Species"). */
+/**
+ * The species: eight from the prototype (docs/design/06_prototype.md) and two
+ * won outside the cups (docs/design/07_beta.md, "New friends").
+ */
 export const SPECIES: readonly Species[] = [
   {
     id: "beaver",
@@ -105,6 +108,30 @@ export const SPECIES: readonly Species[] = [
     quirks: [
       quirk("dive-bomb", "Dive bomb", "fly", true),
       quirk("fish-snack", "Fish snack", "swim", false),
+    ],
+  },
+  {
+    id: "hedgehog",
+    name: "Hazel",
+    colour: "#96603f",
+    strong: "run",
+    second: "swim",
+    weak: "fly",
+    quirks: [
+      quirk("ball-roll", "Ball roll", "run", true),
+      quirk("leaf-stuck", "Stuck leaf", "run", false),
+    ],
+  },
+  {
+    id: "barn-owl",
+    name: "Otto",
+    colour: "#dc9c42",
+    strong: "fly",
+    second: "run",
+    weak: "swim",
+    quirks: [
+      quirk("silent-swoop", "Silent swoop", "fly", true),
+      quirk("head-spin", "Head spin", "run", false),
     ],
   },
 ];

@@ -1,5 +1,5 @@
 /**
- * The 16 quirks as short jokes (docs/design/06_prototype.md, "Species"): a
+ * The quirks as short jokes (docs/design/06_prototype.md, "Species"): a
  * one-shot move of the critter, one or two props and a puff of particles. The
  * critter stays on its simulated spot; only its pose moves.
  */
@@ -18,7 +18,12 @@ interface Joke {
   props: JokeShape[];
   move: Move;
   /** Particles at the start and at these shares of the joke. */
-  puff?: { kind: ParticleKind; at: number[] };
+  puff?: {
+    kind: ParticleKind;
+    at: number[];
+    amount?: number;
+    colour?: number;
+  };
 }
 
 /** Pops up, stays, pops away. */
@@ -235,6 +240,58 @@ const JOKES: Record<string, Joke> = {
     },
     puff: { kind: "splash", at: [0, 0.75] },
   },
+  "ball-roll": {
+    react: "curl",
+    seconds: 1.4,
+    props: [],
+    move: () => {},
+    puff: { kind: "dust", at: [0.12, 0.35, 0.6, 0.85] },
+  },
+  "leaf-stuck": {
+    react: "shake",
+    seconds: 1.4,
+    props: ["leaf"],
+    move: ([m], u, t) => {
+      // Sits on the spines until the shake throws it off.
+      const v = Math.max(0, (u - 0.68) / 0.32);
+      m?.position.set(
+        0.04 + 0.03 * Math.sin(t * 40) + 0.75 * v,
+        0.66 + 0.9 * v - 0.7 * v * v,
+        0.26 + 0.3 * v,
+      );
+      m?.rotation.set(0.35 + 4 * v, 0.5, 0.15 * Math.sin(t * 40) - 3 * v);
+      show(m, pop(u, 0.12, 0.92) * 1.1);
+    },
+    puff: { kind: "leaves", at: [0.66], amount: 5 },
+  },
+  "silent-swoop": {
+    react: "swoop",
+    seconds: 1.4,
+    props: ["feather", "feather", "feather"],
+    move: (props, u, t) => {
+      // Left hanging in the air behind, rocking down one after the other.
+      props.forEach((m, i) => {
+        const v = (u - 0.18 - 0.17 * i) / 0.46;
+        const s = i % 2 ? 1 : -1;
+        m.position.set(
+          s * (0.36 + 0.06 * i) + 0.1 * Math.sin(t * 6 + i),
+          0.75 - 0.45 * v,
+          0.3 + 0.5 * v,
+        );
+        m.rotation.set(0.5, s * 0.7, 0.6 * Math.sin(t * 6 + i));
+        show(m, pop(v, 0.2, 0.75) * 1.5);
+      });
+    },
+    puff: { kind: "leaves", at: [0.3, 0.6], amount: 3, colour: 0xfff4dc },
+  },
+  "head-spin": {
+    react: "owl-turn",
+    seconds: 1.5,
+    // Half way round it looks the race camera in the eye; that is the joke.
+    props: [],
+    move: () => {},
+    puff: { kind: "sparkle", at: [0.5], amount: 6 },
+  },
 };
 
 export const QUIRK_IDS = Object.keys(JOKES);
@@ -298,7 +355,12 @@ export function createQuirkPlayer(
         puffs++;
         spot.set(0, 0.2, -0.3);
         model.stage.localToWorld(spot);
-        effects?.burst(joke.puff.kind, spot);
+        effects?.burst(
+          joke.puff.kind,
+          spot,
+          joke.puff.amount,
+          joke.puff.colour,
+        );
       }
       joke.move(props, u, t);
     },

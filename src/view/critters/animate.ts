@@ -20,7 +20,11 @@ export type Reaction =
   | "barrel"
   | "bump"
   | "swing"
-  | "doze";
+  | "doze"
+  | "curl"
+  | "shake"
+  | "swoop"
+  | "owl-turn";
 
 const REACTION_SECONDS: Record<Reaction, number> = {
   celebrate: 1.7,
@@ -35,6 +39,10 @@ const REACTION_SECONDS: Record<Reaction, number> = {
   bump: 1.2,
   swing: 1.4,
   doze: 1.5,
+  curl: 1.4,
+  shake: 1.4,
+  swoop: 1.4,
+  "owl-turn": 1.5,
 };
 
 /** Targets per phase. Angles in radians, lengths in unit metres. */
@@ -193,6 +201,8 @@ export interface Frame {
   tip: { x: number; y: number };
   /** Sideways shift, kept well inside the lane. */
   side: number;
+  /** 1 is rolled up into a ball. */
+  curl: number;
   /** 1 open, near 0 shut. */
   eyes: number;
 }
@@ -310,6 +320,7 @@ export function createAnimator(traits: Traits, seed: number) {
         },
         eyes: 1,
         side: 0,
+        curl: 0,
       };
 
       const swingEar = traits.earSwing ?? 1;
@@ -466,6 +477,53 @@ function react(f: Frame, kind: Reaction, t: number): void {
       f.squash *= 1 - 0.1 * e + 0.05 * e * Math.sin(t * 14) + 0.12 * wake;
       f.up += 0.08 * wake;
       for (const i of [0, 1, 2, 3] as const) f.legs[i] *= 1 - 0.85 * e;
+      break;
+    }
+    case "curl": {
+      // Tucks in, rolls forward three times as a ball, pops out again.
+      const e = smooth(0, 0.16, t) * (1 - smooth(0.84, 1, t));
+      f.curl = e;
+      f.rock = f.rock * (1 - e) - smooth(0.08, 0.9, t) * Math.PI * 6;
+      f.roll *= 1 - e;
+      f.stretch += (0.9 - f.stretch) * e;
+      f.squash *= 1 + 0.1 * bump((t - 0.86) / 0.14);
+      f.up += (0.05 * Math.abs(Math.sin(t * 16)) - f.up) * e;
+      f.headPitch += (-1.1 - f.headPitch) * e;
+      f.eyes *= 1 - 0.9 * e;
+      f.headYaw *= 1 - e;
+      f.headRoll *= 1 - e;
+      break;
+    }
+    case "shake": {
+      // Looks round at its back, then shivers from nose to tail.
+      const look = bump(t / 0.4);
+      const e = bump((t - 0.3) / 0.6);
+      f.headYaw += 0.7 * look;
+      f.roll += 0.3 * Math.sin(t * 62) * e;
+      f.headRoll -= 0.4 * Math.sin(t * 62 - 0.9) * e;
+      f.squash *= 1 - 0.1 * e;
+      f.tail.y += 0.7 * Math.sin(t * 62 + 1.5) * e;
+      f.eyes *= 1 - 0.8 * smooth(0.2, 0.6, e);
+      break;
+    }
+    case "swoop": {
+      // Down and up again on still, wide wings.
+      const e = smooth(0, 0.2, t) * (1 - smooth(0.8, 1, t));
+      f.up -= 0.36 * Math.sin(Math.PI * t) ** 2;
+      f.rock -= 0.42 * Math.sin(Math.PI * 2 * t) * e;
+      f.roll += 0.3 * Math.sin(Math.PI * 2 * t) * e;
+      f.stretch *= 1 + 0.08 * e;
+      f.flutter *= 1 - e;
+      break;
+    }
+    case "owl-turn": {
+      // Half way round, a look and a blink straight back, then all the way.
+      const turn = smooth(0.06, 0.34, t) + smooth(0.66, 0.94, t);
+      const e = smooth(0, 0.1, t) * (1 - smooth(0.9, 1, t));
+      f.headYaw = f.headYaw * (1 - e) + turn * Math.PI;
+      f.headRoll += 0.3 * bump((t - 0.36) / 0.28);
+      f.headPitch *= 1 - 0.8 * e;
+      f.eyes = 1 - 0.93 * bump((t - 0.46) / 0.1);
       break;
     }
   }

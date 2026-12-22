@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { firstChoice, gadgetCards } from "../../src/app/gadgetChoice";
-import { homeHint, TRAIN_HINT } from "../../src/app/hints";
+import {
+  BOX_HINT,
+  homeHint,
+  TRAIN_HINT,
+  UPGRADE_HINT,
+} from "../../src/app/hints";
 import { raceSpeed, wantsTestPage } from "../../src/app/options";
 import { createRaceRun } from "../../src/app/raceRun";
 import { GameStore } from "../../src/app/store";
@@ -100,6 +105,17 @@ describe("first steps and gadget cards", () => {
     expect(homeHint({ ...trained, racesRun: 1 })).toBeNull();
   });
 
+  it("hints at the first box, then the first level up", () => {
+    const p = playing().store.profile;
+    if (!p) throw new Error("no player");
+    const rich = { ...p, racesRun: 1, boxes: 1, coins: 40 };
+    expect(homeHint(rich)).toBe("box");
+    const opened = markHintSeen(rich, BOX_HINT);
+    expect(homeHint(opened)).toBe("gadgets");
+    expect(homeHint({ ...opened, coins: 39 })).toBeNull();
+    expect(homeHint(markHintSeen(opened, UPGRADE_HINT))).toBeNull();
+  });
+
   it("puts matches first and keeps last time's gadget when it suits", () => {
     const p = playing().store.profile;
     if (!p) throw new Error("no player");
@@ -112,6 +128,18 @@ describe("first steps and gadget cards", () => {
     expect(firstChoice({ ...p, lastGadget: "leaf-kite" }, cards)).toBe(
       cards[0]?.gadget.id,
     );
+  });
+});
+
+describe("players", () => {
+  it("renames and deletes, and forgets a deleted player", () => {
+    const { store, storage } = playing();
+    const id = store.profile?.id ?? "";
+    store.renamePlayer(id, "  Mila ");
+    expect(new GameStore(storage).profile?.name).toBe("Mila");
+    store.removePlayer(id);
+    expect(store.profile).toBeUndefined();
+    expect(new GameStore(storage).profiles).toHaveLength(0);
   });
 });
 

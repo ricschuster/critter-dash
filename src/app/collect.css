@@ -18,6 +18,12 @@
 }
 .cd-btn .cd-price {
   margin-left: 6px;
+  vertical-align: middle;
+}
+.cd-btn-text:has(.cd-price) {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
 }
 
 /* Item cards */
@@ -160,8 +166,28 @@
 }
 .cd-tier-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px 10px;
+}
+
+.cd-app .cd-tier-grid .cd-item {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 0 6px;
+  align-items: center;
+  padding: 8px 6px 13px 8px;
+}
+.cd-tier-grid .cd-item-pic {
+  grid-row: span 2;
+  height: 70px;
+}
+.cd-tier-grid .cd-item b {
+  justify-content: center;
+  align-self: end;
+  font-size: 15px;
+}
+.cd-item-level.top {
+  background: var(--ink);
 }
 
 /* One gadget large */
@@ -280,7 +306,6 @@
   font-size: 23px;
 }
 .cd-short {
-  min-height: 1.2em;
   color: var(--coral-edge);
   font-size: 15px;
 }
@@ -431,6 +456,9 @@
   margin: 0 -4px;
   padding: 6px 4px 6px;
 }
+.cd-shop-items.gadgets .cd-item-pic {
+  height: clamp(66px, 16vh, 140px);
+}
 .cd-shop-act {
   display: flex;
   flex: none;
@@ -564,7 +592,7 @@
   color: var(--ink);
   text-align: center;
 }
-.cd-no-boxes .cd-icon:first-child {
+.cd-no-boxes > .cd-icon {
   color: #c9bfd0;
 }
 
@@ -617,6 +645,10 @@
   position: relative;
 }
 
+.cd-btn .cd-badge {
+  z-index: 1;
+}
+
 /* Low portrait phones: 360 x 640 */
 @media (orientation: portrait) and (max-height: 700px) {
   .cd-shop-panel {
@@ -643,6 +675,9 @@
   .cd-shop > .cd-arrows {
     top: 54%;
     right: calc(52% + 16px);
+  }
+  .cd-tier-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .cd-shop-panel {
     width: 52%;

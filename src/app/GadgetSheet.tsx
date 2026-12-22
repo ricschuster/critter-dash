@@ -38,7 +38,7 @@ export function SourceLine({ profile, id }: { profile: Profile; id: string }) {
   return (
     <span class="cd-source">
       <Icon name={source.from} size={15} />{" "}
-      {source.from === "shop" ? "In the shop" : "In a box"}
+      {source.from === "shop" ? "Shop" : "Box"}
     </span>
   );
 }
@@ -162,11 +162,11 @@ function SheetAction(p: {
   );
 }
 
-/** Keeps its line when there is nothing to say, so that nothing jumps. */
 export function CoinsShort({ short }: { short: number }) {
+  if (short <= 0) return null;
   return (
     <p class="cd-short">
-      {short > 0 && `${short} more ${short === 1 ? "coin" : "coins"} to go`}
+      {short} more {short === 1 ? "coin" : "coins"} to go
     </p>
   );
 }

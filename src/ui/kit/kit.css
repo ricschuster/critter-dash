@@ -380,11 +380,11 @@
   width: 11px;
   height: 17px;
   border-radius: 3px;
-  animation: cd-fall 3s linear infinite;
+  animation: cd-fall 3s linear 3 both;
 }
 @keyframes cd-fall {
   to {
-    transform: translate(30px, 110vh) rotate(900deg);
+    transform: translate(var(--sway), 110vh) rotate(900deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {

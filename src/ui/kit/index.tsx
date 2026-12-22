@@ -204,14 +204,16 @@ const CONFETTI = ["#ff7a5c", "#ffc933", "#3ecf5b", "#3fb2ff", "#a978f0"];
 export function Confetti() {
   return (
     <div class="cd-confetti" aria-hidden="true">
-      {Array.from({ length: 36 }, (_, i) => (
+      {Array.from({ length: 64 }, (_, i) => (
         <i
           key={i}
           style={{
             left: `${(i * 37) % 100}%`,
             background: CONFETTI[i % CONFETTI.length],
-            animationDelay: `${((i * 53) % 100) / 40}s`,
-            animationDuration: `${2.4 + ((i * 29) % 10) / 7}s`,
+            width: `${8 + (i % 4) * 2}px`,
+            animationDelay: `${((i * 53) % 100) / 70}s`,
+            animationDuration: `${2 + ((i * 29) % 10) / 6}s`,
+            "--sway": `${((i * 31) % 90) - 45}px`,
           }}
         />
       ))}

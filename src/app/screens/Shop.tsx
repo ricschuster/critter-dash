@@ -119,7 +119,7 @@ export function Shop({ store, profile }: ScreenProps<"shop">) {
             </button>
           ))}
         </div>
-        <div class="cd-shop-items cd-scroll" key={tab}>
+        <div class={`cd-shop-items cd-scroll ${tab}`} key={tab}>
           {tab === "gadgets" &&
             offers.map((id) => {
               const g = findGadget(id);
@@ -180,7 +180,7 @@ export function Shop({ store, profile }: ScreenProps<"shop">) {
                 >
                   Buy <Price coins={cost} />
                 </Button>
-                {short > 0 && <CoinsShort short={short} />}
+                <CoinsShort short={short} />
               </>
             ) : worn(tried) ? (
               <Button

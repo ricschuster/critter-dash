@@ -4,6 +4,7 @@
  * see-through, so the screen behind it sets the sky.
  */
 import {
+  AdditiveBlending,
   CanvasTexture,
   CylinderGeometry,
   DirectionalLight,
@@ -50,6 +51,9 @@ function buildBody(): Paint {
   const band = w + 0.07;
   paint.add(block, [0, h / 2, 0], [0.42, h + 0.01, band], CREAM[0], CREAM[1]);
   paint.add(block, [0, h / 2, 0], [band, h + 0.01, 0.42], CREAM[0], CREAM[1]);
+  // The opening under the lid, full of light.
+  paint.add(block, [0, h, 0], [w * 0.84, 0.05, w * 0.84], 0x5a2fa8);
+  paint.add(block, [0, h + 0.02, 0], [w * 0.74, 0.06, w * 0.74], 0xfff3b0);
   // A gold seal with an acorn, like the one on the coins.
   const disc = new CylinderGeometry(1, 1, 1, 28).toNonIndexed();
   const z = band / 2;
@@ -173,9 +177,11 @@ function rayTexture(): CanvasTexture {
       );
       c.fill();
     }
-    c.beginPath();
-    c.arc(half, half, half * 0.45, 0, Math.PI * 2);
-    c.fill();
+    const core = c.createRadialGradient(half, half, 0, half, half, half * 0.5);
+    core.addColorStop(0, "rgba(255,250,220,1)");
+    core.addColorStop(1, "rgba(255,230,120,0)");
+    c.fillStyle = core;
+    c.fillRect(0, 0, size, size);
   }
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
@@ -219,6 +225,7 @@ export function createBoxScene(container: HTMLElement): BoxScene {
     new MeshBasicMaterial({
       map: rayTexture(),
       transparent: true,
+      blending: AdditiveBlending,
       depthWrite: false,
       toneMapped: false,
     }),
@@ -336,7 +343,7 @@ export function createBoxScene(container: HTMLElement): BoxScene {
     box.scale.set(1 + squash * 0.6, 1 - squash, 1 + squash * 0.6);
 
     rays.visible = glow > 0.01;
-    rays.position.set(0, BODY.h + 0.25, stage === "open" ? 0 : -1.4);
+    rays.position.set(0, BODY.h + 0.25, -1.4);
     rays.quaternion.copy(camera.quaternion);
     rays.rotateZ(now * 0.0004);
     rays.scale.setScalar(3 + glow * 5);

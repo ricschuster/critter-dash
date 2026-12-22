@@ -110,7 +110,7 @@ function GadgetCard(p: {
         <SourceLine profile={profile} id={gadget.id} />
       )}
       {owned && (
-        <span class="cd-item-level" title="Level">
+        <span class={`cd-item-level${up.reason === "top" ? " top" : ""}`}>
           {up.reason === "top" ? <Icon name="trophy" size={18} /> : up.level}
         </span>
       )}

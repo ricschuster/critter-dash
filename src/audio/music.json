@@ -1,1 +1,74 @@
-{}
+{
+  "home": {
+    "bpm": 98,
+    "loopStart": 0.25,
+    "loopEnd": 68.821438,
+    "stretch": false
+  },
+  "paddock": {
+    "bpm": 108,
+    "loopStart": 0.25,
+    "loopEnd": 53.583333,
+    "stretch": false
+  },
+  "race-autumn": {
+    "bpm": 124,
+    "loopStart": 0.25,
+    "loopEnd": 50.572583,
+    "stretch": true
+  },
+  "race-beach": {
+    "bpm": 136,
+    "loopStart": 0.25,
+    "loopEnd": 46.132354,
+    "stretch": true
+  },
+  "race-canyon": {
+    "bpm": 128,
+    "loopStart": 0.25,
+    "loopEnd": 49.0,
+    "stretch": true
+  },
+  "race-meadow": {
+    "bpm": 138,
+    "loopStart": 0.25,
+    "loopEnd": 55.902167,
+    "stretch": true
+  },
+  "race-night": {
+    "bpm": 128,
+    "loopStart": 0.25,
+    "loopEnd": 49.0,
+    "stretch": true
+  },
+  "race-snow": {
+    "bpm": 140,
+    "loopStart": 0.25,
+    "loopEnd": 48.25,
+    "stretch": true
+  },
+  "st-cup": {
+    "duration": 5.33
+  },
+  "st-finish": {
+    "duration": 2.93
+  },
+  "st-friend": {
+    "duration": 3.93
+  },
+  "st-intro": {
+    "duration": 2.93
+  },
+  "st-podium": {
+    "duration": 3.33
+  },
+  "st-win": {
+    "duration": 4.43
+  },
+  "training": {
+    "bpm": 120,
+    "loopStart": 0.25,
+    "loopEnd": 48.25,
+    "stretch": false
+  }
+}

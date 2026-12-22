@@ -10,8 +10,8 @@ def training():
     p.chords("F | C/E | Dm7 | G7sus4 | F | Em7 | Dm7 | G7sus4 G", 9)
     p.chords("C | F69 | C/E | G7sus4 | Am7 | F | Dm7 G7sus4 | C6 G7sus4", 17)
 
-    marimba = p.track("marimba", level=-5)
-    uke = p.track("ukulele", level=-11)
+    marimba = p.track("marimba", level=-6, pan=0.02, eq=[("peak", 330, -7, 0.7), ("peak", 900, 6, 0.6)])
+    uke = p.track("ukulele", level=-11, eq=[("peak", 340, -4, 0.8)])
     bass = p.track("bass", level=-8, drive=0.55)
     clarinet = p.track("clarinet", level=-7)
     pizz = p.track("pizz", level=-14)
@@ -25,6 +25,8 @@ def training():
     hop = """3:.5. 3. 5:.5 3:1 2:.5 1:1 | 6,:.5. 1. 2:1 r:2 | 2:.5. 2. 3:.5 2:1 1:.5 6,:1 | 5,:1 2 r:2 |
              3:.5. 3. 5:.5 3:1 2:.5 1:1 | 6:.5. 5. 3:1 r:2 | 5:.5 3 2:1 6,:.5 1 2:1 | 1:1 5, 1 r |"""
     marimba.line(hop, 1, vel=0.68)
+    shine = p.track("high marimba", "marimba", level=-9, pan=0.3)  # small speakers need it
+    shine.line(hop, 1, vel=0.55, octave=1)
     uke.strum("..du..du|..du.xDu", 1, 8, vel=0.55)
     bass.bass("1..1..5.|1..1..5.|1..1..5.|1..1..3.", 1, 4, low="A1", vel=0.66)
     bass.bass("1..1..5.|1..1..5.|1..11..5|1.5.1...", 5, 4, low="A1", vel=0.66)
@@ -47,9 +49,11 @@ def training():
     tap.beat("....x.xx", 16, 1, sound="tap", vel=0.6)
 
     # C: a wink at the theme, split between marimba and clarinet, then the band walks home.
-    marimba.line("""3:.5 2 3:1 6:1.5 5:.5 | r:4 | 3:.5 2 3:1 5:1.5 2:.5 | r:4 |
-                    3:.5. 1. 3. 5. 6. 5. 3. 1. | 6,:.5. 1. 2. 3. 5:1 3 | 2:.5. 3. 2. 1. 5,:1 2 | 1:1 r:3 |""", 17, vel=0.68)
-    clarinet.line("r:4 | ( 5:1 3 ) 1:1. r | r:4 | ( 3:1 2 ) 5,:1. r | 5:3 r:1 | 3:3 r:1 | 2:2 1 | 1:1 r:3 |", 17, vel=0.55)
+    wink = """3:.5 2 3:1 6:1.5 5:.5 | r:4 | 3:.5 2 3:1 5:1.5 2:.5 | r:4 |
+                    3:.5. 1. 3. 5. 6. 5. 3. 1. | 6,:.5. 1. 2. 3. 5:1 3 | 2:.5. 3. 2. 1. 5,:1 2 | 1:1 r:3 |"""
+    marimba.line(wink, 17, vel=0.68)
+    shine.line(wink, 17, vel=0.55, octave=1)
+    clarinet.line("r:4 | ( 5:1 3 ) 1:1. r | r:4 | ( 2:1 1 ) 5,:1. r | 5:3 r:1 | 6:3 r:1 | 2:2 1 | 1:1 r:3 |", 17, vel=0.55)
     uke.strum("D.duxudu", 17, 7, vel=0.55)
     uke.strum("D.x...xx", 24, 1, vel=0.55)
     bass.bass("1.5.1.5.|1.5.1.a.|1.5.1.5.|1.5.1.3.", 17, 4, low="A1", vel=0.66)

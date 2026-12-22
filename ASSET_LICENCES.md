@@ -8,6 +8,9 @@ otherwise.
 | ----- | ------ | ------- |
 | `public/icons/*.png` | Our own fox model, drawn by `scripts/icons.ts` | CC BY-NC 4.0 |
 | `public/audio/sfx.ogg` | Our own recipes (`scripts/audio/effects/`), made from the CC0 recordings below | CC BY-NC 4.0 |
+| `public/audio/music/*.ogg` | Our own scores (`scripts/audio/pieces/`), played by the CC0 recordings below | CC BY-NC 4.0 |
+| Recordings in the music: band | [Versilian Community Sample Library](https://github.com/sgossner/VCSL) and [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), Versilian Studios | CC0 1.0 |
+| Recordings in the music: ukulele | [FreePats ukulele](https://github.com/freepats/ukulele1), Mateusz Dąbrowski | CC0 1.0 |
 | Recordings in `sfx.ogg`: instruments | [Versilian Community Sample Library](https://github.com/sgossner/VCSL) and [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), Versilian Studios | CC0 1.0 |
 | Recordings in `sfx.ogg`: water | [40 CC0 water / splash / slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx), rubberduck | CC0 1.0 |
 | Recordings in `sfx.ogg`: wood | [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx), rubberduck | CC0 1.0 |

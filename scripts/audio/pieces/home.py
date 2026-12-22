@@ -59,7 +59,7 @@ def home():
     block.beat("..o...o.", 21, 3, sound="high", vel=0.4)
 
     # Farewell: the motif goes round the band and everybody thins out.
-    clarinet.line("( 6:.5 5 ) 6:1 ( 9:1.5 8:.5 ) | r:4 | ( 5:1 3 ) r:2 | ( 2:1 4 3 2 ) |", 25, vel=0.54, cresc=-0.06)
+    clarinet.line("( 6:.5 5 ) 6:1 ( 9:1.5 8:.5 ) | r:4 | ( 5:1 3 ) r:2 | ( 2:1 4 5:2 ) |", 25, vel=0.54, cresc=-0.06)
     flute.line("r:4 | ( -6:.5 5 ) -6:1 ( 9:1.5 8:.5 ) | r:4 | r:4 |", 25, vel=0.52)
     marimba.line("r:2.5 4:.5 6 8 | r:2.5 4:.5 -6 8 | r:2 +1:.5 3 5 6 | r:3 5:.5 5, |", 25, vel=0.48)
     violas.comp("o=======", 25, 3, low="A3", high="G4", count=2, vel=0.5)

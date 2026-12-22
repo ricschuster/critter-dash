@@ -81,8 +81,8 @@ def race_meadow():
     # drive back into the top.
     fiddle.line("""1:.5. 5,:.25 6, 1:.5. 2. 3. 5. 3. 1. | 1:.5. 6,:.25 1 4:.5. 6. 8. 6. 4. 1. |
                    3:.5. 2:.25 3 5:.5. 6. 5. 3. 2. 1. | 2:.5. 4. 6. 4. 7,:.5. 2. 4. 2. |""", 25, vel=0.66, arc=0.06)
-    flute.line("r:4 | r:4 | r:4 | r:4 | ( 6:.5 5 ) 6:1 ( 10:1.5 9:.5 ) | ( 8:1 6 ) 8 -6 | ( 5:.5 6 5 3 ) +5:1 7 | ( 8:1 6 ) r:2 |", 25, vel=0.7)
-    fiddle.line("""3:.5. 6,. 1. 3. 6. 3. 1. 6,. | 4:.5. 1. 4. 6. -6. 4. 2. 4. | 3:1 5 3 +5, |
+    flute.line("r:4 | r:4 | r:4 | r:4 | ( 6:.5 5 ) 6:1 ( 10:1.5 9:.5 ) | ( 8:1 6 ) 8 -6 | ( 5:.5 6 5 3 ) +8:2 | ( 8:1 6 ) r:2 |", 25, vel=0.7)
+    fiddle.line("""3:.5. 6,. 1. 3. 6. 3. 1. 6,. | 4:.5. 1. 4. 6. -6. 4. 2. 4. | 3:1 5 3 +1 |
                    r:2 ( 5,:.25 6, 7, 1 ) ( 2 3 4 +4 ) |""", 29, vel=0.6, arc=0.04)
     marimba.line("5:1. r:3 | 6:1. r:1 8:.5. 6. r:1 | 5:1. r:3 | 4:.5. 6. 7. 9. r:2 |", 25, vel=0.55)
     marimba.arp("1.2.3.2.", 29, 4, low="G4", high="E6", vel=0.5)
@@ -101,7 +101,7 @@ def race_meadow():
     tamb = p.track("tambourine", level=-21, stretch=True)
     kick = p.track("kick", level=-15, stretch=True)
     high = p.track("piccolo", level=-14, stretch=True)
-    strings = p.track("violins", level=-16, stretch=True)
+    strings = p.track("violins", level=-16, pan=-0.3, stretch=True)
     for bar in (1, 9, 17, 25):
         snare.beat("ooxooox,ooxoooxo", bar, 7, vel=0.52)
         snare.beat("ooxooox,xoxoxxxX", bar + 7, 1, vel=0.54, cresc=0.14)

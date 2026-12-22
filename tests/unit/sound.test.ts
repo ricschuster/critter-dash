@@ -9,6 +9,7 @@ vi.mock("../../src/audio/music.json", () => ({
     "race-meadow": { bpm: 138, loopStart: 0.25, loopEnd: 40.25, stretch: true },
     "st-intro": { duration: 2.5 },
     "st-win": { duration: 4 },
+    "st-friend": { duration: 4 },
     "st-cup": { duration: 5 },
   },
 }));
@@ -23,6 +24,8 @@ vi.mock("../../src/audio/sfx.json", () => ({
     go: [{ start: 4, duration: 0.5, gain: 0.5 }],
     "step-soft": [{ start: 5, duration: 9, gain: 1 }],
     cheer: [{ start: 6, duration: 9, gain: 1 }],
+    "critter-fox": [{ start: 7, duration: 1, gain: 1 }],
+    "critter-hare": [{ start: 8, duration: 1, gain: 1 }],
   },
 }));
 
@@ -164,7 +167,7 @@ describe("music", () => {
     await settle();
     expect(browser.on()).toEqual([]);
     expect(browser.fetched).not.toContain("/audio/music/ending.ogg");
-    expect(music.playStinger("st-friend")).toBe(0);
+    expect(music.playStinger("st-podium")).toBe(0);
   });
 
   test("one stinger at a time, and it says how long it is", async () => {
@@ -175,6 +178,81 @@ describe("music", () => {
     expect(music.playStinger("st-cup")).toBe(5);
     await settle();
     expect(browser.on()).toEqual(["music/st-cup.ogg"]);
+    // The same one again goes on.
+    expect(music.playStinger("st-cup")).toBe(4);
+    await settle();
+    expect(browser.sources).toHaveLength(2);
+  });
+
+  test("a piece waits for the stinger, and for the one that replaces it", async () => {
+    const { browser, mixer, music } = await load();
+    mixer.unlock();
+    music.playStinger("st-win");
+    music.playMusic("results");
+    await settle();
+    const results = () =>
+      browser.sources
+        .filter((s) => s.buffer?.name === "music/results.ogg")
+        .at(-1);
+    // The clock stands at 10 and every fake file lasts 4 s.
+    expect(results()?.started?.at).toBeCloseTo(13.7);
+    const [ctx] = browser.contexts;
+    if (ctx) ctx.currentTime = 12;
+    music.playStinger("st-cup");
+    await settle();
+    expect(results()?.started?.at).toBeCloseTo(15.7);
+    expect(browser.on()).toEqual(["music/st-cup.ogg", "music/results.ogg"]);
+    music.stopStinger();
+    await settle();
+    expect(results()?.started?.at).toBeCloseTo(12.02);
+    expect(browser.on()).toEqual(["music/results.ogg"]);
+  });
+
+  test("a race piece waits for nothing and is not ducked", async () => {
+    const { browser, mixer, music } = await load();
+    mixer.unlock();
+    music.playStinger("st-intro");
+    await settle();
+    music.playMusic("race-meadow");
+    await settle();
+    expect(browser.on()).toEqual([
+      "music/race-meadow.ogg",
+      "music/race-meadow-stretch.ogg",
+    ]);
+    expect(browser.sources.at(-1)?.started?.at).toBeCloseTo(10.02);
+    const duck = mixer.getMixer()?.duck.gain as unknown as {
+      events: [string, number, number][];
+    };
+    expect(duck.events.at(-1)?.[1]).toBe(1);
+  });
+});
+
+describe("the first tap", () => {
+  async function tapBefore(ms: number) {
+    const all = await load();
+    all.effects.preloadEffects();
+    await settle();
+    all.browser.start.state = "suspended";
+    all.mixer.unlock();
+    // The device is slow to start.
+    const [ctx] = all.browser.contexts;
+    if (ctx) ctx.state = "suspended";
+    const now = vi.spyOn(performance, "now").mockReturnValue(1000);
+    all.effects.play("tap");
+    all.effects.play("step-soft");
+    expect(all.browser.sources).toHaveLength(0);
+    now.mockReturnValue(1000 + ms);
+    ctx?.begin();
+    now.mockRestore();
+    return all.browser.sources.map((s) => s.started?.offset);
+  }
+
+  test("is heard as soon as audio runs", async () => {
+    expect(await tapBefore(100)).toEqual([0]);
+  });
+
+  test("is left out when that takes too long", async () => {
+    expect(await tapBefore(400)).toEqual([]);
   });
 });
 
@@ -235,6 +313,19 @@ describe("effects", () => {
     expect(cheer?.stoppedAt).toBeNull();
     expect(step?.stoppedAt).not.toBeNull();
     expect(browser.on()).toHaveLength(effects.MAX_VOICES);
+  });
+
+  test("one critter speaks at a time", async () => {
+    const { browser, effects, later } = await ready();
+    effects.play("critter-fox");
+    effects.play("cheer");
+    later(0.1);
+    effects.play("critter-hare");
+    expect(browser.sources.map((s) => s.stoppedAt !== null)).toEqual([
+      true,
+      false,
+      false,
+    ]);
   });
 
   test("Sounds off, or a sound not in the file, is silence", async () => {

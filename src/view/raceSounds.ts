@@ -10,6 +10,7 @@ import {
   playStinger,
   preloadMusic,
   preloadStinger,
+  START_DELAY,
   setStretch,
   stopMusic,
   stopStinger,
@@ -87,7 +88,7 @@ export interface RaceSounds {
   reset(result: RaceResult | null): void;
   /** The fly-over before the countdown. */
   intro(): void;
-  /** "Go!": the piece starts. */
+  /** "Go!": its call and the piece start together. */
   go(): void;
   /**
    * Call each frame while racing, with real seconds; does nothing when the
@@ -121,6 +122,7 @@ export function createRaceSounds(
   return {
     reset(next) {
       stop();
+      if (wantedMusic() === "results") stopMusic(STOP);
       result = next;
       cues = next ? cuesFor(next, mine) : [];
       fired = 0;
@@ -137,6 +139,7 @@ export function createRaceSounds(
       playStinger("st-intro");
     },
     go() {
+      play("go", { delay: START_DELAY });
       playMusic(piece);
     },
     update(time, phase, dt, frozen) {
@@ -155,6 +158,8 @@ export function createRaceSounds(
         play("cheer");
         stopMusic(STOP);
         playStinger(finishStinger(result, mine, family));
+        // Follows the stinger, while the others still run.
+        playMusic("results");
         return;
       }
       if (time >= finishTime * (1 - STRETCH_LEFT)) setStretch(true);

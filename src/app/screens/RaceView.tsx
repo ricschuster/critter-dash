@@ -58,7 +58,8 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
       if (now === "countdown" && s.stage === "racing") enter("racing");
       if (s.countdownLabel !== label) {
         label = s.countdownLabel;
-        if (label !== null) play(label === "Go!" ? "go" : "count");
+        // "Go!" is for the scene, together with the music.
+        if (label !== null && label !== "Go!") play("count");
         setCount(label);
       }
       if (now === "racing" && s.raceTime >= run.finishTime) {

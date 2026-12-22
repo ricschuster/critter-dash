@@ -54,13 +54,23 @@ export function fakeBrowser(
   const sources: FakeSource[] = [];
   const contexts: FakeContext[] = [];
   const fetched: string[] = [];
+  const start = { state: "running" };
   const store = new Map(Object.entries(saved));
   let follow = () => {};
 
   class FakeContext {
-    state = "running";
+    state = start.state;
     currentTime = 10;
     destination = new FakeNode();
+    private told: (() => void)[] = [];
+    addEventListener(_: string, listener: () => void) {
+      this.told.push(listener);
+    }
+    /** The device answers: sound can be heard from now on. */
+    begin() {
+      this.state = "running";
+      for (const l of this.told) l();
+    }
     suspend = vi.fn(async () => {
       this.state = "suspended";
     });
@@ -70,6 +80,9 @@ export function fakeBrowser(
     constructor() {
       contexts.push(this);
     }
+    static Offline = class {
+      decodeAudioData = FakeContext.prototype.decodeAudioData;
+    };
     createGain() {
       return Object.assign(new FakeNode(), { gain: new FakeParam() });
     }
@@ -100,6 +113,7 @@ export function fakeBrowser(
   };
   vi.stubGlobal("document", page);
   vi.stubGlobal("window", { AudioContext: FakeContext });
+  vi.stubGlobal("OfflineAudioContext", FakeContext.Offline);
   vi.stubGlobal("localStorage", {
     getItem: (k: string) => store.get(k) ?? null,
     setItem: (k: string, v: string) => void store.set(k, v),
@@ -115,6 +129,8 @@ export function fakeBrowser(
   });
 
   return {
+    /** The state a new context has. */
+    start,
     sources,
     contexts,
     fetched,

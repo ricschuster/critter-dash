@@ -33,6 +33,11 @@ const META = manifest as Record<string, PieceMeta>;
 /** Seconds a piece fades out when another comes. */
 const FADE = 0.6;
 const FADE_IN = 0.4;
+/** Seconds from asking to sounding, so that all layers start together. */
+export const START_DELAY = 0.02;
+/** A piece after a stinger comes in under its last ring. */
+const STINGER_OVERLAP = 0.3;
+const STINGER_FADE = 0.15;
 const STRETCH_SECONDS = 1;
 /** A stinger that could not start within this is left out. */
 const LATE_MS = 1200;
@@ -42,6 +47,8 @@ interface Playing {
   gain: GainNode;
   stretch: GainNode | null;
   sources: AudioBufferSourceNode[];
+  /** Context time of its first note. */
+  at: number;
 }
 
 /** Bytes fetched ahead, then the decoded sound; each dropped when unused. */
@@ -76,7 +83,11 @@ function bufferOf(file: string): Promise<AudioBuffer | null> {
   let buffer = buffers.get(file);
   if (!buffer) {
     // Decoding takes the bytes away.
-    buffer = decode(fetchFile(file));
+    buffer = decode(fetchFile(file)).then((got) => {
+      // Not there now, perhaps the next time.
+      if (!got) buffers.delete(file);
+      return got;
+    });
     bytes.delete(file);
     buffers.set(file, buffer);
   }
@@ -111,10 +122,18 @@ function start(
   const meta = META[id];
   if (!meta || !main) return;
   const from = meta.loopStart ?? 0;
-  const at = m.ctx.currentTime + 0.02;
+  const now = m.ctx.currentTime + START_DELAY;
   const gain = m.ctx.createGain();
   // A race piece hits at once on "Go!"; the others come in softly.
   const soft = !id.startsWith("race-");
+  // Two tunes at once clash, so the soft ones wait for a stinger to end.
+  const at =
+    soft && stinger ? Math.max(now, stinger.end - STINGER_OVERLAP) : now;
+  if (!soft) {
+    stopStinger();
+    m.duck.gain.cancelScheduledValues(0);
+    m.duck.gain.setValueAtTime(1, at);
+  }
   gain.gain.value = soft ? 0 : 1;
   if (soft) {
     gain.gain.setValueAtTime(0, at);
@@ -139,7 +158,16 @@ function start(
     stretch.connect(gain);
     sources.push(loop(extra, stretch));
   }
-  playing = { id, gain, stretch, sources };
+  playing = { id, gain, stretch, sources, at };
+}
+
+/** A piece still waiting for a stinger to end, when that end has moved. */
+function retime(): void {
+  const m = getMixer();
+  if (!m || !playing || playing.at <= m.ctx.currentTime) return;
+  for (const s of playing.sources) s.stop();
+  playing = null;
+  apply();
 }
 
 /** Brings what plays in line with what is wanted. */
@@ -224,7 +252,12 @@ export function setMusicDip(on: boolean): void {
   if (m) ramp(m.dip.gain, on ? gainOf(DIP_DB) : 1, m.ctx.currentTime, 0.3);
 }
 
-let stinger: { id: StingerId; source: AudioBufferSourceNode } | null = null;
+let stinger: {
+  id: StingerId;
+  source: AudioBufferSourceNode;
+  gain: GainNode;
+  end: number;
+} | null = null;
 let stingerAsked = 0;
 
 /** Ducks the music for `seconds`, with soft ramps, then lets it back. */
@@ -237,15 +270,21 @@ function duck(m: Mixer, seconds: number): void {
   g.linearRampToValueAtTime(1, now + Math.max(0.15, seconds - 0.2) + 0.8);
 }
 
-export function stopStinger(only?: StingerId): void {
-  if (only && stinger?.id !== only) return;
+function cutStinger(): void {
   stingerAsked++;
   const m = getMixer();
   if (!m || !stinger) return;
   const now = m.ctx.currentTime;
-  stinger.source.stop(now + 0.15);
+  ramp(stinger.gain.gain, 0, now, STINGER_FADE);
+  stinger.source.stop(now + STINGER_FADE);
   stinger = null;
   ramp(m.duck.gain, 1, now, 0.4);
+}
+
+export function stopStinger(only?: StingerId): void {
+  if (only && stinger?.id !== only) return;
+  cutStinger();
+  retime();
 }
 
 export function preloadStinger(id: StingerId): void {
@@ -254,11 +293,15 @@ export function preloadStinger(id: StingerId): void {
 }
 
 /**
- * Plays a stinger over the music, in place of one under way. Gives the seconds
+ * Plays a stinger over the music, in place of another under way. Gives the seconds
  * it lasts, 0 when it will not be heard.
  */
 export function playStinger(id: StingerId): number {
-  stopStinger();
+  const m = getMixer();
+  // The same tune from two screens in a row is one tune.
+  if (m && stinger?.id === id)
+    return Math.max(0, stinger.end - m.ctx.currentTime);
+  cutStinger();
   const meta = META[id];
   if (!running() || !meta || !soundSettings().music) return 0;
   const token = ++stingerAsked;
@@ -269,13 +312,17 @@ export function playStinger(id: StingerId): number {
     if (performance.now() - since > LATE_MS) return;
     const source = m.ctx.createBufferSource();
     source.buffer = buffer;
-    source.connect(m.stingers);
-    source.start(m.ctx.currentTime);
+    const gain = m.ctx.createGain();
+    source.connect(gain);
+    gain.connect(m.stingers);
+    const now = m.ctx.currentTime;
+    source.start(now);
     source.onended = () => {
       if (stinger?.source === source) stinger = null;
     };
-    stinger = { id, source };
+    stinger = { id, source, gain, end: now + buffer.duration };
     duck(m, buffer.duration);
+    retime();
   });
   return meta.duration ?? 0;
 }

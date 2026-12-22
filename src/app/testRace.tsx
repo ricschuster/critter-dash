@@ -175,7 +175,7 @@ function onFrame(now: number) {
   const label = scene.countdownLabel;
   if (label !== count) {
     count = label;
-    if (label !== null) play(label === "Go!" ? "go" : "count");
+    if (label !== null && label !== "Go!") play("count");
     publish();
   }
   if (phase === "racing" && scene.finished) {

@@ -1,7 +1,7 @@
 /** Plays a RaceResult back: places and poses every critter each frame. */
 import { Group, type Vector3 } from "three";
 import { positionAt, racerFor } from "../core/simulation";
-import type { Critter, RaceResult } from "../core/types";
+import type { Critter, Entry, RaceEvent, RaceResult } from "../core/types";
 import type { Focus } from "./cameraDirector";
 import {
   CRITTER_TOP,
@@ -10,17 +10,36 @@ import {
   createMarker,
 } from "./critterModels";
 import type { Effects } from "./effects";
+import {
+  createGadgetModel,
+  createSpeedLines,
+  type GadgetModel,
+  type SpeedLines,
+  TIER_COLOURS,
+} from "./gadgetModels";
+import { createQuirkPlayer, type QuirkPlayer } from "./quirks";
 import { laneX, type Phase, type TrackPath } from "./trackPath";
 
 /** Seconds the finished racers stay on screen before the race counts as done. */
 export const FINISH_HOLD = 1.5;
 
-function speedAt(result: RaceResult, lane: number, t: number): number {
+/** A quirk this recent still shows when the race clock is frozen. */
+const FROZEN_QUIRK = 1.4;
+
+type ShowEvent = Extract<RaceEvent, { type: "gadgetFire" | "quirk" }>;
+
+/** What a critter wears in this race. */
+interface Kit {
+  id: string;
+  gadget: GadgetModel;
+  lines: SpeedLines;
+  colour: number;
+}
+
+function segmentAt(result: RaceResult, lane: number, t: number) {
   const racer = racerFor(result, lane);
-  if (t <= 0 || t >= racer.finishTime) return 0;
-  return (
-    racer.segments.find((s) => t >= s.startTime && t < s.endTime)?.speed ?? 0
-  );
+  if (t <= 0 || t >= racer.finishTime) return undefined;
+  return racer.segments.find((s) => t >= s.startTime && t < s.endTime);
 }
 
 export class RacePlayer {
@@ -41,6 +60,11 @@ export class RacePlayer {
   private clock = 0;
   private readonly phases: Phase[] = [];
   private cheered = false;
+  private readonly kits: (Kit | null)[] = [];
+  private readonly quirks: QuirkPlayer[];
+  /** Gadget uses and quirks in time order, and how many have been shown. */
+  private events: ShowEvent[] = [];
+  private shown = 0;
 
   constructor(
     private readonly path: TrackPath,
@@ -54,12 +78,43 @@ export class RacePlayer {
       this.group.add(m.root);
       return m;
     });
+    this.quirks = this.models.map((m) => createQuirkPlayer(m, effects));
     this.models[mine]?.root.add(this.marker);
     this.place(0);
   }
 
+  /** Puts everyone's gadget on, in lane order. */
+  equip(entries: readonly Entry[]): void {
+    this.models.forEach((model, lane) => {
+      const gadget = entries.find((e) => e.lane === lane)?.gadget ?? null;
+      const old = this.kits[lane];
+      if (old?.id === gadget?.id) return;
+      if (old) {
+        model.detach(old.gadget.slot);
+        old.lines.object.removeFromParent();
+      }
+      this.kits[lane] = null;
+      if (!gadget) return;
+      const kit: Kit = {
+        id: gadget.id,
+        gadget: createGadgetModel(gadget.id),
+        lines: createSpeedLines(gadget.tier),
+        colour: TIER_COLOURS[gadget.tier],
+      };
+      model.attach(kit.gadget.slot, kit.gadget.object);
+      model.stage.add(kit.lines.object);
+      this.kits[lane] = kit;
+    });
+  }
+
   setResult(result: RaceResult | null): void {
     this.result = result;
+    if (result) this.equip(result.input.entries);
+    for (const q of this.quirks) q.stop();
+    this.events = (result?.events ?? []).filter(
+      (e): e is ShowEvent => e.type === "gadgetFire" || e.type === "quirk",
+    );
+    this.shown = 0;
     this.phases.length = 0;
     this.cheered = false;
     this.effects?.clear();
@@ -98,9 +153,18 @@ export class RacePlayer {
     this.models.forEach((model, lane) => {
       const dist = this.result ? positionAt(this.result, lane, this.time) : 0;
       const p = this.path.pointAt(dist);
-      const speed = this.result ? speedAt(this.result, lane, this.time) : 0;
+      const segment = this.result && segmentAt(this.result, lane, this.time);
+      const speed = segment?.speed ?? 0;
       model.root.position.set(laneX(lane), p.y, p.z);
+      const kit = this.kits[lane];
+      if (kit) {
+        const on = segment?.gadgetActive ?? false;
+        kit.gadget.setActive(on);
+        kit.gadget.update(dt);
+        kit.lines.update(dt, on);
+      }
       model.update(dt, p.phase, p.pitch, speed);
+      this.quirks[lane]?.update(dt);
       this.play(lane, p.phase, speed, dt, model.root.position);
       if (lane === this.mine) {
         this.focus.x = laneX(lane);
@@ -110,6 +174,37 @@ export class RacePlayer {
         this.phase = p.phase;
       }
     });
+    this.showEvents();
+  }
+
+  /** Starts the boosts and jokes whose moment has come. */
+  private showEvents(): void {
+    // Nothing happens during the countdown, even what starts at 0.
+    if (this.time <= 0) return;
+    for (
+      let e = this.events[this.shown];
+      e && this.time >= e.time;
+      e = this.events[this.shown]
+    ) {
+      this.shown++;
+      const old = this.frozenAt !== null && this.time - e.time > FROZEN_QUIRK;
+      if (old) continue;
+      if (e.type === "quirk") this.quirks[e.lane]?.play(e.quirkId);
+      else this.boost(e.lane);
+    }
+  }
+
+  /** A burst in the colour of the gadget's tier. */
+  private boost(lane: number): void {
+    const root = this.models[lane]?.root.position;
+    const kit = this.kits[lane];
+    if (!root || !kit) return;
+    this.effects?.burst(
+      "sparkle",
+      { x: root.x, y: root.y + 0.9, z: root.z + 0.3 },
+      lane === this.mine ? 24 : 12,
+      kit.colour,
+    );
   }
 
   /** Dust, splashes, wakes and your finish confetti. */

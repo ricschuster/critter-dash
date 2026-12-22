@@ -3,10 +3,13 @@ import { PerspectiveCamera, Scene, WebGLRenderer } from "three";
 import type { RaceInput, RaceResult } from "../core/types";
 import { blendCameras } from "./cameraBlend";
 import type { CameraDirector } from "./cameraDirector";
+import { releaseCritterArt } from "./critterModels";
 import { createEffects } from "./effects";
 import { createEnvironment, setupRenderer } from "./environment";
+import { releaseGadgetArt } from "./gadgetModels";
 import { createRaceCamera, NEAR_HIDE, RACE_VFOV } from "./raceCamera";
 import {
+  buildRaceInput,
   type RaceOptions,
   raceCritters,
   trackFor,
@@ -90,6 +93,7 @@ export function createScene(
     opts.at,
     effects,
   );
+  player.equip((setup?.input ?? buildRaceInput(opts, 0)).entries);
   scene.add(player.group);
 
   const race =
@@ -165,6 +169,8 @@ export function createScene(
       effects.dispose();
       world.dispose();
       env.dispose();
+      releaseCritterArt();
+      releaseGadgetArt();
       renderer.dispose();
       // Free the GL context now; the menu rebuilds the scene on each pick.
       renderer.forceContextLoss();

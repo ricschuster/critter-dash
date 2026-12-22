@@ -19,7 +19,13 @@ export type ParticleKind =
 
 export interface Effects {
   readonly object: Points;
-  burst(kind: ParticleKind, position: Spot, amount?: number): void;
+  /** `colour` replaces the usual colours of the kind. */
+  burst(
+    kind: ParticleKind,
+    position: Spot,
+    amount?: number,
+    colour?: number,
+  ): void;
   /** Call each frame while it lasts; `dt` keeps the rate steady. */
   trail(kind: ParticleKind, position: Spot, dt?: number): void;
   /** Drop every live particle (new race). */
@@ -251,7 +257,7 @@ void main() {
 
   const c = new Color();
   const spread = (r: number) => (Math.random() * 2 - 1) * r;
-  const emit = (kind: ParticleKind, p: Spot, push: number) => {
+  const emit = (kind: ParticleKind, p: Spot, push: number, colour?: number) => {
     const r = RECIPES[kind];
     const i = next;
     next = (next + 1) % cap;
@@ -269,7 +275,10 @@ void main() {
     vel[i * 3 + 1] = r.up * (0.5 + Math.random() * 0.6) * push;
     vel[i * 3 + 2] = Math.sin(a) * out;
     const pick = r.colours[Math.floor(Math.random() * r.colours.length)];
-    c.set(kind === "dust" ? (opts.dust ?? pick ?? 0) : (pick ?? 0xffffff));
+    c.set(
+      colour ??
+        (kind === "dust" ? (opts.dust ?? pick ?? 0) : (pick ?? 0xffffff)),
+    );
     col[i * 4] = c.r;
     col[i * 4 + 1] = c.g;
     col[i * 4 + 2] = c.b;
@@ -279,9 +288,9 @@ void main() {
 
   return {
     object,
-    burst(kind, position, amount) {
+    burst(kind, position, amount, colour) {
       const n = amount ?? RECIPES[kind].burst;
-      for (let k = 0; k < n; k++) emit(kind, position, 1);
+      for (let k = 0; k < n; k++) emit(kind, position, 1, colour);
     },
     trail(kind, position, dt = 1 / 60) {
       let n = RECIPES[kind].rate * dt;

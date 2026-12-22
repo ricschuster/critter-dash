@@ -409,8 +409,11 @@ export function createMarker(): Mesh {
       fog: false,
       toneMapped: false,
       side: 2,
+      // Drawn last and over everything: a wall must not swallow it.
+      depthTest: false,
+      transparent: true,
     }),
   );
-  m.renderOrder = 5;
+  m.renderOrder = 20;
   return m;
 }

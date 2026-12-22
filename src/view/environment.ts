@@ -260,7 +260,6 @@ export function createEnvironment(
   let time = 0;
   const lightX = new Vector3(0, 1, 0).cross(SUN_DIR).normalize();
   const lightY = SUN_DIR.clone().cross(lightX);
-  const texel = (half * 2) / SHADOW_MAP;
   return {
     sun,
     update(dt, focus) {
@@ -271,6 +270,7 @@ export function createEnvironment(
       floor.position.z = focus.z;
       // Whole-texel steps in the light's own axes keep shadow edges still.
       const at = sun.target.position.set(focus.x, focus.y, focus.z - 5);
+      const texel = (half * 2) / sun.shadow.mapSize.x;
       for (const axis of [lightX, lightY]) {
         const d = at.dot(axis);
         at.addScaledVector(axis, Math.round(d / texel) * texel - d);

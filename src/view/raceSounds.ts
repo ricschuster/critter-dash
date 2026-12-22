@@ -1,4 +1,5 @@
 /** Fires your critter's race sounds once each: splash, whoosh, quirk, cheer. */
+import { racerFor } from "../core/simulation";
 import type { RaceResult } from "../core/types";
 import { blip, boop, cheer, splash, whoosh } from "./sound";
 import type { Phase } from "./trackPath";
@@ -35,7 +36,7 @@ export interface RaceSounds {
 
 export function createRaceSounds(mine: number): RaceSounds {
   let cues: Cue[] = [];
-  let winAt = Number.POSITIVE_INFINITY;
+  let homeAt = Number.POSITIVE_INFINITY;
   let fired = 0;
   let cheered = false;
   let splashed = false;
@@ -43,8 +44,8 @@ export function createRaceSounds(mine: number): RaceSounds {
   return {
     reset(result) {
       cues = result ? cuesFor(result, mine) : [];
-      winAt = result
-        ? Math.min(...result.racers.map((r) => r.finishTime))
+      homeAt = result
+        ? racerFor(result, mine).finishTime
         : Number.POSITIVE_INFINITY;
       fired = 0;
       cheered = false;
@@ -62,7 +63,7 @@ export function createRaceSounds(mine: number): RaceSounds {
         fired++;
         c.play();
       }
-      if (!cheered && time >= winAt) {
+      if (!cheered && time >= homeAt) {
         cheered = true;
         cheer();
       }

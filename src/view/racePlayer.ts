@@ -1,5 +1,5 @@
 /** Plays a RaceResult back: places and poses every critter each frame. */
-import { Group, type Vector3 } from "three";
+import { type Camera, Group, type Vector3 } from "three";
 import { positionAt, racerFor } from "../core/simulation";
 import type { Critter, Entry, RaceEvent, RaceResult } from "../core/types";
 import type { Focus } from "./cameraDirector";
@@ -56,10 +56,17 @@ export class RacePlayer {
 
   private result: RaceResult | null = null;
   private readonly models: CritterModel[];
-  private readonly marker = createMarker();
+  /** The arrow over your critter. */
+  readonly marker = createMarker();
+  /** Seconds since your gadget last fired, on the clock of the picture. */
+  sinceBoost = Number.POSITIVE_INFINITY;
   private clock = 0;
   private readonly phases: Phase[] = [];
-  private cheered = false;
+  /** Who has crossed the line and cheered. */
+  private readonly cheered = new Set<number>();
+  /** Seconds since your own finish. */
+  private sinceFinish = 0;
+  private waves = 0;
   private readonly kits: (Kit | null)[] = [];
   private readonly quirks: QuirkPlayer[];
   /** Gadget uses and quirks in time order, and how many have been shown. */
@@ -116,7 +123,9 @@ export class RacePlayer {
     );
     this.shown = 0;
     this.phases.length = 0;
-    this.cheered = false;
+    this.cheered.clear();
+    this.sinceBoost = Number.POSITIVE_INFINITY;
+    this.waves = 0;
     this.effects?.clear();
     this.time = result && this.frozenAt !== null ? this.frozenAt : 0;
   }
@@ -130,14 +139,21 @@ export class RacePlayer {
 
   update(dt: number, markerScale = 1): void {
     this.clock += dt;
+    this.sinceBoost += dt;
+    this.sinceFinish += dt;
     if (this.result && this.frozenAt === null && !this.hold)
       this.time += dt * this.rate;
     this.place(dt);
-    const s = Math.max(1, markerScale);
-    this.marker.scale.setScalar(s);
+    // Never smaller than from the usual race distance.
+    const s = 0.62 * Math.max(1, markerScale);
+    this.marker.scale.set(s, s * (1 + 0.08 * Math.sin(this.clock * 8)), s);
     this.marker.position.y =
-      CRITTER_TOP + (0.25 + Math.abs(Math.sin(this.clock * 4)) * 0.18) * s;
-    this.marker.rotation.y = this.clock * 2;
+      CRITTER_TOP + (0.12 + Math.abs(Math.sin(this.clock * 4)) * 0.18) * s;
+  }
+
+  /** Turns the flat arrow to the camera; call it once the camera is placed. */
+  face(camera: Camera): void {
+    this.marker.quaternion.copy(camera.quaternion);
   }
 
   /** Hide rivals closer than `near` metres to the camera (never your own). */
@@ -199,6 +215,7 @@ export class RacePlayer {
     const root = this.models[lane]?.root.position;
     const kit = this.kits[lane];
     if (!root || !kit) return;
+    if (lane === this.mine) this.sinceBoost = 0;
     this.effects?.burst(
       "sparkle",
       { x: root.x, y: root.y + 0.9, z: root.z + 0.3 },
@@ -232,15 +249,26 @@ export class RacePlayer {
       if (speed > 0) fx.trail("dust", p, dt);
       if (was === "glide") fx.burst("dust", p);
     }
-    if (
-      lane === this.mine &&
-      !this.cheered &&
-      this.time >= racerFor(this.result, lane).finishTime
-    ) {
-      this.cheered = true;
-      fx.burst("confetti", { x: root.x, y: root.y + 1.5, z: root.z });
-      for (const s of [-1, 1])
-        fx.burst("confetti", { x: s * 5.4, y: root.y + 3, z: root.z }, 60);
+    this.celebrate(lane, root);
+  }
+
+  /** Everyone is glad to be home; you get the confetti, in three waves. */
+  private celebrate(lane: number, root: Vector3): void {
+    const fx = this.effects;
+    if (!fx || !this.result) return;
+    const { finishTime, place } = racerFor(this.result, lane);
+    if (this.time < finishTime) return;
+    const mine = lane === this.mine;
+    if (!this.cheered.has(lane)) {
+      this.cheered.add(lane);
+      this.models[lane]?.react(mine || place <= 3 ? "celebrate" : "hop");
+      if (mine) this.sinceFinish = 0;
     }
+    if (!mine || this.waves > 2 || this.sinceFinish < this.waves * 0.55) return;
+    if (this.waves === 0)
+      fx.burst("confetti", { x: root.x, y: root.y + 1.5, z: root.z });
+    for (const s of [-1, 1])
+      fx.burst("confetti", { x: s * 5.4, y: root.y + 3, z: root.z }, 60);
+    this.waves++;
   }
 }

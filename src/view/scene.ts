@@ -3,10 +3,12 @@ import { PerspectiveCamera, Scene, WebGLRenderer } from "three";
 import type { RaceInput, RaceResult } from "../core/types";
 import { blendCameras } from "./cameraBlend";
 import type { CameraDirector } from "./cameraDirector";
+import { kickAt } from "./cameraKick";
 import { releaseCritterArt } from "./critterModels";
 import { createEffects } from "./effects";
 import { createEnvironment, setupRenderer } from "./environment";
 import { releaseGadgetArt } from "./gadgetModels";
+import { createQuality } from "./quality";
 import { createRaceCamera, NEAR_HIDE, RACE_VFOV } from "./raceCamera";
 import {
   buildRaceInput,
@@ -17,6 +19,7 @@ import {
 } from "./raceOptions";
 import { RacePlayer } from "./racePlayer";
 import { createRaceSounds } from "./raceSounds";
+import { createDrawReadout, overhead, trackOverhead } from "./readout";
 import { createSideCamera, createStartCamera } from "./reviewCameras";
 import {
   COUNT_SECONDS,
@@ -117,10 +120,12 @@ export function createScene(
   let cdTime = 0;
   let blendTime = BLEND_SECONDS;
 
+  const quality = createQuality(renderer, env.sun, () => resize());
+  const draws = createDrawReadout(renderer);
   const resize = () => {
     const w = container.clientWidth || window.innerWidth;
     const h = container.clientHeight || window.innerHeight;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(quality.pixelRatio);
     renderer.setSize(w, h, false);
     director.resize(w, h);
     fly?.resize(w, h);
@@ -165,6 +170,7 @@ export function createScene(
     },
     dispose() {
       renderer.setAnimationLoop(null);
+      overhead.shown = false;
       window.removeEventListener("resize", resize);
       effects.dispose();
       world.dispose();
@@ -183,6 +189,7 @@ export function createScene(
     const real = last < 0 ? 0 : Math.min((now - last) / 1000, 0.1);
     const dt = real * (setup?.speed ?? 1);
     last = now;
+    quality.frame(now);
     if (stage === "countdown") {
       cdTime += dt;
       if (cdTime >= COUNT_SECONDS) {
@@ -213,6 +220,12 @@ export function createScene(
           blendTime / BLEND_SECONDS,
         );
         cam = blendCam;
+      } else {
+        const kick = kickAt(player.sinceBoost);
+        race.camera.fov = RACE_VFOV + kick.fov;
+        race.camera.translateX(kick.x);
+        race.camera.translateY(kick.y);
+        race.camera.updateProjectionMatrix();
       }
       player.hideNear(cam.position, NEAR_HIDE);
     }
@@ -232,7 +245,11 @@ export function createScene(
     world.update(dt);
     // Water, clouds, and the sun's shadow box, which follows your critter.
     env.update(dt, f);
+    player.face(cam);
+    draws.begin();
     renderer.render(scene, cam);
+    draws.end(now);
+    trackOverhead(player.marker, cam);
     handle.onFrame?.(now);
   });
 

@@ -17,7 +17,8 @@ tuning starts. Covers issues #26 to #31, #33 to #45 and #47 to #53.
 
 Eight species. The first three are free from the start; each of the first five
 cup wins adds one. Starting stats: strong 7, second 6, neutral 5, weak 4. A
-species won later starts at 40% of the current ceiling in every skill.
+species won later starts at 55% of the current ceiling in every skill (19 in cup
+2), close to a trained starter, so taking the new friend out is tempting.
 
 | id | Name | Strong | Second | Weak | Helpful quirk | Silly quirk | From |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -108,7 +109,9 @@ counts as the ceiling in that cup.
   of the ceiling rises in even steps from race 1 to race 5 (table below), with a
   spread of 10% between the five. Skills follow species leanings (strong x1.15,
   second x1.05, neutral x0.95, weak x0.85). Cup 1 rivals use level
-  1 gadgets, some badly matched; later cups have higher tiers and levels.
+  1 gadgets, some badly matched; later cups have higher tiers and levels. When two
+  rivals of a race carry the same gadget, the next one takes another of its tier
+  that works on at least a third of the track, if there is one.
 
   | Cup | Race 1 share | Final share | Rival gadgets (tier and level) |
   | --- | --- | --- | --- |
@@ -166,8 +169,10 @@ retries of one race, and no big pile of unspent coins before cup 5.
   first, rounded. Cup win: 100 times the cup number.
 - First top 3 on a race step gives one surprise box; a cup win gives two.
 - The final's top 3 gives no box of its own: only the win does. Cleared races
-  can be run again for coins. A species won starts at 40% of the ceiling of the
-  cup just opened.
+  can be run again for coins. A species won starts at 55% of the ceiling of the
+  cup just opened. In `npm run playthrough` a player who always swaps to the
+  newest friend then needs about as many runs a cup as one who never does: fewer
+  in cups 2 and 3, a few more from cup 4. At 40% it took up to twice as many.
 - Box: 60% gadget, 25% coins (30 to 60 times the cup scale), 15% cosmetic. Splash or
   better at least every 4 gadget draws, sparkle or better every 12 (once open).
   Gadget tier odds among open tiers: 50, 32, 14, 4, renormalised. A duplicate

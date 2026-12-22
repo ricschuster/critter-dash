@@ -140,10 +140,10 @@ describe("races", () => {
     expect(won.profile.cup).toBe(1);
     expect(won.profile.trophies).toEqual(["meadow"]);
     expect(won.profile.critters[3]?.stats).toEqual({
-      run: 14,
-      swim: 14,
-      climb: 14,
-      fly: 14,
+      run: 19,
+      swim: 19,
+      climb: 19,
+      fly: 19,
     });
     expect(applyRace(won.profile, 0, 4, 1)).toMatchObject({
       cupWon: false,

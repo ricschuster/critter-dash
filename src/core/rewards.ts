@@ -25,7 +25,7 @@ export const HALF_GAIN_FROM = 0.75;
  */
 export const TRAINING_BONUS: readonly number[] = [1, 1, 1, 1, 1, 3];
 /** A species won later starts at this share of the ceiling in every skill. */
-export const PRIZE_START = 0.4;
+export const PRIZE_START = 0.55;
 export const BOXES_PER_STEP = 1;
 export const BOXES_PER_CUP_WIN = 2;
 

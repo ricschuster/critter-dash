@@ -35,10 +35,20 @@ const RUNS_PER_RACE = 2;
 /** A player gives up after this many races. */
 const RACE_LIMIT = 600;
 
-/** Chances of 1, 2 and 3 stars. */
-const PLAYERS: Record<string, readonly [number, number, number]> = {
-  casual: [0.45, 0.45, 0.1],
-  good: [0.05, 0.45, 0.5],
+interface Sim {
+  /** Chances of 1, 2 and 3 stars. */
+  odds: readonly [number, number, number];
+  /** Races with each new friend from the moment it joins. */
+  swaps: boolean;
+}
+
+const CASUAL = [0.45, 0.45, 0.1] as const;
+const GOOD = [0.05, 0.45, 0.5] as const;
+const PLAYERS: Record<string, Sim> = {
+  casual: { odds: CASUAL, swaps: false },
+  good: { odds: GOOD, swaps: false },
+  "casual, swapping": { odds: CASUAL, swaps: true },
+  "good, swapping": { odds: GOOD, swaps: true },
 };
 
 interface CupTally {
@@ -115,7 +125,7 @@ function stars(rng: Rng, odds: readonly [number, number, number]): Stars {
   return roll < odds[0] ? 1 : roll < odds[0] + odds[1] ? 2 : 3;
 }
 
-function play(seed: number, odds: readonly [number, number, number]) {
+function play(seed: number, { odds, swaps }: Sim) {
   const rng = createRng(hashSeed(seed, 0, "playthrough"));
   const starter = STARTER_SPECIES[seed % STARTER_SPECIES.length] as string;
   let p = selectCritter(newProfile(`sim${seed}`, "Sim", starter), starter);
@@ -158,6 +168,7 @@ function play(seed: number, odds: readonly [number, number, number]) {
       racerFor(result, PLAYER_LANE).place,
     );
     p = out.profile;
+    if (swaps && out.newSpecies) p = selectCritter(p, out.newSpecies);
     tally.races++;
     total++;
     tally.earned += out.coins;
@@ -186,8 +197,8 @@ function play(seed: number, odds: readonly [number, number, number]) {
 }
 
 const start = Date.now();
-for (const [name, odds] of Object.entries(PLAYERS)) {
-  const runs = Array.from({ length: SEEDS }, (_, i) => play(i + 1, odds));
+for (const [name, sim] of Object.entries(PLAYERS)) {
+  const runs = Array.from({ length: SEEDS }, (_, i) => play(i + 1, sim));
   const finished = runs.filter((r) => r.won === CUPS.length).length;
   console.log(`\n${name} player, ${SEEDS} seeds, ${finished} won all cups`);
   console.log(

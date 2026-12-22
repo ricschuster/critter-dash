@@ -131,6 +131,24 @@ function roundBottom(from: HTMLCanvasElement, side: number): string {
   return canvas.toDataURL("image/png");
 }
 
+/** What the portrait renderer holds on the graphics card, for tests. */
+export function portraitMemory(): { geometries: number; textures: number } {
+  const { geometries = 0, textures = 0 } = studio?.renderer.info.memory ?? {};
+  return { geometries, textures };
+}
+
+/**
+ * Takes a drawn subject off the graphics card: the picture is all that is
+ * needed of it. Shapes shared with a scene on screen upload there again.
+ */
+function letGo(object: Object3D): void {
+  object.removeFromParent();
+  object.traverse((o) => {
+    if (o instanceof Mesh) o.geometry.dispose();
+    if (o instanceof SkinnedMesh) o.skeleton.dispose();
+  });
+}
+
 /** Draw a subject once and remember it under `key`. */
 export function snapshot(key: string, make: () => Subject): string {
   const known = cache.get(key);
@@ -183,7 +201,7 @@ export function snapshot(key: string, make: () => Subject): string {
     return "";
   } finally {
     s.renderer.clippingPlanes = [];
-    object?.removeFromParent();
+    if (object) letGo(object);
   }
 }
 

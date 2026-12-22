@@ -326,3 +326,24 @@ test("buys, places, swaps and puts away things for the meadow", async ({
   await expect(button(page, "Toadstool Cottage, placed")).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("pictures leave nothing on the graphics card", async ({ page }) => {
+  await page.goto("/");
+  const held = await page.evaluate(async () => {
+    // The module the page itself uses, so the same portrait renderer.
+    const path = "/src/view/portraits.ts";
+    const art: typeof import("../../src/view/portraits") = await import(path);
+    const pictures = [
+      art.critterPortrait("fox", "#ff8800"),
+      art.critterPortrait("puffin", "#3366aa", "crown"),
+      art.hatPortrait("crown"),
+      art.gadgetPortrait("duck-boat"),
+      art.itemPortrait("duck-pond"),
+    ];
+    return { drawn: pictures.every(Boolean), ...art.portraitMemory() };
+  });
+  expect(held.drawn).toBe(true);
+  expect(held.geometries).toBe(0);
+  // What three.js keeps for itself.
+  expect(held.textures).toBeLessThanOrEqual(2);
+});

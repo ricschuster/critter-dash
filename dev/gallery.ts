@@ -2,7 +2,8 @@
  * Critter gallery for looking at the art, dev server only (not in the build):
  * http://localhost:5173/dev/gallery.html?sheet=front
  *   sheet: front, race, side, phases, hats, react, slots, portraits, gadgets
- *     (each one idle and active, from the race camera and the front) or cards
+ *     (each one idle and active, from the race camera and the front), cards or
+ *     quirks (looping; from the race camera and the front)
  *   gadget: only this gadget id; with it the gadgets sheet shows all species
  *   species: only this species id
  *   phase: pose for front, race and side (idle, run, swim, climbUp, lip, glide)
@@ -21,8 +22,9 @@ import {
   Scene,
   WebGLRenderer,
 } from "three";
+import { SPECIES } from "../src/core/critters";
 import { findGadget, GADGETS } from "../src/core/gadgets";
-import type { Critter } from "../src/core/types";
+import type { Critter, Terrain } from "../src/core/types";
 import {
   type AttachSlot,
   type CritterModel,
@@ -33,6 +35,7 @@ import { HAT_IDS } from "../src/view/critters/hats";
 import { SPECIES_IDS } from "../src/view/critters/species";
 import { createGadgetModel, type GadgetModel } from "../src/view/gadgetModels";
 import { critterPortrait, gadgetPortrait } from "../src/view/portraits";
+import { createQuirkPlayer, type QuirkPlayer } from "../src/view/quirks";
 import type { Phase } from "../src/view/trackPath";
 
 type View = "front" | "race" | "side";
@@ -46,6 +49,7 @@ interface Cell {
   react?: Reaction;
   slots?: boolean;
   gadget?: string;
+  quirk?: string;
   active?: boolean;
 }
 
@@ -71,6 +75,7 @@ const SHEETS = [
   "portraits",
   "gadgets",
   "cards",
+  "quirks",
 ];
 
 const params = new URLSearchParams(location.search);
@@ -97,12 +102,30 @@ for (const s of SHEETS) {
   nav.append(a);
 }
 
+const POSE_ON: Record<Terrain, Pose> = {
+  run: "run",
+  swim: "swim",
+  climb: "climbUp",
+  fly: "glide",
+};
 /** How a critter moves on a gadget's first terrain. */
-function poseFor(id: string): Pose {
-  const terrain = findGadget(id)?.terrains[0] ?? "run";
-  return (
-    { run: "run", swim: "swim", climb: "climbUp", fly: "glide" } as const
-  )[terrain];
+const poseFor = (id: string) => POSE_ON[findGadget(id)?.terrains[0] ?? "run"];
+
+function quirkCells(): { list: Cell[]; columns: number } {
+  const list = SPECIES.filter((s) => !only || s.id === only).flatMap((s) =>
+    s.quirks.flatMap((q) =>
+      (["race", "front"] as const).map(
+        (view): Cell => ({
+          label: q.id,
+          species: s.id,
+          view,
+          pose: POSE_ON[q.terrain],
+          quirk: q.id,
+        }),
+      ),
+    ),
+  );
+  return { list, columns: only ? 4 : 8 };
 }
 
 function gadgetCells(): { list: Cell[]; columns: number } {
@@ -171,6 +194,8 @@ function cells(): { list: Cell[]; columns: number } {
         ),
         columns: species.length,
       };
+    case "quirks":
+      return quirkCells();
     case "gadgets":
       return gadgetCells();
     case "slots":
@@ -220,7 +245,10 @@ function start() {
   const rows = Math.ceil(list.length / columns);
   const w = Math.floor(innerWidth / columns);
   const h =
-    sheet === "phases" || sheet === "hats" || sheet === "gadgets"
+    sheet === "phases" ||
+    sheet === "hats" ||
+    sheet === "gadgets" ||
+    sheet === "quirks"
       ? w
       : Math.floor(Math.min(w * 1.15, (innerHeight - 32) / rows));
   const renderer = new WebGLRenderer({ antialias: true });
@@ -273,12 +301,15 @@ function start() {
       model.attach(gadget.slot, gadget.object);
     }
     scene.add(model.root);
+    const quirk: QuirkPlayer | null = cell.quirk
+      ? createQuirkPlayer(model, null)
+      : null;
     const label = document.createElement("div");
     label.className = "label";
     label.style.left = `${(i % columns) * w + 6}px`;
     label.style.top = `${Math.floor(i / columns) * h + 4}px`;
     stage.append(label);
-    return { cell, scene, model, label, gadget, gadgetMeshes };
+    return { cell, scene, model, label, gadget, gadgetMeshes, quirk };
   });
 
   const stats: Record<string, { calls: number; triangles: number }> = {};
@@ -291,42 +322,51 @@ function start() {
     clock += dt;
     const fire = clock > nextReact;
     if (fire) nextReact = clock + 2.4;
-    built.forEach(({ cell, scene, model, label, gadget, gadgetMeshes }, i) => {
-      const phase: Phase = cell.pose === "idle" ? "run" : cell.pose;
-      const climbing = cell.pose === "climbUp" || cell.pose === "lip";
-      const pitch = climbing ? Math.PI / 2 : cell.pose === "glide" ? -0.25 : 0;
-      if (fire && cell.react) model.react(cell.react);
-      model.update(dt, phase, pitch, cell.pose === "idle" ? 0 : 9);
-      gadget?.update(dt);
-      const v = VIEWS[cell.view];
-      camera.position.set(...v.pos);
-      if (climbing && cell.view === "front") camera.position.set(-2.6, 7, 2.5);
-      camera.lookAt(0, v.aim, climbing ? 0.4 : 0);
-      const x = (i % columns) * w;
-      const y = (rows - 1 - Math.floor(i / columns)) * h;
-      renderer.setViewport(x, y, w, h);
-      renderer.setScissor(x, y, w, h);
-      renderer.render(scene, camera);
-      if (!label.textContent) {
-        let calls = 0;
-        let triangles = 0;
-        // The gadgets sheet counts the gadget alone.
-        const counted = gadget ? gadgetMeshes : [];
-        if (!gadget)
-          model.root.traverse((o) => {
-            if (o instanceof Mesh) counted.push(o);
-          });
-        for (const o of counted) {
-          calls++;
-          triangles += (o.geometry.getIndex()?.count ?? 0) / 3;
+    built.forEach(
+      ({ cell, scene, model, label, gadget, gadgetMeshes, quirk }, i) => {
+        const phase: Phase = cell.pose === "idle" ? "run" : cell.pose;
+        const climbing = cell.pose === "climbUp" || cell.pose === "lip";
+        const pitch = climbing
+          ? Math.PI / 2
+          : cell.pose === "glide"
+            ? -0.25
+            : 0;
+        if (fire && cell.react) model.react(cell.react);
+        model.update(dt, phase, pitch, cell.pose === "idle" ? 0 : 9);
+        gadget?.update(dt);
+        if (cell.quirk && quirk && !quirk.playing) quirk.play(cell.quirk);
+        quirk?.update(dt);
+        const v = VIEWS[cell.view];
+        camera.position.set(...v.pos);
+        if (climbing && cell.view === "front")
+          camera.position.set(-2.6, 7, 2.5);
+        camera.lookAt(0, v.aim, climbing ? 0.4 : 0);
+        const x = (i % columns) * w;
+        const y = (rows - 1 - Math.floor(i / columns)) * h;
+        renderer.setViewport(x, y, w, h);
+        renderer.setScissor(x, y, w, h);
+        renderer.render(scene, camera);
+        if (!label.textContent) {
+          let calls = 0;
+          let triangles = 0;
+          // The gadgets sheet counts the gadget alone.
+          const counted = gadget ? gadgetMeshes : [];
+          if (!gadget)
+            model.root.traverse((o) => {
+              if (o instanceof Mesh) counted.push(o);
+            });
+          for (const o of counted) {
+            calls++;
+            triangles += (o.geometry.getIndex()?.count ?? 0) / 3;
+          }
+          stats[cell.label] = { calls, triangles };
+          label.textContent =
+            h === w
+              ? cell.label
+              : `${cell.label}: ${calls} meshes, ${triangles} tris`;
         }
-        stats[cell.label] = { calls, triangles };
-        label.textContent =
-          h === w
-            ? cell.label
-            : `${cell.label}: ${calls} meshes, ${triangles} tris`;
-      }
-    });
+      },
+    );
     window.__gallery = { ready: true, stats };
   };
   renderer.setAnimationLoop(frame);

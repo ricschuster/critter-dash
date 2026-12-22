@@ -539,7 +539,11 @@
   background: rgba(255, 250, 240, 0.85);
 }
 .cd-rivals figcaption {
-  margin-top: 2px;
+  /* On a label, as the ground behind is dark in some cups. */
+  margin-top: -5px;
+  padding: 1px 7px 2px;
+  border-radius: 9px;
+  background: #fffaf0;
   font-size: 13px;
 }
 .cd-gadget-list {

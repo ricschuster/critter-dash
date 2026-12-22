@@ -14,6 +14,7 @@ import {
   levelCost,
   TIER_INFO,
 } from "./gadgets";
+import { emptyHabitat, type Habitat } from "./habitat";
 import { racerFor, SIM_CONFIG, simulateRace } from "./simulation";
 import type { Critter, Gadget, RuleId, Terrain, Track } from "./types";
 
@@ -38,6 +39,10 @@ export interface Profile {
   gadgets: Record<string, number>;
   lastGadget: string | null;
   cosmetics: string[];
+  /** What stands on each spot of the home meadow. */
+  habitat: Habitat;
+  /** Habitat items bought, placed or not. */
+  habitatOwned: string[];
   /** Highest open cup index. */
   cup: number;
   /** Races cleared per cup, 0 to 5. */
@@ -84,6 +89,8 @@ export function newProfile(id: string, name: string, face: string): Profile {
     ),
     lastGadget: null,
     cosmetics: [],
+    habitat: emptyHabitat(),
+    habitatOwned: [],
     cup: 0,
     steps: CUPS.map(() => 0),
     boxes: 0,

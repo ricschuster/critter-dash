@@ -6,6 +6,7 @@ import { COSMETIC_IDS, findHat, NATURAL } from "./cosmetics";
 import { findSpecies, TERRAINS } from "./critters";
 import { CUPS, RACES_PER_CUP } from "./cups";
 import { findGadget, TIER_INFO } from "./gadgets";
+import { cleanHabitat, findHabitatItem } from "./habitat";
 import {
   ceilingFor,
   newCritter,
@@ -83,6 +84,10 @@ function cleanProfile(raw: Raw, id: string): Profile {
   if (cup < CUPS.length - 1 && steps[cup] === RACES_PER_CUP)
     steps[cup] = RACES_PER_CUP - 1;
   const cosmetics = unique(raw.cosmetics, (c) => COSMETIC_IDS.includes(c));
+  const habitatOwned = unique(
+    raw.habitatOwned,
+    (i) => findHabitatItem(i) !== undefined,
+  );
   const top = ceilingFor({ ...base, cup });
 
   const critters = new Map<string, OwnedCritter>(
@@ -128,6 +133,8 @@ function cleanProfile(raw: Raw, id: string): Profile {
     gadgets,
     lastGadget: Object.hasOwn(gadgets, last) ? last : null,
     cosmetics,
+    habitat: cleanHabitat(object(raw.habitat), habitatOwned),
+    habitatOwned,
     cup,
     steps,
     boxes: whole(raw.boxes, 0, 999),

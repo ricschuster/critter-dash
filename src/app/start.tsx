@@ -1,8 +1,12 @@
 /** Opens the game. */
 import { render } from "preact";
+import { STARTER_SPECIES } from "../core/critters";
+import { activeOwned, toRaceCritter } from "../core/profile";
 import type { SaveStorage } from "../core/save";
+import { drawAhead } from "../ui/kit/portraits";
 import { unlock } from "../view/sound";
 import { App } from "./App";
+import { codeLoaded, faceDrawn, isLoading } from "./loading";
 import { trainingOptions } from "./options";
 import { GameStore } from "./store";
 
@@ -13,6 +17,42 @@ function storage(): SaveStorage {
   } catch {
     return { getItem: () => null, setItem: () => {} };
   }
+}
+
+interface Face {
+  speciesId: string;
+  colour?: string;
+  hat?: string | undefined;
+}
+
+/**
+ * The faces the first screens ask for, in their colours: the players', their
+ * critters' (all of them when there is one player), or the starters.
+ */
+function facesToDraw({ profiles }: GameStore): Face[] {
+  const faces: Face[] = [];
+  if (profiles.length === 0)
+    faces.push(...STARTER_SPECIES.map((speciesId) => ({ speciesId })));
+  for (const p of profiles) {
+    faces.push({ speciesId: p.face });
+    const owned = profiles.length === 1 ? p.critters : [activeOwned(p)];
+    for (const o of owned) {
+      const { speciesId, colour, hat } = toRaceCritter(p, o);
+      faces.push({ speciesId, colour });
+      if (hat) faces.push({ speciesId, colour, hat });
+    }
+  }
+  return [...new Map(faces.map((f) => [JSON.stringify(f), f])).values()];
+}
+
+/** One face a frame, for as long as the load screen is up. */
+function drawFaces(faces: readonly Face[], from = 0): void {
+  const face = faces[from];
+  if (!face || !isLoading()) return;
+  drawAhead([face], undefined, () => {
+    faceDrawn();
+    drawFaces(faces, from + 1);
+  });
 }
 
 const ui = document.getElementById("ui");
@@ -27,4 +67,7 @@ if (trainingOptions(new URLSearchParams(location.search))) {
   else store.addPlayer("Tester", "fox");
   store.go({ id: "train" });
 }
+const faces = facesToDraw(store);
+codeLoaded(faces.length);
+drawFaces(faces);
 render(<App store={store} />, ui);

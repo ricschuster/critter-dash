@@ -29,6 +29,15 @@ home when it has one. That is what `GameStore` already does; it stays.
 - **Calm effects:** the fox stands still and the end is a plain cut.
 - **Errors:** the "could not start" card shows above it, never behind it.
 
+**Built.** Markup and styles are `#loading` in `index.html`; progress and the end
+are `src/app/loading.ts`, which imports none of the game. `#ui` is `inert` in the
+page until then, and `expose()` holds `__critterDash` back entirely, so scripts
+that wait for a screen need no change. Home reports ready from the first frame of
+its 3D scene (or when there is no 3D), other screens when they mount. The fox is
+`public/fox-run.webp`, eight frames; `index.html` steps through that number. The
+fox also stands still under reduced motion when calm was switched off by hand.
+The sky at the top is `#2f9bf0`, the foot `#d6f3ff`.
+
 ## Android app
 
 - The same game as in the browser, from the same build. Name "Critter Dash", id

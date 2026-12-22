@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- A load screen at the start, with our fox running above a progress bar.
+
 ## [0.9.0-beta.1] - 2026-12-22
 
 ### Added

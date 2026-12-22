@@ -255,6 +255,38 @@ test("a game that cannot start says so", async ({ page }) => {
   await page.route(/\/src\/app\/start\.tsx/, (route) => route.abort());
   await page.goto("/");
   await expect(page.getByText("The game could not start.")).toBeVisible();
+  // Above the load screen, where it can be tapped.
+  await expect(loading(page)).toBeAttached();
+  await button(page, "Start again").click({ trial: true });
+});
+
+const loading = (page: Page) =>
+  page.getByRole("progressbar", { name: "Loading Critter Dash" });
+
+for (const [names, screen] of [
+  [["Mia"], "home"],
+  [["Mia", "Ben"], "players"],
+] as const)
+  test(`the load screen leads to ${screen}`, async ({ page }) => {
+    await withPlayers(page, "/?speed=0.5", ...names);
+    await expect(loading(page)).toBeVisible();
+    // Not ready, and nothing below to be reached, while it is up.
+    expect(
+      await page.evaluate(() => [
+        window.__critterDash?.ready ?? false,
+        document.getElementById("ui")?.inert,
+      ]),
+    ).toEqual([false, true]);
+    await onScreen(page, screen);
+    await expect(page.locator("#loading")).toHaveCount(0);
+    await expect(page.locator("#ui")).not.toHaveAttribute("inert");
+    expect(await page.evaluate(() => window.__critterDash?.ready)).toBe(true);
+  });
+
+test("a training link skips the load screen", async ({ page }) => {
+  await page.goto("/?train=run");
+  await expect(page.locator("#loading")).toHaveCount(0);
+  await onScreen(page, "train");
 });
 
 test("without 3D the game says so in plain words", async ({ page }) => {

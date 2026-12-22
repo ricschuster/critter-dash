@@ -15,7 +15,24 @@ declare global {
   }
 }
 
+/** What waits for the load screen to end; null when nothing is held back. */
+let held: Partial<Exposed> | null = null;
+
+/** Keeps the state back, so the page is not ready, until the answer is called. */
+export function holdExposed(): () => void {
+  held = {};
+  return () => {
+    const waiting = held;
+    held = null;
+    if (waiting && Object.keys(waiting).length > 0) expose(waiting);
+  };
+}
+
 export function expose(change: Partial<Exposed>): void {
+  if (held) {
+    Object.assign(held, change);
+    return;
+  }
   window.__critterDash = {
     ready: false,
     phase: "menu",

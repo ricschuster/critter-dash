@@ -13,6 +13,7 @@ import { TrainMenu } from "../../ui/training/TrainMenu";
 import { TrainRun } from "../../ui/training/TrainRun";
 import { randomSeed } from "../../view/raceOptions";
 import { raceSpeed, trainingOptions } from "../options";
+import { useBack } from "../useBack";
 import type { ScreenProps } from "./index";
 
 /** The first run may come straight from the URL, once per page load. */
@@ -39,6 +40,8 @@ export function Train({ store, screen, profile }: ScreenProps<"train">) {
       }
     );
   });
+  // Back leaves a run for the tiles, and the tiles for home.
+  useBack(store, run && (() => setRun(null)));
   const mine = activeOwned(profile);
   const critter = toRaceCritter(profile, mine);
   const ceiling = ceilingFor(profile);

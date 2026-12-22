@@ -169,7 +169,7 @@ export function createGlide(
       const size = 0.95 + rnd() * 0.6;
       if (open(px, pd) > 0.15 || rnd() < 0.08) continue;
       // Never as high as the lane, unless it is an obstacle.
-      if (Math.abs(px) < 11 && above(pd) < 6.4 * size + 2.5) continue;
+      if (Math.abs(px) < 14 && above(pd) < 5.6 * size + 7) continue;
       stand(px, pd, size);
     }
   for (const [shape, spots] of woods) work.scatter(shape, spots, false);

@@ -205,9 +205,9 @@ export function createTrunk(length: number): Setting {
   });
   work.stand(arch, length);
 
-  // A thick stub lying across, pale so it stands off the bark.
+  // A thick stub lying across, pale as birch so it stands off the bark.
   const stub = new Paint();
-  paintLog(stub, 0xd98f4e, 0xffcf8c, 0xfff2cf, 0.46);
+  paintLog(stub, 0xe9d3a8, 0xfff4da, 0xffc98a, 0.46);
   for (const [x, z, a] of [
     [0.7, -0.3, 0.5],
     [-0.75, -0.25, -0.5],

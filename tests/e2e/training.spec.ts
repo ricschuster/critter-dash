@@ -86,9 +86,40 @@ test("a finger steers, the first one only, and leaving costs nothing", async ({
   expect(await x()).toBeCloseTo(2, 1);
   await expect(page.locator(".tr-hand")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Leave" }).click();
+  // The phone's back button leaves a run for the tiles.
+  await page.goBack();
   await expect(page.locator(".tr-tiles")).toBeVisible();
   const after = await profile(page);
   expect(after.critters).toEqual(before.critters);
   expect(after.seenHints).toContain("train-run");
+});
+
+test("a hidden page pauses the run and counts down again", async ({ page }) => {
+  test.setTimeout(60_000);
+  // Small, so that slow test machines draw it fast enough.
+  await page.setViewportSize({ width: 270, height: 480 });
+  await page.goto("/?train=run&seed=7&speed=3");
+  const distance = () =>
+    page.evaluate(
+      () =>
+        (window as unknown as { __training?: { run: { distance: number } } })
+          .__training?.run.distance ?? 0,
+    );
+  const hide = (hidden: boolean) =>
+    page.evaluate((h) => {
+      Object.defineProperty(document, "hidden", {
+        configurable: true,
+        get: () => h,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+  await expect.poll(distance, { timeout: 20_000 }).toBeGreaterThan(8);
+  await hide(true);
+  const left = await distance();
+  await page.waitForTimeout(500);
+  expect(await distance()).toBe(left);
+  await hide(false);
+  await expect(page.locator(".tr-count")).toHaveText(/[321]/);
+  expect(await distance()).toBe(left);
+  await expect.poll(distance, { timeout: 20_000 }).toBeGreaterThan(left + 2);
 });

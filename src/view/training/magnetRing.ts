@@ -17,7 +17,6 @@ export function createMagnetRing(): MagnetRing {
   const material = new ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    depthTest: false,
     toneMapped: false,
     uniforms: {
       uLeft: left,
@@ -37,8 +36,8 @@ varying vec2 vP;
 void main() {
   float r = length(vP);
   float turn = atan(vP.x, -vP.y) / 6.2832 + 0.5;
-  float band = smoothstep(0.24, 0.19, abs(r - 1.5));
-  float rim = smoothstep(0.33, 0.28, abs(r - 1.5));
+  float band = smoothstep(0.15, 0.11, abs(r - 1.5));
+  float rim = smoothstep(0.23, 0.19, abs(r - 1.5));
   vec3 c = mix(vec3(1.0), uColour, band * step(turn, uLeft));
   float a = rim * mix(0.55, 1.0, step(turn, uLeft));
   // Rings that shrink toward the critter show how far it reaches.

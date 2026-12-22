@@ -12,6 +12,8 @@ export type Screen =
   | { id: "setup"; cup: number; race: number }
   | { id: "race"; cup: number; race: number; gadgetId: string; seed: number }
   | { id: "results"; settlement: Settlement }
+  /** The last cup is won. */
+  | { id: "ending" }
   | { id: "gadgets" }
   | { id: "shop" }
   | { id: "box" };

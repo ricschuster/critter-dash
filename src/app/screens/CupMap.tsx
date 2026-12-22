@@ -3,6 +3,8 @@ import { CUPS, RACES_PER_CUP } from "../../core/cups";
 import {
   activeOwned,
   cupUnlocked,
+  cupWon,
+  type Profile,
   raceUnlocked,
   toRaceCritter,
 } from "../../core/profile";
@@ -82,8 +84,13 @@ export function CupMap({ store, screen, profile }: ScreenProps<"cups">) {
         <Card class="cd-cup-name">
           <h1>{cup.name}</h1>
           <span>
-            {open ? <>Skills up to {cup.ceiling}</> : <>Win the cup before</>}
+            {!open
+              ? "Win the cup before"
+              : done === RACES_PER_CUP
+                ? "Won! Race again"
+                : `Skills up to ${cup.ceiling}`}
           </span>
+          <TrophyRow profile={profile} at={index} />
         </Card>
         <Button
           size="round"
@@ -152,7 +159,7 @@ export function CupMap({ store, screen, profile }: ScreenProps<"cups">) {
             {cup.prizeSpecies ? (
               <CritterFace speciesId={cup.prizeSpecies} />
             ) : (
-              <Icon name="trophy" size={64} />
+              <Icon name="acorn" size={64} />
             )}
           </span>
           {done === RACES_PER_CUP && (
@@ -162,6 +169,23 @@ export function CupMap({ store, screen, profile }: ScreenProps<"cups">) {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** One trophy for each cup: gold when won, a shadow until then. */
+function TrophyRow({ profile, at }: { profile: Profile; at: number }) {
+  const won = CUPS.filter((_, i) => cupWon(profile, i)).length;
+  return (
+    <div class="cd-trophies" role="img" aria-label={`${won} cups won`}>
+      {CUPS.map((c, i) => (
+        <i
+          key={c.id}
+          class={`${cupWon(profile, i) ? "won" : ""}${i === at ? " on" : ""}`}
+        >
+          <Icon name={c.prizeSpecies ? "trophy" : "acorn"} size={20} />
+        </i>
+      ))}
     </div>
   );
 }

@@ -315,6 +315,11 @@ a darker bottom edge, thick friendly type, terrain colours as in the race.
    gadget cards with matched ones first and marked, big Go button.
 6. **Race,** then **results:** podium, places, why, coins, box, cup progress.
    Buttons: Next race or Retry, Train (names the skill to train), Home.
+   Winning the Starlight Cup leads to the **ending** first: all critters on a
+   podium in the meadow at night, fireworks, the golden acorn, "You did it!",
+   then home. It comes once per player, also when they left before seeing it. The
+   acorn then shows by the player's name. Cups stay open for replays, and Race
+   leads to the map of the last cup. The map's head has a trophy for each cup.
 7. **Gadgets:** card grid by tier, locked ones as silhouettes, level up.
 8. **Shop:** gadgets and cosmetics with a try-on. **Box:** tap to open.
 

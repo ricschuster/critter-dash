@@ -209,6 +209,11 @@
   white-space: nowrap;
   font-size: 17px;
 }
+.cd-champion {
+  display: flex;
+  flex: none;
+  margin-right: -8px;
+}
 .cd-arrows {
   position: absolute;
   z-index: 1;
@@ -294,6 +299,24 @@
 .cd-cup-name span {
   color: var(--ink-soft);
   font-size: 15px;
+}
+.cd-trophies {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 4px;
+}
+.cd-trophies i {
+  display: flex;
+  padding: 2px 3px 3px;
+  border-radius: 8px;
+}
+.cd-trophies i.on {
+  background: #ffe9a3;
+}
+.cd-trophies i:not(.won) .cd-icon {
+  filter: grayscale(1) brightness(0.75);
+  opacity: 0.35;
 }
 .cd-map-field {
   position: relative;
@@ -679,6 +702,42 @@
   text-shadow: 0 3px 0 rgba(45, 30, 70, 0.5);
 }
 
+/* The end of the last cup */
+.cd-ending {
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(to bottom, #1c1f6b, #3f4bb0 45%, #9a86e0);
+}
+.cd-ending-words {
+  position: relative;
+  z-index: 1;
+  margin-top: 26px;
+  text-align: center;
+  color: #fff;
+  pointer-events: none;
+}
+.cd-ending-words h1 {
+  font-size: clamp(46px, 14vmin, 72px);
+  color: #ffd84a;
+  text-shadow:
+    0 4px 0 #a35c05,
+    0 8px 14px rgba(15, 10, 50, 0.5);
+  animation: cd-pop 0.7s 0.3s backwards;
+}
+.cd-ending-words p {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 20px;
+  text-shadow: 0 2px 4px rgba(15, 10, 50, 0.8);
+}
+.cd-ending > .cd-btn {
+  z-index: 1;
+  width: min(300px, 80%);
+  margin-bottom: 14px;
+}
+
 /* Results */
 .cd-results > .cd-top h1 {
   font-size: clamp(24px, 7.4vw, 34px);
@@ -965,6 +1024,28 @@
   }
   .cd-cup-name {
     padding: 4px 10px 8px;
+  }
+  .cd-cup-name > span,
+  .cd-cup-name > .cd-trophies {
+    display: inline-flex;
+    margin: 0 5px;
+    vertical-align: middle;
+  }
+  .cd-trophies {
+    gap: 0;
+  }
+  /* The words beside the podium. */
+  .cd-ending {
+    align-items: flex-end;
+    padding-right: 5%;
+  }
+  .cd-ending-words {
+    width: 44%;
+    margin-top: 15%;
+  }
+  .cd-ending > .cd-btn {
+    margin: 0 7% 12% 0;
+    width: 30%;
   }
   .cd-players {
     flex-direction: row;

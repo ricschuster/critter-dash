@@ -1,11 +1,17 @@
 import { power, TERRAINS } from "../../core/critters";
-import { activeOwned, ceilingFor, toRaceCritter } from "../../core/profile";
+import {
+  activeOwned,
+  ceilingFor,
+  isChampion,
+  toRaceCritter,
+} from "../../core/profile";
 import { markHintSeen } from "../../core/rewards";
 import {
   Button,
   Card,
   CoinPill,
   CritterFace,
+  Icon,
   SoundButton,
   StatBar,
 } from "../../ui/kit";
@@ -27,11 +33,16 @@ export function Home({ store, profile }: ScreenProps<"home">) {
         <button
           type="button"
           class="cd-me"
-          aria-label="Change player"
+          aria-label={`Change player${isChampion(profile) ? ", has the golden acorn" : ""}`}
           onClick={() => store.go({ id: "players" })}
         >
           <CritterFace speciesId={profile.face} />
           <b>{profile.name}</b>
+          {isChampion(profile) && (
+            <span class="cd-champion">
+              <Icon name="acorn" size={30} />
+            </span>
+          )}
         </button>
         <SoundButton />
         <CoinPill coins={profile.coins} />

@@ -17,6 +17,7 @@ export type IconName =
   | "retry"
   | "players"
   | "trophy"
+  | "acorn"
   | "bolt"
   | "clock"
   | "up"
@@ -27,7 +28,7 @@ export type IconName =
   | "hat"
   | "colour";
 
-/** Chunky one-colour shapes in the text colour, except the trophy and box. */
+/** Chunky one-colour shapes in the text colour, except the trophies and box. */
 const SHAPES: Record<IconName, ComponentChildren> = {
   back: <path d="M15 4 7 12l8 8" class="line" />,
   left: <path d="M15 4 7 12l8 8" class="line" />,
@@ -138,6 +139,28 @@ const SHAPES: Record<IconName, ComponentChildren> = {
   ),
   colour: (
     <path d="M12 1.5C8 7 4.5 10.5 4.5 15a7.5 7.5 0 0 0 15 0c0-4.5-3.5-8-7.5-13.5z" />
+  ),
+  acorn: (
+    <>
+      <path
+        d="M4.8 9.5h14.4c.3 6.5-4 9.5-7.2 13-3.2-3.5-7.5-6.5-7.2-13z"
+        fill="#ffc933"
+      />
+      <path
+        d="M7.3 11.5h2.4c0 3 .6 5 1.5 7-2.4-2-3.9-4-3.9-7z"
+        fill="#fff"
+        opacity=".6"
+      />
+      <path
+        d="M12 6c0-2 .5-3.2 2-4.3"
+        class="line thin"
+        style={{ stroke: "#b9722c" }}
+      />
+      <path
+        d="M3 10.5C3 6.5 7 4.5 12 4.5s9 2 9 6c0 .8-.6 1.2-1.4 1.2H4.4c-.8 0-1.4-.4-1.4-1.2z"
+        fill="#d98a14"
+      />
+    </>
   ),
   trophy: (
     <>

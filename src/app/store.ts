@@ -12,6 +12,7 @@ import {
   type SaveStorage,
   writeSave,
 } from "../core/save";
+import { endingDue } from "./hints";
 import { parentOf } from "./history";
 import type { Screen } from "./screen";
 
@@ -27,7 +28,7 @@ export class GameStore {
     const only = this.save.profiles[0];
     if (only && this.save.profiles.length === 1) {
       this.playerId = only.id;
-      this.current = { id: "home" };
+      this.go({ id: "home" });
     }
   }
 
@@ -44,8 +45,13 @@ export class GameStore {
     return this.save.profiles.find((p) => p.id === this.playerId);
   }
 
+  /** Home leads by way of the big celebration when that is still to come. */
   go(screen: Screen): void {
-    this.current = screen;
+    const { profile } = this;
+    this.current =
+      screen.id === "home" && profile && endingDue(profile)
+        ? { id: "ending" }
+        : screen;
     this.changed();
   }
 

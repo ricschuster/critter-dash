@@ -1,5 +1,10 @@
 /** Which button on the home screen pulses: always one sensible next step. */
-import { ceilingFor, type Profile, skillToTrain } from "../core/profile";
+import {
+  ceilingFor,
+  isChampion,
+  type Profile,
+  skillToTrain,
+} from "../core/profile";
 import type { Terrain } from "../core/types";
 import { upgradesReady } from "./collect";
 
@@ -7,6 +12,14 @@ import { upgradesReady } from "./collect";
 export const TRAIN_HINT = "train";
 /** Marked as seen at the first level up. */
 export const UPGRADE_HINT = "upgrade";
+
+/** Marked as seen when the big celebration starts. */
+export const ENDING_HINT = "ending";
+
+/** The last cup is won, but the celebration was not seen yet. */
+export function endingDue(p: Profile): boolean {
+  return isChampion(p) && !p.seenHints.includes(ENDING_HINT);
+}
 
 export interface NextStep {
   go: "train" | "race" | "box" | "gadgets";

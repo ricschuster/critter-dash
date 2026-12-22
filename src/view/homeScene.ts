@@ -32,7 +32,7 @@ import { createStroller, distanceToWay, type Stroller } from "./habitat/stroll";
 import { Paint, SHAPES, sceneryRandom } from "./paint";
 import { createProp, type PropKind } from "./props";
 import { createQuality } from "./quality";
-import { THEMES } from "./themes";
+import { THEMES, type Theme } from "./themes";
 
 export interface HomeScene {
   setCritter(critter: Critter): void;
@@ -75,8 +75,11 @@ function homeFraming(w: number, h: number): Framing {
 /** How far the camera looks down, as height over distance. */
 const LIFT = { tall: 0.2, wide: 0.21 } as const;
 
+/** A prop's kind, x, z and size. */
+export type PropSpot = readonly [PropKind, number, number, number];
+
 /** Trees at the far sides, small things round the edge. */
-const PROPS: readonly [PropKind, number, number, number][] = [
+const PROPS: readonly PropSpot[] = [
   ["tree", -5.9, -4.6, 1],
   ["birch", 7, -4.9, 0.95],
   ["bush", -4.2, -3.8, 0.8],
@@ -95,8 +98,11 @@ const PROPS: readonly [PropKind, number, number, number][] = [
   ["tuft", -3.1, -4.2, 0.8],
 ];
 
-function buildIsland(): { group: Group; dispose(): void } {
-  const theme = THEMES.meadow;
+/** The little meadow island with these props on it. */
+export function buildIsland(
+  theme: Theme,
+  props: readonly PropSpot[],
+): { group: Group; dispose(): void } {
   const { a, b, rim, layers } = theme.ground;
   const lit = new Paint();
   const glow = new Paint();
@@ -117,7 +123,7 @@ function buildIsland(): { group: Group; dispose(): void } {
     layers[0],
   );
   const rnd = sceneryRandom(7);
-  for (const [kind, x, z, size] of PROPS) {
+  for (const [kind, x, z, size] of props) {
     const prop = createProp(kind, theme);
     const y = groundY(x, z);
     const turn = rnd() * 6.28;
@@ -180,7 +186,7 @@ export function createHomeScene(
     zRange: [10, -120],
     shadowHalf: 9,
   });
-  const island = buildIsland();
+  const island = buildIsland(THEMES.meadow, PROPS);
   const effects = createEffects();
   const habitat = createHabitatView(effects, options.habitat ?? emptyHabitat());
   scene.add(island.group, effects.object, habitat.object);

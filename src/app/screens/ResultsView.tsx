@@ -165,7 +165,15 @@ export function ResultsView({
           {label}
         </Button>
       </footer>
-      {party && <CupParty settlement={s} onDone={() => setParty(false)} />}
+      {party && (
+        <CupParty
+          settlement={s}
+          onDone={() => {
+            setParty(false);
+            if (s.cup === CUPS.length - 1) store.go({ id: "ending" });
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -190,7 +198,10 @@ function CupParty(p: { settlement: Settlement; onDone: () => void }) {
             {showFriend ? (
               <CritterFace speciesId={friend.speciesId} />
             ) : (
-              <Icon name="trophy" size={150} />
+              <Icon
+                name={cup === CUPS.length - 1 ? "acorn" : "trophy"}
+                size={150}
+              />
             )}
           </span>
           <h2>{showFriend ? friend.name : CUPS[cup]?.name}</h2>

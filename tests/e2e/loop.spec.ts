@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
+import { CUPS } from "../../src/core/cups";
 import type { Profile } from "../../src/core/profile";
+import { newCritter } from "../../src/core/profile";
 import { createProfile } from "../../src/core/save";
 
 const PHONE = { width: 390, height: 844 };
@@ -227,4 +229,115 @@ test("leaving a race early costs nothing", async ({ page }) => {
   await onScreen(page, "cups");
   const mia = (await saved(page)).profiles[0];
   expect([mia.racesRun, mia.coins]).toEqual([9, 345]);
+});
+
+/** Everyone trained to the top, one race from winning the last cup. */
+function lastRace(): Profile {
+  const mia = createProfile("Mia", "fox", "mia");
+  const friends = CUPS.flatMap((c) => c.prizeSpecies ?? []);
+  return {
+    ...mia,
+    critters: [...mia.critters.map((c) => c.speciesId), ...friends].map((s) =>
+      newCritter(s, 100),
+    ),
+    gadgets: { ...mia.gadgets, "cloud-whale": 6, "comet-carrot": 6 },
+    cosmetics: ["crown"],
+    cup: 5,
+    steps: [5, 5, 5, 5, 5, 4],
+    trophies: CUPS.slice(0, 5).map((c) => c.id),
+    racesRun: 48,
+    seenHints: ["train", "upgrade"],
+  };
+}
+
+test("winning the last cup ends in a celebration", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await savedPlayers(page, [lastRace()]);
+  await page.setViewportSize(PHONE);
+  await page.goto("/?speed=20");
+  await onScreen(page, "home");
+  await expect(page.locator(".cd-champion")).toHaveCount(0);
+  await button(page, "Race").click();
+  await button(page, /^Race 5/).click();
+  await button(page, "Go!").click();
+  await onScreen(page, "results");
+  await button(page, "Hooray!").click();
+
+  await onScreen(page, "ending");
+  await expect(
+    page.getByRole("heading", { name: "You did it!" }),
+  ).toBeVisible();
+  await page.waitForTimeout(2500);
+  await checkFit(page);
+  await page.screenshot({ path: "review-out/final-ending-portrait.png" });
+  await page.setViewportSize(SIDEWAYS);
+  await page.waitForTimeout(1500);
+  await checkFit(page);
+  await page.screenshot({ path: "review-out/final-ending-landscape.png" });
+  await page.setViewportSize(SMALL);
+  await checkFit(page);
+  await page.setViewportSize(PHONE);
+  await button(page, "Hooray!").click();
+
+  // Home keeps the golden acorn, and every race stays open.
+  await onScreen(page, "home");
+  await expect(page.locator(".cd-champion")).toBeVisible();
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: "review-out/final-home-champion.png" });
+  await button(page, "Race").click();
+  await onScreen(page, "cups");
+  await expect(
+    page.getByRole("heading", { name: "Starlight Cup" }),
+  ).toBeVisible();
+  await expect(page.getByRole("img", { name: "6 cups won" })).toBeVisible();
+  for (let i = 1; i <= 5; i++)
+    await expect(button(page, new RegExp(`^Race ${i}:`))).toBeEnabled();
+  await page.screenshot({ path: "review-out/final-cups-champion.png" });
+  await page.setViewportSize(SIDEWAYS);
+  await checkFit(page);
+  await page.screenshot({ path: "review-out/final-cups-landscape.png" });
+
+  // The celebration comes once.
+  await page.reload();
+  await onScreen(page, "home");
+  expect((await saved(page)).profiles[0].trophies).toContain("night");
+  expect(errors).toEqual([]);
+});
+
+test("the celebration waits for a player who left before it", async ({
+  page,
+}) => {
+  const mia = lastRace();
+  await savedPlayers(page, [{ ...mia, steps: [5, 5, 5, 5, 5, 5] }]);
+  await page.goto("/");
+  await onScreen(page, "ending");
+  await button(page, "Hooray!").click();
+  await onScreen(page, "home");
+});
+
+test("after a lost race home asks for the skill that lost it", async ({
+  page,
+}) => {
+  const mia = createProfile("Mia", "fox", "mia");
+  const lost: Profile = {
+    ...mia,
+    racesRun: 3,
+    coins: 25,
+    steps: [1, 0, 0, 0, 0, 0],
+    practice: { terrain: "climb", runs: 2 },
+    seenHints: ["train", "upgrade"],
+  };
+  await savedPlayers(page, [lost]);
+  await page.setViewportSize(PHONE);
+  await page.goto("/");
+  await onScreen(page, "home");
+  await expect(button(page, "Train")).toHaveClass(/hint/);
+  await expect(button(page, "Race")).not.toHaveClass(/hint/);
+  await expect(page.locator(".cd-pic-wait")).toHaveCount(0);
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: "review-out/final-home-after-loss.png" });
+  await button(page, "Train").click();
+  await expect(button(page, "Climb")).toHaveClass(/hint/);
 });

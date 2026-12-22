@@ -5,6 +5,7 @@ import type { ScreenId, ScreenOf } from "../screen";
 import type { GameStore } from "../store";
 import { Box } from "./Box";
 import { CupMap } from "./CupMap";
+import { Ending } from "./Ending";
 import { Gadgets } from "./Gadgets";
 import { Home } from "./Home";
 import { Players } from "./Players";
@@ -29,6 +30,7 @@ export const SCREENS: { [K in ScreenId]: ComponentType<ScreenProps<K>> } = {
   setup: Setup,
   race: RaceView,
   results: ResultsView,
+  ending: Ending,
   train: Train,
   gadgets: Gadgets,
   shop: Shop,

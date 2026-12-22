@@ -21,7 +21,7 @@ export function RenameCritter(p: {
     p.onClose();
   };
   return (
-    <Modal label={`Rename ${p.critter.name}`}>
+    <Modal label={`Rename ${p.critter.name}`} typing>
       <div class="cd-change">
         <span class="cd-change-face">
           <CritterFace

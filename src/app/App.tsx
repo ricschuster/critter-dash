@@ -1,5 +1,11 @@
 import type { ComponentType } from "preact";
-import { useEffect, useLayoutEffect, useReducer } from "preact/hooks";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useReducer,
+} from "preact/hooks";
+import { CloseTop } from "../ui/kit/Modal";
 import { expose } from "./expose";
 import { FpsMeter } from "./FpsMeter";
 import { followHistory } from "./history";
@@ -21,6 +27,7 @@ export function App({ store }: { store: GameStore }) {
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   useLayoutEffect(() => store.subscribe(() => redraw(undefined)), [store]);
   useEffect(() => followHistory(store), [store]);
+  const closeTop = useCallback(() => void store.closeTop(), [store]);
   const { profile } = store;
   // Without a player there are only the players screen and the settings.
   const screen =
@@ -39,17 +46,19 @@ export function App({ store }: { store: GameStore }) {
   }, [screen.id]);
   const View = SCREENS[screen.id] as ComponentType<ScreenProps<ScreenId>>;
   return (
-    <div class="cd-app">
-      <SafeScreen key={screen.id} onHome={() => store.go({ id: "home" })}>
-        <View
-          store={store}
-          screen={screen}
-          // The screens that show without a player take none.
-          profile={profile as ScreenProps<ScreenId>["profile"]}
-        />
-      </SafeScreen>
-      {(screen.id === "home" || screen.id === "players") && <NewVersion />}
-      {showFps && <FpsMeter />}
-    </div>
+    <CloseTop.Provider value={closeTop}>
+      <div class="cd-app">
+        <SafeScreen key={screen.id} onHome={() => store.go({ id: "home" })}>
+          <View
+            store={store}
+            screen={screen}
+            // The screens that show without a player take none.
+            profile={profile as ScreenProps<ScreenId>["profile"]}
+          />
+        </SafeScreen>
+        {(screen.id === "home" || screen.id === "players") && <NewVersion />}
+        {showFps && <FpsMeter />}
+      </div>
+    </CloseTop.Provider>
   );
 }

@@ -4,6 +4,7 @@ import { type OwnedCritter, renameCritter } from "../core/profile";
 import { MAX_NAME } from "../core/save";
 import { Button, CritterFace, Modal } from "../ui/kit";
 import type { GameStore } from "./store";
+import { useBack } from "./useBack";
 
 /** Taps this soon after the window opens do not count (ms). */
 const CALM_MS = 500;
@@ -22,6 +23,7 @@ export function NewFriend(p: {
     p.store.update((profile) => renameCritter(profile, speciesId, name));
     p.onDone();
   };
+  useBack(p.store, done);
   return (
     <Modal label="New friend">
       <div class="cd-party">

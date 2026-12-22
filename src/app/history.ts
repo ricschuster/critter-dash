@@ -1,6 +1,7 @@
 /**
  * The browser's and the phone's back button: each screen away from the start
- * has one history entry, so back always moves one screen back.
+ * has one history entry, so back always moves one screen back. A dialog open on
+ * a start screen has one too, or back would leave the game instead of closing it.
  */
 import type { RaceRef } from "../core/modes";
 import { modeOpen } from "../core/modes";
@@ -59,14 +60,14 @@ export function parentOf(
   }
 }
 
-function depthOf(store: GameStore): number {
+export function depthOf(store: GameStore): number {
   let depth = 0;
   let at = parentOf(store.screen, store.profile);
   while (at) {
     depth++;
     at = parentOf(at, store.profile);
   }
-  return depth;
+  return depth === 0 && store.backHeld ? 1 : depth;
 }
 
 /** Keeps the history as deep as the screens; returns a way to stop. */
@@ -87,17 +88,34 @@ export function followHistory(store: GameStore): () => void {
       history.go(want - depth);
     }
   };
+  let due = false;
+  /**
+   * Once this moment's changes are drawn: closing a dialog, or one making way
+   * for another, is then a single step.
+   */
+  const syncSoon = () => {
+    if (due) return;
+    due = true;
+    queueMicrotask(() => {
+      due = false;
+      if (!stopped) sync();
+    });
+  };
+  let stopped = false;
   const onPop = () => {
     if (jumping) jumping = false;
     // Forward has nothing to show, so sync only undoes it.
     else if (read() < depthOf(store)) store.back();
-    sync();
+    syncSoon();
   };
   window.addEventListener("popstate", onPop);
   const stop = store.subscribe(sync);
+  const stopHolds = store.subscribeHolds(syncSoon);
   sync();
   return () => {
+    stopped = true;
     stop();
+    stopHolds();
     window.removeEventListener("popstate", onPop);
   };
 }

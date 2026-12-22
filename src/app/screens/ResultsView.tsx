@@ -1,4 +1,4 @@
-import { useRef, useState } from "preact/hooks";
+import { useMemo, useRef, useState } from "preact/hooks";
 import { CUPS, PLAYER_LANE, RACES_PER_CUP } from "../../core/cups";
 import { selectCritter } from "../../core/rewards";
 import type { Critter, RacerResult } from "../../core/types";
@@ -35,6 +35,7 @@ import {
 import type { Settlement } from "../raceRun";
 import type { GameStore } from "../store";
 import { themeVars } from "../themeColours";
+import { useBack } from "../useBack";
 import type { ScreenProps } from "./index";
 
 export function ResultsView({
@@ -73,10 +74,15 @@ export function ResultsView({
     return { class: !family && r.lane === PLAYER_LANE ? " mine" : "" };
   };
   const gadget = entries[PLAYER_LANE]?.gadget;
-  const why = raceWhy(result, PLAYER_LANE);
+  // Kept: the coins count up through many drawings, and these take a while.
+  const why = useMemo(() => raceWhy(result, PLAYER_LANE), [result]);
   const against = result.racers.find((r) => r.lane === why.against);
-  const tip = trainTip(profile, race, biggestLoss(why));
-  const next = nextUp(s, seed, store.profiles);
+  const tip = useMemo(
+    () => trainTip(profile, race, biggestLoss(why)),
+    [profile, race, why],
+  );
+  const { profiles } = store;
+  const next = useMemo(() => nextUp(s, seed, profiles), [s, seed, profiles]);
   const hasTrack = race.mode === "trail" || race.mode === "relay";
   return (
     <div
@@ -287,9 +293,13 @@ function Party(p: {
   const friend = outcome.profile.critters.find(
     (c) => c.speciesId === outcome.newSpecies,
   );
+  const showFriend = page === "friend" && friend !== undefined;
+  const hooray = () => (friend ? setPage("friend") : p.onDone());
+  // The friend's window answers back itself, as it holds the name.
+  useBack(p.store, showFriend ? null : hooray);
   return (
     <>
-      {page === "friend" && friend ? (
+      {showFriend ? (
         <NewFriend store={p.store} friend={friend} onDone={p.onDone} />
       ) : (
         <Modal label="Cup won">
@@ -302,12 +312,7 @@ function Party(p: {
             </span>
             <h2>{CUPS[cup ?? 0]?.name}</h2>
             <p>You won the cup!</p>
-            <Button
-              tone="green"
-              size="big"
-              hint
-              onClick={() => (friend ? setPage("friend") : p.onDone())}
-            >
+            <Button tone="green" size="big" hint onClick={hooray}>
               Hooray!
             </Button>
           </div>

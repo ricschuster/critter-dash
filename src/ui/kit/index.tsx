@@ -6,6 +6,7 @@ import { TerrainIcon } from "../icons";
 import { Coin, Icon, type IconName, Star } from "./icons";
 
 export { Coin, Icon, type IconName, Star } from "./icons";
+export { Modal } from "./Modal";
 export { CritterFace, GadgetPic, HatPic, ItemPic } from "./portraits";
 
 export const SKILL_NAMES: Record<Terrain, string> = {
@@ -167,14 +168,6 @@ export function StepDots(p: { done: number; of: number; fresh?: boolean }) {
           </span>
         );
       })}
-    </div>
-  );
-}
-
-export function Modal(p: { label: string; children: ComponentChildren }) {
-  return (
-    <div class="cd-modal" role="dialog" aria-modal="true" aria-label={p.label}>
-      <div class="cd-card cd-modal-card">{p.children}</div>
     </div>
   );
 }

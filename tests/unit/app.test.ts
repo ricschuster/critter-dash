@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { markReachSeen, newInReach, shopReady } from "../../src/app/collect";
 import { firstChoice, gadgetCards } from "../../src/app/gadgetChoice";
 import { homeHint, TRAIN_HINT, UPGRADE_HINT } from "../../src/app/hints";
@@ -13,7 +13,12 @@ import {
   markHintSeen,
   type Profile,
 } from "../../src/core/progress";
-import { MAX_PROFILES, SAVE_KEY } from "../../src/core/save";
+import {
+  MAX_PROFILES,
+  SAVE_KEY,
+  SAVE_VERSION,
+  type SaveData,
+} from "../../src/core/save";
 import { trackStrip } from "../../src/view/trackStrip";
 
 function memory() {
@@ -53,6 +58,38 @@ describe("game store", () => {
     store.update((p) => ({ ...p, coins: 42 }));
     const again = new GameStore(storage);
     expect(again.profiles.map((p) => p.coins)).toEqual([0, 42]);
+  });
+});
+
+describe("asking the browser to keep the save", () => {
+  afterEach(() => void vi.unstubAllGlobals());
+  /** How often it was asked, once everything has settled. */
+  const asked = async (kept: boolean, act: () => void) => {
+    const persist = vi.fn(async () => true);
+    vi.stubGlobal("navigator", {
+      storage: { persist, persisted: async () => kept },
+    });
+    act();
+    await new Promise((done) => setTimeout(done));
+    return persist.mock.calls.length;
+  };
+
+  it("happens at start with players, unless it is kept already", async () => {
+    const { storage } = playing();
+    expect(await asked(false, () => new GameStore(storage))).toBe(1);
+    expect(await asked(true, () => new GameStore(storage))).toBe(0);
+    expect(await asked(false, () => new GameStore(memory()))).toBe(0);
+  });
+
+  it("happens for the first player and for a loaded copy", async () => {
+    const store = new GameStore(memory());
+    expect(await asked(false, () => store.addPlayer("Mia", "fox"))).toBe(1);
+    expect(await asked(false, () => store.addPlayer("Ben", "fox"))).toBe(0);
+    const copy: SaveData = {
+      version: SAVE_VERSION,
+      profiles: [...store.profiles],
+    };
+    expect(await asked(false, () => store.replaceSave(copy))).toBe(1);
   });
 });
 

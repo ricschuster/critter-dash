@@ -62,14 +62,20 @@ No daily events, timers or limits in any mode.
   reference seconds, 6 to 9 sections, at least three terrains, always valid by
   `validateTrack`. Themes and gadget tiers only from cups already open. The
   ceiling is that of the highest open cup.
-- Rivals are matched to the critter you bring: average skill is your critter's
-  average times 0.95, plus 0.015 for each race of your streak, up to 1.2.
+- Rivals are matched to the critter you bring on the track you take: their
+  average skill is your critter's track skill times 0.95, plus 0.015 for each
+  race of your streak, up to 1.2. Track skill weights each skill by the track's
+  reference seconds on its terrain and averages them by time, so it is the one
+  skill that would take as long as your four. A rival loses nothing at the
+  ceiling: what a skill would have above it goes to its other skills.
 - A top 3 adds one to the streak; anything else ends it. Best streak is kept.
 - Pays the normal place coins of the highest open cup. Every third race of a
   streak gives a box.
 - You can roll another track before you start.
-- Aim: a critter with a matched gadget makes the top 3 in 75 to 90% at streak 0
-  and in 35 to 60% at streak 6.
+- Aim: a critter with all skills at 60% of the ceiling and a matched gadget
+  makes the top 3 in 75 to 90% at streak 0 and in 35 to 60% at streak 6. A
+  specialist who rolls for its terrain is within about 10 points of that, and a
+  critter with every skill at the ceiling is at most about 75% at streak 6.
 
 ### Skill Trails
 
@@ -198,6 +204,8 @@ has the best gadget of the best open tier). The numbers live in
 | --- | --- | --- | --- |
 | Wild Race | all skills 60%, streak 0 | top 3 in 76 to 89% | 75 to 90% |
 | Wild Race | the same, streak 6 | top 3 in 43 to 58% | 35 to 60% |
+| Wild Race | run 100%, rest 30%, best of 8 rolls | top 3 in 72 to 88% and 42 to 62% | within 10 points of the above |
+| Wild Race | all skills 100%, streak 6 | top 3 in 54 to 70% | at most 75% |
 | Skill Trails | all 24, skill 75%, rest 50% | gold 38 to 51%, medal 83 to 100% | gold 35 to 55%, medal 80%+ |
 | Relay | all five, leg skills 60% | gold 39 to 45%, medal 78 to 87% | gold 30 to 50%, medal 75%+ |
 | Family, fair | new player against a later cup | new player ahead in 35 to 40% | none set |
@@ -205,6 +213,11 @@ has the best gadget of the best open tier). The numbers live in
 
 - **Wild Race:** the first numbers (0.88 plus 0.04 per race) gave 94 to 98% at
   streak 0 and 18 to 31% at streak 6, so the start is now 0.95 and the step 0.015.
+  Matching the plain average of the four skills let a specialist pick its track
+  (97% and 93% with run at the ceiling and the rest at 30%). Weighting skills by
+  seconds alone overshot (16 to 34% at streak 0), as a slow leg costs more time
+  than a fast one saves; hence the average by time. Rivals cut off at the
+  ceiling gave a maxed critter 72 to 85% at streak 6.
 - **Skill Trails:** the rivals' average skill is 0.495 to 0.615 of the ceiling,
   set for each race. Measured with the starters that like the terrain.
 - **Relay:** the rivals' average is 0.485 to 0.51 of the ceiling.

@@ -101,16 +101,30 @@ const medals = (r: MedalRate, gold: number[], medal: number) => {
 };
 
 console.log(
-  `\nWild Race, top 3 by streak, all skills at 60% (targets: streak 0 75-90, streak 6 35-60; ! misses)`,
+  "\nWild Race, top 3 by streak (targets: balanced 60% 75-90 at streak 0 and 35-60 at 6;",
 );
-console.log("  cup            streak 0 streak 3 streak 6");
+console.log(
+  "  specialist, best of 8 rolls, within 10 of balanced; all 100% at most 75 at 6; ! misses)",
+);
+console.log(
+  `  ${"cup".padEnd(14)} balanced 0/3/6      specialist 0/6   all 100% 0/6`,
+);
 CUPS.forEach((_, i) => {
-  const at = (streak: number) =>
-    wildRate(i, streak, 0.6, MODE_RACES, SEED).medal;
-  const [a, b, c] = [at(0), at(3), at(6)] as const;
-  const hit = a >= 0.75 && a <= 0.9 && c >= 0.35 && c <= 0.6;
+  const at = (share: number | "specialist", streak: number) =>
+    wildRate(i, streak, share, MODE_RACES, SEED).medal;
+  const [a, b, c] = [at(0.6, 0), at(0.6, 3), at(0.6, 6)] as const;
+  const [d, e] = [at("specialist", 0), at("specialist", 6)] as const;
+  const [f, g] = [at(1, 0), at(1, 6)] as const;
+  const hit =
+    a >= 0.75 &&
+    a <= 0.9 &&
+    c >= 0.35 &&
+    c <= 0.6 &&
+    Math.abs(d - a) <= 0.1 &&
+    Math.abs(e - c) <= 0.1 &&
+    g <= 0.75;
   console.log(
-    `  ${cupName(i)} ${pct(a).padStart(8)} ${pct(b).padStart(8)} ${pct(c).padStart(8)} ${hit ? "" : "!"}`,
+    `  ${cupName(i)} ${pct(a)} ${pct(b)} ${pct(c)}    ${pct(d)} ${pct(e)}    ${pct(f)} ${pct(g)} ${hit ? "" : "!"}`,
   );
 });
 

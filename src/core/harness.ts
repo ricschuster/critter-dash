@@ -18,6 +18,8 @@ import {
   raceInput,
   relayTeam,
   type TeamIds,
+  terrainSeconds,
+  wildTrack,
 } from "./modes";
 import { newCritter, newProfile, type Profile } from "./profile";
 import {
@@ -26,6 +28,7 @@ import {
   type SimConfig,
   simulateRace,
 } from "./simulation";
+import { trackRefSeconds } from "./tracks";
 import type {
   Critter,
   Entry,
@@ -437,21 +440,45 @@ function medalRate(
   return { gold: gold / all, medal: medal / all };
 }
 
-/** Wild Race: a new track each time, every skill at a share of the ceiling. */
+/**
+ * Wild Race: a new track each time, every skill at a share of the ceiling. A
+ * specialist has run at the ceiling, the rest at 30%, and takes the track with
+ * the most running of `SPECIALIST_ROLLS`.
+ */
 export function wildRate(
   cupIndex: number,
   streak: number,
-  share: number,
+  share: number | "specialist",
   races: number,
   seed: number,
 ): MedalRate {
-  const stats = flatStats(share * (CUPS[cupIndex]?.ceiling ?? 0));
+  const ceiling = CUPS[cupIndex]?.ceiling ?? 0;
+  const special = share === "specialist";
+  const stats = flatStats((special ? 0.3 : share) * ceiling);
+  if (special) stats.run = ceiling;
   const players = STARTER_SPECIES.map((id) => {
     const p = modePlayer(cupIndex, id, stats);
     return { ...p, modes: { ...p.modes, streak } };
   });
-  const refFor = (i: number): RaceRef => ({ mode: "wild", seed: seed + i });
+  const refFor = (i: number): RaceRef => ({
+    mode: "wild",
+    seed: special ? runSeed(cupIndex, seed + i) : seed + i,
+  });
   return medalRate(players, cupIndex, refFor, races, seed);
+}
+
+export const SPECIALIST_ROLLS = 8;
+
+/** The most running of a player's rolls; each `n` has its own rolls. */
+function runSeed(cupIndex: number, n: number): number {
+  const run = (seed: number) => {
+    const { track } = wildTrack(seed, cupIndex);
+    return terrainSeconds(track.sections).run / trackRefSeconds(track);
+  };
+  return Array.from(
+    { length: SPECIALIST_ROLLS },
+    (_, i) => n * SPECIALIST_ROLLS + i,
+  ).reduce((a, b) => (run(b) > run(a) ? b : a));
 }
 
 /** A trail with its skill at 75% and the rest at 50%, by starters it suits. */

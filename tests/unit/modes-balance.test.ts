@@ -21,6 +21,15 @@ describe("mode balance", () => {
     within(wildRate(i, 6, 0.6, 100, 1).medal, 0.3, 0.65);
   });
 
+  it.each(CUPS.map((c, i) => [c.name, i] as const))(
+    "wild in %s does not favour a specialist or a maxed critter",
+    (_, i) => {
+      within(wildRate(i, 0, "specialist", 100, 1).medal, 0.64, 0.95);
+      within(wildRate(i, 6, "specialist", 100, 1).medal, 0.3, 0.68);
+      within(wildRate(i, 6, 1, 100, 1).medal, 0.3, 0.77);
+    },
+  );
+
   it.each(TERRAINS)("%s trail", (terrain) => {
     for (let step = 0; step < CUPS.length; step++) {
       const { gold, medal } = trailRate(terrain, step, 200, 1);

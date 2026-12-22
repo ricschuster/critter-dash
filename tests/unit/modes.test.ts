@@ -27,6 +27,7 @@ import {
   TRAIL_TRACKS,
   teamLegal,
   terrainSeconds,
+  trackSkill,
   wildFactor,
   wildTrack,
 } from "../../src/core/modes";
@@ -92,6 +93,30 @@ describe("races without a team", () => {
       28.452144284468467, 24.729039669128138, 49.245043344198805,
       28.004331379603407, 24.991609910537555, 24.547969667644203,
     ]);
+  });
+});
+
+describe("wild rival matching", () => {
+  const { track } = wildTrack(9, 0);
+
+  it("is the plain skill of a balanced critter", () => {
+    const stats = { run: 30, swim: 30, climb: 30, fly: 30 };
+    expect(trackSkill(stats, track)).toBeCloseTo(30);
+  });
+
+  it("counts each skill by the seconds and time it costs on the track", () => {
+    const only = (kind: "run" | "swim") => ({
+      ...track,
+      sections: [{ kind, refSeconds: 10 }],
+    });
+    const stats = { run: 50, swim: 15, climb: 15, fly: 15 };
+    expect(trackSkill(stats, only("run"))).toBeCloseTo(50);
+    expect(trackSkill(stats, only("swim"))).toBeCloseTo(15);
+    const half = {
+      ...track,
+      sections: [...only("run").sections, ...only("swim").sections],
+    };
+    expect(trackSkill(stats, half)).toBeLessThan((50 + 15) / 2);
   });
 });
 

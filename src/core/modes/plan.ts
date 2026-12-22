@@ -1,9 +1,10 @@
 /** What each race is: when it opens, its track, its rivals and its lanes. */
-import { TERRAINS } from "../critters";
+import { findSpecies, TERRAINS } from "../critters";
 import {
   CUPS,
   type Cup,
   cupRaceInput,
+  leanedStats,
   PLAYER_LANE,
   RIVAL_SPREAD,
   RIVALS_PER_RACE,
@@ -20,12 +21,15 @@ import {
 } from "../profile";
 import { createRng, hashSeed } from "../rng";
 import { sectionType } from "../sections";
+import { SIM_CONFIG, statFactor } from "../simulation";
+import { trackRefSeconds } from "../tracks";
 import type {
   Critter,
   Entry,
   Gadget,
   RaceInput,
   RuleId,
+  Species,
   Team,
   Terrain,
   Track,
@@ -42,7 +46,7 @@ import {
 } from "./rivals";
 import { RELAY_STEPS, TRAIL_STEPS } from "./state";
 import { relayTeam } from "./team";
-import { wildTrack } from "./wild";
+import { terrainSeconds, wildTrack } from "./wild";
 
 export interface FamilyPlayer {
   profileId: string;
@@ -171,6 +175,25 @@ export function averageSkill(stats: Record<Terrain, number>): number {
   return TERRAINS.reduce((sum, t) => sum + stats[t], 0) / TERRAINS.length;
 }
 
+/**
+ * The skill that, held in all four, would take a track's reference seconds as
+ * long as these skills do. Weighted by the seconds on each terrain and averaged
+ * by time, so a slow leg counts for as much as it costs.
+ */
+export function trackSkill(
+  stats: Record<Terrain, number>,
+  track: Track,
+): number {
+  const ceiling = track.cupCeiling;
+  const seconds = terrainSeconds(track.sections);
+  const time = TERRAINS.reduce(
+    (sum, t) => sum + seconds[t] / statFactor(stats[t], ceiling),
+    0,
+  );
+  const factor = trackRefSeconds(track) / time;
+  return (factor * SIM_CONFIG.statDivisor - SIM_CONFIG.statOffset) * ceiling;
+}
+
 function clamped(critter: Critter, ceiling: number): Critter {
   const stats = { ...critter.stats };
   for (const t of TERRAINS) stats[t] = Math.min(stats[t], ceiling);
@@ -184,6 +207,22 @@ export function wildFactor(streak: number): number {
 
 const spreadAt = (i: number): number =>
   RIVAL_SPREAD[i % RIVAL_SPREAD.length] as number;
+
+/**
+ * A leaned rival's skills without the loss at the ceiling: what one skill
+ * would have above it goes to the others, up to all four at the ceiling.
+ */
+function keptStats(
+  critter: Critter,
+  share: number,
+  ceiling: number,
+): Record<Terrain, number> {
+  const roomy = ceiling * TERRAINS.length;
+  const species = findSpecies(critter.speciesId) as Species;
+  const leaned = leanedStats(species, (share * ceiling) / roomy, roomy);
+  const total = TERRAINS.reduce((a, t) => a + leaned[t], 0);
+  return scaleStats(leaned, total, ceiling);
+}
 
 /** Rivals of mixed species around an average skill (not a share). */
 function mixedRivals(
@@ -200,15 +239,12 @@ function mixedRivals(
   const spreads = shuffle(rng, RIVAL_SPREAD);
   const rivals = shuffle(rng, RIVAL_SPECIES)
     .slice(0, count)
-    .map((s, i) => ({
-      critter: castRival(
-        rng,
-        s.id,
-        (average * (spreads[i] as number)) / cupCeiling,
-        cupCeiling,
-        taken,
-      ),
-    }));
+    .map((s, i) => {
+      const share = (average * (spreads[i] as number)) / cupCeiling;
+      const critter = castRival(rng, s.id, share, cupCeiling, taken);
+      const stats = keptStats(critter, share, cupCeiling);
+      return { critter: { ...critter, stats } };
+    });
   return equip(rivals, track, cupIndex, rng);
 }
 
@@ -368,8 +404,12 @@ export function planRace(
     }
     case "wild": {
       const made = wildTrack(ref.seed, p.cup);
+      const mine = clamped(
+        toRaceCritter(p, activeOwned(p)),
+        made.track.cupCeiling,
+      );
       const average =
-        averageSkill(activeOwned(p).stats) * wildFactor(p.modes.streak);
+        trackSkill(mine.stats, made.track) * wildFactor(p.modes.streak);
       const names = p.critters.map((c) => c.name);
       return plan(
         "Wild Race",

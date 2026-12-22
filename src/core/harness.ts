@@ -13,12 +13,30 @@ import {
   tierOpenFrom,
 } from "./gadgets";
 import {
+  familyLanes,
+  type RaceRef,
+  raceInput,
+  relayTeam,
+  type TeamIds,
+} from "./modes";
+import { newCritter, newProfile, type Profile } from "./profile";
+import {
   racerFor,
   SIM_CONFIG,
   type SimConfig,
   simulateRace,
 } from "./simulation";
-import type { Critter, Gadget, RuleId, Species, Terrain, Track } from "./types";
+import type {
+  Critter,
+  Entry,
+  Gadget,
+  RaceInput,
+  RuleId,
+  Species,
+  Team,
+  Terrain,
+  Track,
+} from "./types";
 
 /** Tuning harness (design note "Tuning harness", #17). Pure: no Node or DOM. */
 
@@ -230,13 +248,16 @@ export function bestGadget(
   tier: Tier,
   level: number,
   rule?: RuleId,
+  team?: Team,
 ): Gadget {
   let best: Gadget | undefined;
   let bestSaved = -1;
   for (const g of GADGETS) {
     if (g.tier !== tier) continue;
     const gadget = gadgetAtLevel(g.id, level);
-    const input = { track, seed: 1, entries: [{ critter, gadget, lane: 0 }] };
+    const entry = { critter, gadget, lane: 0 };
+    const entries = [team ? { ...entry, team } : entry];
+    const input = { track, seed: 1, entries };
     const result = simulateRace(rule ? { ...input, rule } : input, CALM);
     const saved = racerFor(result, 0).gadgetSaved;
     if (saved > bestSaved) {
@@ -339,4 +360,188 @@ export function balance(
     finalAt100: at(final, cup.ceiling, 1),
     entryTop3: last ? at(0, last.ceiling, 3) : null,
   };
+}
+
+/* Race modes (docs/design/07_beta.md, aims under "Race modes"). */
+
+/** A player in a cup with every cup friend so far, all with these skills. */
+function modePlayer(
+  cupIndex: number,
+  speciesId: string,
+  stats: Record<Terrain, number>,
+  id = "player",
+): Profile {
+  const p = newProfile(id, "Player", speciesId);
+  const friends = CUPS.slice(0, cupIndex).flatMap((c) => c.prizeSpecies ?? []);
+  return {
+    ...p,
+    cup: cupIndex,
+    steps: CUPS.map((_, i) => (i < cupIndex ? 5 : i === cupIndex ? 2 : 0)),
+    critters: [...STARTER_SPECIES, ...friends].map((s) => ({
+      ...newCritter(s),
+      stats: { ...stats },
+    })),
+    activeCritter: speciesId,
+  };
+}
+
+/** The best gadget of the best tier, as in the cup targets. */
+function modeGadget(cupIndex: number, input: RaceInput, lane: number): Gadget {
+  const entry = racerEntry(input, lane);
+  const level = cupIndex === 0 ? 1 : 2;
+  return bestGadget(
+    input.track,
+    entry.critter,
+    bestOpenTier(cupIndex),
+    level,
+    input.rule,
+    entry.team,
+  );
+}
+
+function racerEntry(input: RaceInput, lane: number): Entry {
+  const entry = input.entries.find((e) => e.lane === lane);
+  if (!entry) throw new Error(`No entry in lane ${lane}`);
+  return entry;
+}
+
+/** Share of races with a gold and with any medal. */
+export interface MedalRate {
+  gold: number;
+  medal: number;
+}
+
+function medalRate(
+  players: readonly Profile[],
+  cupIndex: number,
+  refFor: (i: number) => RaceRef,
+  races: number,
+  seed: number,
+): MedalRate {
+  let gold = 0;
+  let medal = 0;
+  for (const p of players) {
+    for (let i = 0; i < races; i++) {
+      const input = raceInput(p, refFor(i), null, seed + i);
+      racerEntry(input, PLAYER_LANE).gadget = modeGadget(
+        cupIndex,
+        input,
+        PLAYER_LANE,
+      );
+      const { place } = racerFor(simulateRace(input), PLAYER_LANE);
+      if (place === 1) gold++;
+      if (place <= 3) medal++;
+    }
+  }
+  const all = players.length * races;
+  return { gold: gold / all, medal: medal / all };
+}
+
+/** Wild Race: a new track each time, every skill at a share of the ceiling. */
+export function wildRate(
+  cupIndex: number,
+  streak: number,
+  share: number,
+  races: number,
+  seed: number,
+): MedalRate {
+  const stats = flatStats(share * (CUPS[cupIndex]?.ceiling ?? 0));
+  const players = STARTER_SPECIES.map((id) => {
+    const p = modePlayer(cupIndex, id, stats);
+    return { ...p, modes: { ...p.modes, streak } };
+  });
+  const refFor = (i: number): RaceRef => ({ mode: "wild", seed: seed + i });
+  return medalRate(players, cupIndex, refFor, races, seed);
+}
+
+/** A trail with its skill at 75% and the rest at 50%, by starters it suits. */
+export function trailRate(
+  terrain: Terrain,
+  step: number,
+  races: number,
+  seed: number,
+): MedalRate {
+  const ceiling = CUPS[step]?.ceiling ?? 0;
+  const stats = { ...flatStats(0.5 * ceiling) };
+  stats[terrain] = Math.round(0.75 * ceiling);
+  const players = STARTER_SPECIES.filter((id) => {
+    const s = findSpecies(id);
+    return s?.strong === terrain || s?.second === terrain;
+  }).map((id) => modePlayer(step, id, stats));
+  return medalRate(
+    players,
+    step,
+    () => ({ mode: "trail", terrain, step }),
+    races,
+    seed,
+  );
+}
+
+/** A relay with every leg skill at 60% and the team the game picks. */
+export function relayRate(
+  step: number,
+  races: number,
+  seed: number,
+): MedalRate & { team: TeamIds } {
+  const cupIndex = step + 1;
+  const stats = flatStats(0.6 * (CUPS[cupIndex]?.ceiling ?? 0));
+  const p = modePlayer(cupIndex, "fox", stats);
+  const rate = medalRate(
+    [p],
+    cupIndex,
+    () => ({ mode: "relay", step }),
+    races,
+    seed,
+  );
+  return { ...rate, team: relayTeam(p) };
+}
+
+export interface FamilyRate {
+  /** The newer player is the best placed of the two. */
+  newerFirst: number;
+  /** One of the two wins the whole race. */
+  familyWins: number;
+}
+
+/**
+ * A new player in the first cup against one in a later cup with 75% skills,
+ * each starter against each, both with their own best gadget.
+ */
+export function familyRate(
+  olderCup: number,
+  fair: boolean,
+  races: number,
+  seed: number,
+): FamilyRate {
+  let newerFirst = 0;
+  let familyWins = 0;
+  let all = 0;
+  for (const a of STARTER_SPECIES) {
+    for (const b of STARTER_SPECIES) {
+      const start = startingStats(findSpecies(a) as Species);
+      const newer = modePlayer(0, a, start, "newer");
+      const strong = flatStats(0.75 * (CUPS[olderCup]?.ceiling ?? 0));
+      const older = modePlayer(olderCup, b, strong, "older");
+      const players = [newer, older].map((p) => ({
+        profileId: p.id,
+        gadgetId: null,
+      }));
+      for (let i = 0; i < races; i++) {
+        const ref: RaceRef = { mode: "family", seed: seed + i, fair, players };
+        const input = raceInput(newer, ref, null, seed + i, [newer, older]);
+        const lanes = familyLanes(ref, newer.id);
+        const place = [newer, older].map((p) => lanes[p.id] as number);
+        const [mine, theirs] = place as [number, number];
+        racerEntry(input, mine).gadget = modeGadget(0, input, mine);
+        racerEntry(input, theirs).gadget = modeGadget(olderCup, input, theirs);
+        const result = simulateRace(input);
+        const x = racerFor(result, mine).place;
+        const y = racerFor(result, theirs).place;
+        if (x < y) newerFirst++;
+        if (Math.min(x, y) === 1) familyWins++;
+        all++;
+      }
+    }
+  }
+  return { newerFirst: newerFirst / all, familyWins: familyWins / all };
 }

@@ -63,7 +63,7 @@ No daily events, timers or limits in any mode.
   `validateTrack`. Themes and gadget tiers only from cups already open. The
   ceiling is that of the highest open cup.
 - Rivals are matched to the critter you bring: average skill is your critter's
-  average times 0.88, plus 0.04 for each race of your streak, up to 1.2.
+  average times 0.95, plus 0.015 for each race of your streak, up to 1.2.
 - A top 3 adds one to the streak; anything else ends it. Best streak is kept.
 - Pays the normal place coins of the highest open cup. Every third race of a
   streak gives a box.
@@ -187,3 +187,31 @@ players?: { lane: number; name: string; colour: string }[] // family markers
 
 `Screen` for `setup` and `race` carries a `RaceRef`; one setup screen, one race
 view and one results screen serve all modes.
+
+## Balance results
+
+From `npm run tune` (400 races per cell, 1,200 for relays and cups; the player
+has the best gadget of the best open tier). The numbers live in
+`src/core/modes/plan.ts`.
+
+| Mode | Measured for | Result | Aim |
+| --- | --- | --- | --- |
+| Wild Race | all skills 60%, streak 0 | top 3 in 76 to 89% | 75 to 90% |
+| Wild Race | the same, streak 6 | top 3 in 43 to 58% | 35 to 60% |
+| Skill Trails | all 24, skill 75%, rest 50% | gold 38 to 51%, medal 83 to 100% | gold 35 to 55%, medal 80%+ |
+| Relay | all five, leg skills 60% | gold 39 to 45%, medal 78 to 87% | gold 30 to 50%, medal 75%+ |
+| Family, fair | new player against a later cup | new player ahead in 35 to 40% | none set |
+| Family, not fair | the same | new player ahead in 0% | none set |
+
+- **Wild Race:** the first numbers (0.88 plus 0.04 per race) gave 94 to 98% at
+  streak 0 and 18 to 31% at streak 6, so the start is now 0.95 and the step 0.015.
+- **Skill Trails:** the rivals' average skill is 0.495 to 0.615 of the ceiling,
+  set for each race. Measured with the starters that like the terrain.
+- **Relay:** the rivals' average is 0.485 to 0.51 of the ceiling.
+- **Family Race:** a fair race scales everyone to 60% of the ceiling; computer
+  critters have 0.88 of the players' average. One of two players wins the whole
+  race in about 80%. The newer player's gap when fair is the older one's better
+  gadget.
+- **Cups:** unchanged rivals; moving the player to lane four only changes the
+  luck drawn. The last cup's final at 75% now measures 48.2% (49.8% before),
+  just under its aim of 50%.

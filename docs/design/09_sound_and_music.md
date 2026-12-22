@@ -100,7 +100,8 @@ pitch.
 ## Technical contract
 
 - `public/audio/music/<id>.ogg`, `<id>-stretch.ogg`, `st-*.ogg`; `public/audio/sfx.ogg`.
-  Ogg Opus, 48 kHz. Music stereo about 80 kbit/s, stretch about 56, effects mono about 80.
+  Ogg Opus, 48 kHz. Music stereo about 64 kbit/s, stretch about 40, effects mono about 80 (80 and 56 for
+  music would have broken the budget).
   **Whole budget 7 MB.**
 - A loop file holds 0.25 s from the end of the loop, the loop, and 0.25 s from its start,
   so that codec edges are never heard. Playback loops between `loopStart` and `loopEnd`.

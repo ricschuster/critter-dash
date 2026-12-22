@@ -3,7 +3,6 @@ import { openBox, type Prize } from "../../core/boxes";
 import { findColour, findHat } from "../../core/cosmetics";
 import { findGadget } from "../../core/gadgets";
 import { activeOwned, toRaceCritter } from "../../core/profile";
-import { markHintSeen } from "../../core/rewards";
 import { wear } from "../../core/shop";
 import {
   Button,
@@ -19,7 +18,6 @@ import {
 import { type BoxScene, createBoxScene } from "../../view/boxScene";
 import { blip, chime, hum, whoosh } from "../../view/sound";
 import { Sparks } from "../GadgetSheet";
-import { BOX_HINT } from "../hints";
 import type { ScreenProps } from "./index";
 
 /** The box is opened and saved at the tap; the rest is only the show. */
@@ -53,7 +51,7 @@ export function Box({ store, profile }: ScreenProps<"box">) {
     const seed = Math.floor(Math.random() * 2 ** 31);
     const { profile: after, prize } = openBox(profile, seed);
     if (!prize) return;
-    store.update(() => markHintSeen(after, BOX_HINT));
+    store.update(() => after);
     const mine: Opened = { prize, coinsBefore: profile.coins, shown: false };
     setOpened(mine);
     hum();

@@ -235,6 +235,7 @@ interface Profile {
   boxes: number;             // unopened
   pity: { splash: number; sparkle: number };
   racesRun: number; trophies: string[];
+  practice: { terrain: Terrain; runs: number } | null; // after a lost race
   seenHints: string[];
 }
 applyTraining(p, terrain, stars): { profile, gained: number, coins: number }
@@ -298,7 +299,11 @@ a darker bottom edge, thick friendly type, terrain colours as in the race.
 1. **Players:** pick a face, or add one (name and face).
 2. **Home:** the critter large in 3D in a meadow; coins top right; name, power
    and the four skill bars; arrows to change critter; big Race button, then
-   Train, Gadgets, Shop, Boxes (with a count).
+   Train, Gadgets, Shop, Boxes (with a count). One button pulses, the next
+   sensible step (`src/app/hints.ts`): boxes when there are any, the first level
+   up, two training runs after a lost race on the skill that lost it, else Race.
+   The Shop has a mark when a gadget can be paid for, and once for each thing for
+   the meadow that comes in reach.
 3. **Train:** four big skill tiles with bar against the ceiling and the
    weakest marked; tap to play; stars and gain at the end; Again or Done.
 4. **Cup map:** a winding path of five steps with ticks, the prize at the end,

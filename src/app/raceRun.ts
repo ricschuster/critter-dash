@@ -5,6 +5,7 @@ import { activeOwned, type Profile, toRaceCritter } from "../core/profile";
 import { applyRace, type RaceOutcome } from "../core/rewards";
 import { racerFor, simulateRace } from "../core/simulation";
 import type { RaceResult } from "../core/types";
+import { biggestLoss, raceWhy } from "../core/why";
 import type { ScreenOf } from "./screen";
 import type { GameStore } from "./store";
 
@@ -50,7 +51,13 @@ export function createRaceRun(
     settle() {
       if (settled) return settled;
       const before = store.profile ?? profile;
-      const outcome = applyRace(before, cup, race, place);
+      const outcome = applyRace(
+        before,
+        cup,
+        race,
+        place,
+        biggestLoss(raceWhy(result, PLAYER_LANE)),
+      );
       settled = { cup, race, result, place, before, outcome };
       store.update(() => outcome.profile);
       return settled;

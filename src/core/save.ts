@@ -14,6 +14,7 @@ import {
   type OwnedCritter,
   type Profile,
 } from "./profile";
+import { PRACTICE_RUNS } from "./rewards";
 
 export const SAVE_KEY = "critter-dash-save";
 export const BACKUP_KEY = "critter-dash-save-backup";
@@ -125,6 +126,8 @@ function cleanProfile(raw: Raw, id: string): Profile {
   const active = String(raw.activeCritter);
   const last = String(raw.lastGadget);
   const pity = object(raw.pity);
+  const practice = object(raw.practice);
+  const terrain = TERRAINS.find((t) => t === practice.terrain);
   return {
     ...base,
     coins: whole(raw.coins, 0, MAX_COINS),
@@ -143,6 +146,9 @@ function cleanProfile(raw: Raw, id: string): Profile {
       sparkle: whole(pity.sparkle, 0, 100),
     },
     racesRun: whole(raw.racesRun, 0, MAX_COINS),
+    practice: terrain
+      ? { terrain, runs: whole(practice.runs, 1, PRACTICE_RUNS) }
+      : null,
     trophies: unique(raw.trophies, (t) => CUPS.some((c) => c.id === t)),
     seenHints: unique(raw.seenHints, (h) => h.length <= 40).slice(0, 100),
   };

@@ -21,6 +21,11 @@ export interface Why {
   gadget: { saved: number } | null;
 }
 
+/** The terrain that lost the most time; none when nothing was lost. */
+export function biggestLoss(why: Why): Terrain | undefined {
+  return why.rows.find((r) => r.trainThis)?.terrain;
+}
+
 export function raceWhy(result: RaceResult, lane: number): Why {
   const me = racerFor(result, lane);
   const target = result.racers.find(

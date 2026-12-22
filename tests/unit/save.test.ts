@@ -79,6 +79,7 @@ describe("save", () => {
       lastGadget: "laser-cannon",
       cosmetics: ["sunny", "sunny", "moustache"],
       trophies: ["meadow", "moon"],
+      practice: { terrain: "swim", runs: 50 },
       seenHints: [1, "train"],
     });
     expect(p).toMatchObject({
@@ -92,6 +93,7 @@ describe("save", () => {
       lastGadget: null,
       cosmetics: ["sunny"],
       trophies: ["meadow"],
+      practice: { terrain: "swim", runs: 2 },
       seenHints: ["train"],
     });
     expect(p?.critters.map((c) => c.speciesId).sort()).toEqual(

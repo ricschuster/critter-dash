@@ -1,17 +1,18 @@
 import { describe, expect, it } from "vitest";
+import { markReachSeen, newInReach, shopReady } from "../../src/app/collect";
 import { firstChoice, gadgetCards } from "../../src/app/gadgetChoice";
-import {
-  BOX_HINT,
-  homeHint,
-  TRAIN_HINT,
-  UPGRADE_HINT,
-} from "../../src/app/hints";
+import { homeHint, TRAIN_HINT, UPGRADE_HINT } from "../../src/app/hints";
 import { raceSpeed, trainingBot, wantsTestPage } from "../../src/app/options";
 import { createRaceRun } from "../../src/app/raceRun";
 import { GameStore } from "../../src/app/store";
 import type { CupRace } from "../../src/core/cups";
 import { CUPS } from "../../src/core/cups";
-import { markHintSeen } from "../../src/core/progress";
+import {
+  applyRace,
+  applyTraining,
+  markHintSeen,
+  type Profile,
+} from "../../src/core/progress";
 import { MAX_PROFILES, SAVE_KEY } from "../../src/core/save";
 import { trackStrip } from "../../src/view/trackStrip";
 
@@ -96,24 +97,67 @@ describe("a race run", () => {
 });
 
 describe("first steps and gadget cards", () => {
-  it("hints at training, then racing, then nothing", () => {
+  const newcomer = (): Profile => {
     const p = playing().store.profile;
     if (!p) throw new Error("no player");
-    expect(homeHint(p)).toBe("train");
+    return p;
+  };
+
+  it("points at training, then racing, on the first day", () => {
+    const p = newcomer();
+    expect(homeHint(p)).toEqual({ go: "train" });
     const trained = markHintSeen(p, TRAIN_HINT);
-    expect(homeHint(trained)).toBe("race");
-    expect(homeHint({ ...trained, racesRun: 1 })).toBeNull();
+    expect(homeHint(trained)).toEqual({ go: "race" });
+    expect(homeHint({ ...trained, racesRun: 1 })).toEqual({ go: "race" });
   });
 
-  it("hints at the first box, then the first level up", () => {
-    const p = playing().store.profile;
-    if (!p) throw new Error("no player");
-    const rich = { ...p, racesRun: 1, boxes: 1, coins: 40 };
-    expect(homeHint(rich)).toBe("box");
-    const opened = markHintSeen(rich, BOX_HINT);
-    expect(homeHint(opened)).toBe("gadgets");
-    expect(homeHint({ ...opened, coins: 39 })).toBeNull();
-    expect(homeHint(markHintSeen(opened, UPGRADE_HINT))).toBeNull();
+  it("points at boxes whenever there are any, and once at a level up", () => {
+    const rich = { ...newcomer(), racesRun: 1, boxes: 1, coins: 40 };
+    expect(homeHint(rich)).toEqual({ go: "box" });
+    const opened = { ...rich, boxes: 0 };
+    expect(homeHint(opened)).toEqual({ go: "gadgets" });
+    expect(homeHint({ ...opened, coins: 39 })).toEqual({ go: "race" });
+    expect(homeHint(markHintSeen(opened, UPGRADE_HINT))).toEqual({
+      go: "race",
+    });
+  });
+
+  it("asks for the skill that lost the race, until it is trained", () => {
+    const lost = applyRace(newcomer(), 0, 0, 5, "climb").profile;
+    expect(homeHint(lost)).toEqual({ go: "train", terrain: "climb" });
+    const once = applyTraining(lost, "climb", 1).profile;
+    expect(homeHint(once)).toEqual({ go: "train", terrain: "climb" });
+    expect(homeHint(applyTraining(once, "run", 1).profile)).toEqual({
+      go: "race",
+    });
+    expect(homeHint(applyRace(lost, 0, 0, 3, "climb").profile).go).toBe("box");
+  });
+
+  it("asks for the weakest skill when that one is full, else for a race", () => {
+    const lost = applyRace(newcomer(), 0, 0, 5, "run").profile;
+    const swimmer = (swim: number): Profile => ({
+      ...lost,
+      critters: lost.critters.map((c) => ({
+        ...c,
+        stats: { run: 20, swim, climb: 20, fly: 20 },
+      })),
+    });
+    expect(homeHint(swimmer(9))).toEqual({ go: "train", terrain: "swim" });
+    expect(homeHint(swimmer(20))).toEqual({ go: "race" });
+  });
+
+  it("puts the shop badge up once for each thing in reach", () => {
+    const p = { ...newcomer(), coins: 100 };
+    expect(newInReach(p)).toEqual(["sunflower", "stepping-stones"]);
+    expect(shopReady(p)).toBe(true);
+    const looked = markReachSeen(p);
+    expect(shopReady(looked)).toBe(false);
+    expect(markReachSeen(looked)).toBe(looked);
+    const richer = { ...looked, coins: 150 };
+    expect(newInReach(richer)).toEqual(["duck-pond", "apple-tree", "seesaw"]);
+    expect(
+      newInReach({ ...richer, habitatOwned: ["duck-pond", "seesaw"] }),
+    ).toEqual(["apple-tree"]);
   });
 
   it("puts matches first and keeps last time's gadget when it suits", () => {

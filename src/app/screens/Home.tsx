@@ -61,7 +61,7 @@ export function Home({ store, profile }: ScreenProps<"home">) {
           size="big"
           icon="flag"
           class="cd-race-btn"
-          hint={hint === "race"}
+          hint={hint.go === "race"}
           onClick={() => store.go({ id: "cups" })}
         >
           Race
@@ -71,10 +71,13 @@ export function Home({ store, profile }: ScreenProps<"home">) {
             tone="coral"
             size="tile"
             icon="train"
-            hint={hint === "train"}
+            hint={hint.go === "train"}
             onClick={() => {
               store.update((p) => markHintSeen(p, TRAIN_HINT));
-              store.go({ id: "train" });
+              store.go({
+                id: "train",
+                ...(hint.terrain && { terrain: hint.terrain }),
+              });
             }}
           >
             Train
@@ -83,7 +86,7 @@ export function Home({ store, profile }: ScreenProps<"home">) {
             tone="purple"
             size="tile"
             icon="gadgets"
-            hint={hint === "gadgets"}
+            hint={hint.go === "gadgets"}
             badge={upgradesReady(profile).length > 0 ? "!" : ""}
             onClick={() => store.go({ id: "gadgets" })}
           >
@@ -102,7 +105,7 @@ export function Home({ store, profile }: ScreenProps<"home">) {
             tone="yellow"
             size="tile"
             icon="box"
-            hint={hint === "box"}
+            hint={hint.go === "box"}
             badge={profile.boxes}
             onClick={() => store.go({ id: "box" })}
           >

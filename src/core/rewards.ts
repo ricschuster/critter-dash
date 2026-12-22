@@ -26,6 +26,8 @@ export const HALF_GAIN_FROM = 0.75;
 export const TRAINING_BONUS: readonly number[] = [1, 1, 1, 1, 1, 3];
 /** A species won later starts at this share of the ceiling in every skill. */
 export const PRIZE_START = 0.55;
+/** Training runs that home asks for after a lost race. */
+export const PRACTICE_RUNS = 2;
 export const BOXES_PER_STEP = 1;
 export const BOXES_PER_CUP_WIN = 2;
 
@@ -49,10 +51,17 @@ export function applyTraining(
   if (![1, 2, 3].includes(stars)) return { profile: p, gained: 0, coins: 0 };
   const critter = activeOwned(p);
   const ceiling = ceilingFor(p);
+  const left = (p.practice?.runs ?? 0) - 1;
+  const practice =
+    p.practice && left > 0 ? { ...p.practice, runs: left } : null;
   const stat = critter.stats[terrain];
   if (stat >= ceiling) {
     const coins = CEILING_COINS * stars;
-    return { profile: { ...p, coins: p.coins + coins }, gained: 0, coins };
+    return {
+      profile: { ...p, practice, coins: p.coins + coins },
+      gained: 0,
+      coins,
+    };
   }
   const raw = stars + (TRAINING_BONUS[p.cup] ?? 1);
   const full = stat >= HALF_GAIN_FROM * ceiling ? Math.ceil(raw / 2) : raw;
@@ -64,6 +73,7 @@ export function applyTraining(
   return {
     profile: {
       ...p,
+      practice,
       critters: p.critters.map((c) => (c === critter ? trained : c)),
     },
     gained,
@@ -83,12 +93,17 @@ export interface RaceOutcome {
   newSpecies: string | null;
 }
 
-/** Pays out a finished race; a locked race or a bad place changes nothing. */
+/**
+ * Pays out a finished race; a locked race or a bad place changes nothing.
+ * `lost` is the skill that lost the most time, for home to ask for after a race
+ * that did not clear its step.
+ */
 export function applyRace(
   p: Profile,
   cupIndex: number,
   raceIndex: number,
   place: number,
+  lost?: Terrain,
 ): RaceOutcome {
   const cup = CUPS[cupIndex];
   const none = {
@@ -104,6 +119,10 @@ export function applyRace(
   const final = raceIndex === RACES_PER_CUP - 1;
   const advanced = raceIndex === p.steps[cupIndex] && place <= (final ? 1 : 3);
   const cupWon = advanced && final;
+  let { practice } = p;
+  if (advanced) practice = null;
+  else if (lost && raceIndex === p.steps[cupIndex])
+    practice = { terrain: lost, runs: PRACTICE_RUNS };
   const byPlace = PLACE_COINS[
     Math.min(place, PLACE_COINS.length) - 1
   ] as number;
@@ -115,6 +134,7 @@ export function applyRace(
     coins: p.coins + coins,
     boxes: p.boxes + boxes,
     racesRun: p.racesRun + 1,
+    practice,
     steps: advanced
       ? p.steps.map((s, i) => (i === cupIndex ? s + 1 : s))
       : p.steps,

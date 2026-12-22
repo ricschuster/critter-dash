@@ -26,6 +26,13 @@ export interface OwnedCritter {
   colour: string;
 }
 
+/** What the last lost race says to train, until enough runs are done. */
+export interface Practice {
+  terrain: Terrain;
+  /** Training runs left before racing again makes sense. */
+  runs: number;
+}
+
 export interface Profile {
   id: string;
   name: string;
@@ -52,6 +59,7 @@ export interface Profile {
   /** Gadget draws since the last one of that tier or better. */
   pity: { splash: number; sparkle: number };
   racesRun: number;
+  practice: Practice | null;
   trophies: string[];
   seenHints: string[];
 }
@@ -96,6 +104,7 @@ export function newProfile(id: string, name: string, face: string): Profile {
     boxes: 0,
     pity: { splash: 0, sparkle: 0 },
     racesRun: 0,
+    practice: null,
     trophies: [],
     seenHints: [],
   };
@@ -119,6 +128,15 @@ export function ceilingFor(p: Profile): number {
 
 export function cupUnlocked(p: Profile, cupIndex: number): boolean {
   return CUPS[cupIndex] !== undefined && cupIndex <= p.cup;
+}
+
+export function cupWon(p: Profile, cupIndex: number): boolean {
+  return (p.steps[cupIndex] ?? 0) >= RACES_PER_CUP;
+}
+
+/** The last cup is won: the golden acorn is theirs. */
+export function isChampion(p: Profile): boolean {
+  return cupWon(p, CUPS.length - 1);
 }
 
 /** The next step of an open cup, or any step already cleared. */
@@ -175,6 +193,14 @@ export function toRaceCritter(p: Profile, owned: OwnedCritter): Critter {
 export function weakestSkill(p: Profile, speciesId: string): Terrain {
   const stats = (findOwned(p, speciesId) ?? activeOwned(p)).stats;
   return TERRAINS.reduce((low, t) => (stats[t] < stats[low] ? t : low));
+}
+
+/** The asked skill of the active critter, or its weakest when that is full. */
+export function skillToTrain(p: Profile, asked?: Terrain): Terrain {
+  const { stats, speciesId } = activeOwned(p);
+  return asked && stats[asked] < ceilingFor(p)
+    ? asked
+    : weakestSkill(p, speciesId);
 }
 
 /** No wobble or quirks, so gadgets compare fairly. */

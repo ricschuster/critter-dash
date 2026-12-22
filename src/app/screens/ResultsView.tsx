@@ -1,8 +1,8 @@
 import { useRef, useState } from "preact/hooks";
 import { CUPS, PLAYER_LANE, RACES_PER_CUP } from "../../core/cups";
-import { weakestSkill } from "../../core/profile";
+import { skillToTrain } from "../../core/profile";
 import type { Critter, RacerResult } from "../../core/types";
-import { raceWhy } from "../../core/why";
+import { biggestLoss, raceWhy } from "../../core/why";
 import {
   Button,
   Card,
@@ -77,11 +77,7 @@ export function ResultsView({
   const gadget = result.input.entries[PLAYER_LANE]?.gadget;
   const why = raceWhy(result, PLAYER_LANE);
   const against = result.racers.find((r) => r.lane === why.against);
-  const me = critterOf(result.racers[PLAYER_LANE] as RacerResult);
-  // The biggest loss of the race, or the lowest skill when nothing was lost.
-  const train =
-    why.rows.find((r) => r.trainThis)?.terrain ??
-    weakestSkill(profile, me.speciesId);
+  const train = skillToTrain(profile, biggestLoss(why));
   const next = nextUp(s);
   let label = "Next race";
   if (next.retry) label = "Retry";

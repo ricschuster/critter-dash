@@ -3,7 +3,7 @@
 import type { CupRace } from "../core/cups";
 import { gadgetAtLevel } from "../core/gadgets";
 import { matchScore, type Profile } from "../core/profile";
-import type { Gadget } from "../core/types";
+import type { Gadget, Team } from "../core/types";
 
 export interface GadgetCard {
   gadget: Gadget;
@@ -19,11 +19,13 @@ const MOST_GOOD = 2;
 
 export function gadgetCards(
   p: Profile,
-  { track, rule }: CupRace,
+  { track, rule }: Pick<CupRace, "track" | "rule">,
+  /** Who races it in a relay. */
+  team?: Team,
 ): GadgetCard[] {
   const cards = Object.entries(p.gadgets).map(([id, level]) => {
     const gadget = gadgetAtLevel(id, level);
-    return { gadget, level, score: matchScore(gadget, track, rule) };
+    return { gadget, level, score: matchScore(gadget, track, rule, team) };
   });
   const best = Math.max(...cards.map((c) => c.score));
   return cards

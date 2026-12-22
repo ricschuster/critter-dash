@@ -257,12 +257,14 @@ function secondsSaved(
 
 /**
  * Seconds a gadget saves a middling critter on a track; higher matches better,
- * 0 means it never fires. For sorting and marking the gadget cards.
+ * 0 means it never fires. For sorting and marking the gadget cards. In a relay
+ * the team given races instead of the middling critter.
  */
 export function matchScore(
   gadget: Gadget,
   track: Track,
   rule?: RuleId,
+  team?: Team,
 ): number {
   const v = 0.6 * track.cupCeiling;
   const critter: Critter = {
@@ -272,7 +274,7 @@ export function matchScore(
     colour: "#888888",
     stats: { run: v, swim: v, climb: v, fly: v },
   };
-  return secondsSaved(gadget, track, critter, rule);
+  return secondsSaved(gadget, track, critter, rule, team);
 }
 
 /**

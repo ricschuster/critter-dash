@@ -1,0 +1,201 @@
+/**
+ * The save file (docs/design/06_prototype.md, "Save"). Storage is injected.
+ * Loading never fails: what cannot be read is kept under a backup key.
+ */
+import { COSMETIC_IDS, findHat, NATURAL } from "./cosmetics";
+import { findSpecies, TERRAINS } from "./critters";
+import { CUPS, RACES_PER_CUP } from "./cups";
+import { findGadget, TIER_INFO } from "./gadgets";
+import {
+  ceilingFor,
+  newCritter,
+  newProfile,
+  type OwnedCritter,
+  type Profile,
+} from "./profile";
+
+export const SAVE_KEY = "critter-dash-save";
+export const BACKUP_KEY = "critter-dash-save-backup";
+export const SAVE_VERSION = 1;
+export const MAX_PROFILES = 6;
+export const MAX_NAME = 16;
+const MAX_COINS = 1_000_000;
+
+export interface SaveData {
+  version: 1;
+  profiles: Profile[];
+}
+
+export interface SaveStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+export function emptySave(): SaveData {
+  return { version: SAVE_VERSION, profiles: [] };
+}
+
+const cleanName = (name: unknown): string =>
+  (typeof name === "string" ? name.trim().slice(0, MAX_NAME) : "") || "Player";
+
+export function createProfile(
+  name: string,
+  face: string,
+  id = `p${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`,
+): Profile {
+  return newProfile(id, cleanName(name), face);
+}
+
+type Raw = Record<string, unknown>;
+
+const isObject = (x: unknown): x is Raw =>
+  typeof x === "object" && x !== null && !Array.isArray(x);
+
+const object = (x: unknown): Raw => (isObject(x) ? x : {});
+
+const list = (x: unknown): unknown[] => (Array.isArray(x) ? x : []);
+
+/** A whole number within bounds; anything that is not a number gives the low. */
+const whole = (x: unknown, low: number, high: number): number =>
+  typeof x === "number" && Number.isFinite(x)
+    ? Math.min(high, Math.max(low, Math.floor(x)))
+    : low;
+
+const unique = (x: unknown, keep: (s: string) => boolean): string[] => [
+  ...new Set(
+    list(x).filter((s): s is string => typeof s === "string" && keep(s)),
+  ),
+];
+
+function cleanProfile(raw: Raw, id: string): Profile {
+  const base = newProfile(id, cleanName(raw.name), String(raw.face));
+  const cup = whole(raw.cup, 0, CUPS.length - 1);
+  const rawSteps = list(raw.steps);
+  // Cups below the open one are won; cups above it are untouched.
+  const steps = CUPS.map((_, i) =>
+    i < cup
+      ? RACES_PER_CUP
+      : i > cup
+        ? 0
+        : whole(rawSteps[i], 0, RACES_PER_CUP),
+  );
+  // Only the last cup can be both open and won.
+  if (cup < CUPS.length - 1 && steps[cup] === RACES_PER_CUP)
+    steps[cup] = RACES_PER_CUP - 1;
+  const cosmetics = unique(raw.cosmetics, (c) => COSMETIC_IDS.includes(c));
+  const top = ceilingFor({ ...base, cup });
+
+  const critters = new Map<string, OwnedCritter>(
+    base.critters.map((c) => [c.speciesId, c]),
+  );
+  CUPS.forEach((c, i) => {
+    if (steps[i] === RACES_PER_CUP && c.prizeSpecies)
+      critters.set(c.prizeSpecies, newCritter(c.prizeSpecies));
+  });
+  for (const entry of list(raw.critters)) {
+    const c = object(entry);
+    const species = findSpecies(String(c.speciesId));
+    if (!species) continue;
+    const fresh = newCritter(species.id);
+    const stats = object(c.stats);
+    for (const t of TERRAINS)
+      fresh.stats[t] =
+        typeof stats[t] === "number" ? whole(stats[t], 0, top) : fresh.stats[t];
+    const hat = String(c.hat);
+    const colour = String(c.colour);
+    critters.set(species.id, {
+      ...fresh,
+      name: typeof c.name === "string" ? cleanName(c.name) : fresh.name,
+      hat: findHat(hat) && cosmetics.includes(hat) ? hat : null,
+      colour: cosmetics.includes(colour) && !findHat(colour) ? colour : NATURAL,
+    });
+  }
+
+  const gadgets = { ...base.gadgets };
+  for (const [gid, level] of Object.entries(object(raw.gadgets))) {
+    const g = findGadget(gid);
+    if (g) gadgets[gid] = whole(level, 1, TIER_INFO[g.tier].topLevel);
+  }
+
+  const active = String(raw.activeCritter);
+  const last = String(raw.lastGadget);
+  const pity = object(raw.pity);
+  return {
+    ...base,
+    coins: whole(raw.coins, 0, MAX_COINS),
+    critters: [...critters.values()],
+    activeCritter: critters.has(active) ? active : base.activeCritter,
+    gadgets,
+    lastGadget: Object.hasOwn(gadgets, last) ? last : null,
+    cosmetics,
+    cup,
+    steps,
+    boxes: whole(raw.boxes, 0, 999),
+    pity: {
+      splash: whole(pity.splash, 0, 100),
+      sparkle: whole(pity.sparkle, 0, 100),
+    },
+    racesRun: whole(raw.racesRun, 0, MAX_COINS),
+    trophies: unique(raw.trophies, (t) => CUPS.some((c) => c.id === t)),
+    seenHints: unique(raw.seenHints, (h) => h.length <= 40).slice(0, 100),
+  };
+}
+
+/** The save in storage, repaired; a fresh one when there is none to use. */
+export function loadSave(storage: SaveStorage): SaveData {
+  let text: string | null = null;
+  try {
+    text = storage.getItem(SAVE_KEY);
+  } catch {
+    return emptySave();
+  }
+  if (text === null) return emptySave();
+  const backUp = () => {
+    try {
+      storage.setItem(BACKUP_KEY, text);
+    } catch {
+      // Play goes on without the backup.
+    }
+  };
+  try {
+    const data: unknown = JSON.parse(text);
+    if (
+      !isObject(data) ||
+      data.version !== SAVE_VERSION ||
+      !Array.isArray(data.profiles)
+    ) {
+      backUp();
+      return emptySave();
+    }
+    const profiles: Profile[] = [];
+    const ids = new Set<string>();
+    for (const raw of data.profiles) {
+      if (!isObject(raw) || profiles.length >= MAX_PROFILES) continue;
+      let id = typeof raw.id === "string" && raw.id ? raw.id : "p";
+      while (ids.has(id)) id = `${id}+`;
+      ids.add(id);
+      profiles.push(cleanProfile(raw, id));
+    }
+    if (profiles.length < data.profiles.length) backUp();
+    return { version: SAVE_VERSION, profiles };
+  } catch {
+    backUp();
+    return emptySave();
+  }
+}
+
+/** False when storage refused; the game goes on either way. */
+export function writeSave(storage: SaveStorage, save: SaveData): boolean {
+  try {
+    storage.setItem(
+      SAVE_KEY,
+      JSON.stringify({
+        version: SAVE_VERSION,
+        profiles: save.profiles.slice(0, MAX_PROFILES),
+      }),
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}

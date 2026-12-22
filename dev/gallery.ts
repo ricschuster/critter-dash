@@ -1,0 +1,298 @@
+/**
+ * Critter gallery for looking at the art, dev server only (not in the build):
+ * http://localhost:5173/dev/gallery.html?sheet=front
+ *   sheet: front, race, side, phases, hats, react, slots or portraits
+ *   species: only this species id
+ *   phase: pose for front, race and side (idle, run, swim, climbUp, lip, glide)
+ *   colour: "rrggbb" for every critter
+ */
+import {
+  AmbientLight,
+  AxesHelper,
+  Color,
+  DirectionalLight,
+  Mesh,
+  MeshStandardMaterial,
+  PCFShadowMap,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Scene,
+  WebGLRenderer,
+} from "three";
+import type { Critter } from "../src/core/types";
+import {
+  type AttachSlot,
+  type CritterModel,
+  createCritterModel,
+  type Reaction,
+} from "../src/view/critterModels";
+import { HAT_IDS } from "../src/view/critters/hats";
+import { SPECIES_IDS } from "../src/view/critters/species";
+import { critterPortrait } from "../src/view/portraits";
+import type { Phase } from "../src/view/trackPath";
+
+type View = "front" | "race" | "side";
+type Pose = Phase | "idle";
+interface Cell {
+  label: string;
+  species: string;
+  view: View;
+  pose: Pose;
+  hat?: string;
+  react?: Reaction;
+  slots?: boolean;
+}
+
+const COLOURS: Record<string, string> = {
+  beaver: "#a5672f",
+  fox: "#f07a26",
+  "flying-squirrel": "#7d93c8",
+  otter: "#7a4f38",
+  hare: "#c9a27a",
+  goat: "#f3e8d6",
+  "red-panda": "#cf4f25",
+  puffin: "#2f3a56",
+};
+const POSES: Pose[] = ["idle", "run", "swim", "climbUp", "lip", "glide"];
+const SHEETS = [
+  "front",
+  "race",
+  "side",
+  "phases",
+  "hats",
+  "react",
+  "slots",
+  "portraits",
+];
+
+const params = new URLSearchParams(location.search);
+const sheet = params.get("sheet") ?? "front";
+const only = params.get("species");
+const forced = params.get("colour");
+const species = SPECIES_IDS.filter((s) => !only || s === only);
+const colourOf = (s: string) =>
+  forced ? `#${forced}` : (COLOURS[s] ?? "#b07a4a");
+const critterFor = (s: string, hat?: string): Critter => ({
+  id: s,
+  name: s,
+  speciesId: s,
+  colour: colourOf(s),
+  stats: { run: 5, swim: 5, climb: 5, fly: 5 },
+  ...(hat ? { hat } : {}),
+});
+
+const nav = document.querySelector("nav") as HTMLElement;
+for (const s of SHEETS) {
+  const a = document.createElement("a");
+  a.href = `?sheet=${s}${only ? `&species=${only}` : ""}`;
+  a.textContent = s;
+  nav.append(a);
+}
+
+function cells(): { list: Cell[]; columns: number } {
+  const pose = (params.get("phase") ?? "idle") as Pose;
+  switch (sheet) {
+    case "phases": {
+      const views: View[] = only ? ["race", "front", "side"] : ["race"];
+      const list = species.flatMap((s) =>
+        views.flatMap((view) =>
+          POSES.map(
+            (p): Cell => ({ label: `${s} ${p}`, species: s, view, pose: p }),
+          ),
+        ),
+      );
+      return { list, columns: POSES.length };
+    }
+    case "hats":
+      return {
+        list: species.flatMap((s) =>
+          HAT_IDS.map(
+            (hat): Cell => ({
+              label: only ? hat : `${s} ${hat}`,
+              species: s,
+              view: "front",
+              pose: "idle",
+              hat,
+            }),
+          ),
+        ),
+        columns: only ? 4 : HAT_IDS.length,
+      };
+    case "react":
+      return {
+        list: (["celebrate", "stumble", "hop"] as const).flatMap((react) =>
+          species.map(
+            (s): Cell => ({
+              label: `${s} ${react}`,
+              species: s,
+              view: "front",
+              pose: "idle",
+              react,
+            }),
+          ),
+        ),
+        columns: species.length,
+      };
+    case "slots":
+      return {
+        list: species.map((s) => ({
+          label: `${s} slots`,
+          species: s,
+          view: "side" as const,
+          pose: "idle" as const,
+          slots: true,
+        })),
+        columns: 4,
+      };
+    default: {
+      const view: View = sheet === "race" || sheet === "side" ? sheet : "front";
+      return {
+        list: species.map((s) => ({ label: s, species: s, view, pose })),
+        columns: Math.min(4, species.length),
+      };
+    }
+  }
+}
+
+const VIEWS: Record<View, { pos: [number, number, number]; aim: number }> = {
+  front: { pos: [-2.6, 2.3, -6.4], aim: 0.92 },
+  race: { pos: [3.1, 6.6, 4.4], aim: 0.75 },
+  side: { pos: [7, 1.6, -0.6], aim: 0.92 },
+};
+
+function showSlots(model: CritterModel) {
+  const slots: AttachSlot[] = ["head", "back", "hands", "feet", "under"];
+  for (const slot of slots) {
+    const o = new AxesHelper(0.2);
+    if (slot === "hands" || slot === "feet")
+      for (const name of ["left", "right"]) {
+        const c = new AxesHelper(0.12);
+        c.name = name;
+        o.add(c);
+      }
+    model.attach(slot, o);
+  }
+}
+
+function start() {
+  const stage = document.getElementById("stage") as HTMLElement;
+  const { list, columns } = cells();
+  const rows = Math.ceil(list.length / columns);
+  const w = Math.floor(innerWidth / columns);
+  const h =
+    sheet === "phases" || sheet === "hats"
+      ? w
+      : Math.floor(Math.min(w * 1.15, (innerHeight - 32) / rows));
+  const renderer = new WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(devicePixelRatio);
+  renderer.setSize(w * columns, h * rows);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  renderer.setScissorTest(true);
+  stage.append(renderer.domElement);
+
+  const camera = new PerspectiveCamera(26, w / h, 0.1, 60);
+  const built = list.map((cell, i) => {
+    // The same light as the race scene.
+    const scene = new Scene();
+    const water = cell.pose === "swim";
+    scene.background = new Color(water ? 0x4fc3f7 : 0xbfe58d);
+    scene.add(new AmbientLight(0xffffff, 1.2));
+    const sun = new DirectionalLight(0xffffff, 2.2);
+    sun.position.set(6, 12, 8);
+    if (cell.view === "front") sun.position.set(-5, 9, -8);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(512, 512);
+    Object.assign(sun.shadow.camera, {
+      left: -3,
+      right: 3,
+      top: 3,
+      bottom: -3,
+      far: 30,
+    });
+    scene.add(sun);
+    const ground = new Mesh(
+      new PlaneGeometry(40, 40),
+      new MeshStandardMaterial({ color: water ? 0x4fc3f7 : 0xb5df80 }),
+    );
+    const climbing = cell.pose === "climbUp" || cell.pose === "lip";
+    if (!climbing) ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    if (cell.pose === "glide") ground.position.y = -1;
+    scene.add(ground);
+    const model = createCritterModel(critterFor(cell.species, cell.hat));
+    if (cell.slots) showSlots(model);
+    scene.add(model.root);
+    const label = document.createElement("div");
+    label.className = "label";
+    label.style.left = `${(i % columns) * w + 6}px`;
+    label.style.top = `${Math.floor(i / columns) * h + 4}px`;
+    stage.append(label);
+    return { cell, scene, model, label };
+  });
+
+  const stats: Record<string, { calls: number; triangles: number }> = {};
+  let last = -1;
+  let clock = 0;
+  let nextReact = 0.3;
+  const frame = (now: number) => {
+    const dt = last < 0 ? 0 : Math.min((now - last) / 1000, 0.1);
+    last = now;
+    clock += dt;
+    const fire = clock > nextReact;
+    if (fire) nextReact = clock + 2.4;
+    built.forEach(({ cell, scene, model, label }, i) => {
+      const phase: Phase = cell.pose === "idle" ? "run" : cell.pose;
+      const climbing = cell.pose === "climbUp" || cell.pose === "lip";
+      const pitch = climbing ? Math.PI / 2 : cell.pose === "glide" ? -0.25 : 0;
+      if (fire && cell.react) model.react(cell.react);
+      model.update(dt, phase, pitch, cell.pose === "idle" ? 0 : 9);
+      const v = VIEWS[cell.view];
+      camera.position.set(...v.pos);
+      if (climbing && cell.view === "front") camera.position.set(-2.6, 7, 2.5);
+      camera.lookAt(0, v.aim, climbing ? 0.4 : 0);
+      const x = (i % columns) * w;
+      const y = (rows - 1 - Math.floor(i / columns)) * h;
+      renderer.setViewport(x, y, w, h);
+      renderer.setScissor(x, y, w, h);
+      renderer.render(scene, camera);
+      if (!label.textContent) {
+        let calls = 0;
+        let triangles = 0;
+        model.root.traverse((o) => {
+          if (!(o instanceof Mesh)) return;
+          calls++;
+          triangles += (o.geometry.getIndex()?.count ?? 0) / 3;
+        });
+        stats[cell.label] = { calls, triangles };
+        label.textContent =
+          sheet === "phases" || sheet === "hats"
+            ? cell.label
+            : `${cell.label}: ${calls} meshes, ${triangles} tris`;
+      }
+    });
+    window.__gallery = { ready: true, stats };
+  };
+  renderer.setAnimationLoop(frame);
+}
+
+declare global {
+  interface Window {
+    __gallery?: {
+      ready: boolean;
+      stats: Record<string, { calls: number; triangles: number }>;
+    };
+  }
+}
+
+if (sheet === "portraits") {
+  const box = document.getElementById("portraits") as HTMLElement;
+  for (const s of species)
+    for (const hat of [undefined, ...HAT_IDS]) {
+      const img = new Image();
+      img.src = critterPortrait(s, colourOf(s), hat);
+      img.title = `${s} ${hat ?? ""}`;
+      box.append(img);
+    }
+  window.__gallery = { ready: true, stats: {} };
+} else start();

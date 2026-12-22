@@ -126,6 +126,15 @@ describe("music", () => {
     expect(browser.sources).toHaveLength(2);
   });
 
+  test("a piece loaded ahead starts at once, in the same step", async () => {
+    const { browser, mixer, music } = await load();
+    mixer.unlock();
+    music.preloadMusic("race-meadow");
+    await settle();
+    music.playMusic("race-meadow");
+    expect(browser.sources).toHaveLength(2);
+  });
+
   test("the stretch starts with the piece, silent, and fades in", async () => {
     const { browser, mixer, music } = await load();
     mixer.unlock();

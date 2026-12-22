@@ -54,6 +54,8 @@ interface Playing {
 /** Bytes fetched ahead, then the decoded sound; each dropped when unused. */
 const bytes = new Map<string, Promise<ArrayBuffer | null>>();
 const buffers = new Map<string, Promise<AudioBuffer | null>>();
+/** What came of the promises in `buffers` that are done. */
+const decoded = new WeakMap<Promise<AudioBuffer | null>, AudioBuffer>();
 
 let wanted: MusicId | null = null;
 let ahead: MusicId | null = null;
@@ -90,6 +92,8 @@ function bufferOf(file: string): Promise<AudioBuffer | null> {
     });
     bytes.delete(file);
     buffers.set(file, buffer);
+    const promise = buffer;
+    void promise.then((got) => got && decoded.set(promise, got));
   }
   return buffer;
 }
@@ -194,13 +198,19 @@ function apply(): void {
   loading = id;
   prune();
   // The old piece plays on until the new one is ready.
-  void Promise.all(filesOf(id).map(bufferOf)).then((loaded) => {
+  const begin = (loaded: (AudioBuffer | null)[]) => {
     if (token !== asked) return;
     loading = null;
     fadeOut(fadeSeconds);
     start(m, id, loaded);
     prune();
-  });
+  };
+  const files = filesOf(id).map(bufferOf);
+  // Loaded ahead: at once. A promise would wait for this frame to be drawn, and
+  // the race would start late on its "Go!".
+  if (files.every((f) => decoded.has(f)))
+    begin(files.map((f) => decoded.get(f) ?? null));
+  else void Promise.all(files).then(begin);
 }
 
 /** The piece that should play; the same one again keeps playing. */

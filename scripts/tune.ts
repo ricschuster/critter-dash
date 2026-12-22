@@ -1,4 +1,11 @@
-import { gadgetWeight, headToHead, leaningSwing } from "../src/core/harness";
+import { CUPS } from "../src/core/cups";
+import {
+  balance,
+  gadgetBestShare,
+  gadgetWeight,
+  headToHead,
+  leaningSwing,
+} from "../src/core/harness";
 import { SIM_CONFIG, type SimConfig } from "../src/core/simulation";
 import { TRACKS } from "../src/core/tracks";
 
@@ -56,4 +63,25 @@ const swing = leaningSwing(SIM_CONFIG, "run");
 console.log(
   `\nLeaning swing on Sprint Field (run): weak/strong time ratio ${swing.timeRatio.toFixed(3)}, same loss as a ${(swing.equivalentPowerCut * 100).toFixed(1)}% power cut`,
 );
+const pctOr = (x: number | null) => (x === null ? "    -" : pct(x));
+console.log(
+  `\nBalance targets, ${RACES} races per starter species (targets: new 45-65, 75% 50-65, 100% 75+, entry 70+)`,
+);
+console.log("  cup          new top3  75% wins 100% wins entry top3");
+CUPS.forEach((cup, i) => {
+  const b = balance(i, RACES, SEED);
+  console.log(
+    `  ${cup.name.padEnd(14)} ${pctOr(b.newTop3).padStart(6)} ${pct(b.finalAt75).padStart(9)} ${pct(b.finalAt100).padStart(9)} ${pctOr(b.entryTop3).padStart(10)}`,
+  );
+});
+
+console.log(
+  "\nShare of the 30 cup tracks on which each gadget is best in its tier",
+);
+for (const tier of ["sprout", "splash", "sparkle", "sunburst"] as const) {
+  const list = Object.entries(gadgetBestShare(tier))
+    .map(([id, share]) => `${id} ${(share * 100).toFixed(0)}%`)
+    .join(", ");
+  console.log(`  ${tier.padEnd(9)} ${list}`);
+}
 console.log(`(${((Date.now() - start) / 1000).toFixed(1)} s)`);

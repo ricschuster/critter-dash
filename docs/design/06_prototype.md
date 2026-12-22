@@ -74,8 +74,11 @@ four tiers.
 | beetle-wings | Beetle Wings | sparkle | fly | buzzing shiny wings |
 | firefly-boots | Firefly Boots | sparkle | run | light-up boots |
 | duck-boat | Duck Boat | sparkle | swim, run | a duck ride with wheels |
-| cloud-whale | Cloud Whale | sunburst | swim, fly | a small whale ridden on |
+| cloud-whale | Cloud Whale | sunburst | swim, climb | a small whale ridden on |
 | comet-carrot | Comet Carrot | sunburst | run, fly | a blazing carrot rocket |
+
+Cloud Whale was swim and fly at first; Comet Carrot was then best on 73% of the
+cup tracks, so the whale lifts up cliffs instead (now 43% against 57%).
 
 A new player owns the four sprout gadgets. Splash enters boxes and the shop in
 cup 1, sparkle in cup 2, sunburst in cup 4.
@@ -99,9 +102,21 @@ counts as the ceiling in that cup.
   Each cup has an even track, two-terrain tracks and one special that is mostly
   one terrain. Each cup's five races together use all four terrains fairly.
 - Rivals: five named critters per cup, same all cup. Average skill as a share
-  of the ceiling by race: 0.40, 0.48, 0.56, 0.64, 0.72, with a spread of about
-  10% between the five. Skills follow species leanings. Cup 1 rivals use level
+  of the ceiling rises in even steps from race 1 to race 5 (table below), with a
+  spread of 10% between the five. Skills follow species leanings (strong x1.15,
+  second x1.05, neutral x0.95, weak x0.85). Cup 1 rivals use level
   1 gadgets, some badly matched; later cups have higher tiers and levels.
+
+  | Cup | Race 1 share | Final share | Rival gadgets (tier and level) |
+  | --- | --- | --- | --- |
+  | 1 | 0.26 | 0.70 | sprout 1 |
+  | 2 | 0.40 | 0.69 | splash 1, sprout 2 |
+  | 3 | 0.40 | 0.685 | splash 2, sparkle 1 |
+  | 4 | 0.40 | 0.71 | sparkle 2, sunburst 1 |
+  | 5 | 0.40 | 0.69 | sparkle 4, sunburst 2 |
+  | 6 | 0.40 | 0.695 | sunburst 3, sparkle 6 |
+
+  Cup 1 starts low because a new critter averages only 0.28 of the ceiling.
 - Special rules, from cup 2, on one or two races a cup, shown in the preview:
   `rain` (swim sections x0.9 speed for all), `tailwind` (fly x1.15),
   `gadget-fest` (all gadget boosts x1.5), `mud` (run x0.9).
@@ -116,7 +131,17 @@ counts as the ceiling in that cup.
 | Entering cup n at 100% of the last ceiling, race 1 | top 3 in 70% or more |
 
 "Matched gadget" means the best gadget of the best tier open in that cup, at
-level 2 (level 1 in cup 1).
+level 2 (level 1 in cup 1); the new critter has the best sprout gadget at level
+1. `npm run tune` at 10000 races per starter species:
+
+| Cup | New, race 1 top 3 | 75% final wins | 100% final wins | Entry top 3 |
+| --- | --- | --- | --- | --- |
+| 1 | 54% | 53% | 100% | - |
+| 2 | - | 51% | 100% | 100% |
+| 3 | - | 53% | 100% | 100% |
+| 4 | - | 51% | 100% | 100% |
+| 5 | - | 55% | 100% | 100% |
+| 6 | - | 50% | 100% | 100% |
 
 ## Rewards and economy
 

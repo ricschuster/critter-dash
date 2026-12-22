@@ -174,10 +174,14 @@ export function ResultsView({
   );
 }
 
+/** Taps this soon after the last one do not count (ms). */
+const CALM_MS = 500;
+
 /** The trophy first, then the new friend if the cup had one. */
 function CupParty(p: { settlement: Settlement; onDone: () => void }) {
   const { cup, outcome } = p.settlement;
   const [page, setPage] = useState<"cup" | "friend">("cup");
+  const turned = useRef(-CALM_MS);
   const friend = outcome.profile.critters.find(
     (c) => c.speciesId === outcome.newSpecies,
   );
@@ -199,9 +203,14 @@ function CupParty(p: { settlement: Settlement; onDone: () => void }) {
             tone="green"
             size="big"
             hint
-            onClick={() =>
-              friend && page === "cup" ? setPage("friend") : p.onDone()
-            }
+            onClick={() => {
+              // A quick double tap must not skip the new friend.
+              const now = performance.now();
+              if (now - turned.current < CALM_MS) return;
+              turned.current = now;
+              if (friend && page === "cup") setPage("friend");
+              else p.onDone();
+            }}
           >
             Hooray!
           </Button>

@@ -185,7 +185,8 @@ test("winning a cup brings a trophy and a new friend", async ({ page }) => {
   await button(page, "Go!").click();
   await onScreen(page, "results");
   await shot(page, "cup-won");
-  await button(page, "Hooray!").click();
+  // A double tap still shows the new friend.
+  await button(page, "Hooray!").dblclick();
   await expect(page.getByRole("heading", { name: "Ollie" })).toBeVisible();
   await shot(page, "new-friend");
   await button(page, "Hooray!").click();

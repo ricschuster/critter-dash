@@ -367,8 +367,6 @@ export const HAT_IDS: readonly string[] = Object.keys(HATS);
 
 const cache = new Map<string, BufferGeometry>();
 
-export const builtHats = (): BufferGeometry[] => [...cache.values()];
-
 /** Shared geometry for a hat, or null for an unknown id. */
 export function hatGeometry(id: string): BufferGeometry | null {
   let g = cache.get(id);

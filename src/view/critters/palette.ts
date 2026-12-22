@@ -1,5 +1,5 @@
-/** Shades worked out from a critter's one main colour, plus shared materials. */
-import { Color, DoubleSide, MeshStandardMaterial } from "three";
+/** Shades worked out from a critter's one main colour, and a soft rim. */
+import { Color, type MeshStandardMaterial } from "three";
 
 export const hex = (h: number) => new Color(h);
 export const mix = (a: Color, b: Color, t: number) => a.clone().lerp(b, t);
@@ -53,18 +53,3 @@ export function withRim(m: MeshStandardMaterial, strength: number) {
   };
   return m;
 }
-
-/** Shared by every critter, so the renderer never switches material. */
-export const FUR = withRim(
-  new MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }),
-  0.5,
-);
-export const GLOSS = new MeshStandardMaterial({
-  vertexColors: true,
-  roughness: 0.18,
-});
-export const HAT = new MeshStandardMaterial({
-  vertexColors: true,
-  roughness: 0.6,
-  side: DoubleSide,
-});

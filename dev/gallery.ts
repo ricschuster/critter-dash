@@ -357,7 +357,9 @@ function start() {
             });
           for (const o of counted) {
             calls++;
-            triangles += (o.geometry.getIndex()?.count ?? 0) / 3;
+            const { count: drawn } = o.geometry.drawRange;
+            const all = o.geometry.getIndex()?.count ?? 0;
+            triangles += Math.min(all, drawn) / 3;
           }
           stats[cell.label] = { calls, triangles };
           label.textContent =

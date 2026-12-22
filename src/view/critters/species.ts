@@ -3,7 +3,7 @@
  * -z. Heads are modelled about their own centre, torsos about theirs, limbs
  * and tails about their joint. Only right-hand (+x) ears and limbs are built.
  */
-import type { BufferGeometry, Color } from "three";
+import type { Color } from "three";
 import { hex, mix, type Palette, paletteFor } from "./palette";
 import { type CritterParts, cheek, ear, eyes, leg, nose, smile } from "./parts";
 import {
@@ -978,23 +978,6 @@ const BUILDERS: Record<string, Builder> = {
 export const SPECIES_IDS: readonly string[] = Object.keys(BUILDERS);
 
 const cache = new Map<string, CritterParts>();
-
-/** Every species geometry built so far. */
-export function builtParts(): BufferGeometry[] {
-  return [...cache.values()].flatMap((p) =>
-    [
-      p.torso,
-      p.head,
-      p.eyes,
-      p.ear,
-      p.front,
-      p.hind,
-      p.tail,
-      p.tip,
-      p.flap,
-    ].flatMap((part) => (part ? [part.geo] : [])),
-  );
-}
 
 /** Geometry for a species in a colour, built once and shared. */
 export function partsFor(speciesId: string, colour: string): CritterParts {

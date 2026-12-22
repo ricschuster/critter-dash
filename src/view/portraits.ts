@@ -12,6 +12,7 @@ import {
   type Object3D,
   PerspectiveCamera,
   Scene,
+  SkinnedMesh,
   Vector3,
   WebGLRenderer,
 } from "three";
@@ -67,12 +68,32 @@ function openStudio(): Studio | null {
   return studio;
 }
 
-function boundsIn(object: Object3D, view: Matrix4): Box3 {
+const isUnder = (o: Object3D | null, top: Object3D): boolean =>
+  o !== null && (o === top || isUnder(o.parent, top));
+
+/** Bounds of the parts of `object` that belong to `frame`, seen by `view`. */
+function boundsIn(object: Object3D, frame: Object3D, view: Matrix4): Box3 {
   const box = new Box3();
   const p = new Vector3();
   object.traverse((o) => {
     if (!(o instanceof Mesh)) return;
     const pos = o.geometry.getAttribute("position");
+    if (o instanceof SkinnedMesh) {
+      // A critter is one mesh: its bones say which vertices count.
+      const wanted = o.skeleton.bones.map((b) => isUnder(b, frame));
+      const bone = o.geometry.getAttribute("skinIndex");
+      o.skeleton.update();
+      for (let i = 0; i < pos.count; i++)
+        if (wanted[bone.getX(i)])
+          box.expandByPoint(
+            o
+              .getVertexPosition(i, p)
+              .applyMatrix4(o.matrixWorld)
+              .applyMatrix4(view),
+          );
+      return;
+    }
+    if (!isUnder(o, frame)) return;
     for (let i = 0; i < pos.count; i++)
       box.expandByPoint(
         p
@@ -102,7 +123,11 @@ export function snapshot(key: string, make: () => Subject): string {
       new Vector3(),
       new Vector3(0, 1, 0),
     );
-    const box = boundsIn(subject.frame ?? object, turn.clone().invert());
+    const box = boundsIn(
+      object,
+      subject.frame ?? object,
+      turn.clone().invert(),
+    );
     box.min.y -= subject.below ?? 0;
     const mid = box.getCenter(new Vector3()).applyMatrix4(turn);
     const size = box.getSize(new Vector3());

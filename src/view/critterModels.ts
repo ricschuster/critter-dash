@@ -27,22 +27,28 @@
  * the object, so the caller can keep and animate references to its own parts.
  */
 import {
-  BoxGeometry,
-  type BufferGeometry,
-  ConeGeometry,
+  Bone,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
   Group,
-  type Material,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   type Object3D,
 } from "three";
 import type { Critter } from "../core/types";
 import { createAnimator, type Reaction } from "./critters/animate";
-import { builtHats, hatGeometry } from "./critters/hats";
-import { FUR, GLOSS, HAT } from "./critters/palette";
+import { hatGeometry } from "./critters/hats";
 import type { Part } from "./critters/parts";
 import { mirror } from "./critters/sculpt";
-import { builtParts, partsFor } from "./critters/species";
+import {
+  createSkin,
+  type Finish,
+  releaseSkins,
+  type SkinPiece,
+} from "./critters/skin";
+import { partsFor } from "./critters/species";
 import type { Phase } from "./trackPath";
 
 export type { Reaction } from "./critters/animate";
@@ -90,25 +96,7 @@ function leftOf(g: BufferGeometry): BufferGeometry {
  * the old renderer. Safe at any time; whatever is still shown uploads again.
  */
 export function releaseCritterArt(): void {
-  for (const g of builtParts()) {
-    g.dispose();
-    mirrored.get(g)?.dispose();
-  }
-  for (const g of builtHats()) g.dispose();
-  for (const m of [FUR, GLOSS, HAT]) m.dispose();
-}
-
-function bone(
-  parent: Object3D,
-  part: Part,
-  material: Material = FUR,
-  side = 1,
-): Mesh {
-  const m = new Mesh(side < 0 ? leftOf(part.geo) : part.geo, material);
-  m.position.set(part.at[0] * side, part.at[1], part.at[2]);
-  m.castShadow = material !== GLOSS;
-  parent.add(m);
-  return m;
+  releaseSkins();
 }
 
 function anchor(
@@ -151,23 +139,40 @@ export function createCritterModel(critter: Critter): CritterModel {
   inner.position.y = -mid;
   rig.add(inner);
 
+  // Every part is a bone; one mesh with all their shapes follows them.
+  const bones: Bone[] = [];
+  const shapes: { part: Part; side: number; finish: Finish }[] = [];
+  const bone = (
+    parent: Object3D,
+    part: Part,
+    side = 1,
+    finish: Finish = "fur",
+  ): Bone => {
+    const b = new Bone();
+    b.position.set(part.at[0] * side, part.at[1], part.at[2]);
+    parent.add(b);
+    bones.push(b);
+    shapes.push({ part, side, finish });
+    return b;
+  };
+
   const torso = bone(inner, parts.torso);
   const head = bone(inner, parts.head);
   head.rotation.order = "YXZ";
-  const eyes = bone(head, parts.eyes, GLOSS);
+  const eyes = bone(head, parts.eyes, 1, "gloss");
   const ears = parts.ear
-    ? [bone(head, parts.ear, FUR, -1), bone(head, parts.ear)]
+    ? [bone(head, parts.ear, -1), bone(head, parts.ear)]
     : [];
   const legs = [
-    bone(inner, parts.front, FUR, -1),
+    bone(inner, parts.front, -1),
     bone(inner, parts.front),
-    bone(inner, parts.hind, FUR, -1),
+    bone(inner, parts.hind, -1),
     bone(inner, parts.hind),
   ] as const;
   const tail = bone(inner, parts.tail);
   const tip = parts.tip ? bone(tail, parts.tip) : null;
   const flaps = parts.flap
-    ? [bone(torso, parts.flap, FUR, -1), bone(torso, parts.flap)]
+    ? [bone(torso, parts.flap, -1), bone(torso, parts.flap)]
     : [];
 
   const headSlot = anchor(head, fit.head);
@@ -206,13 +211,41 @@ export function createCritterModel(critter: Critter): CritterModel {
   };
 
   const hat = critter.hat ? hatGeometry(critter.hat) : null;
-  if (hat) {
-    const m = new Mesh(hat, HAT);
-    m.castShadow = true;
-    if (critter.hat === "headphones" && fit.phones)
-      anchor(head, fit.phones).add(m);
-    else headSlot.add(m);
-  }
+  const pieces = (): SkinPiece[] => {
+    const list = shapes.map(
+      ({ part, side, finish }, i): SkinPiece => ({
+        geo: side < 0 ? leftOf(part.geo) : part.geo,
+        bone: i,
+        finish,
+        noShadow: finish === "gloss",
+      }),
+    );
+    if (hat) {
+      const place =
+        critter.hat === "headphones" && fit.phones
+          ? anchor(head, fit.phones)
+          : headSlot;
+      place.updateMatrix();
+      list.push({
+        geo: hat,
+        bone: bones.indexOf(head),
+        finish: "hat",
+        matrix: new Matrix4().copy(place.matrix),
+      });
+      if (place !== headSlot) place.removeFromParent();
+    }
+    return list;
+  };
+  body.add(
+    createSkin(
+      [critter.speciesId, critter.colour, hat ? critter.hat : ""]
+        .join("|")
+        .toLowerCase(),
+      bones,
+      pieces,
+      hat !== null,
+    ),
+  );
 
   const worn = new Map<AttachSlot, { object: Object3D; moved: Object3D[] }>();
   const detach = (slot: AttachSlot) => {
@@ -314,19 +347,70 @@ export function createCritterModel(critter: Critter): CritterModel {
   return model;
 }
 
-const CONE = new ConeGeometry(1, 1, 12);
-const BOX = new BoxGeometry(1, 1, 1);
+/** Outline of the marker arrow: tip at the origin, about 0.8 wide. */
+const ARROW: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [0.42, 0.46],
+  [0.17, 0.46],
+  [0.17, 0.86],
+  [-0.17, 0.86],
+  [-0.17, 0.46],
+  [-0.42, 0.46],
+];
 
-/** A small bright arrow that bounces above your critter. */
-export function createMarker(): Group {
-  const g = new Group();
-  const mat = new MeshBasicMaterial({ color: 0xffd400, fog: false });
-  const cone = new Mesh(CONE, mat);
-  cone.scale.set(0.24, 0.42, 0.24);
-  cone.rotation.x = Math.PI;
-  const stem = new Mesh(BOX, mat);
-  stem.scale.set(0.12, 0.2, 0.12);
-  stem.position.y = 0.3;
-  g.add(cone, stem);
+/** The arrow and a dark copy grown by `rim`, in one flat geometry. */
+function arrowGeometry(rim: number): BufferGeometry {
+  const pos: number[] = [];
+  const col: number[] = [];
+  const add = (
+    points: readonly (readonly [number, number])[],
+    z: number,
+    top: Color,
+    low: Color,
+  ) => {
+    for (const [a, b, c] of [
+      [0, 1, 6],
+      [2, 3, 4],
+      [2, 4, 5],
+    ] as const)
+      for (const i of [a, b, c]) {
+        const [x, y] = points[i] as readonly [number, number];
+        pos.push(x, y, z);
+        const k = y > 0.5 ? top : low;
+        col.push(k.r, k.g, k.b);
+      }
+  };
+  const ink = new Color(0x3b2f4a);
+  const grown = ARROW.map(([x, y], i): [number, number] => {
+    const s = Math.sign(x);
+    if (i === 0) return [0, -rim * 1.5];
+    // The two wing corners stick out further than the stem.
+    if (i === 1 || i === 6) return [x + s * rim * 2.2, y + rim];
+    if (i === 2 || i === 5) return [x + s * rim, y + rim];
+    return [x + s * rim, y + rim];
+  });
+  add(grown, 0, ink, ink);
+  add(ARROW, 0.02, new Color(0xffe45c), new Color(0xffb300));
+  const g = new BufferGeometry();
+  g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute("color", new BufferAttribute(new Float32Array(col), 3));
   return g;
+}
+
+/**
+ * The "you" arrow that bounces above your critter. Flat, pointing down at its
+ * origin; turn it to the camera each frame. One draw call.
+ */
+export function createMarker(): Mesh {
+  const m = new Mesh(
+    arrowGeometry(0.09),
+    new MeshBasicMaterial({
+      vertexColors: true,
+      fog: false,
+      toneMapped: false,
+      side: 2,
+    }),
+  );
+  m.renderOrder = 5;
+  return m;
 }

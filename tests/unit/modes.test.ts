@@ -363,6 +363,15 @@ describe("family races", () => {
   const sum = (c?: Critter) =>
     TERRAINS.reduce((a, t) => a + (c?.stats[t] ?? 0), 0);
 
+  it("gives no rival the name of a player", () => {
+    const rivals = (name: string) =>
+      planRace(big, ref(true), [{ ...small, name }, big]).rivals.map(
+        (r) => r.critter.name,
+      );
+    const taken = rivals("Robin")[0] as string;
+    expect(rivals(taken)).not.toContain(taken);
+  });
+
   it("give everyone the same total when fair", () => {
     const { small: s, big: b, track } = mine(true);
     expect(track.cupCeiling).toBe(20);

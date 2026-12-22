@@ -445,7 +445,8 @@ export function planRace(
     case "family": {
       const cupIndex = familyCup(ref, profiles);
       const made = wildTrack(ref.seed, cupIndex);
-      const critters = familyProfiles(ref, profiles).map((x) =>
+      const players = familyProfiles(ref, profiles);
+      const critters = players.map((x) =>
         familyCritter(x.profile, ref.fair, made.track.cupCeiling),
       );
       const average =
@@ -460,7 +461,7 @@ export function planRace(
           made.track,
           average * FAMILY_RIVALS,
           LANES - critters.length,
-          critters.map((c) => c.name),
+          [...critters, ...players.map((x) => x.profile)].map((x) => x.name),
         ),
       );
     }

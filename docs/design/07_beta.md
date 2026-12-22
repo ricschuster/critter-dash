@@ -18,9 +18,9 @@ starts. Everything is open to the owner's correction.
 - Your critter races in the fourth lane (index 3). One constant, `PLAYER_LANE` in
   `src/core/cups.ts`; the view uses it too.
 - In portrait, lane 4 alone would cut off the rivals on the far left. So the
-  camera aims between your critter and the middle of the track. Test: with all six
-  side by side on a run section, all six are inside a 412 by 915 frame, and
-  inside a landscape one.
+  camera aims at the middle of the track, and pulls back a little in portrait.
+  Test: with all six side by side on a run section, all six are inside a 412 by
+  915 frame, and inside a landscape one.
 
 ## Names
 
@@ -69,6 +69,8 @@ No daily events, timers or limits in any mode.
   skill that would take as long as your four. A rival loses nothing at the
   ceiling: what a skill would have above it goes to its other skills.
 - A top 3 adds one to the streak; anything else ends it. Best streak is kept.
+  Leaving after "Go!" ends the streak, and the question says so; leaving during
+  the countdown or being closed by the system does not.
 - Pays the normal place coins of the highest open cup. Every third race of a
   streak gives a box.
 - You can roll another track before you start.

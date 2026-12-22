@@ -17,10 +17,11 @@ and text are our own. See `docs/design/00_project_brief.md`.
 
 ## Project status
 
-Playable prototype (2026-12-21): the whole loop works, from a new player through
-training, races and six cups to the ending, with gadgets, boxes, shop, cosmetics
-and a home habitat. Rulings and contracts: `docs/design/06_prototype.md`. Next:
-the owner's review and the family playtests (#7, #32, #46), then tuning from them.
+Beta 0.9.0-beta.1 (2026-12-22): the whole game works, from a new player to the
+ending, with five race modes (cups, Wild Race, Skill Trails, Relay, Family Race),
+ten species, offline play and settings. Rulings and contracts:
+`docs/design/07_beta.md`, on top of `06_prototype.md`. Next: the owner turns on
+hosting, then the device check and family playtests (#7, #32, #46).
 Open GitHub issues, grouped by GitHub milestones M0 to M5, are the live task
 tracker; `docs/design/03_milestones.md` is the shape of the plan.
 
@@ -33,8 +34,9 @@ section, then ask what to take from it.
 ## Scope
 
 A free, offline hobby game: web first (Android wrapper maybe later), races
-against computer critters, watch-only races, mini-game training, cups, critter
-collecting, cosmetics, a home habitat. Not: online play or accounts, ads or
+against computer critters or the family on one device, watch-only races,
+mini-game training, cups and other race modes, critter collecting, cosmetics, a
+home habitat. Not: online play or accounts, ads or
 in-app purchases, energy or timer limits, steering during races, or copying
 anything from Pocket Champs. Do not expand scope without a design note in
 `docs/design/` or an ADR in `docs/decisions/`.
@@ -60,9 +62,9 @@ All are quick; the whole `check` runs in a few seconds.
 - `npm run build`: typecheck plus Vite build, **gate**, about 2 s.
 - `npm run e2e`: Playwright smoke test in chromium, **gate**, about 3 minutes; writes screenshots to `review-out/`. First run needs `npx playwright install chromium`.
 - `npm run check`: lint, typecheck, test and build in one go (not e2e).
-- `npm run tune`: tuning harness, prints luck, gadget and cup balance tables, about 20 s (not a gate).
+- `npm run tune`: tuning harness, prints luck, gadget, cup and race mode balance tables, up to 40 s (not a gate).
 - `npm run playthrough`: simulates whole players through all six cups and prints the pace (not a gate).
-- `npm run playui -- [play|themes|memory|storage]`: plays the real game in a browser and checks it (not a gate).
+- `npm run playui -- [play|themes|memory|storage|modes]`: plays the real game in a browser and checks it (not a gate).
 - `npm run watch -- [query] [portrait|landscape]`: plays one live race on an emulated Pixel 7 and writes a frame sheet to `review-out/watch-<orientation>/sheet.png` for camera review (not a gate).
 - `npm run icons`: redraws the app icons from our own critter art.
 

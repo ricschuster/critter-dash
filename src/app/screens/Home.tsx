@@ -13,7 +13,6 @@ import {
   CoinPill,
   CritterFace,
   Icon,
-  SoundButton,
   StatBar,
 } from "../../ui/kit";
 import { CritterArrows } from "../CritterArrows";
@@ -26,7 +25,7 @@ import type { ScreenProps } from "./index";
 export function Home({ store, profile }: ScreenProps<"home">) {
   const owned = activeOwned(profile);
   const critter = toRaceCritter(profile, owned);
-  const { stage, shown } = useCritterStage(profile, critter);
+  const { stage, shown, no3d } = useCritterStage(profile, critter);
   const hint = homeHint(profile);
   const [renaming, setRenaming] = useState(false);
   return (
@@ -47,10 +46,21 @@ export function Home({ store, profile }: ScreenProps<"home">) {
             </span>
           )}
         </button>
-        <SoundButton />
+        <Button
+          size="round"
+          icon="settings"
+          label="Settings"
+          onClick={() => store.go({ id: "settings" })}
+        />
         <CoinPill coins={profile.coins} />
       </header>
       <CritterArrows store={store} />
+      {no3d && (
+        <Card class="cd-no3d">
+          This device cannot draw 3D right now, so there are no pictures or
+          races.
+        </Card>
+      )}
       {renaming && (
         <RenameCritter
           key={owned.speciesId}

@@ -387,13 +387,17 @@
     transform: translate(var(--sway), 110vh) rotate(900deg);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .cd-app *,
-  .cd-app *::after {
-    animation-duration: 0.01s !important;
-    animation-iteration-count: 1 !important;
-  }
-  .cd-confetti {
-    display: none;
-  }
+/* Calm effects (view/calm.ts): from the system or from the settings. */
+html.calm .cd-app *,
+html.calm .cd-app *::before,
+html.calm .cd-app *::after {
+  animation-duration: 0.01s !important;
+  animation-iteration-count: 1 !important;
+}
+/* The countdown's punch ends unseen; calm numbers stand still instead. */
+html.calm .cd-app .count {
+  animation: none !important;
+}
+html.calm .cd-confetti {
+  display: none;
 }

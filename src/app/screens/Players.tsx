@@ -21,6 +21,13 @@ export function Players({ store }: ScreenProps<"players">) {
   useBack(store, form && profiles.length > 0 ? () => setAdding(false) : null);
   return (
     <div class="cd-screen cd-players" style={themeVars("meadow")}>
+      <Button
+        size="round"
+        icon="settings"
+        label="Settings"
+        class="cd-corner"
+        onClick={() => store.go({ id: "settings" })}
+      />
       <Hills />
       <h1 class="cd-logo">
         <span>Critter</span> <span>Dash</span>

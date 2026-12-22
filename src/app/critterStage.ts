@@ -11,6 +11,7 @@ import {
   MAX_FRIENDS,
 } from "../view/homeScene";
 import type { GameStore } from "./store";
+import { useContextLoss } from "./useContextLoss";
 
 /** The other critters out in the meadow: all get a turn as races go by. */
 export function friendsOf(p: Profile): Critter[] {
@@ -26,6 +27,9 @@ export interface StageOptions {
   /** A habitat item to show on its spot, bought or not. */
   tried?: { spot: HabitatSpot; id: string | null } | null;
 }
+
+/** A scene the browser keeps taking away is given up after this many. */
+const MAX_SCENES = 3;
 
 /** Put `stage` on an empty box; `shown` turns true once the scene is there. */
 export function useCritterStage(
@@ -43,6 +47,10 @@ export function useCritterStage(
   const look = `${critter.speciesId}|${critter.colour}|${critter.hat ?? ""}`;
   const drawn = useRef(look);
 
+  /** Counts the scenes built: another after each lost context. */
+  const [round, setRound] = useState(0);
+  const [no3d, setNo3d] = useState(false);
+
   useEffect(() => {
     if (!stage.current) return;
     try {
@@ -51,15 +59,25 @@ export function useCritterStage(
         habitat,
         friends,
       });
+      drawn.current = look;
+      scene.current.look(tried?.spot ?? null);
     } catch {
       // No WebGL: the menu still works, over a plain sky.
+      setNo3d(true);
     }
     setShown(true);
     return () => {
       scene.current?.dispose();
       scene.current = null;
     };
-  }, []);
+  }, [round]);
+  useContextLoss(stage, () => {
+    scene.current?.dispose();
+    scene.current = null;
+    if (round + 1 >= MAX_SCENES) setNo3d(true);
+    // A frame comes only when the page is in sight again: the time to rebuild.
+    else requestAnimationFrame(() => setRound(round + 1));
+  });
   useEffect(() => {
     if (drawn.current === look) return;
     drawn.current = look;
@@ -75,7 +93,7 @@ export function useCritterStage(
   useEffect(() => {
     scene.current?.look(spot);
   }, [spot]);
-  return { stage, scene, shown };
+  return { stage, scene, shown, no3d };
 }
 
 /** Makes the critter before (-1) or after (1) the current one. */

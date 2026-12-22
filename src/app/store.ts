@@ -90,6 +90,9 @@ export class GameStore {
     if (this.save.profiles.length >= MAX_PROFILES) return false;
     const profile = createProfile(name, face);
     this.setProfiles([...this.save.profiles, profile]);
+    // With something to lose, ask the browser not to clear it. Once is enough.
+    if (this.save.profiles.length === 1)
+      navigator.storage?.persist?.().catch(() => {});
     this.selectPlayer(profile.id);
     return true;
   }
@@ -113,6 +116,16 @@ export class GameStore {
     this.setProfiles(this.save.profiles.filter((p) => p.id !== id));
     if (this.playerId === id) this.playerId = null;
     this.changed();
+  }
+
+  /** Puts a loaded copy in place of all players; false when storage refused. */
+  replaceSave(save: SaveData): boolean {
+    if (!writeSave(this.storage, save)) return false;
+    this.save = save;
+    const only = save.profiles.length === 1 ? save.profiles[0] : undefined;
+    this.playerId = only?.id ?? null;
+    this.go({ id: only ? "home" : "players" });
+    return true;
   }
 
   subscribe(listener: () => void): () => void {

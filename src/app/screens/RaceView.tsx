@@ -11,6 +11,7 @@ import { raceSpeed } from "../options";
 import { createRaceRun } from "../raceRun";
 import { themeVars } from "../themeColours";
 import { useBack } from "../useBack";
+import { useContextLoss } from "../useContextLoss";
 import type { ScreenProps } from "./index";
 
 /** The usual race view; only the test page has URL options for it. */
@@ -27,6 +28,9 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
   const [count, setCount] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
   const cup = CUPS[screen.cup];
+  /** 1 once the scene was built again after the browser took its context. */
+  const [rebuilt, setRebuilt] = useState(0);
+  const [failed, setFailed] = useState<unknown>(null);
 
   const showResults = () =>
     store.go({ id: "results", settlement: run.settle() });
@@ -68,10 +72,18 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
     let wait = requestAnimationFrame(() => {
       wait = requestAnimationFrame(() => {
         if (!stage.current) return;
-        const s = createScene(stage.current, VIEW, {
-          input: run.result.input,
-          speed,
-        });
+        let s: SceneHandle;
+        try {
+          s = createScene(stage.current, VIEW, {
+            input: run.result.input,
+            speed,
+          });
+        } catch (error) {
+          // Seen before and gone now: the race still counts. Never seen: not.
+          if (rebuilt) last.current();
+          else setFailed(error);
+          return;
+        }
         scene.current = s;
         s.startCountdown(run.result);
         s.onFrame = onFrame;
@@ -82,9 +94,20 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
       scene.current?.dispose();
       scene.current = null;
     };
-  }, [run]);
+  }, [run, rebuilt]);
 
   const over = phase === "finished";
+  // Once, the same race starts again; after that it goes to its results. Either
+  // way it is paid at most once (see raceRun).
+  useContextLoss(stage, () => {
+    if (over || rebuilt) showResults();
+    else {
+      setPhase("loading");
+      setCount(null);
+      setRebuilt(1);
+    }
+  });
+  if (failed) throw failed;
   // Back asks first; when the question is open, or the race over, it goes on.
   useBack(store, () => (over ? showResults() : setLeaving(!leaving)));
   return (

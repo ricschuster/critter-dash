@@ -12,6 +12,8 @@ export function parentOf(screen: Screen, hasPlayer: boolean): Screen | null {
       return null;
     case "players":
       return hasPlayer ? { id: "home" } : null;
+    case "settings":
+      return { id: hasPlayer ? "home" : "players" };
     case "setup":
     case "race":
       return { id: "cups", cup: screen.cup };

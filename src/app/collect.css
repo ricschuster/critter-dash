@@ -769,8 +769,6 @@
     gap: 7px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .cd-sparks {
-    display: none;
-  }
+html.calm .cd-sparks {
+  display: none;
 }

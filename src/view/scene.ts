@@ -1,6 +1,7 @@
 import { PerspectiveCamera, Scene, WebGLRenderer } from "three";
 
 import type { RaceInput, RaceResult } from "../core/types";
+import { isCalm } from "./calm";
 import { blendCameras } from "./cameraBlend";
 import type { CameraDirector } from "./cameraDirector";
 import { kickAt } from "./cameraKick";
@@ -208,6 +209,7 @@ export function createScene(
       renderer.dispose();
       // Free the GL context now; the menu rebuilds the scene on each pick.
       renderer.forceContextLoss();
+      renderer.domElement.remove();
     },
   };
 
@@ -250,7 +252,9 @@ export function createScene(
         );
         cam = blendCam;
       } else {
-        const kick = kickAt(player.sinceBoost);
+        const kick = kickAt(
+          isCalm() ? Number.POSITIVE_INFINITY : player.sinceBoost,
+        );
         race.camera.fov = RACE_VFOV + kick.fov;
         race.camera.translateX(kick.x);
         race.camera.translateY(kick.y);

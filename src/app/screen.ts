@@ -16,7 +16,8 @@ export type Screen =
   | { id: "ending" }
   | { id: "gadgets" }
   | { id: "shop" }
-  | { id: "box" };
+  | { id: "box" }
+  | { id: "settings" };
 
 export type ScreenId = Screen["id"];
 export type ScreenOf<K extends ScreenId> = Extract<Screen, { id: K }>;

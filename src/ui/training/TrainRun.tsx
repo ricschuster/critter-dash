@@ -76,6 +76,8 @@ export function TrainRun(p: TrainRunProps) {
   const props = useRef(p);
   props.current = p;
 
+  const [failed, setFailed] = useState<unknown>(null);
+
   useEffect(() => {
     const { terrain, critter, seed, speed, bot } = props.current;
     let scene: TrainingScene | null = null;
@@ -84,36 +86,42 @@ export function TrainRun(p: TrainRunProps) {
     let wait = requestAnimationFrame(() => {
       wait = requestAnimationFrame(() => {
         if (!stage.current) return;
-        scene = createTrainingScene(stage.current, {
-          terrain,
-          critter,
-          seed,
-          speed,
-          ...(bot && { bot }),
-          onEvent(e) {
-            switch (e.type) {
-              case "count":
-                setReady(true);
-                setCount(e.label);
-                break;
-              case "collect":
-                setPoints(e.points);
-                bar.current?.fly(e.x, e.y, e.points, e.worth > 1);
-                break;
-              case "star":
-                setStars(e.star);
-                break;
-              case "steered":
-                setSteered(true);
-                props.current.onSteered();
-                break;
-              case "finish":
-                setGain(props.current.onFinish(e.stars));
-                break;
-            }
-          },
-          onDone: setEnded,
-        });
+        try {
+          scene = createTrainingScene(stage.current, {
+            terrain,
+            critter,
+            seed,
+            speed,
+            ...(bot && { bot }),
+            onEvent(e) {
+              switch (e.type) {
+                case "count":
+                  setReady(true);
+                  setCount(e.label);
+                  break;
+                case "collect":
+                  setPoints(e.points);
+                  bar.current?.fly(e.x, e.y, e.points, e.worth > 1);
+                  break;
+                case "star":
+                  setStars(e.star);
+                  break;
+                case "steered":
+                  setSteered(true);
+                  props.current.onSteered();
+                  break;
+                case "finish":
+                  setGain(props.current.onFinish(e.stars));
+                  break;
+              }
+            },
+            onDone: setEnded,
+          });
+        } catch (error) {
+          // No 3D: the friendly page takes over.
+          setFailed(error);
+          return;
+        }
         document.addEventListener("visibilitychange", follow);
         follow();
         if (import.meta.env.DEV) Object.assign(window, { __training: scene });
@@ -126,6 +134,7 @@ export function TrainRun(p: TrainRunProps) {
     };
   }, []);
 
+  if (failed) throw failed;
   return (
     <div class="cd-screen tr-run">
       <div class="cd-stage shown tr-stage" ref={stage} />

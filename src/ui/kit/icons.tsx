@@ -26,10 +26,20 @@ export type IconName =
   | "edit"
   | "bin"
   | "hat"
-  | "colour";
+  | "colour"
+  | "settings";
 
 /** Chunky one-colour shapes in the text colour, except the trophies and box. */
 const SHAPES: Record<IconName, ComponentChildren> = {
+  settings: (
+    <>
+      <path
+        d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.8 2.8M16.2 16.2 19 19M19 5l-2.8 2.8M7.8 16.2 5 19"
+        class="line"
+      />
+      <circle cx="12" cy="12" r="5.2" class="line" />
+    </>
+  ),
   back: <path d="M15 4 7 12l8 8" class="line" />,
   left: <path d="M15 4 7 12l8 8" class="line" />,
   right: <path d="m9 4 8 8-8 8" class="line" />,

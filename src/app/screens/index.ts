@@ -11,6 +11,7 @@ import { Home } from "./Home";
 import { Players } from "./Players";
 import { RaceView } from "./RaceView";
 import { ResultsView } from "./ResultsView";
+import { Settings } from "./Settings";
 import { Setup } from "./Setup";
 import { Shop } from "./Shop";
 import { Train } from "./Train";
@@ -35,4 +36,5 @@ export const SCREENS: { [K in ScreenId]: ComponentType<ScreenProps<K>> } = {
   gadgets: Gadgets,
   shop: Shop,
   box: Box,
+  settings: Settings,
 };

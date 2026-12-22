@@ -1,0 +1,110 @@
+/* Settings, the error page and the new version button. */
+.cd-app .cd-corner {
+  position: absolute;
+  z-index: 2;
+  top: var(--safe-t);
+  right: var(--safe-r);
+}
+.cd-app .cd-new-version {
+  position: absolute;
+  z-index: 10;
+  top: calc(var(--safe-t) + 60px);
+  left: var(--safe-l);
+  font-size: 16px;
+}
+.cd-settings {
+  align-items: center;
+}
+.cd-settings > .cd-top {
+  width: 100%;
+  max-width: 560px;
+}
+.cd-settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  width: 100%;
+  max-width: 560px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.cd-settings-card {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+}
+.cd-settings-card h2 {
+  font-size: 20px;
+}
+.cd-settings-card small {
+  color: var(--ink-soft);
+}
+.cd-app .cd-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap);
+  padding: 0;
+  background: none;
+  font-size: 18px;
+  text-align: left;
+}
+.cd-switch span {
+  flex: 1;
+}
+.cd-switch b {
+  width: 68px;
+  padding: 7px 0 9px;
+  border-radius: 20px;
+  background: #e9dcc4;
+  box-shadow: inset 0 -3px 0 var(--edge);
+  color: var(--ink-soft);
+  text-align: center;
+}
+.cd-switch[aria-pressed="true"] b {
+  background: var(--green);
+  box-shadow: inset 0 -3px 0 var(--green-edge);
+  color: #fff;
+}
+.cd-names {
+  max-height: 30vh;
+  margin: 0 0 10px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  font-size: 20px;
+  font-weight: 900;
+}
+.cd-modal-card p {
+  margin-bottom: 14px;
+}
+.cd-screen.cd-oops {
+  align-items: center;
+  justify-content: center;
+}
+.cd-oops-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(340px, 100%);
+  text-align: center;
+}
+.cd-no3d {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  max-width: 340px;
+  text-align: center;
+}
+@media (orientation: landscape) and (min-width: 640px) {
+  .cd-settings > .cd-top,
+  .cd-settings-body {
+    max-width: 760px;
+  }
+  .cd-settings-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}

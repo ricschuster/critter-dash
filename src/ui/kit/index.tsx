@@ -2,7 +2,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { Terrain } from "../../core/types";
-import { isMuted, setMuted } from "../../view/sound";
 import { TerrainIcon } from "../icons";
 import { Coin, Icon, type IconName, Star } from "./icons";
 
@@ -49,25 +48,6 @@ export function Button(p: ButtonProps) {
         <span class="cd-btn-text">{p.children}</span>
       )}
       {!!p.badge && <span class="cd-badge">{p.badge}</span>}
-    </button>
-  );
-}
-
-/** Turns all sound off and on; the choice is kept on the device. */
-export function SoundButton() {
-  const [off, setOff] = useState(() => isMuted());
-  return (
-    <button
-      type="button"
-      class="cd-btn white round"
-      aria-label="Sound"
-      aria-pressed={!off}
-      onClick={() => {
-        setMuted(!off);
-        setOff(!off);
-      }}
-    >
-      <Icon name={off ? "mute" : "sound"} size={26} />
     </button>
   );
 }

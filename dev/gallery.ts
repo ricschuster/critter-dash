@@ -62,6 +62,8 @@ const COLOURS: Record<string, string> = {
   goat: "#f3e8d6",
   "red-panda": "#cf4f25",
   puffin: "#2f3a56",
+  hedgehog: "#96603f",
+  "barn-owl": "#dc9c42",
 };
 const POSES: Pose[] = ["idle", "run", "swim", "climbUp", "lip", "glide"];
 const SHEETS = [

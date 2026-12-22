@@ -422,6 +422,86 @@ export function on(shape: Shape, dir: V3, lift = 0, from: V3 = [0, 0, 0]): V3 {
   return [p.x, p.y, p.z];
 }
 
+export interface Quill {
+  /** Direction of its root from `from`. */
+  dir: V3;
+  length: number;
+  radius: number;
+}
+
+/**
+ * Soft chunky spines standing on a shape and leaning along `lean`; 30
+ * triangles each. `paint` gets t from 0 at the root to 1 at the tip.
+ */
+export function quills(
+  shape: Shape,
+  list: readonly Quill[],
+  lean: V3,
+  paint: (t: number) => Color,
+  from: V3 = [0, 0, 0],
+): BufferGeometry {
+  const o = v3(from);
+  const pos: Vector3[] = [];
+  const nor: Vector3[] = [];
+  const col: Color[] = [];
+  const index: number[] = [];
+  const segments = 6;
+  const rows = [
+    [0, 1],
+    [0.5, 0.82],
+    [0.86, 0.42],
+  ] as const;
+  for (const { dir, length, radius } of list) {
+    const root = cast(shape, o, v3(dir).normalize());
+    const out = slope(shape, root);
+    const axis = out.clone().add(v3(lean)).normalize();
+    root.addScaledVector(out, -radius * 0.6);
+    const side = new Vector3(0, 1, 0).cross(axis);
+    if (side.lengthSq() < 1e-3) side.set(1, 0, 0);
+    side.normalize();
+    const top = new Vector3().crossVectors(axis, side);
+    const base = pos.length;
+    rows.forEach(([t, k], i) => {
+      for (let j = 0; j < segments; j++) {
+        const a = (j / segments) * Math.PI * 2;
+        const n = side
+          .clone()
+          .multiplyScalar(Math.cos(a))
+          .addScaledVector(top, Math.sin(a));
+        pos.push(
+          root
+            .clone()
+            .addScaledVector(axis, length * t)
+            .addScaledVector(n, radius * k),
+        );
+        nor.push(n.addScaledVector(axis, 0.2 + 0.4 * i).normalize());
+        col.push(paint(t));
+        const row = base + i * segments;
+        const next = row + ((j + 1) % segments);
+        if (i < rows.length - 1)
+          index.push(
+            ...[row + j, next, next + segments],
+            ...[row + j, next + segments, row + j + segments],
+          );
+        else index.push(row + j, next, base + rows.length * segments);
+      }
+    });
+    pos.push(root.clone().addScaledVector(axis, length));
+    nor.push(axis);
+    col.push(paint(1));
+  }
+  return build(pos, nor, col, index);
+}
+
+/** Directions spread evenly over a ball. */
+export const spread = (n: number): V3[] =>
+  Array.from({ length: n }, (_, i) => {
+    const y = 1 - (2 * (i + 0.5)) / n;
+    const a = i * 2.39996;
+    const s = Math.sqrt(1 - y * y);
+    return [Math.cos(a) * s, y, Math.sin(a) * s];
+  });
+
 export function mirror(g: BufferGeometry): BufferGeometry {
   const m = g.clone();
   for (const name of ["position", "normal"]) {

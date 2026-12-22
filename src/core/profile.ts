@@ -15,8 +15,9 @@ import {
   TIER_INFO,
 } from "./gadgets";
 import { emptyHabitat, type Habitat } from "./habitat";
+import { emptyModes, type ModesState } from "./modes/state";
 import { racerFor, SIM_CONFIG, simulateRace } from "./simulation";
-import type { Critter, Gadget, RuleId, Terrain, Track } from "./types";
+import type { Critter, Gadget, RuleId, Team, Terrain, Track } from "./types";
 
 export interface OwnedCritter {
   speciesId: string;
@@ -38,6 +39,8 @@ export interface Profile {
   name: string;
   /** Species id shown on the players screen. */
   face: string;
+  /** The player's name has been offered to their critter (old saves once). */
+  named: boolean;
   coins: number;
   critters: OwnedCritter[];
   /** Species id. */
@@ -62,6 +65,8 @@ export interface Profile {
   practice: Practice | null;
   trophies: string[];
   seenHints: string[];
+  /** Progress in the race modes beside the cups. */
+  modes: ModesState;
 }
 
 export function newCritter(speciesId: string, skill?: number): OwnedCritter {
@@ -80,18 +85,43 @@ export function newCritter(speciesId: string, skill?: number): OwnedCritter {
   };
 }
 
-/** A new player's profile: the starter species and the four sprout gadgets. */
+export const MAX_NAME = 16;
+
+/** Whole characters, so that no emoji or flag is cut in half. */
+function characters(text: string): string[] {
+  if (typeof Intl.Segmenter !== "function") return [...text];
+  return Array.from(new Intl.Segmenter().segment(text), (s) => s.segment);
+}
+
+/** A name as it is kept: trimmed, not too long, never empty. */
+export function cleanName(name: unknown): string {
+  let kept = "";
+  for (const c of characters(typeof name === "string" ? name.trim() : "")) {
+    if (kept.length + c.length > MAX_NAME) break;
+    kept += c;
+  }
+  return kept.trim() || "Player";
+}
+
+/**
+ * A new player's profile: the starter species and the four sprout gadgets.
+ * The starter of their face takes the typed name.
+ */
 export function newProfile(id: string, name: string, face: string): Profile {
   const faceId = findSpecies(face) ? face : (STARTER_SPECIES[0] as string);
+  const active = STARTER_SPECIES.includes(faceId)
+    ? faceId
+    : (STARTER_SPECIES[0] as string);
   return {
     id,
     name,
     face: faceId,
+    named: true,
     coins: 0,
-    critters: STARTER_SPECIES.map((s) => newCritter(s)),
-    activeCritter: STARTER_SPECIES.includes(faceId)
-      ? faceId
-      : (STARTER_SPECIES[0] as string),
+    critters: STARTER_SPECIES.map((s) =>
+      s === active ? { ...newCritter(s), name } : newCritter(s),
+    ),
+    activeCritter: active,
     gadgets: Object.fromEntries(
       GADGETS.filter((g) => g.tier === "sprout").map((g) => [g.id, 1]),
     ),
@@ -107,6 +137,7 @@ export function newProfile(id: string, name: string, face: string): Profile {
     practice: null,
     trophies: [],
     seenHints: [],
+    modes: emptyModes(),
   };
 }
 
@@ -119,6 +150,22 @@ export function findOwned(
 
 export function activeOwned(p: Profile): OwnedCritter {
   return findOwned(p, p.activeCritter) ?? (p.critters[0] as OwnedCritter);
+}
+
+/** A new name for an owned critter; a blank one changes nothing. */
+export function renameCritter(
+  p: Profile,
+  speciesId: string,
+  name: string,
+): Profile {
+  const owned = findOwned(p, speciesId);
+  if (!owned || name.trim() === "") return p;
+  const next = cleanName(name);
+  if (next === owned.name) return p;
+  return {
+    ...p,
+    critters: p.critters.map((c) => (c === owned ? { ...c, name: next } : c)),
+  };
 }
 
 /** The training ceiling: that of the highest open cup. */
@@ -211,20 +258,25 @@ function secondsSaved(
   track: Track,
   critter: Critter,
   rule?: RuleId,
+  team?: Team,
 ): number {
-  const input = { track, seed: 1, entries: [{ critter, gadget, lane: 0 }] };
+  const entry = { critter, gadget, lane: 0 };
+  const entries = [team ? { ...entry, team } : entry];
+  const input = { track, seed: 1, entries };
   const result = simulateRace(rule ? { ...input, rule } : input, CALM);
   return racerFor(result, 0).gadgetSaved;
 }
 
 /**
  * Seconds a gadget saves a middling critter on a track; higher matches better,
- * 0 means it never fires. For sorting and marking the gadget cards.
+ * 0 means it never fires. For sorting and marking the gadget cards. In a relay
+ * the team given races instead of the middling critter.
  */
 export function matchScore(
   gadget: Gadget,
   track: Track,
   rule?: RuleId,
+  team?: Team,
 ): number {
   const v = 0.6 * track.cupCeiling;
   const critter: Critter = {
@@ -234,21 +286,25 @@ export function matchScore(
     colour: "#888888",
     stats: { run: v, swim: v, climb: v, fly: v },
   };
-  return secondsSaved(gadget, track, critter, rule);
+  return secondsSaved(gadget, track, critter, rule, team);
 }
 
-/** The owned gadget, at its level, that helps the active critter most here. */
+/**
+ * The owned gadget, at its level, that helps the active critter most here, or
+ * the relay team when one is given.
+ */
 export function bestOwnedGadget(
   p: Profile,
   track: Track,
   rule?: RuleId,
+  team?: Team,
 ): Gadget | null {
   const critter = toRaceCritter(p, activeOwned(p));
   let best: Gadget | null = null;
   let bestSaved = -1;
   for (const [id, level] of Object.entries(p.gadgets)) {
     const gadget = gadgetAtLevel(id, level);
-    const saved = secondsSaved(gadget, track, critter, rule);
+    const saved = secondsSaved(gadget, track, critter, rule, team);
     if (saved > bestSaved) {
       best = gadget;
       bestSaved = saved;

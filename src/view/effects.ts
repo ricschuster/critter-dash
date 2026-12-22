@@ -12,6 +12,7 @@ import {
   ShaderMaterial,
   Vector2,
 } from "three";
+import { isCalm } from "./calm";
 import type { Spot } from "./environment";
 
 export type ParticleKind =
@@ -215,6 +216,9 @@ const RECIPES: Record<ParticleKind, Recipe> = {
   },
 };
 
+/** Most confetti pieces at once with calm effects. */
+const CALM_CONFETTI = 8;
+
 export function createEffects(opts: EffectsOptions = {}): Effects {
   const cap = opts.capacity ?? 420;
   const pos = new Float32Array(cap * 3);
@@ -335,7 +339,9 @@ void main() {
   return {
     object,
     burst(kind, position, amount, colour) {
-      const n = amount ?? RECIPES[kind].burst;
+      let n = amount ?? RECIPES[kind].burst;
+      // Calm effects: a sprinkle of confetti, not a flood.
+      if (kind === "confetti" && isCalm()) n = Math.min(n, CALM_CONFETTI);
       for (let k = 0; k < n; k++) emit(kind, position, 1, colour);
     },
     trail(kind, position, dt = 1 / 60) {

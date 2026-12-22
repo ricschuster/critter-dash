@@ -9,6 +9,8 @@ import {
   validateCritter,
 } from "../../src/core/critters";
 import type { Critter, Species, Terrain } from "../../src/core/types";
+import { SPECIES_IDS } from "../../src/view/critters/species";
+import { QUIRK_IDS } from "../../src/view/quirks";
 
 const sp = (id: string): Species => {
   const s = SPECIES.find((x) => x.id === id);
@@ -32,7 +34,7 @@ describe("species leanings", () => {
   });
 });
 
-describe("the eight species", () => {
+describe("the ten species", () => {
   it("have names, colours and one helpful and one silly quirk", () => {
     expect(SPECIES.map((s) => s.name)).toEqual([
       "Bodo",
@@ -43,6 +45,8 @@ describe("the eight species", () => {
       "Gus",
       "Ruby",
       "Pip",
+      "Hazel",
+      "Otto",
     ]);
     for (const s of SPECIES) {
       expect(s.colour).toMatch(/^#[0-9a-f]{6}$/);
@@ -50,7 +54,10 @@ describe("the eight species", () => {
       expect(s.quirks.map((q) => q.helpful)).toEqual([true, false]);
     }
     const quirks = SPECIES.flatMap((s) => s.quirks.map((q) => q.id));
-    expect(new Set(quirks).size).toBe(16);
+    expect(new Set(quirks).size).toBe(20);
+    // Every quirk has its joke in the race view, and no joke is left over.
+    expect([...QUIRK_IDS].sort()).toEqual([...quirks].sort());
+    expect([...SPECIES_IDS].sort()).toEqual(SPECIES.map((s) => s.id).sort());
   });
   it("start at 7, 6, 5 and 4", () => {
     expect(startingStats(sp("fox"))).toEqual({

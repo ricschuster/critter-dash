@@ -1,3 +1,4 @@
+import { useState } from "preact/hooks";
 import { power, TERRAINS } from "../../core/critters";
 import {
   activeOwned,
@@ -12,20 +13,22 @@ import {
   CoinPill,
   CritterFace,
   Icon,
-  SoundButton,
   StatBar,
 } from "../../ui/kit";
 import { CritterArrows } from "../CritterArrows";
 import { shopReady, upgradesReady } from "../collect";
 import { useCritterStage } from "../critterStage";
 import { homeHint, TRAIN_HINT } from "../hints";
+import { hubOpen } from "../history";
+import { RenameCritter } from "../RenameCritter";
 import type { ScreenProps } from "./index";
 
 export function Home({ store, profile }: ScreenProps<"home">) {
   const owned = activeOwned(profile);
   const critter = toRaceCritter(profile, owned);
-  const { stage, shown } = useCritterStage(profile, critter);
+  const { stage, shown, no3d } = useCritterStage(profile, critter);
   const hint = homeHint(profile);
+  const [renaming, setRenaming] = useState(false);
   return (
     <div class="cd-screen cd-home">
       <div class={`cd-stage${shown ? " shown" : ""}`} ref={stage} />
@@ -44,14 +47,40 @@ export function Home({ store, profile }: ScreenProps<"home">) {
             </span>
           )}
         </button>
-        <SoundButton />
+        <Button
+          size="round"
+          icon="settings"
+          label="Settings"
+          onClick={() => store.go({ id: "settings" })}
+        />
         <CoinPill coins={profile.coins} />
       </header>
       <CritterArrows store={store} />
+      {no3d && (
+        <Card class="cd-no3d">
+          This device cannot draw 3D right now, so there are no pictures or
+          races.
+        </Card>
+      )}
+      {renaming && (
+        <RenameCritter
+          key={owned.speciesId}
+          store={store}
+          critter={owned}
+          onClose={() => setRenaming(false)}
+        />
+      )}
       <div class="cd-home-panel">
         <Card class="cd-critter-card">
           <div class="cd-critter-head">
             <h1>{owned.name}</h1>
+            <Button
+              size="round"
+              icon="edit"
+              class="cd-rename"
+              label={`Rename ${owned.name}`}
+              onClick={() => setRenaming(true)}
+            />
             <span class="cd-power">
               Power <b>{power(critter)}</b>
             </span>
@@ -73,7 +102,7 @@ export function Home({ store, profile }: ScreenProps<"home">) {
           icon="flag"
           class="cd-race-btn"
           hint={hint.go === "race"}
-          onClick={() => store.go({ id: "cups" })}
+          onClick={() => store.go({ id: hubOpen(profile) ? "races" : "cups" })}
         >
           Race
         </Button>

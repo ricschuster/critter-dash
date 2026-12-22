@@ -1,11 +1,21 @@
 /**
  * Simulated players go from a new profile through all six cups (not a gate).
- * `npm run playthrough`, `PLAY_SEEDS=200` for more.
+ * `npm run playthrough`, `PLAY_SEEDS=200` for more. The "mixing" players also
+ * race the other modes between cup races.
  */
 import { COSMETIC_IDS } from "../src/core/cosmetics";
 import { STARTER_SPECIES, TERRAINS } from "../src/core/critters";
 import { CUPS, cupRaceInput, PLAYER_LANE } from "../src/core/cups";
 import { findGadget } from "../src/core/gadgets";
+import {
+  GOLD,
+  planRace,
+  type RaceRef,
+  raceInput,
+  refOpen,
+  settle,
+  TRAIL_STEPS,
+} from "../src/core/modes";
 import {
   activeOwned,
   applyRace,
@@ -40,7 +50,16 @@ interface Sim {
   odds: readonly [number, number, number];
   /** Races with each new friend from the moment it joins. */
   swaps: boolean;
+  /** Also races the other modes. */
+  mixes?: boolean;
 }
+
+/** A wild race before every this many cup races. */
+const WILD_EVERY = 4;
+/** Trail races and relays before a cup race, while some are waiting. */
+const SIDE_PER_RACE = 2;
+/** A trail race or relay is raced again once if the first gave no gold. */
+const SIDE_TRIES = 2;
 
 const CASUAL = [0.45, 0.45, 0.1] as const;
 const GOOD = [0.05, 0.45, 0.5] as const;
@@ -49,6 +68,8 @@ const PLAYERS: Record<string, Sim> = {
   good: { odds: GOOD, swaps: false },
   "casual, swapping": { odds: CASUAL, swaps: true },
   "good, swapping": { odds: GOOD, swaps: true },
+  "casual, mixing": { odds: CASUAL, swaps: false, mixes: true },
+  "good, mixing": { odds: GOOD, swaps: false, mixes: true },
 };
 
 interface CupTally {
@@ -57,6 +78,9 @@ interface CupTally {
   retries: number;
   worst: number;
   earned: number;
+  /** Races outside the cups. */
+  side: number;
+  cosmetics: number;
   unspent: number;
   gadgets: number;
   species: number;
@@ -69,6 +93,8 @@ const zero = (): CupTally => ({
   retries: 0,
   worst: 0,
   earned: 0,
+  side: 0,
+  cosmetics: 0,
   unspent: 0,
   gadgets: 0,
   species: 0,
@@ -125,7 +151,28 @@ function stars(rng: Rng, odds: readonly [number, number, number]): Stars {
   return roll < odds[0] ? 1 : roll < odds[0] + odds[1] ? 2 : 3;
 }
 
-function play(seed: number, { odds, swaps }: Sim) {
+/** Every trail race and relay, by cup. */
+const SIDE_REFS: readonly RaceRef[] = CUPS.flatMap((_, step) => [
+  ...(step < TRAIL_STEPS
+    ? TERRAINS.map((terrain) => ({ mode: "trail" as const, terrain, step }))
+    : []),
+  ...(step > 0 ? [{ mode: "relay" as const, step: step - 1 }] : []),
+]);
+
+function medalOf(p: Profile, ref: RaceRef): number {
+  if (ref.mode === "trail") return p.modes.trails[ref.terrain][ref.step] ?? 0;
+  return ref.mode === "relay" ? (p.modes.relays[ref.step] ?? 0) : 0;
+}
+
+function sideRace(p: Profile, ref: RaceRef, rng: Rng) {
+  const { track, rule } = planRace(p, ref);
+  const gadget = bestOwnedGadget(p, track, rule);
+  const input = raceInput(p, ref, gadget, Math.floor(rng.next() * 2 ** 31));
+  return settle(p, ref, racerFor(simulateRace(input), PLAYER_LANE).place);
+}
+
+function play(seed: number, { odds, swaps, mixes }: Sim) {
+  const tried = new Map<RaceRef, number>();
   const rng = createRng(hashSeed(seed, 0, "playthrough"));
   const starter = STARTER_SPECIES[seed % STARTER_SPECIES.length] as string;
   let p = selectCritter(newProfile(`sim${seed}`, "Sim", starter), starter);
@@ -149,6 +196,30 @@ function play(seed: number, { odds, swaps }: Sim) {
       p = out.profile;
       tally.earned += out.coins;
       tally.runs++;
+    }
+    if (mixes) {
+      const waiting = SIDE_REFS.filter(
+        (ref) =>
+          refOpen(p, ref) &&
+          medalOf(p, ref) < GOLD &&
+          (tried.get(ref) ?? 0) < SIDE_TRIES,
+      )
+        // Everything once before anything twice.
+        .sort((a, b) => (tried.get(a) ?? 0) - (tried.get(b) ?? 0))
+        .slice(0, SIDE_PER_RACE);
+      const wild: RaceRef = {
+        mode: "wild",
+        seed: Math.floor(rng.next() * 2 ** 31),
+      };
+      if (total % WILD_EVERY === WILD_EVERY - 1 && refOpen(p, wild))
+        waiting.push(wild);
+      for (const ref of waiting) {
+        tried.set(ref, (tried.get(ref) ?? 0) + 1);
+        const out = sideRace(p, ref, rng);
+        p = out.profile;
+        tally.earned += out.coins;
+        tally.side++;
+      }
     }
     p = spend(p, cupRace.track);
     const gadget = bestOwnedGadget(p, cupRace.track, cupRace.rule);
@@ -191,6 +262,7 @@ function play(seed: number, { odds, swaps }: Sim) {
       tally.unspent = p.coins;
       tally.gadgets = Object.keys(p.gadgets).length;
       tally.species = p.critters.length;
+      tally.cosmetics = p.cosmetics.length;
     }
   }
   return { cups, won };
@@ -202,7 +274,7 @@ for (const [name, sim] of Object.entries(PLAYERS)) {
   const finished = runs.filter((r) => r.won === CUPS.length).length;
   console.log(`\n${name} player, ${SEEDS} seeds, ${finished} won all cups`);
   console.log(
-    "  cup            runs  races retries worst >4 tries  earned unspent gadgets species races/new",
+    "  cup            runs  races retries worst >4 tries  earned unspent gadgets species races/new  side  hats",
   );
   CUPS.forEach((cup, i) => {
     const done = runs
@@ -249,6 +321,14 @@ for (const [name, sim] of Object.entries(PLAYERS)) {
             0.01,
           ),
         10,
+        1,
+      )}${col(
+        mean((t) => t.side),
+        6,
+        1,
+      )}${col(
+        mean((t) => t.cosmetics),
+        6,
         1,
       )}`,
     );

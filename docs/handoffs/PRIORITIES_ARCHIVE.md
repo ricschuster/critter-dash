@@ -3,6 +3,12 @@
 Finished items and built-status detail moved out of `PRIORITIES.md`, newest first. Not
 read at session start; search it when you need the history of an item.
 
+## 2026-12-22
+
+- Beta `0.9.0-beta.1`: owner feedback on lane and names, race hub with four new
+  modes (Family Race is #57), Hazel and Otto, offline play, settings, error pages,
+  hand-started hosting workflow (`07_beta.md`, ADR 0004).
+
 ## 2026-12-21
 
 - Playable prototype built in one session (`06_prototype.md`): training rewards

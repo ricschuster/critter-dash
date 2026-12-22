@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { SPECIES } from "../../core/critters";
+import { STARTER_SPECIES } from "../../core/critters";
 import { CUPS } from "../../core/cups";
 import type { Profile } from "../../core/profile";
 import { MAX_NAME, MAX_PROFILES } from "../../core/save";
@@ -21,6 +21,13 @@ export function Players({ store }: ScreenProps<"players">) {
   useBack(store, form && profiles.length > 0 ? () => setAdding(false) : null);
   return (
     <div class="cd-screen cd-players" style={themeVars("meadow")}>
+      <Button
+        size="round"
+        icon="settings"
+        label="Settings"
+        class="cd-corner"
+        onClick={() => store.go({ id: "settings" })}
+      />
       <Hills />
       <h1 class="cd-logo">
         <span>Critter</span> <span>Dash</span>
@@ -192,21 +199,22 @@ function NewPlayer(p: {
   onCancel: (() => void) | null;
 }) {
   const [name, setName] = useState("");
-  const [face, setFace] = useState(SPECIES[0]?.id ?? "");
+  const [face, setFace] = useState(STARTER_SPECIES[0] ?? "");
   const ready = name.trim() !== "";
   return (
     <Card class="cd-new-player">
+      <h2>Pick your critter</h2>
       <div class="cd-faces">
-        {SPECIES.map((s) => (
+        {STARTER_SPECIES.map((s) => (
           <button
             type="button"
-            key={s.id}
-            class={`cd-face-pick${s.id === face ? " on" : ""}`}
-            aria-label={s.id.replaceAll("-", " ")}
-            aria-pressed={s.id === face}
-            onClick={() => setFace(s.id)}
+            key={s}
+            class={`cd-face-pick${s === face ? " on" : ""}`}
+            aria-label={s.replaceAll("-", " ")}
+            aria-pressed={s === face}
+            onClick={() => setFace(s)}
           >
-            <CritterFace speciesId={s.id} />
+            <CritterFace speciesId={s} />
           </button>
         ))}
       </div>
@@ -220,8 +228,8 @@ function NewPlayer(p: {
           type="text"
           value={name}
           maxLength={MAX_NAME}
-          placeholder="Your name"
-          aria-label="Your name"
+          placeholder="Name your critter"
+          aria-label="Name your critter"
           autocomplete="off"
           enterkeyhint="go"
           onInput={(e) => setName(e.currentTarget.value)}

@@ -253,6 +253,7 @@ test("back asks in a race, and players can be renamed and deleted", async ({
   await button(page, /^Mia/).click();
   await onScreen(page, "home");
   await button(page, "Race").click();
+  await button(page, "Cups").click();
   await button(page, /^Race 1/).click();
   await button(page, "Go!").click();
   await page.waitForFunction(() => window.__critterDash?.phase === "countdown");
@@ -260,6 +261,8 @@ test("back asks in a race, and players can be renamed and deleted", async ({
   await expect(page.getByRole("dialog")).toBeVisible();
   await button(page, "Leave").click();
   await onScreen(page, "cups");
+  await page.goBack();
+  await onScreen(page, "races");
   await page.goBack();
   await onScreen(page, "home");
 

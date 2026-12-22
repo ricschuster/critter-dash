@@ -10,6 +10,7 @@ import {
   buildRaceInput,
   parseRaceOptions,
   randomSeed,
+  reviewPlayers,
   yourLane,
 } from "../view/raceOptions";
 import { createScene } from "../view/scene";
@@ -26,6 +27,7 @@ const opts = parseRaceOptions(params);
 const jumpToResults = opts.auto && params.has("results");
 const showFps = params.has("fps");
 const reviewCam = opts.cam !== "chase";
+const players = reviewPlayers(opts);
 let scene = createScene(app, opts);
 
 let result: RaceResult | null = null;
@@ -64,6 +66,7 @@ function publish() {
           ? {
               result,
               mine: yourLane(opts),
+              players,
               getTime: () => scene.raceTime,
               subscribe: subscribeHud,
             }

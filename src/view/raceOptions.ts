@@ -2,10 +2,13 @@
  * URL options for the race view (docs/design/04_race_slice.md, "Race view").
  * Pure: no DOM access, takes a query string or URLSearchParams.
  */
-import { M1_CRITTERS } from "../core/critters";
+import { findSpecies, M1_CRITTERS, SPECIES, TERRAINS } from "../core/critters";
+import { PLAYER_LANE } from "../core/cups";
 import { findGadget, PUFF_FLOATIES } from "../core/gadgets";
+import { sectionType } from "../core/sections";
 import { TRACKS } from "../core/tracks";
-import type { Critter, RaceInput, Track } from "../core/types";
+import type { Critter, Entry, RaceInput, Team, Track } from "../core/types";
+import { FAMILY_COLOURS } from "./family";
 import { at } from "./trackPath";
 
 export type CamMode = "chase" | "side" | "start";
@@ -24,6 +27,10 @@ export interface RaceOptions {
   at: number | null;
   /** Review cameras; "chase" is the game. */
   cam: CamMode;
+  /** `?relay`: every lane is a made-up team. */
+  relay?: boolean;
+  /** `?family=<n>`: this many made-up players, 2 to 6. */
+  family?: number;
 }
 
 export const DEFAULT_TRACK_ID = "meadow-mix";
@@ -56,6 +63,12 @@ export function parseRaceOptions(
 
   const gadgetId = findGadget(p.get("gadget") ?? "")?.id;
   const autoRaw = p.get("auto");
+  const relayRaw = p.get("relay");
+  const familyRaw = Number(p.get("family"));
+  const family =
+    Number.isInteger(familyRaw) && familyRaw >= 2 && familyRaw <= 6
+      ? familyRaw
+      : null;
   return {
     trackId,
     critterId,
@@ -65,6 +78,8 @@ export function parseRaceOptions(
     auto: autoRaw !== null && autoRaw !== "0" && autoRaw !== "false",
     at: atSec,
     cam,
+    ...(relayRaw !== null && relayRaw !== "0" ? { relay: true } : {}),
+    ...(family ? { family } : {}),
   };
 }
 
@@ -76,8 +91,8 @@ export function trackFor(opts: RaceOptions): Track {
   return TRACKS.find((t) => t.id === opts.trackId) ?? at(TRACKS, 0);
 }
 
-/** Your critter always races in lane 3, index 2 (owner ruling, as in the reference game). */
-export const YOUR_LANE = 2;
+/** Your critter always races in the fourth lane (owner ruling). */
+export const YOUR_LANE = PLAYER_LANE;
 
 export function yourLane(_opts?: RaceOptions): number {
   return YOUR_LANE;
@@ -101,17 +116,69 @@ export function raceCritters(
   return laneOrder(critterId);
 }
 
-/** All six racers in lanes 0 to 5; only your critter carries the gadget. */
+/** Lanes of the made-up family, the first of them yours, then the closest. */
+const FAMILY_LANES = [YOUR_LANE, 2, 4, 1, 5, 0];
+const FAMILY_NAMES = ["Mia", "Papa", "Juno", "Grandma", "Theo", "Mum"];
+
+/** The made-up players of `?family=<n>`; none without it. */
+export function reviewPlayers(
+  opts: RaceOptions,
+): { lane: number; name: string; colour: string }[] {
+  return FAMILY_NAMES.slice(0, opts.family ?? 0).map((name, i) => ({
+    lane: FAMILY_LANES[i] as number,
+    name,
+    colour: FAMILY_COLOURS[i] as string,
+  }));
+}
+
+/**
+ * A made-up relay team: the lane's critter takes the leg it likes best, and
+ * three other species the rest. Yours wear hats, to see them follow.
+ */
+function reviewTeam(critter: Critter, lane: number, hats: boolean): Team {
+  const own = findSpecies(critter.speciesId)?.strong ?? "run";
+  const others = SPECIES.filter((s) => s.id !== critter.speciesId);
+  const friends = TERRAINS.map((t, i): Critter => {
+    if (t === own) return critter;
+    const s = at(others, (lane * 3 + i) % others.length);
+    return {
+      id: s.id,
+      name: s.name,
+      speciesId: s.id,
+      colour: s.colour,
+      stats: critter.stats,
+    };
+  });
+  const hatted = friends.map((c, i) =>
+    hats ? { ...c, hat: at(["party-hat", "beanie", "crown"], i % 3) } : c,
+  );
+  const [run, swim, climb, fly] = hatted as [
+    Critter,
+    Critter,
+    Critter,
+    Critter,
+  ];
+  return { run, swim, climb, fly };
+}
+
+/**
+ * All six racers in lanes 0 to 5; only your critter carries the gadget (and in
+ * a family race the other players' too).
+ */
 export function buildRaceInput(opts: RaceOptions, seed: number): RaceInput {
   const mine = yourLane(opts);
   const gadget = findGadget(opts.gadgetId ?? "") ?? PUFF_FLOATIES;
+  const track = trackFor(opts);
+  const first = sectionType(at(track.sections, 0).kind).terrain;
+  const players = new Set([mine, ...reviewPlayers(opts).map((p) => p.lane)]);
   return {
-    track: trackFor(opts),
+    track,
     seed,
-    entries: laneOrder(opts.critterId).map((critter, lane) => ({
-      critter,
-      lane,
-      gadget: opts.gadget && lane === mine ? gadget : null,
-    })),
+    entries: laneOrder(opts.critterId).map((critter, lane): Entry => {
+      const carried = opts.gadget && players.has(lane) ? gadget : null;
+      if (!opts.relay) return { critter, lane, gadget: carried };
+      const team = reviewTeam(critter, lane, lane === mine);
+      return { critter: team[first], team, lane, gadget: carried };
+    }),
   };
 }

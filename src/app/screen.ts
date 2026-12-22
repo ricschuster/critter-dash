@@ -1,4 +1,5 @@
 /** Every screen of the game and what it needs to open. */
+import type { RaceRef } from "../core/modes";
 import type { Terrain } from "../core/types";
 import type { Settlement } from "./raceRun";
 
@@ -9,14 +10,21 @@ export type Screen =
   | { id: "train"; terrain?: Terrain }
   /** The highest open cup when left out. */
   | { id: "cups"; cup?: number }
-  | { id: "setup"; cup: number; race: number }
-  | { id: "race"; cup: number; race: number; gadgetId: string; seed: number }
+  /** The race hub: which mode? */
+  | { id: "races" }
+  /** The trail of the active critter's best skill when left out. */
+  | { id: "trails"; terrain?: Terrain }
+  | { id: "relays" }
+  | { id: "setup"; ref: RaceRef }
+  /** `gadgetId` is not used in a family race, where the ref has them all. */
+  | { id: "race"; ref: RaceRef; gadgetId: string; seed: number }
   | { id: "results"; settlement: Settlement }
   /** The last cup is won. */
   | { id: "ending" }
   | { id: "gadgets" }
   | { id: "shop" }
-  | { id: "box" };
+  | { id: "box" }
+  | { id: "settings" };
 
 export type ScreenId = Screen["id"];
 export type ScreenOf<K extends ScreenId> = Extract<Screen, { id: K }>;

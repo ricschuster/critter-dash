@@ -1,7 +1,8 @@
 /** Fires your critter's race sounds once each: splash, whoosh, quirk, cheer. */
 import { racerFor } from "../core/simulation";
 import type { RaceResult } from "../core/types";
-import { blip, boop, cheer, splash, whoosh } from "./sound";
+import { relayLegs } from "./relay";
+import { blip, boop, cheer, splash, swap, whoosh } from "./sound";
 import type { Phase } from "./trackPath";
 
 /** Start times of your gadget uses, also when one follows right on another. */
@@ -16,7 +17,7 @@ interface Cue {
   play: () => void;
 }
 
-/** Whooshes and quirk sounds of your critter, in time order. */
+/** Whooshes, quirk and relay swap sounds of your critter, in time order. */
 function cuesFor(result: RaceResult, mine: number): Cue[] {
   const cues = gadgetUseTimes(result, mine).map(
     (time): Cue => ({ time, play: whoosh }),
@@ -24,6 +25,8 @@ function cuesFor(result: RaceResult, mine: number): Cue[] {
   for (const e of result.events)
     if (e.type === "quirk" && e.lane === mine)
       cues.push({ time: e.time, play: e.helpful ? blip : boop });
+  for (const leg of relayLegs(result, mine).slice(1))
+    cues.push({ time: leg.time, play: swap });
   return cues.sort((a, b) => a.time - b.time);
 }
 

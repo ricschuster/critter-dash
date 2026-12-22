@@ -1,4 +1,4 @@
-/** Pictures of critters and gadgets, drawn one per frame so screens open fast. */
+/** Pictures of critters and gadgets, drawn a few per frame so screens open fast. */
 import { useEffect, useState } from "preact/hooks";
 import { findSpecies } from "../../core/critters";
 import {
@@ -9,18 +9,82 @@ import {
 } from "../../view/portraits";
 import "./portraits.css";
 
+/** After this long in one frame the rest waits for the next (ms). */
+const FRAME_MS = 8;
+
 const done = new Map<string, string>();
 const queue: (() => void)[] = [];
 let running = false;
 
 function pump(): void {
-  const job = queue.shift();
-  if (!job) {
-    running = false;
-    return;
-  }
-  job();
+  const start = performance.now();
+  do {
+    const job = queue.shift();
+    if (!job) {
+      running = false;
+      return;
+    }
+    job();
+  } while (performance.now() - start < FRAME_MS);
   requestAnimationFrame(pump);
+}
+
+function enqueue(job: () => void): void {
+  queue.push(job);
+  if (running) return;
+  running = true;
+  requestAnimationFrame(pump);
+}
+
+/** An empty answer means no WebGL right now; the stand-in stays. */
+function drawInto(key: string, draw: () => string): void {
+  if (done.has(key)) return;
+  const url = draw();
+  if (url) done.set(key, url);
+}
+
+interface Look {
+  speciesId: string;
+  /** "#rrggbb"; the species' own colour when left out. */
+  colour?: string;
+  hat?: string | null | undefined;
+}
+
+function faceOf({ speciesId, colour, hat }: Look) {
+  const hex = colour ?? findSpecies(speciesId)?.colour ?? "#888888";
+  return {
+    hex,
+    key: `${speciesId}|${hex}|${hat ?? ""}`,
+    draw: () => critterPortrait(speciesId, hex, hat ?? undefined),
+  };
+}
+
+/**
+ * Draws the faces and the gadget a race will show, then calls `then`, also
+ * when there is no WebGL. Returns a way to call it off.
+ */
+export function drawAhead(
+  faces: readonly Look[],
+  gadgetId: string | undefined,
+  then: () => void,
+): () => void {
+  let wanted = true;
+  for (const face of faces) {
+    const { key, draw } = faceOf(face);
+    enqueue(() => {
+      if (wanted) drawInto(key, draw);
+    });
+  }
+  enqueue(() => {
+    if (wanted && gadgetId)
+      drawInto(`gadget|${gadgetId}`, () => gadgetPortrait(gadgetId));
+  });
+  enqueue(() => {
+    if (wanted) then();
+  });
+  return () => {
+    wanted = false;
+  };
 }
 
 function usePicture(key: string, draw: () => string): string {
@@ -28,17 +92,11 @@ function usePicture(key: string, draw: () => string): string {
   useEffect(() => {
     if (done.has(key)) return;
     let wanted = true;
-    queue.push(() => {
+    enqueue(() => {
       if (!wanted) return;
-      const url = done.get(key) ?? draw();
-      // An empty answer means no WebGL right now; the stand-in stays.
-      if (url) done.set(key, url);
+      drawInto(key, draw);
       setDrawn(key);
     });
-    if (!running) {
-      running = true;
-      requestAnimationFrame(pump);
-    }
     return () => {
       wanted = false;
     };
@@ -46,20 +104,9 @@ function usePicture(key: string, draw: () => string): string {
   return done.get(key) ?? "";
 }
 
-export function CritterFace({
-  speciesId,
-  colour,
-  hat,
-}: {
-  speciesId: string;
-  /** "#rrggbb"; the species' own colour when left out. */
-  colour?: string;
-  hat?: string | null | undefined;
-}) {
-  const hex = colour ?? findSpecies(speciesId)?.colour ?? "#888888";
-  const url = usePicture(`${speciesId}|${hex}|${hat ?? ""}`, () =>
-    critterPortrait(speciesId, hex, hat ?? undefined),
-  );
+export function CritterFace(look: Look) {
+  const { hex, key, draw } = faceOf(look);
+  const url = usePicture(key, draw);
   return (
     <span class="cd-pic">
       {url ? (

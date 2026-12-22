@@ -4,6 +4,7 @@ import type { Tier } from "../core/gadgets";
 import { sectionType } from "../core/sections";
 import { GADGET_FEST, positionAt } from "../core/simulation";
 import type { RaceResult, SectionKind } from "../core/types";
+import { friendFor, sectionAt, type TeamSlot, teamRow } from "./relay";
 
 export interface HudGadget {
   id: string;
@@ -30,6 +31,8 @@ export interface HudRacer {
   /** Distance along the track, 0 to 1. */
   frac: number;
   mine: boolean;
+  /** Family race: the player's colour round the face. */
+  ring?: string | undefined;
 }
 
 export interface HudSection {
@@ -46,6 +49,8 @@ export interface HudState {
   gadget: HudGadget | null;
   racers: HudRacer[];
   sections: HudSection[];
+  /** Your relay team, the racing friend lit; null without a team. */
+  team: TeamSlot[] | null;
 }
 
 /** Strip blocks, widths in proportion to each section's reference seconds. */
@@ -64,6 +69,7 @@ export function hudState(
   result: RaceResult,
   mine: number,
   time: number,
+  players: readonly { lane: number; colour: string }[] = [],
 ): HudState {
   const me = result.racers.find((r) => r.lane === mine);
   if (!me) throw new Error(`no racer in lane ${mine}`);
@@ -130,17 +136,27 @@ export function hudState(
     };
   }
 
-  const racers = result.input.entries.map((e) => ({
-    lane: e.lane,
-    colour: e.critter.colour,
-    speciesId: e.critter.speciesId,
-    hat: e.critter.hat,
-    frac: Math.min(
-      1,
-      Math.max(0, (dist.get(e.lane) ?? 0) / result.trackLength),
-    ),
-    mine: e.lane === mine,
-  }));
+  const terrainOf = (lane: number) => {
+    const s = result.input.track.sections[sectionAt(result, lane, time)];
+    return sectionType(s?.kind ?? "run").terrain;
+  };
+  const racers = result.input.entries.map((e): HudRacer => {
+    // In a relay the face is that of the friend who races now.
+    const friend = e.team ? friendFor(e, terrainOf(e.lane)) : e.critter;
+    const ring = players.find((p) => p.lane === e.lane)?.colour;
+    return {
+      lane: e.lane,
+      colour: friend.colour,
+      speciesId: friend.speciesId,
+      hat: friend.hat,
+      frac: Math.min(
+        1,
+        Math.max(0, (dist.get(e.lane) ?? 0) / result.trackLength),
+      ),
+      mine: e.lane === mine,
+      ...(ring ? { ring } : {}),
+    };
+  });
 
   return {
     place,
@@ -148,6 +164,7 @@ export function hudState(
     gadget,
     racers,
     sections: hudSections(result),
+    team: entry ? teamRow(entry, terrainOf(mine)) : null,
   };
 }
 

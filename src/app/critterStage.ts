@@ -4,6 +4,7 @@ import type { HabitatSpot } from "../core/habitat";
 import { activeOwned, type Profile, toRaceCritter } from "../core/profile";
 import { selectCritter } from "../core/rewards";
 import type { Critter } from "../core/types";
+import { MAX_SCENES, useContextLoss } from "../ui/useContextLoss";
 import {
   createHomeScene,
   type Framing,
@@ -43,6 +44,10 @@ export function useCritterStage(
   const look = `${critter.speciesId}|${critter.colour}|${critter.hat ?? ""}`;
   const drawn = useRef(look);
 
+  /** Counts the scenes built: another after each lost context. */
+  const [round, setRound] = useState(0);
+  const [no3d, setNo3d] = useState(false);
+
   useEffect(() => {
     if (!stage.current) return;
     try {
@@ -51,15 +56,25 @@ export function useCritterStage(
         habitat,
         friends,
       });
+      drawn.current = look;
+      scene.current.look(tried?.spot ?? null);
     } catch {
       // No WebGL: the menu still works, over a plain sky.
+      setNo3d(true);
     }
     setShown(true);
     return () => {
       scene.current?.dispose();
       scene.current = null;
     };
-  }, []);
+  }, [round]);
+  useContextLoss(stage, () => {
+    scene.current?.dispose();
+    scene.current = null;
+    if (round + 1 >= MAX_SCENES) setNo3d(true);
+    // A frame comes only when the page is in sight again: the time to rebuild.
+    else requestAnimationFrame(() => setRound(round + 1));
+  });
   useEffect(() => {
     if (drawn.current === look) return;
     drawn.current = look;
@@ -75,7 +90,7 @@ export function useCritterStage(
   useEffect(() => {
     scene.current?.look(spot);
   }, [spot]);
-  return { stage, scene, shown };
+  return { stage, scene, shown, no3d };
 }
 
 /** Makes the critter before (-1) or after (1) the current one. */

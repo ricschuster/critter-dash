@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { activeOwned, toRaceCritter } from "../../core/profile";
 import { markHintSeen } from "../../core/rewards";
 import { Button, Icon } from "../../ui/kit";
+import { MAX_SCENES, useContextLoss } from "../../ui/useContextLoss";
 import { createEndingScene } from "../../view/endingScene";
 import { cheer } from "../../view/sound";
 import { ENDING_HINT } from "../hints";
@@ -10,16 +11,20 @@ import type { ScreenProps } from "./index";
 /** The last cup is won: everyone on the podium, once per player. */
 export function Ending({ store, profile }: ScreenProps<"ending">) {
   const stage = useRef<HTMLDivElement>(null);
+  const scene = useRef<ReturnType<typeof createEndingScene> | null>(null);
   const [shown, setShown] = useState(false);
+  /** Counts the scenes built: another after each lost context. */
+  const [round, setRound] = useState(0);
   useEffect(() => {
     store.update((p) => markHintSeen(p, ENDING_HINT));
     cheer();
+  }, []);
+  useEffect(() => {
     const winner = activeOwned(profile);
     const all = [winner, ...profile.critters.filter((c) => c !== winner)];
-    let scene: ReturnType<typeof createEndingScene> | null = null;
     try {
       if (stage.current)
-        scene = createEndingScene(
+        scene.current = createEndingScene(
           stage.current,
           all.map((c) => toRaceCritter(profile, c)),
         );
@@ -27,8 +32,18 @@ export function Ending({ store, profile }: ScreenProps<"ending">) {
       // No WebGL: the words still show, over a night sky.
     }
     setShown(true);
-    return () => scene?.dispose();
-  }, []);
+    return () => {
+      scene.current?.dispose();
+      scene.current = null;
+    };
+  }, [round]);
+  useContextLoss(stage, () => {
+    scene.current?.dispose();
+    scene.current = null;
+    // A frame comes only when the page is in sight again: the time to rebuild.
+    if (round + 1 < MAX_SCENES)
+      requestAnimationFrame(() => setRound(round + 1));
+  });
   return (
     <div class="cd-screen cd-ending">
       <div class={`cd-stage${shown ? " shown" : ""}`} ref={stage} />

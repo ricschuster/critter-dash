@@ -8,19 +8,27 @@ import { CUPS, RACES_PER_CUP } from "./cups";
 import { findGadget, TIER_INFO } from "./gadgets";
 import { cleanHabitat, findHabitatItem } from "./habitat";
 import {
+  cleanTeam,
+  earnedFriends,
+  emptyModes,
+  MEDALS,
+  type Medal,
+  type ModesState,
+} from "./modes/state";
+import {
   ceilingFor,
+  cleanName,
   newCritter,
   newProfile,
   type OwnedCritter,
   type Profile,
 } from "./profile";
-import { PRACTICE_RUNS } from "./rewards";
+import { PRACTICE_RUNS, PRIZE_START } from "./rewards";
 
 export const SAVE_KEY = "critter-dash-save";
 export const BACKUP_KEY = "critter-dash-save-backup";
 export const SAVE_VERSION = 1;
 export const MAX_PROFILES = 6;
-export const MAX_NAME = 16;
 const MAX_COINS = 1_000_000;
 
 export interface SaveData {
@@ -37,8 +45,7 @@ export function emptySave(): SaveData {
   return { version: SAVE_VERSION, profiles: [] };
 }
 
-export const cleanName = (name: unknown): string =>
-  (typeof name === "string" ? name.trim().slice(0, MAX_NAME) : "") || "Player";
+export { cleanName, MAX_NAME } from "./profile";
 
 export function createProfile(
   name: string,
@@ -69,6 +76,25 @@ const unique = (x: unknown, keep: (s: string) => boolean): string[] => [
   ),
 ];
 
+/** Medals of races whose cup is not open yet are dropped. */
+function cleanModes(raw: Raw, cup: number): ModesState {
+  const modes = emptyModes();
+  const medals = (x: unknown, open: number, base: Medal[]): Medal[] => {
+    const from = list(x);
+    return base.map((_, i) =>
+      i < open ? (MEDALS.find((m) => m === from[i]) ?? 0) : 0,
+    );
+  };
+  const trails = object(raw.trails);
+  for (const t of TERRAINS)
+    modes.trails[t] = medals(trails[t], cup + 1, modes.trails[t]);
+  modes.relays = medals(raw.relays, cup, modes.relays);
+  modes.streak = whole(raw.streak, 0, MAX_COINS);
+  modes.bestStreak = whole(raw.bestStreak, modes.streak, MAX_COINS);
+  modes.familyWins = whole(raw.familyWins, 0, MAX_COINS);
+  return modes;
+}
+
 function cleanProfile(raw: Raw, id: string): Profile {
   const base = newProfile(id, cleanName(raw.name), String(raw.face));
   const cup = whole(raw.cup, 0, CUPS.length - 1);
@@ -91,13 +117,19 @@ function cleanProfile(raw: Raw, id: string): Profile {
   );
   const top = ceilingFor({ ...base, cup });
 
+  // Species names: the new profile's own critter carries the player's name.
   const critters = new Map<string, OwnedCritter>(
-    base.critters.map((c) => [c.speciesId, c]),
+    base.critters.map((c) => [c.speciesId, newCritter(c.speciesId)]),
   );
   CUPS.forEach((c, i) => {
     if (steps[i] === RACES_PER_CUP && c.prizeSpecies)
       critters.set(c.prizeSpecies, newCritter(c.prizeSpecies));
   });
+  const rawModes = object(raw.modes);
+  const modes = cleanModes(rawModes, cup);
+  // Kept if owned (the loop below), and given back if earned but missing.
+  for (const id of earnedFriends(modes))
+    critters.set(id, newCritter(id, Math.round(PRIZE_START * top)));
   for (const entry of list(raw.critters)) {
     const c = object(entry);
     const species = findSpecies(String(c.speciesId));
@@ -117,13 +149,23 @@ function cleanProfile(raw: Raw, id: string): Profile {
     });
   }
 
+  const active = String(raw.activeCritter);
+  const activeCritter = critters.has(active) ? active : base.activeCritter;
+  // Once: saves from before names gave the player's name to no critter.
+  if (raw.named !== true) {
+    const theirs = critters.get(base.face) ?? critters.get(activeCritter);
+    if (theirs && theirs.name === findSpecies(theirs.speciesId)?.name)
+      theirs.name = base.name;
+  }
+
+  modes.relayTeam = cleanTeam(rawModes.relayTeam, (id) => critters.has(id));
+
   const gadgets = { ...base.gadgets };
   for (const [gid, level] of Object.entries(object(raw.gadgets))) {
     const g = findGadget(gid);
     if (g) gadgets[gid] = whole(level, 1, TIER_INFO[g.tier].topLevel);
   }
 
-  const active = String(raw.activeCritter);
   const last = String(raw.lastGadget);
   const pity = object(raw.pity);
   const practice = object(raw.practice);
@@ -132,7 +174,7 @@ function cleanProfile(raw: Raw, id: string): Profile {
     ...base,
     coins: whole(raw.coins, 0, MAX_COINS),
     critters: [...critters.values()],
-    activeCritter: critters.has(active) ? active : base.activeCritter,
+    activeCritter,
     gadgets,
     lastGadget: Object.hasOwn(gadgets, last) ? last : null,
     cosmetics,
@@ -151,6 +193,7 @@ function cleanProfile(raw: Raw, id: string): Profile {
       : null,
     trophies: unique(raw.trophies, (t) => CUPS.some((c) => c.id === t)),
     seenHints: unique(raw.seenHints, (h) => h.length <= 40).slice(0, 100),
+    modes,
   };
 }
 

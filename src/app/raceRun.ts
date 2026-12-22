@@ -1,66 +1,138 @@
-/** One cup race of the player: its simulation, and its rewards paid once. */
-import { CUPS, cupRaceInput, PLAYER_LANE } from "../core/cups";
+/** One race of any mode: its simulation, and its rewards paid once. */
+import { PLAYER_LANE } from "../core/cups";
 import { gadgetAtLevel } from "../core/gadgets";
-import { activeOwned, type Profile, toRaceCritter } from "../core/profile";
-import { applyRace, type RaceOutcome } from "../core/rewards";
+import {
+  type FamilyRef,
+  familyLanes,
+  type ModeOutcome,
+  type RaceRef,
+  raceInput,
+  settle,
+  settleFamily,
+} from "../core/modes";
+import type { Profile } from "../core/profile";
 import { racerFor, simulateRace } from "../core/simulation";
 import type { RaceResult } from "../core/types";
 import { biggestLoss, raceWhy } from "../core/why";
+import { FAMILY_COLOURS } from "../view/family";
 import type { ScreenOf } from "./screen";
 import type { GameStore } from "./store";
 
+/** Someone of the family in the race; the colour marks them on screen. */
+export interface FamilyRacer {
+  profileId: string;
+  lane: number;
+  name: string;
+  colour: string;
+}
+
 /** A finished and paid race, for the results screen. */
 export interface Settlement {
-  cup: number;
-  race: number;
+  ref: RaceRef;
   result: RaceResult;
   place: number;
   before: Profile;
-  outcome: RaceOutcome;
+  outcome: ModeOutcome;
+  /** Only after a family race: who won, and coins by profile id. */
+  family: {
+    racers: FamilyRacer[];
+    coins: Record<string, number>;
+    winner: string;
+  } | null;
 }
 
 export interface RaceRun {
   readonly result: RaceResult;
   /** Seconds at which the player's critter crosses the line. */
   readonly finishTime: number;
+  /** Only in a family race. */
+  readonly family: FamilyRacer[] | undefined;
   /** Pays and saves the race; later calls return the first answer. */
   settle(): Settlement;
+  /**
+   * Left by the player after "Go!": nothing is paid, and a wild streak ends.
+   * Only for the leave button, never for a game closed from outside.
+   */
+  forfeit(): void;
+}
+
+/** Leaving this race after "Go!" costs a streak. */
+export function endsStreak(ref: RaceRef, profile: Profile): boolean {
+  return ref.mode === "wild" && profile.modes.streak > 0;
+}
+
+/** The colour of a player stays the same whoever else takes part. */
+export function familyColour(
+  profiles: readonly Profile[],
+  profileId: string,
+): string {
+  const i = profiles.findIndex((p) => p.id === profileId);
+  return FAMILY_COLOURS[Math.max(0, i) % FAMILY_COLOURS.length] as string;
+}
+
+function familyRacers(
+  ref: FamilyRef,
+  openerId: string,
+  profiles: readonly Profile[],
+): FamilyRacer[] {
+  const lanes = familyLanes(ref, openerId);
+  return ref.players.map(({ profileId }) => ({
+    profileId,
+    lane: lanes[profileId] as number,
+    name: profiles.find((p) => p.id === profileId)?.name ?? "",
+    colour: familyColour(profiles, profileId),
+  }));
 }
 
 export function createRaceRun(
   store: GameStore,
-  { cup, race, gadgetId, seed }: ScreenOf<"race">,
+  { ref, gadgetId, seed }: ScreenOf<"race">,
 ): RaceRun {
-  const profile = store.profile;
-  if (!profile || !CUPS[cup]) throw new Error("No player or cup for a race");
+  const { profile, profiles } = store;
+  if (!profile) throw new Error("No player for a race");
   const level = profile.gadgets[gadgetId];
-  const result = simulateRace(
-    cupRaceInput(
-      cup,
-      race,
-      toRaceCritter(profile, activeOwned(profile)),
-      level === undefined ? null : gadgetAtLevel(gadgetId, level),
-      seed,
-    ),
-  );
+  const gadget = level === undefined ? null : gadgetAtLevel(gadgetId, level);
+  const result = simulateRace(raceInput(profile, ref, gadget, seed, profiles));
+  const family =
+    ref.mode === "family" ? familyRacers(ref, profile.id, profiles) : undefined;
   const { place, finishTime } = racerFor(result, PLAYER_LANE);
   let settled: Settlement | null = null;
   return {
     result,
     finishTime,
+    family,
     settle() {
       if (settled) return settled;
       const before = store.profile ?? profile;
-      const outcome = applyRace(
-        before,
-        cup,
-        race,
-        place,
-        biggestLoss(raceWhy(result, PLAYER_LANE)),
-      );
-      settled = { cup, race, result, place, before, outcome };
+      const lost = biggestLoss(raceWhy(result, PLAYER_LANE));
+      // For a family race this pays nothing, and only fills in the rest.
+      let outcome = settle(before, ref, place, lost);
+      let shared: Settlement["family"] = null;
+      if (ref.mode === "family" && family) {
+        const places = Object.fromEntries(
+          family.map((r) => [r.profileId, racerFor(result, r.lane).place]),
+        );
+        const paid = settleFamily([...store.profiles], ref, places);
+        const { coins, winner } = paid;
+        shared = { racers: family, coins, winner };
+        outcome = {
+          ...outcome,
+          profile: paid.profiles.find((p) => p.id === before.id) ?? before,
+          coins: coins[before.id] ?? 0,
+        };
+        settled = { ref, result, place, before, outcome, family: shared };
+        store.updateAll(() => paid.profiles);
+        return settled;
+      }
+      settled = { ref, result, place, before, outcome, family: shared };
       store.update(() => outcome.profile);
       return settled;
+    },
+    forfeit() {
+      if (settled) return;
+      store.update((p) =>
+        endsStreak(ref, p) ? { ...p, modes: { ...p.modes, streak: 0 } } : p,
+      );
     },
   };
 }

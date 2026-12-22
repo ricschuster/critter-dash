@@ -81,6 +81,13 @@ export function applyTraining(
   };
 }
 
+/** A species won later joins, with a head start in every skill. */
+export function addFriend(p: Profile, speciesId: string): Profile {
+  if (findOwned(p, speciesId)) return p;
+  const skill = Math.round(PRIZE_START * ceilingFor(p));
+  return { ...p, critters: [...p.critters, newCritter(speciesId, skill)] };
+}
+
 export interface RaceOutcome {
   profile: Profile;
   coins: number;
@@ -149,11 +156,7 @@ export function applyRace(
     const prize = cup.prizeSpecies;
     if (prize && !findOwned(next, prize)) {
       newSpecies = prize;
-      const skill = Math.round(PRIZE_START * ceilingFor(next));
-      next = {
-        ...next,
-        critters: [...next.critters, newCritter(prize, skill)],
-      };
+      next = addFriend(next, prize);
     }
   }
   return { profile: next, coins, boxes, advanced, cupWon, newSpecies };

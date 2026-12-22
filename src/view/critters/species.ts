@@ -1,5 +1,5 @@
 /**
- * The eight species. Units: before CRITTER_SCALE, y = 0 at the feet, facing
+ * The ten species. Units: before CRITTER_SCALE, y = 0 at the feet, facing
  * -z. Heads are modelled about their own centre, torsos about theirs, limbs
  * and tails about their joint. Only right-hand (+x) ears and limbs are built.
  */
@@ -15,9 +15,11 @@ import {
   pair,
   patch,
   place,
+  quills,
   rod,
   skin,
   smooth,
+  spread,
   stroke,
   sweep,
   type V3,
@@ -964,6 +966,298 @@ const puffin: Builder = (p) => {
   };
 };
 
+const hedgehog: Builder = (p) => {
+  const body = torsoShape(0.225, 0.205, 0.25);
+  const head = blend(
+    0.08,
+    ball([0, 0.01, 0.01], [0.235, 0.21, 0.205]),
+    ...pair((s) => ball([s * 0.115, -0.085, -0.075], 0.11)),
+    rod([0, -0.06, -0.14], [0, -0.05, -0.285], 0.078, 0.036),
+  );
+  const tan = mix(p.main, hex(0xffe3c0), 0.62);
+  const coat = (t: number) =>
+    t < 0.6
+      ? mix(p.dark, p.main, t / 0.6)
+      : mix(p.main, hex(0xfff0d2), smooth(0.6, 1, t) * 0.85);
+  return {
+    torso: {
+      at: TORSO,
+      geo: fuse(
+        skin(body, 4, p.dark, [0, 0, 0.03], [0.9, 0.8, 1.1]),
+        patch(body, [0, -0.75, -0.7], [1.05, 1.15], p.cream, {
+          lift: 0.012,
+          rings: 5,
+        }),
+        quills(
+          body,
+          spread(84)
+            .filter(([, y, z]) => y > -0.3 && z > -0.62)
+            .map((dir) => ({ dir, length: 0.13, radius: 0.053 })),
+          [0, 0.1, 0.75],
+          coat,
+        ),
+      ),
+    },
+    head: {
+      at: HEAD,
+      geo: fuse(
+        skin(head, 5, p.dark),
+        // The pale face, with the coat coming down to a point on the brow.
+        patch(
+          head,
+          [0, -0.3, -1],
+          (a) => 1.08 - 0.2 * Math.max(0, Math.sin(a)) ** 6,
+          p.cream,
+          { rings: 7, segments: 30 },
+        ),
+        ...both(cheek(head, [0.72, -0.34, -0.74], p, 0.2)),
+        nose([0, -0.042, -0.318], [0.046, 0.038, 0.034], p.ink),
+        smile(head, p.ink, -0.42, 0.2),
+        // The hood; short on the crown, where hats sit.
+        quills(
+          head,
+          spread(62)
+            .filter(([, y, z]) => y * 0.55 + z > -0.14 && y > -0.62)
+            .map((dir) => ({
+              dir,
+              length: 0.12 - 0.035 * smooth(0.6, 1, dir[1]),
+              radius: 0.05,
+            })),
+          [0, 0.05, 0.8],
+          coat,
+        ),
+      ),
+    },
+    eyes: eyes(head, {
+      dir: [0.5, 0.1, -1],
+      size: [0.058, 0.072],
+      iris: hex(0x4a2818),
+      turn: 0.34,
+    }),
+    ear: {
+      at: [0.185, 0.115, -0.075],
+      geo: ear(0.085, 0.056, tan, p.pink, { round: true, out: 0.7 }),
+    },
+    front: { at: FRONT, geo: leg(0.18, tan, tan, { r: 0.062 }) },
+    hind: { at: HIND, geo: leg(0.18, tan, tan, { r: 0.066 }) },
+    tail: {
+      at: [0, 0.2, 0.36],
+      geo: skin(ball([0, 0, 0.03], [0.04, 0.036, 0.05]), 1, tan, [0, 0, 0.03]),
+    },
+    fit: {
+      ...FIT,
+      back: { ...FIT.back, at: [0, 0.255, 0.05] },
+      head: { at: [0, 0.225, -0.02], tilt: 0, scale: 1.04 },
+      phones: { at: [0, 0.23, 0], scale: 1.08 },
+    },
+    traits: { tailRest: 0.1, tailSway: 0.6, cadence: 1.2, earSwing: 0.4 },
+  };
+};
+
+const barnOwl: Builder = (p) => {
+  const body = blend(
+    0.12,
+    ball([0, -0.02, 0], [0.205, 0.215, 0.195]),
+    ball([0, 0.13, -0.02], [0.155, 0.14, 0.145]),
+  );
+  const head = blend(
+    0.08,
+    ball([0, 0.01, 0], [0.245, 0.22, 0.21]),
+    ...pair((s) => ball([s * 0.09, 0.03, -0.06], [0.13, 0.13, 0.12])),
+  );
+  const white = mix(p.main, hex(0xffffff), 0.95);
+  const brown = mix(p.dark, hex(0x5a3a2a), 0.45);
+  const peach = hex(0xf6a94e);
+  /** Two round lobes with a notch on top and a point at the chin. */
+  const heart = (grow: number) => (a: number) => {
+    const s = Math.sin(a);
+    const c = Math.cos(a);
+    const r =
+      s > 0
+        ? 0.92 +
+          0.1 * Math.sin(2 * Math.abs(a - Math.PI / 2)) ** 2 -
+          0.4 * Math.exp(-((c / 0.3) ** 2))
+        : 0.92 - 0.06 * s * s - 0.2 * Math.sin(Math.PI * -s) ** 2;
+    return r + grow;
+  };
+  const freckle = (shape: typeof body, dir: V3, k = 1, from: V3 = [0, 0, 0]) =>
+    fuse(
+      patch(shape, dir, [0.085 * k, 0.12 * k], brown, {
+        rings: 2,
+        segments: 7,
+        lift: 0.003,
+        from,
+      }),
+      patch(
+        shape,
+        [dir[0], dir[1] - 0.07 * k, dir[2]],
+        [0.05 * k, 0.045 * k],
+        white,
+        {
+          rings: 2,
+          segments: 6,
+          lift: 0.006,
+          from,
+        },
+      ),
+    );
+  const wing = blend(
+    0.05,
+    ball([0.012, -0.13, 0.02], [0.034, 0.17, 0.125]),
+    ball([0.018, -0.26, 0.05], [0.026, 0.1, 0.095]),
+  );
+  const mid: V3 = [0.012, -0.16, 0.03];
+  const talons = blend(
+    0.02,
+    ball([0, -0.135, -0.02], [0.042, 0.022, 0.05]),
+    ...[-1, 0, 1].map((i) =>
+      rod(
+        [0, -0.135, 0],
+        [i * 0.055, -0.14, -0.1 + Math.abs(i) * 0.02],
+        0.024,
+        0.02,
+      ),
+    ),
+  );
+  return {
+    torso: {
+      at: [0, 0.32, 0.04],
+      geo: fuse(
+        skin(body, 5, furry(p), [0, 0, 0], [0.95, 1.1, 0.95]),
+        patch(body, [0, -0.15, -1], [0.92, 1.1], white, {
+          rings: 5,
+          segments: 24,
+        }),
+        ...(
+          [
+            [0, 0.35, 1],
+            [0.45, 0.1, 1],
+            [-0.45, 0.1, 1],
+            [0, -0.2, 1],
+            [0.5, -0.5, 1],
+            [-0.5, -0.5, 1],
+            [0.5, 0.75, 0.9],
+            [-0.5, 0.75, 0.9],
+          ] as V3[]
+        ).map((d) => freckle(body, d, 1.15)),
+      ),
+    },
+    head: {
+      at: [0, 0.605, -0.02],
+      geo: fuse(
+        skin(head, 5, furry(p)),
+        patch(head, [0, -0.08, -1], heart(0.1), brown, {
+          rings: 5,
+          segments: 36,
+          lift: 0.007,
+        }),
+        patch(head, [0, -0.08, -1], heart(0), white, {
+          rings: 6,
+          segments: 36,
+          lift: 0.014,
+        }),
+        ...both(
+          patch(head, [0.58, -0.42, -0.9], [0.15, 0.11], p.blush, {
+            lift: 0.017,
+            rings: 3,
+            segments: 12,
+          }),
+        ),
+        // A small hooked beak.
+        sweep(
+          [
+            [0, -0.045, -0.205],
+            [0, -0.065, -0.24],
+            [0, -0.1, -0.252],
+            [0, -0.128, -0.242],
+          ],
+          (t) => [0.034 * (1 - t * 0.68), 0.028 * (1 - t * 0.6)],
+          peach,
+          { rings: 5, segments: 9 },
+        ),
+        ...(
+          [
+            [0, 1, 0.15],
+            [0.5, 0.9, 0.35],
+            [-0.5, 0.9, 0.35],
+            [0.28, 0.5, 1],
+            [-0.28, 0.5, 1],
+            [0.75, 0.25, 0.8],
+            [-0.75, 0.25, 0.8],
+            [0, 0, 1],
+          ] as V3[]
+        ).map((d) => freckle(head, d)),
+      ),
+    },
+    eyes: eyes(head, {
+      dir: [0.45, 0.1, -1],
+      size: [0.066, 0.078],
+      iris: hex(0x4a2c1c),
+      turn: 0.3,
+      ring: mix(p.main, hex(0xffe0c0), 0.4),
+    }),
+    front: {
+      at: [0.185, 0.45, 0.03],
+      geo: fuse(
+        skin(
+          wing,
+          4,
+          (q) => mix(p.main, brown, smooth(-0.2, -0.33, q.y) * 0.75),
+          mid,
+          [0.4, 1.2, 0.9],
+        ),
+        patch(wing, [-1, 0, 0], [1.05, 1.2], white, { from: mid }),
+        ...(
+          [
+            [1, 1.7, 0.3],
+            [1, 0.1, -1.2],
+            [1, 0.2, 1.2],
+          ] as V3[]
+        ).map((d) => freckle(wing, d, 2.2, mid)),
+      ),
+    },
+    hind: {
+      at: [0.09, 0.155, 0.02],
+      geo: fuse(
+        // White feather trousers.
+        skin(
+          rod([0, 0.02, 0], [0, -0.08, 0], 0.062, 0.042),
+          1,
+          white,
+          [0, -0.03, 0],
+        ),
+        skin(talons, 3, peach, [0, -0.135, -0.03], [1, 0.4, 1.2]),
+      ),
+    },
+    tail: {
+      at: [0, 0.2, 0.19],
+      geo: sweep(
+        [
+          [0, 0, 0],
+          [0, -0.01, 0.09],
+          [0, 0.0, 0.19],
+        ],
+        (t) => [0.08 + 0.035 * t, 0.04 - 0.02 * t],
+        (t) => (t > 0.55 && t < 0.75 ? brown : p.main),
+        { rings: 8, segments: 12, crisp: true },
+      ),
+    },
+    fit: {
+      head: { at: [0, 0.215, 0.0], tilt: 0, scale: 0.98 },
+      back: { at: [0, 0.03, 0.195], tilt: Math.PI / 2, scale: 0.95 },
+      hand: { at: [0.02, -0.27, 0.04], scale: 0.85 },
+      foot: { at: [0, -0.12, -0.03], scale: 0.85 },
+    },
+    traits: {
+      biped: true,
+      lean: { run: -0.16, swim: -0.55, climb: -0.95, glide: -1.2 },
+      float: 0.1,
+      tailSway: 0.6,
+      cadence: 1.15,
+    },
+  };
+};
+
 const BUILDERS: Record<string, Builder> = {
   beaver,
   fox,
@@ -973,6 +1267,8 @@ const BUILDERS: Record<string, Builder> = {
   goat,
   "red-panda": redPanda,
   puffin,
+  hedgehog,
+  "barn-owl": barnOwl,
 };
 
 export const SPECIES_IDS: readonly string[] = Object.keys(BUILDERS);

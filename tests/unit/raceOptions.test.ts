@@ -67,29 +67,29 @@ describe("buildRaceInput", () => {
     expect(input.entries.map((e) => e.critter.id)).toEqual([
       "bodo",
       "bea",
-      "sky",
       "finn",
+      "sky",
       "fay",
       "sol",
     ]);
-    expect(yourLane(o)).toBe(2);
+    expect(yourLane(o)).toBe(3);
     input.entries.forEach((e) => {
-      expect(e.gadget !== null).toBe(e.lane === 2);
+      expect(e.gadget !== null).toBe(e.lane === 3);
     });
   });
-  it("puts the default Bodo in lane 3 (index 2) and the rest in list order", () => {
+  it("puts the default Bodo in the fourth lane and the rest in list order", () => {
     const o = parseRaceOptions("");
     const input = buildRaceInput(o, 5);
-    expect(yourLane(o)).toBe(2);
+    expect(yourLane(o)).toBe(3);
     expect(input.entries.map((e) => e.critter.id)).toEqual([
       "bea",
       "finn",
-      "bodo",
       "fay",
+      "bodo",
       "sky",
       "sol",
     ]);
-    expect(input.entries[2]?.gadget).not.toBeNull();
+    expect(input.entries[3]?.gadget).not.toBeNull();
     expect(input.entries.filter((e) => e.gadget !== null)).toHaveLength(1);
   });
   it("gives your critter the gadget named in the URL", () => {
@@ -97,13 +97,13 @@ describe("buildRaceInput", () => {
     expect(input.entries.map((e) => e.gadget?.id ?? null)).toEqual([
       null,
       null,
-      "duck-boat",
       null,
+      "duck-boat",
       null,
       null,
     ]);
     const plain = buildRaceInput(parseRaceOptions("gadget=1"), 1);
-    expect(plain.entries[2]?.gadget?.id).toBe("puff-floaties");
+    expect(plain.entries[3]?.gadget?.id).toBe("puff-floaties");
   });
   it("gives nobody a gadget with gadget=0", () => {
     const input = buildRaceInput(parseRaceOptions("gadget=0"), 1);

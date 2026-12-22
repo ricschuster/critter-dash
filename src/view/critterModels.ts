@@ -1,5 +1,5 @@
 /**
- * Critter models: eight species of smooth, chunky toy animals built from code
+ * Critter models: ten species of smooth, chunky toy animals built from code
  * (src/view/critters/). A critter faces -z with its feet at y = 0 on the path
  * point, about 0.55 wide and 0.8 tall in unit metres, scaled by CRITTER_SCALE.
  *
@@ -16,8 +16,8 @@
  *   and 0.18 long; the sole is at y = -0.045 and the leg goes up along +y.
  *   Children of the object named "left" and "right" are moved onto the two
  *   paws. In "feet" those are the hind paws; "frontLeft" and "frontRight" ride
- *   the front paws too (dropped on the puffin, which has only two feet). In
- *   "hands" the puffin wears them near its wing tips. Anything else in the
+ *   the front paws too (dropped on the birds, which have only two feet). In
+ *   "hands" the birds wear them near their wing tips. Anything else in the
  *   object stays at the body's middle, at sole height (y = 0 on the ground):
  *   it leans and hops with the body but does not swing with the legs.
  * - "under": origin on the ground below the body's middle, for things ridden
@@ -307,6 +307,13 @@ export function createCritterModel(critter: Critter): CritterModel {
       torso.scale.set(thin * f.breathe, thin * f.breathe, f.stretch);
       head.rotation.set(f.headPitch, f.headYaw, f.headRoll);
       eyes.scale.y = f.eyes;
+      // Rolled into a ball: head down on the chest, legs pulled in.
+      head.position.set(
+        parts.head.at[0],
+        parts.head.at[1] + (mid + 0.07 - parts.head.at[1]) * f.curl,
+        parts.head.at[2] + (-0.06 - parts.head.at[2]) * f.curl,
+      );
+      for (const leg of legs) leg.scale.setScalar(1 - 0.6 * f.curl);
       ears.forEach((e, i) => {
         e.rotation.x = f.ear[i as 0 | 1];
       });
@@ -359,7 +366,10 @@ const ARROW: readonly (readonly [number, number])[] = [
 ];
 
 /** The arrow and a dark copy grown by `rim`, in one flat geometry. */
-function arrowGeometry(rim: number): BufferGeometry {
+function arrowGeometry(
+  rim: number,
+  colour: string | undefined,
+): BufferGeometry {
   const pos: number[] = [];
   const col: number[] = [];
   const add = (
@@ -390,7 +400,9 @@ function arrowGeometry(rim: number): BufferGeometry {
     return [x + s * rim, y + rim];
   });
   add(grown, 0, ink, ink);
-  add(ARROW, 0.02, new Color(0xffe45c), new Color(0xffb300));
+  if (colour === undefined)
+    add(ARROW, 0.02, new Color(0xffe45c), new Color(0xffb300));
+  else add(ARROW, 0.02, new Color(colour), new Color(colour));
   const g = new BufferGeometry();
   g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
   g.setAttribute("color", new BufferAttribute(new Float32Array(col), 3));
@@ -399,11 +411,12 @@ function arrowGeometry(rim: number): BufferGeometry {
 
 /**
  * The "you" arrow that bounces above your critter. Flat, pointing down at its
- * origin; turn it to the camera each frame. One draw call.
+ * origin; turn it to the camera each frame. One draw call. In a family race
+ * each player has one in their own colour.
  */
-export function createMarker(): Mesh {
+export function createMarker(colour?: string): Mesh {
   const m = new Mesh(
-    arrowGeometry(0.09),
+    arrowGeometry(0.09, colour),
     new MeshBasicMaterial({
       vertexColors: true,
       fog: false,

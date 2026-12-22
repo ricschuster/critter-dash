@@ -5,8 +5,20 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.9.0-beta.1] - 2026-12-22
+
 ### Added
 
+- Race hub with four new modes beside the cups: Wild Race (a new track every
+  time, with streaks), Skill Trails (24 medal races), Relay (four friends, one
+  terrain each) and Family Race (two to six players on one device).
+- Two new friends to win: Hazel the hedgehog and Otto the barn owl.
+- Critters can be named and renamed.
+- Installs to the home screen and plays offline; new versions are offered, never
+  forced.
+- Settings: sound, calm effects, save copy to and from a file, about.
+- Friendly pages for errors and for devices without 3D.
+- A GitHub Pages workflow, started by hand.
 - Playable prototype: eight species with quirks, 14 gadgets with levels, six
   themed cups with 30 tracks and named rivals, four training mini-games,
   coins, surprise boxes, shop, cosmetics, home habitat, player profiles and
@@ -22,5 +34,9 @@ All notable changes to this project are documented here. The format is based on
 
 ### Changed
 
+- Your critter races one lane further right, and the camera keeps all six
+  racers in the picture side by side.
+- A new player picks one of the three starters, and the name typed is the
+  critter's too. In old saves the critter takes the player's name once.
 - `ci.yml` runs on pull requests only; `bootstrap-repo-settings.sh` gates on
   `checks` by default.

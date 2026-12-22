@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { PLAYER_LANE } from "../../src/core/cups";
 import { PUFF_FLOATIES } from "../../src/core/gadgets";
 import { simulateRace } from "../../src/core/simulation";
 import { TRACKS } from "../../src/core/tracks";
 import { hudState, ordinal } from "../../src/view/hudState";
 import { buildRaceInput, parseRaceOptions } from "../../src/view/raceOptions";
 
-const MINE = 2;
+const MINE = PLAYER_LANE;
 const race = (q: string, seed = 7) =>
   simulateRace(buildRaceInput(parseRaceOptions(q), seed));
 

@@ -2,11 +2,11 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { Terrain } from "../../core/types";
-import { isMuted, setMuted } from "../../view/sound";
 import { TerrainIcon } from "../icons";
 import { Coin, Icon, type IconName, Star } from "./icons";
 
 export { Coin, Icon, type IconName, Star } from "./icons";
+export { Modal } from "./Modal";
 export { CritterFace, GadgetPic, HatPic, ItemPic } from "./portraits";
 
 export const SKILL_NAMES: Record<Terrain, string> = {
@@ -49,25 +49,6 @@ export function Button(p: ButtonProps) {
         <span class="cd-btn-text">{p.children}</span>
       )}
       {!!p.badge && <span class="cd-badge">{p.badge}</span>}
-    </button>
-  );
-}
-
-/** Turns all sound off and on; the choice is kept on the device. */
-export function SoundButton() {
-  const [off, setOff] = useState(() => isMuted());
-  return (
-    <button
-      type="button"
-      class="cd-btn white round"
-      aria-label="Sound"
-      aria-pressed={!off}
-      onClick={() => {
-        setMuted(!off);
-        setOff(!off);
-      }}
-    >
-      <Icon name={off ? "mute" : "sound"} size={26} />
     </button>
   );
 }
@@ -187,14 +168,6 @@ export function StepDots(p: { done: number; of: number; fresh?: boolean }) {
           </span>
         );
       })}
-    </div>
-  );
-}
-
-export function Modal(p: { label: string; children: ComponentChildren }) {
-  return (
-    <div class="cd-modal" role="dialog" aria-modal="true" aria-label={p.label}>
-      <div class="cd-card cd-modal-card">{p.children}</div>
     </div>
   );
 }

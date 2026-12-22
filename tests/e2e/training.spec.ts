@@ -54,7 +54,7 @@ test("a finger steers, the first one only, and leaving costs nothing", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByLabel("Your name").fill("Mia");
+  await page.getByLabel("Name your critter").fill("Mia");
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await page.getByRole("button", { name: "Train", exact: true }).click();
   await page.screenshot({ path: "review-out/train-menu.png" });

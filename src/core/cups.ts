@@ -10,6 +10,7 @@ import type {
   RaceInput,
   RuleId,
   SectionKind,
+  Species,
   Terrain,
   ThemeId,
   Track,
@@ -30,7 +31,7 @@ export interface Cup {
   races: CupRace[];
 }
 
-export const PLAYER_LANE = 2;
+export const PLAYER_LANE = 3;
 export const RACES_PER_CUP = 5;
 export const RIVALS_PER_RACE = 5;
 
@@ -196,7 +197,7 @@ const SPECS: readonly CupSpec[] = [
       ["splash", 2],
     ],
     rivals: [
-      rival("Hazel", "flying-squirrel", "#a5714b"),
+      rival("Chestnut", "flying-squirrel", "#a5714b"),
       rival("Bramble", "hare", "#8f6a55"),
       rival("Conker", "red-panda", "#a83f2a"),
       rival("Nutmeg", "fox", "#c96f2b"),
@@ -382,11 +383,36 @@ const SPECS: readonly CupSpec[] = [
   },
 ];
 
-function parseLayout(layout: string): Track["sections"] {
+export function parseLayout(layout: string): Track["sections"] {
   return layout.split(", ").map((part) => {
     const [kind, seconds] = part.split(" ") as [SectionKind, string];
     return { kind, refSeconds: Number(seconds) };
   });
+}
+
+/** Skills averaging a share of the ceiling, shaped by the species' leanings. */
+export function leanedStats(
+  species: Species,
+  share: number,
+  ceiling: number,
+): Record<Terrain, number> {
+  const skill = (t: Terrain) => {
+    const lean =
+      t === species.strong
+        ? LEAN_SKILL.strong
+        : t === species.second
+          ? LEAN_SKILL.second
+          : t === species.weak
+            ? LEAN_SKILL.weak
+            : LEAN_SKILL.neutral;
+    return Math.min(ceiling, Math.round(share * lean * ceiling));
+  };
+  return {
+    run: skill("run"),
+    swim: skill("swim"),
+    climb: skill("climb"),
+    fly: skill("fly"),
+  };
 }
 
 function rivalCritter(
@@ -397,31 +423,12 @@ function rivalCritter(
 ): Critter {
   const species = findSpecies(spec.speciesId);
   if (!species) throw new Error(`Unknown species ${spec.speciesId}`);
-  const skill = (t: Terrain) => {
-    const lean =
-      t === species.strong
-        ? LEAN_SKILL.strong
-        : t === species.second
-          ? LEAN_SKILL.second
-          : t === species.weak
-            ? LEAN_SKILL.weak
-            : LEAN_SKILL.neutral;
-    return Math.min(
-      cup.ceiling,
-      Math.round(share * spread * lean * cup.ceiling),
-    );
-  };
   return {
     id: `${cup.id}-${spec.name.toLowerCase()}`,
     name: spec.name,
     speciesId: spec.speciesId,
     colour: spec.colour,
-    stats: {
-      run: skill("run"),
-      swim: skill("swim"),
-      climb: skill("climb"),
-      fly: skill("fly"),
-    },
+    stats: leanedStats(species, share * spread, cup.ceiling),
   };
 }
 
@@ -442,7 +449,7 @@ const OTHER_HELPS = 1 / 3;
  * a rival that picks badly. Ties rotate by rival so the field varies. `taken`
  * holds what the rivals before it carry.
  */
-function rivalGadget(
+export function rivalGadget(
   track: Track,
   tier: Tier,
   level: number,
@@ -510,7 +517,10 @@ function buildCup(spec: CupSpec): Cup {
 
 export const CUPS: readonly Cup[] = SPECS.map(buildCup);
 
-/** The player in lane index 2 (stats clamped to the ceiling), rivals around. */
+/** The rivals' gadget tiers and levels in each cup, one per rival. */
+export const CUP_KITS: readonly CupSpec["kit"][] = SPECS.map((s) => s.kit);
+
+/** The player in PLAYER_LANE (stats clamped to the ceiling), rivals around. */
 export function cupRaceInput(
   cupIndex: number,
   raceIndex: number,

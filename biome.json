@@ -3,6 +3,7 @@
     "includes": [
       "**",
       "!**/dist",
+      "!android",
       "!.github",
       "!.claude",
       "!docs",

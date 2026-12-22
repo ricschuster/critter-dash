@@ -1,0 +1,53 @@
+apply plugin: 'com.android.application'
+
+// The app's version is the game's. The code must only ever rise, so that a new
+// version installs over the old one: 0.9.0-beta.2 is 90002, 0.9.0 is 90099.
+def gameVersion = new groovy.json.JsonSlurper().parse(rootProject.file('../package.json')).version
+def parts = gameVersion =~ /^(\d+)\.(\d{1,2})\.(\d{1,2})(?:-beta\.([1-9]|[1-8]\d|9[0-8]))?$/
+if (!parts.matches()) {
+    throw new GradleException("No version code for version ${gameVersion}")
+}
+def gameVersionCode = parts.group(1).toInteger() * 1000000 +
+    parts.group(2).toInteger() * 10000 +
+    parts.group(3).toInteger() * 100 +
+    (parts.group(4) ?: '99').toInteger()
+
+android {
+    namespace = "app.critterdash.game"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "app.critterdash.game"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode gameVersionCode
+        versionName gameVersion
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'

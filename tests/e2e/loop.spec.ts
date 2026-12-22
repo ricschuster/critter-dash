@@ -196,6 +196,12 @@ test("winning a cup brings a trophy and a new friend", async ({ page }) => {
   await page.setViewportSize(SMALL);
   await checkFit(page);
   await shot(page, "results-small");
+  // The reasons go on below the edge, and a button says so and goes there.
+  const gadgetRow = page.locator(".cd-why .gadget-row");
+  await expect(gadgetRow).not.toBeInViewport({ ratio: 0.9 });
+  await button(page, "More").click();
+  await expect(gadgetRow).toBeInViewport({ ratio: 0.99 });
+  await expect(button(page, "More")).toHaveCount(0);
   const mia = (await saved(page)).profiles[0];
   expect(mia.cup).toBe(1);
   expect(mia.critters).toHaveLength(4);

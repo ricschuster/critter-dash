@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import { CUPS, PLAYER_LANE, RACES_PER_CUP } from "../../core/cups";
 import { weakestSkill } from "../../core/profile";
 import type { Critter, RacerResult } from "../../core/types";
@@ -20,6 +20,7 @@ import {
 import { WhyTable } from "../../ui/WhyTable";
 import { podiumOrder } from "../../view/resultsState";
 import { Hills } from "../Hills";
+import { MoreBelow } from "../MoreBelow";
 import type { Settlement } from "../raceRun";
 import type { Screen } from "../screen";
 import { themeVars } from "../themeColours";
@@ -61,6 +62,7 @@ export function ResultsView({
   const { result, outcome, before } = s;
   const cup = CUPS[s.cup];
   const coins = useCountUp(before.coins, before.coins + outcome.coins);
+  const body = useRef<HTMLDivElement>(null);
   const [party, setParty] = useState(outcome.cupWon);
   if (!cup) return null;
 
@@ -89,7 +91,7 @@ export function ResultsView({
     <div class="cd-screen cd-results" style={themeVars(cup.theme)}>
       <Hills />
       <TopBar title={headline(s)} coins={coins} />
-      <div class="cd-results-body">
+      <div class="cd-results-body" ref={body}>
         <div>
           <div class="cd-podium">
             {podiumOrder(result.racers).map((r) => (
@@ -141,6 +143,7 @@ export function ResultsView({
           />
         </Card>
       </div>
+      <MoreBelow of={body} />
       <footer class="cd-foot">
         <Button
           size="round"

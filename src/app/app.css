@@ -42,6 +42,25 @@
   width: 58px;
   min-height: 66px;
 }
+/* A list that goes on: it fades out, under a button that scrolls it. */
+.cd-goes-on {
+  mask-image: linear-gradient(to top, transparent, #000 72px);
+}
+.cd-more {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  height: 0;
+  align-self: center;
+}
+.cd-app .cd-more .cd-btn {
+  position: absolute;
+  bottom: 0;
+  left: -25px;
+}
+.cd-more .cd-icon {
+  transform: rotate(90deg);
+}
 .cd-middle {
   flex: 1;
   display: flex;
@@ -199,6 +218,11 @@
   display: flex;
   justify-content: space-between;
   pointer-events: none;
+}
+/* On the grass over the card, clear of the meadow's items. */
+.cd-home > .cd-arrows {
+  top: auto;
+  bottom: 304px;
 }
 .cd-arrows .cd-btn {
   pointer-events: auto;
@@ -889,6 +913,9 @@
   .cd-arrows {
     top: 54%;
     right: calc(47% + 16px);
+  }
+  .cd-home > .cd-arrows {
+    bottom: 14px;
   }
   .cd-setup-body,
   .cd-results-body {

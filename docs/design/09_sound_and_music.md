@@ -64,7 +64,9 @@ before the countdown, about 2 to 3 s, ends open), `st-win` (1st, about 4 s), `st
 **Changes:** the same piece plays on across screens that share it. Otherwise the old one
 fades over 0.6 s and the new one comes in. Race: `st-intro` in the fly-over, the piece
 starts exactly on "Go!", stretch fades in for the last quarter of your critter's race, your
-finish stops the piece (0.4 s fade) and plays the stinger for your place, then `results`.
+finish stops the piece (0.4 s fade) and plays the stinger for your place, then `results`,
+which starts as the stinger ends, also before the results screen opens. Soft pieces wait for
+a stinger to end.
 
 ## Effects
 

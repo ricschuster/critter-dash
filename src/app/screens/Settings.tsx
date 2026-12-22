@@ -70,8 +70,8 @@ export function Settings({ store }: ScreenProps<"settings">) {
           <h2>About</h2>
           <p>Critter Dash {__APP_VERSION__}</p>
           <small>
-            Code: PolyForm Noncommercial 1.0.0. Art and text: CC BY-NC 4.0.
-            Built with Three.js and Preact (MIT).
+            Code: PolyForm Noncommercial 1.0.0. Art, music and text: CC BY-NC
+            4.0. Built with Three.js and Preact (MIT).
           </small>
           <b>Everything stays on this device.</b>
         </Card>

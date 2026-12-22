@@ -1,0 +1,149 @@
+import { describe, expect, it } from "vitest";
+import { firstChoice, gadgetCards } from "../../src/app/gadgetChoice";
+import { homeHint, TRAIN_HINT } from "../../src/app/hints";
+import { raceSpeed, wantsTestPage } from "../../src/app/options";
+import { createRaceRun } from "../../src/app/raceRun";
+import { GameStore } from "../../src/app/store";
+import type { CupRace } from "../../src/core/cups";
+import { CUPS } from "../../src/core/cups";
+import { markHintSeen } from "../../src/core/progress";
+import { MAX_PROFILES, SAVE_KEY } from "../../src/core/save";
+import { trackStrip } from "../../src/view/trackStrip";
+
+function memory() {
+  const data = new Map<string, string>();
+  return {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => void data.set(k, v),
+  };
+}
+
+function playing() {
+  const storage = memory();
+  const store = new GameStore(storage);
+  store.addPlayer("Mia", "fox");
+  return { storage, store };
+}
+
+describe("game store", () => {
+  it("opens on the players with none or several, else at home", () => {
+    const { storage, store } = playing();
+    expect(new GameStore(memory()).screen.id).toBe("players");
+    expect(new GameStore(storage).screen.id).toBe("home");
+    store.addPlayer("Ben", "beaver");
+    expect(new GameStore(storage).screen.id).toBe("players");
+  });
+
+  it("holds no more players than the save", () => {
+    const { store } = playing();
+    while (store.profiles.length < MAX_PROFILES) store.addPlayer("P", "fox");
+    expect(store.addPlayer("One more", "fox")).toBe(false);
+    expect(store.profiles).toHaveLength(MAX_PROFILES);
+  });
+
+  it("saves every change to the player in the game only", () => {
+    const { storage, store } = playing();
+    store.addPlayer("Ben", "beaver");
+    store.update((p) => ({ ...p, coins: 42 }));
+    const again = new GameStore(storage);
+    expect(again.profiles.map((p) => p.coins)).toEqual([0, 42]);
+  });
+});
+
+describe("a race run", () => {
+  const start = (store: GameStore) =>
+    createRaceRun(store, {
+      id: "race",
+      cup: 0,
+      race: 0,
+      gadgetId: "acorn-skates",
+      seed: 7,
+    });
+
+  it("pays once, and saves at once", () => {
+    const { storage, store } = playing();
+    const run = start(store);
+    expect(store.profile?.racesRun).toBe(0);
+    const first = run.settle();
+    expect(run.settle()).toBe(first);
+    expect(store.profile?.racesRun).toBe(1);
+    expect(store.profile?.coins).toBe(first.outcome.coins);
+    expect(new GameStore(storage).profile?.racesRun).toBe(1);
+  });
+
+  it("changes nothing when it is left early", () => {
+    const { storage, store } = playing();
+    const before = storage.getItem(SAVE_KEY);
+    start(store);
+    expect(storage.getItem(SAVE_KEY)).toBe(before);
+  });
+
+  it("carries the picked gadget at its level", () => {
+    const { store } = playing();
+    store.update((p) => ({
+      ...p,
+      gadgets: { ...p.gadgets, "acorn-skates": 3 },
+    }));
+    expect(start(store).result.input.entries[2]?.gadget?.boost).toBeCloseTo(
+      0.24,
+    );
+  });
+});
+
+describe("first steps and gadget cards", () => {
+  it("hints at training, then racing, then nothing", () => {
+    const p = playing().store.profile;
+    if (!p) throw new Error("no player");
+    expect(homeHint(p)).toBe("train");
+    const trained = markHintSeen(p, TRAIN_HINT);
+    expect(homeHint(trained)).toBe("race");
+    expect(homeHint({ ...trained, racesRun: 1 })).toBeNull();
+  });
+
+  it("puts matches first and keeps last time's gadget when it suits", () => {
+    const p = playing().store.profile;
+    if (!p) throw new Error("no player");
+    // Duckpond Dash has only running and swimming.
+    const cards = gadgetCards(p, CUPS[0]?.races[1] as CupRace);
+    expect(cards[0]?.good).toBe(true);
+    expect(cards.find((c) => c.gadget.id === "leaf-kite")?.good).toBe(false);
+    const other = cards.filter((c) => c.good).at(-1)?.gadget.id ?? "";
+    expect(firstChoice({ ...p, lastGadget: other }, cards)).toBe(other);
+    expect(firstChoice({ ...p, lastGadget: "leaf-kite" }, cards)).toBe(
+      cards[0]?.gadget.id,
+    );
+  });
+});
+
+describe("URL options", () => {
+  it("keeps review links on the test page", () => {
+    const wants = (q: string) => wantsTestPage(new URLSearchParams(q));
+    for (const q of ["test", "auto&seed=7", "at=3", "results", "cam=side"])
+      expect(wants(q)).toBe(true);
+    for (const q of ["", "speed=20", "fps"]) expect(wants(q)).toBe(false);
+  });
+  it("reads the race speed", () => {
+    const speed = (q: string) => raceSpeed(new URLSearchParams(q));
+    expect([speed(""), speed("speed=8"), speed("speed=x")]).toEqual([1, 8, 1]);
+  });
+});
+
+describe("track strip", () => {
+  it("fits every cup track in its box, left to right without gaps", () => {
+    const pad = { x: 14, top: 40, bottom: 24 };
+    for (const { track } of CUPS.flatMap((c) => c.races)) {
+      const { parts } = trackStrip(track, 360, 132, pad);
+      expect(parts[0]?.x0).toBe(pad.x);
+      expect(parts.at(-1)?.x1).toBeCloseTo(360 - pad.x);
+      parts.forEach((p, i) => {
+        if (i > 0) expect(p.x0).toBe(parts[i - 1]?.x1);
+        for (const y of [p.y0, p.y1]) {
+          expect(y).toBeGreaterThanOrEqual(pad.top - 0.01);
+          expect(y).toBeLessThanOrEqual(132 - pad.bottom + 0.01);
+        }
+        if (p.kind === "climb") expect(p.y1).toBeLessThan(p.y0);
+        if (p.kind === "glide") expect(p.y1).toBeGreaterThan(p.y0);
+      });
+    }
+  });
+});

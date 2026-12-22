@@ -12,18 +12,14 @@ here; the handoffs hold that.
 
 ## FOCUS NOW
 
-Set 2026-12-22: `0.9.0-beta.3` has music and sound (`docs/design/09_sound_and_music.md`).
-Next it needs ears and players.
+Set 2026-12-22: `0.9.0-beta.3` has music and sound, approved by the owner on a computer, a
+phone and a tablet, and races run smoothly on the slowest tablet. Next it needs players.
 
-1. Owner listens on the phone and a tablet (#71, #72); what to listen for is in the handoff
-   `2026-12-22c.md`. All of it at once: `/dev/audio.html` on the dev server.
-2. Tablet frame rate: one race on the SM-X200, likely the slowest device (ADR 0003), and
-   whether its race music is there at "Go!".
-3. Family playtests: M2 (#32, stars unaided, feel, too alike?) and M3 (#46, a
+1. Family playtests: M2 (#32, stars unaided, feel, too alike?) and M3 (#46, a
    full cup, want another?), plus one Family Race with everyone.
-4. Owner tries on a device: steering feel, sharing and loading a save copy, sounds
+2. Owner tries on a device: steering feel, sharing and loading a save copy, sounds
    stopping in the background.
-5. Owner reads the rulings in notes 06 and 07, and the brief (#7).
+3. Owner reads the rulings in notes 06 and 07, and the brief (#7).
 
 ## NOW: after the playtests
 

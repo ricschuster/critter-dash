@@ -5,8 +5,9 @@ read at session start; search it when you need the history of an item.
 
 ## 2026-12-22
 
-- Sound and music designed, made and in the game (#70, #71, #72), `0.9.0-beta.3`; the owner's
-  listening test is still open.
+- Sound and music designed, made and in the game (#70, #71, #72), `0.9.0-beta.3`; the
+  owner approved it on a computer, a phone and a tablet.
+- Tablet frame rate measured on the SM-X210, the slowest device in use: 67 to 78 fps.
 - `0.9.0-beta.2`: load screen, and the Android app installed on the phone and three
   tablets (#58, `08_load_screen_and_app.md`, ADR 0005). Phone frame rate checked.
 - Beta `0.9.0-beta.1`: owner feedback on lane and names, race hub with four new

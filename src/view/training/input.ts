@@ -39,7 +39,11 @@ export function createSteering(
       return;
     finger = e.pointerId;
     lastX = e.clientX;
-    target.setPointerCapture(e.pointerId);
+    try {
+      target.setPointerCapture(e.pointerId);
+    } catch {
+      // The finger is already gone, or a test made it up.
+    }
   };
   const move = (e: PointerEvent) => {
     if (e.pointerId !== finger) return;

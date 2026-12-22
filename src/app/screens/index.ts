@@ -1,6 +1,6 @@
 /**
  * The router's table: one component per screen. To fill a slot, write a
- * component taking ScreenProps<"train"> (or "gadgets", "shop", "box") and put it
+ * component taking ScreenProps<"gadgets"> (or "shop", "box") and put it
  * here in place of the placeholder.
  */
 import type { ComponentType } from "preact";
@@ -14,6 +14,7 @@ import { Players } from "./Players";
 import { RaceView } from "./RaceView";
 import { ResultsView } from "./ResultsView";
 import { Setup } from "./Setup";
+import { Train } from "./Train";
 
 export interface ScreenProps<K extends ScreenId> {
   store: GameStore;
@@ -30,7 +31,7 @@ export const SCREENS: { [K in ScreenId]: ComponentType<ScreenProps<K>> } = {
   setup: Setup,
   race: RaceView,
   results: ResultsView,
-  train: placeholder("Training", "train"),
+  train: Train,
   gadgets: placeholder("Gadgets", "gadgets"),
   shop: placeholder("Shop", "shop"),
   box: placeholder("Boxes", "box"),

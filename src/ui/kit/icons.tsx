@@ -27,7 +27,9 @@ export type IconName =
   | "bin"
   | "hat"
   | "colour"
-  | "settings";
+  | "settings"
+  | "dice"
+  | "flame";
 
 /** Chunky one-colour shapes in the text colour, except the trophies and box. */
 const SHAPES: Record<IconName, ComponentChildren> = {
@@ -149,6 +151,24 @@ const SHAPES: Record<IconName, ComponentChildren> = {
   ),
   colour: (
     <path d="M12 1.5C8 7 4.5 10.5 4.5 15a7.5 7.5 0 0 0 15 0c0-4.5-3.5-8-7.5-13.5z" />
+  ),
+  dice: (
+    <path
+      fill-rule="evenodd"
+      d="M6 2h12a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4zM7.5 5.4a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2zM16.5 5.4a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2zM12 9.9a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2zM7.5 14.4a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2zM16.5 14.4a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2z"
+    />
+  ),
+  flame: (
+    <>
+      <path
+        d="M12.5 1c.6 4.3 7.5 7 7.5 13.5a8 8 0 0 1-16 0c0-3.2 1.6-5.6 3.4-7.2.2 1.7.8 2.9 2 3.7C8.8 7 10.1 3.5 12.5 1z"
+        fill="var(--flame, #ff7a3c)"
+      />
+      <path
+        d="M12.3 11.5c.4 2.3 3.2 3.3 3.2 6.3a3.5 3.5 0 0 1-7 0c0-2.6 2.3-3.8 3.8-6.3z"
+        fill="var(--flame-heart, #ffd84a)"
+      />
+    </>
   ),
   acorn: (
     <>

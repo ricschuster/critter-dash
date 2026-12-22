@@ -8,7 +8,9 @@ import { CupMap } from "./CupMap";
 import { Ending } from "./Ending";
 import { Gadgets } from "./Gadgets";
 import { Home } from "./Home";
+import { Relays, Trails } from "./Medals";
 import { Players } from "./Players";
+import { Races } from "./Races";
 import { RaceView } from "./RaceView";
 import { ResultsView } from "./ResultsView";
 import { Settings } from "./Settings";
@@ -27,7 +29,10 @@ export interface ScreenProps<K extends ScreenId> {
 export const SCREENS: { [K in ScreenId]: ComponentType<ScreenProps<K>> } = {
   players: Players,
   home: Home,
+  races: Races,
   cups: CupMap,
+  trails: Trails,
+  relays: Relays,
   setup: Setup,
   race: RaceView,
   results: ResultsView,

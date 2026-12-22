@@ -1,0 +1,156 @@
+/** What the results screen says and where its buttons lead, in every mode. */
+
+import { TERRAINS } from "../core/critters";
+import { CUPS, RACES_PER_CUP } from "../core/cups";
+import { GOLD, type Medal, type RaceRef, refOpen } from "../core/modes";
+import { relayTeam } from "../core/modes/team";
+import {
+  ceilingFor,
+  findOwned,
+  type OwnedCritter,
+  type Profile,
+  skillToTrain,
+} from "../core/profile";
+import type { Terrain } from "../core/types";
+import type { IconName } from "../ui/kit/icons";
+import { changeFamily } from "./family";
+import type { Settlement } from "./raceRun";
+import type { Screen } from "./screen";
+
+export interface NextUp {
+  label: string;
+  icon: IconName;
+  screen: Screen;
+}
+
+const setup = (ref: RaceRef): Screen => ({ id: "setup", ref });
+
+/** The big button. `seed` makes the next track of a wild or family race. */
+export function nextUp(
+  s: Settlement,
+  seed: number,
+  profiles: readonly Profile[],
+): NextUp {
+  const { ref, outcome } = s;
+  const { profile } = outcome;
+  switch (ref.mode) {
+    case "cup": {
+      const { cup, race } = ref;
+      if (outcome.cupWon)
+        return {
+          label: cup < CUPS.length - 1 ? "Next cup" : "Cups",
+          icon: "flag",
+          screen: { id: "cups" },
+        };
+      const next = race + 1;
+      if ((profile.steps[cup] ?? 0) < next)
+        return { label: "Retry", icon: "retry", screen: setup(ref) };
+      return next < RACES_PER_CUP
+        ? {
+            label: "Next race",
+            icon: "flag",
+            screen: setup({ mode: "cup", cup, race: next }),
+          }
+        : { label: "Cups", icon: "flag", screen: { id: "cups", cup } };
+    }
+    case "wild":
+      return {
+        label: "Race on",
+        icon: "dice",
+        screen: setup({ mode: "wild", seed }),
+      };
+    case "trail":
+    case "relay": {
+      const medals =
+        ref.mode === "trail"
+          ? profile.modes.trails[ref.terrain]
+          : profile.modes.relays;
+      if (outcome.medal === 0 || medals[ref.step] !== GOLD)
+        return { label: "Retry", icon: "retry", screen: setup(ref) };
+      const next = { ...ref, step: ref.step + 1 };
+      if (refOpen(profile, next))
+        return { label: "Next race", icon: "flag", screen: setup(next) };
+      return ref.mode === "trail"
+        ? {
+            label: "Trails",
+            icon: "flag",
+            screen: { id: "trails", terrain: ref.terrain },
+          }
+        : { label: "Relays", icon: "flag", screen: { id: "relays" } };
+    }
+    case "family":
+      return {
+        label: "Again!",
+        icon: "dice",
+        screen: setup(changeFamily(ref, { seed }, profiles, profile)),
+      };
+  }
+}
+
+export const MEDAL_NAMES: Record<Medal, string> = {
+  0: "No medal",
+  1: "Bronze",
+  2: "Silver",
+  3: "Gold",
+};
+
+export function headline(s: Settlement): string {
+  const { ref, place, outcome, before } = s;
+  switch (ref.mode) {
+    case "cup": {
+      const final = ref.race === RACES_PER_CUP - 1;
+      if (outcome.cupWon) return "You won the cup!";
+      if (place === 1) return "You won!";
+      if (outcome.advanced) return "You are through!";
+      if (place > 3) return "Try again!";
+      return final ? "So close!" : "Great race!";
+    }
+    case "wild":
+      if (outcome.streakEnded) return `Streak over: ${before.modes.streak}!`;
+      return place === 1
+        ? "You won!"
+        : place <= 3
+          ? "Great race!"
+          : "So close!";
+    case "trail":
+    case "relay":
+      return outcome.medal > 0 ? `${MEDAL_NAMES[outcome.medal]}!` : "So close!";
+    case "family": {
+      const winner = s.family?.racers.find(
+        (r) => r.profileId === s.family?.winner,
+      );
+      return `${winner?.name ?? ""} wins!`;
+    }
+  }
+}
+
+export interface TrainTip {
+  terrain: Terrain;
+  /** After a relay: the friend with the weak leg, made active first. */
+  friend: OwnedCritter | null;
+}
+
+/** What to train after this race; nothing after a family race. */
+export function trainTip(
+  p: Profile,
+  ref: RaceRef,
+  lost?: Terrain,
+): TrainTip | null {
+  if (ref.mode === "family") return null;
+  if (ref.mode !== "relay")
+    return {
+      terrain: skillToTrain(
+        p,
+        lost ?? (ref.mode === "trail" ? ref.terrain : undefined),
+      ),
+      friend: null,
+    };
+  const team = relayTeam(p);
+  const leg = (t: Terrain) => findOwned(p, team[t]) as OwnedCritter;
+  const skill = (t: Terrain) => leg(t).stats[t];
+  const terrain =
+    lost && skill(lost) < ceilingFor(p)
+      ? lost
+      : TERRAINS.reduce((low, t) => (skill(t) < skill(low) ? t : low));
+  return { terrain, friend: leg(terrain) };
+}

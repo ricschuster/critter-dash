@@ -62,7 +62,7 @@ export class GameStore {
       stopper();
       return;
     }
-    const to = parentOf(this.current, this.profile !== undefined);
+    const to = parentOf(this.current, this.profile);
     if (to) this.go(to);
   }
 
@@ -82,6 +82,15 @@ export class GameStore {
     const after = action(before);
     if (after === before) return;
     this.setProfiles(this.save.profiles.map((p) => (p === before ? after : p)));
+    this.changed();
+  }
+
+  /** An action on several players at once (a family race), in one write. */
+  updateAll(action: (profiles: Profile[]) => Profile[]): void {
+    const before = this.save.profiles;
+    const after = action(before);
+    if (after === before) return;
+    this.setProfiles(after);
     this.changed();
   }
 

@@ -1,12 +1,24 @@
 import { useMemo, useState } from "preact/hooks";
-import { CUPS } from "../../core/cups";
+import { TERRAINS } from "../../core/critters";
+import {
+  bestTeam,
+  planRace,
+  type RacePlan,
+  type RaceRef,
+  raceTeam,
+  relayTeam,
+  setRelayTeam,
+  swapTeam,
+} from "../../core/modes";
+import type { Profile } from "../../core/profile";
 import { chooseGadget } from "../../core/rewards";
+import type { Team, Terrain } from "../../core/types";
 import {
   Button,
   Card,
   CritterFace,
-  GadgetPic,
   Icon,
+  SKILL_NAMES,
   TerrainBadge,
   TopBar,
 } from "../../ui/kit";
@@ -14,55 +26,103 @@ import { TrackStrip } from "../../ui/TrackStrip";
 import { randomSeed } from "../../view/raceOptions";
 import { firstChoice, gadgetCards } from "../gadgetChoice";
 import { Hills } from "../Hills";
+import { GadgetList, StreakRow } from "../modeParts";
 import { RULES } from "../rules";
+import type { GameStore } from "../store";
 import { themeVars } from "../themeColours";
+import { FamilySetup } from "./FamilySetup";
 import type { ScreenProps } from "./index";
+import { TeamPicker } from "./TeamPicker";
 
+/** One setup for all modes; another track starts it afresh. */
 export function Setup({ store, screen, profile }: ScreenProps<"setup">) {
-  const cup = CUPS[screen.cup];
-  const race = cup?.races[screen.race];
-  const cards = useMemo(
-    () => (race ? gadgetCards(profile, race) : []),
-    [profile, race],
+  const race = screen.ref;
+  if (race.mode === "family")
+    return <FamilySetup store={store} race={race} profile={profile} />;
+  return (
+    <OwnSetup
+      key={JSON.stringify(race)}
+      store={store}
+      race={race}
+      profile={profile}
+    />
   );
+}
+
+/** The track from the side with its special rule. */
+export function TrackCard({ plan }: { plan: RacePlan }) {
+  const rule = plan.rule ? RULES[plan.rule] : null;
+  return (
+    <Card class="cd-track">
+      <TrackStrip track={plan.track} />
+      {rule && (
+        <div class={`cd-rule ${rule.good ? "good" : "bad"}`}>
+          {rule.terrain ? (
+            <TerrainBadge terrain={rule.terrain} size={26} />
+          ) : (
+            <Icon name="gadgets" size={24} />
+          )}
+          <b>{rule.name}</b> {rule.effect}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function OwnSetup({
+  store,
+  race,
+  profile,
+}: {
+  store: GameStore;
+  race: RaceRef;
+  profile: Profile;
+}) {
+  const plan = useMemo(() => planRace(profile, race), [profile, race]);
+  const team = useMemo(
+    () => (race.mode === "relay" ? raceTeam(profile, plan.ceiling) : undefined),
+    [profile, race, plan],
+  );
+  const cards = useMemo(
+    () => gadgetCards(profile, plan, team),
+    [profile, plan, team],
+  );
+  /** The leg of the relay that is being given to another friend. */
+  const [leg, setLeg] = useState<Terrain | null>(null);
   const [picked, setPicked] = useState(() => firstChoice(profile, cards));
-  if (!cup || !race) return null;
-  const rule = race.rule ? RULES[race.rule] : null;
+  const { track, rivals } = plan;
   const go = () => {
     store.update((p) => chooseGadget(p, picked));
-    store.go({
-      id: "race",
-      cup: screen.cup,
-      race: screen.race,
-      gadgetId: picked,
-      seed: randomSeed(),
-    });
+    store.go({ id: "race", ref: race, gadgetId: picked, seed: randomSeed() });
   };
+  const isBest =
+    race.mode !== "relay" ||
+    TERRAINS.every((t) => relayTeam(profile)[t] === bestTeam(profile)[t]);
   return (
-    <div class="cd-screen cd-setup" style={themeVars(cup.theme)}>
+    <div
+      class={`cd-screen cd-setup ${race.mode}`}
+      style={themeVars(track.theme)}
+    >
       <Hills />
       <TopBar
-        title={race.track.name}
+        title={track.name}
         coins={profile.coins}
-        onBack={() => store.go({ id: "cups", cup: screen.cup })}
+        onBack={() => store.back()}
       />
       <div class="cd-setup-body">
         <div class="cd-setup-race">
-          <Card class="cd-track">
-            <TrackStrip track={race.track} />
-            {rule && (
-              <div class={`cd-rule ${rule.good ? "good" : "bad"}`}>
-                {rule.terrain ? (
-                  <TerrainBadge terrain={rule.terrain} size={26} />
-                ) : (
-                  <Icon name="gadgets" size={24} />
-                )}
-                <b>{rule.name}</b> {rule.effect}
-              </div>
-            )}
-          </Card>
+          <TrackCard plan={plan} />
+          {race.mode === "wild" && (
+            <Card class="cd-streak-card">
+              <StreakRow
+                streak={profile.modes.streak}
+                best={profile.modes.bestStreak}
+              />
+            </Card>
+          )}
+          {team && <TeamCard team={team} onPick={setLeg} />}
           <div class="cd-rivals">
-            {race.rivals.map(({ critter }) => (
+            {rivals.map(({ critter }) => (
               <figure key={critter.id}>
                 <span>
                   <CritterFace
@@ -75,36 +135,34 @@ export function Setup({ store, screen, profile }: ScreenProps<"setup">) {
             ))}
           </div>
         </div>
-        <div class="cd-gadget-list">
-          {cards.map(({ gadget, level, good }) => (
-            <button
-              type="button"
-              key={gadget.id}
-              class={`cd-gadget tier-${gadget.tier}${gadget.id === picked ? " on" : ""}${good ? " good" : ""}`}
-              aria-pressed={gadget.id === picked}
-              onClick={() => setPicked(gadget.id)}
-            >
-              <span class="cd-gadget-pic">
-                <GadgetPic id={gadget.id} />
-              </span>
-              <b>{gadget.name}</b>
-              <span class="cd-gadget-facts">
-                {gadget.terrains.map((t) => (
-                  <TerrainBadge key={t} terrain={t} size={22} />
-                ))}
-                +{Math.round(gadget.boost * 100)}%
-              </span>
-              {level > 1 && <span class="cd-level">{level}</span>}
-              {good && (
-                <span class="cd-good">
-                  <Icon name="tick" size={12} /> Good match
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
+        <GadgetList cards={cards} picked={picked} onPick={setPicked} />
       </div>
       <footer class="cd-foot">
+        {race.mode === "wild" && (
+          <Button
+            tone="blue"
+            icon="dice"
+            class="cd-foot-side"
+            onClick={() =>
+              store.go({
+                id: "setup",
+                ref: { mode: "wild", seed: randomSeed() },
+              })
+            }
+          >
+            New track
+          </Button>
+        )}
+        {!isBest && (
+          <Button
+            tone="blue"
+            icon="bolt"
+            class="cd-foot-side"
+            onClick={() => store.update((p) => setRelayTeam(p, null))}
+          >
+            Best team
+          </Button>
+        )}
         <Button
           tone="green"
           size="big"
@@ -116,6 +174,51 @@ export function Setup({ store, screen, profile }: ScreenProps<"setup">) {
           Go!
         </Button>
       </footer>
+      {leg && (
+        <TeamPicker
+          store={store}
+          profile={profile}
+          terrain={leg}
+          ceiling={plan.ceiling}
+          onPick={(id) => {
+            store.update((p) => swapTeam(p, leg, id));
+            setLeg(null);
+          }}
+          onClose={() => setLeg(null)}
+        />
+      )}
     </div>
+  );
+}
+
+/** Four friends, one a terrain; a tap changes who runs it. */
+function TeamCard(p: { team: Team; onPick: (terrain: Terrain) => void }) {
+  return (
+    <Card class="cd-team">
+      {TERRAINS.map((t) => {
+        const c = p.team[t];
+        return (
+          <button
+            type="button"
+            key={t}
+            class={`t-${t}`}
+            aria-label={`${SKILL_NAMES[t]}: ${c.name}, ${c.stats[t]}`}
+            onClick={() => p.onPick(t)}
+          >
+            <span class="cd-team-face">
+              <CritterFace
+                speciesId={c.speciesId}
+                colour={c.colour}
+                hat={c.hat}
+              />
+            </span>
+            <span class="cd-team-skill">
+              <TerrainBadge terrain={t} size={24} />
+              {c.stats[t]}
+            </span>
+          </button>
+        );
+      })}
+    </Card>
   );
 }

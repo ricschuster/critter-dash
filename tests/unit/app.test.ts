@@ -60,8 +60,7 @@ describe("a race run", () => {
   const start = (store: GameStore) =>
     createRaceRun(store, {
       id: "race",
-      cup: 0,
-      race: 0,
+      ref: { mode: "cup", cup: 0, race: 0 },
       gadgetId: "acorn-skates",
       seed: 7,
     });

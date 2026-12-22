@@ -19,6 +19,7 @@ import { CritterArrows } from "../CritterArrows";
 import { shopReady, upgradesReady } from "../collect";
 import { useCritterStage } from "../critterStage";
 import { homeHint, TRAIN_HINT } from "../hints";
+import { hubOpen } from "../history";
 import { RenameCritter } from "../RenameCritter";
 import type { ScreenProps } from "./index";
 
@@ -101,7 +102,7 @@ export function Home({ store, profile }: ScreenProps<"home">) {
           icon="flag"
           class="cd-race-btn"
           hint={hint.go === "race"}
-          onClick={() => store.go({ id: "cups" })}
+          onClick={() => store.go({ id: hubOpen(profile) ? "races" : "cups" })}
         >
           Race
         </Button>

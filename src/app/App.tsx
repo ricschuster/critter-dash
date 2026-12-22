@@ -12,6 +12,7 @@ import "../ui/kit/tokens.css";
 import "../ui/kit/kit.css";
 import "./app.css";
 import "./collect.css";
+import "./modes.css";
 import "./shell.css";
 
 const showFps = new URLSearchParams(location.search).has("fps");

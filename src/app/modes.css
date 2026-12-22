@@ -1,0 +1,950 @@
+/* The race hub and the screens of the race modes. */
+
+/* Hub: one card a mode, all on screen at once. */
+.cd-modes {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-auto-rows: minmax(84px, 176px);
+  align-content: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+.cd-app .cd-mode {
+  --face: var(--yellow);
+  --low: var(--yellow-edge);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 6px 14px 12px 10px;
+  border-radius: 26px;
+  background: var(--face);
+  box-shadow:
+    inset 0 -7px 0 var(--low),
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    0 4px 10px rgba(40, 25, 60, 0.22);
+  text-align: left;
+}
+.cd-app .cd-mode.wild {
+  --face: #ff9a4d;
+  --low: #d4691a;
+}
+.cd-app .cd-mode.trail {
+  --face: #58bdf8;
+  --low: var(--blue-edge);
+}
+.cd-app .cd-mode.relay {
+  --face: #b894f4;
+  --low: var(--purple-edge);
+}
+.cd-app .cd-mode.family {
+  --face: #ff9585;
+  --low: var(--coral-edge);
+}
+.cd-app .cd-mode:active:not(:disabled) {
+  transform: translateY(3px) scale(0.99);
+}
+.cd-app .cd-mode.shut {
+  --face: #d8cfdc;
+  --low: #a99eb1;
+  cursor: default;
+}
+.cd-mode.hint {
+  animation: cd-mode-hint 1.1s ease-in-out infinite;
+}
+@keyframes cd-mode-hint {
+  50% {
+    transform: scale(1.02);
+  }
+}
+.cd-mode-pic {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 92px;
+  height: 92px;
+  max-height: 100%;
+  border-radius: 24px;
+  background: rgba(255, 253, 245, 0.9);
+  color: var(--low);
+}
+.shut .cd-mode-pic {
+  background: rgba(255, 255, 255, 0.5);
+}
+.cd-mode-terrains {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 5px;
+}
+.cd-mode-faces {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 88px;
+  place-items: center;
+}
+.cd-mode-faces .cd-pic {
+  width: 44px;
+  height: 44px;
+}
+.cd-mode-faces.n1 {
+  display: block;
+}
+.cd-mode-faces.n1 .cd-pic {
+  width: 88px;
+  height: 88px;
+}
+.cd-mode-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.cd-mode-words > b {
+  font-size: 24px;
+}
+.cd-mode-line {
+  font-size: 16px;
+}
+.cd-mode-fact {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 900;
+  font-size: 17px;
+}
+.cd-mode .cd-dot:not(.done) {
+  background: rgba(255, 253, 245, 0.85);
+}
+.cd-new-mark {
+  position: absolute;
+  top: -7px;
+  right: 10px;
+  padding: 4px 12px 5px;
+  border: 3px solid #fff;
+  border-radius: 15px;
+  background: #f0394b;
+  color: #fff;
+  font-weight: 900;
+  font-size: 15px;
+}
+
+/* Medals */
+.cd-medal {
+  display: block;
+  flex: none;
+}
+.cd-medal .num {
+  fill: #6b430c;
+  font: 900 10px var(--font);
+  text-anchor: middle;
+}
+.cd-medal-count {
+  display: flex;
+  gap: 11px;
+  font-weight: 900;
+  font-size: 18px;
+}
+.cd-medal-count > span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.cd-medal-count .none {
+  opacity: 0.55;
+}
+
+/* Trails and relays */
+.cd-medals-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 620px;
+  margin: 0 auto;
+}
+.cd-medals-side {
+  display: flex;
+  flex: none;
+  gap: 10px;
+}
+.cd-medals-side > * {
+  flex: 1;
+  min-width: 0;
+}
+.cd-prize-card-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px 11px 8px;
+}
+.cd-prize-face {
+  flex: none;
+  width: 62px;
+  height: 62px;
+}
+.cd-prize-card-row:not(.won) .cd-prize-face {
+  filter: brightness(0) opacity(0.42);
+}
+.cd-prize-words {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.cd-prize-words small {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+.cd-prize-golds {
+  display: flex;
+  margin-left: -2px;
+}
+.cd-prize-golds .cd-medal {
+  margin-right: -5px;
+}
+.cd-app .cd-who-races {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 10px;
+  border-radius: var(--radius);
+  background: #fff;
+  box-shadow:
+    inset 0 -6px 0 #d9ccb4,
+    0 3px 6px rgba(40, 25, 60, 0.22);
+  text-align: left;
+}
+.cd-who-face {
+  flex: none;
+  width: 58px;
+  height: 58px;
+}
+.cd-who-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.cd-who-words b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cd-who-words span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 900;
+}
+.cd-trail {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cd-trail-tabs {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 0 8px;
+}
+.cd-app .cd-trail-tabs button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 60px;
+  padding: 7px 2px 9px;
+  border-radius: 18px 18px 0 0;
+  background: rgba(255, 250, 240, 0.82);
+  font-weight: 900;
+  font-size: 15px;
+}
+.cd-app .cd-trail-tabs button.on {
+  background: var(--terrain);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(30, 20, 50, 0.6);
+}
+.cd-trail-tabs .on .cd-terrain {
+  box-shadow: 0 0 0 2.5px #fff;
+}
+.cd-medal-grid {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: minmax(100px, 190px);
+  gap: 11px;
+  padding: 12px;
+  border-radius: 24px;
+  background: var(--terrain);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.cd-medal-grid.n5 {
+  align-content: start;
+  background: var(--purple);
+}
+.cd-medal-grid.n5 > :last-child {
+  grid-column: span 2;
+}
+.cd-app .cd-medal-race {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 6px 10px;
+  border-radius: 20px;
+  background: linear-gradient(var(--sky-low), #fffaf0 70%);
+  box-shadow:
+    inset 0 -5px 0 var(--ground-a),
+    0 3px 6px rgba(40, 25, 60, 0.2);
+}
+.cd-app .cd-medal-race:active:not(:disabled) {
+  transform: translateY(2px);
+}
+.cd-app .cd-medal-race.shut {
+  background: rgba(255, 250, 240, 0.62);
+  box-shadow: none;
+  color: var(--ink);
+  cursor: default;
+}
+.cd-medal-race > b {
+  font-size: 15px;
+  text-align: center;
+}
+.cd-medal-spot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cd-medal-spot .cd-medal {
+  width: 78px;
+  height: 78px;
+}
+.cd-medal-race.hint .cd-medal {
+  animation: cd-hint 1.1s ease-in-out infinite;
+}
+.cd-medal-race.hint {
+  outline: 4px solid #fff;
+}
+
+/* Setup */
+.cd-foot .cd-foot-side {
+  padding-inline: 14px;
+}
+.cd-streak-card {
+  padding: 6px 12px 10px;
+}
+.cd-streak {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cd-streak-now {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 17px;
+}
+.cd-streak-now b {
+  font-size: 26px;
+}
+.cd-streak-now small {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+.cd-streak-way {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.cd-flame:not(.lit) {
+  --flame: #dfd1b8;
+  --flame-heart: #f3e8d3;
+}
+.cd-flame.pop,
+.cd-streak-box.won {
+  animation: cd-pop 0.6s 0.7s backwards;
+}
+.cd-streak-box {
+  display: flex;
+  margin-left: 5px;
+  color: #cbbce0;
+}
+.cd-streak-box.won {
+  color: var(--purple);
+}
+.cd-team {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+  padding: 8px 8px 12px;
+}
+.cd-app .cd-team button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 2px 8px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow:
+    inset 0 -4px 0 var(--terrain),
+    0 0 0 2px var(--edge);
+}
+.cd-app .cd-team button:active {
+  transform: translateY(2px);
+}
+.cd-team-face {
+  width: 50px;
+  height: 50px;
+}
+.cd-team-skill {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 900;
+}
+.cd-modal-card:has(.cd-picker) {
+  display: flex;
+  width: min(460px, 100%);
+  padding: 12px 12px 16px;
+}
+.cd-picker {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+}
+.cd-picker header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cd-picker h2 {
+  margin: 0 0 0 6px;
+}
+.cd-picker-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 9px;
+  min-height: 0;
+  padding: 5px;
+  overflow-y: auto;
+}
+.cd-app .cd-picker-list button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 5px 4px 9px;
+  border-radius: 18px;
+  background: var(--cream-low);
+}
+.cd-app .cd-picker-list button.on {
+  background: #fff3c4;
+  box-shadow: 0 0 0 4px var(--yellow);
+}
+.cd-picker-face {
+  width: 64px;
+  height: 64px;
+}
+.cd-picker-list b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cd-picker-leg {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+.cd-picker .cd-gadget-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+
+/* Family setup */
+.cd-app .cd-fair {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 56px;
+  padding: 7px 14px 10px;
+  border-radius: 20px;
+  background: var(--cream);
+  box-shadow:
+    inset 0 -4px 0 var(--edge),
+    0 3px 8px rgba(40, 25, 60, 0.18);
+  text-align: left;
+}
+.cd-fair b,
+.cd-fair small {
+  display: block;
+}
+.cd-fair b {
+  font-size: 18px;
+}
+.cd-fair small {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+.cd-fair-knob {
+  position: relative;
+  flex: none;
+  width: 62px;
+  height: 34px;
+  border-radius: 17px;
+  background: #cfc0a3;
+  transition: background 0.15s;
+}
+.cd-fair-knob::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 3px rgba(40, 25, 60, 0.3);
+  transition: left 0.15s;
+}
+.cd-fair[aria-checked="true"] .cd-fair-knob {
+  background: var(--green);
+}
+.cd-fair[aria-checked="true"] .cd-fair-knob::after {
+  left: 32px;
+}
+.cd-family-side {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cd-family {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 -5px;
+  padding: 5px 5px 4px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.cd-family-row {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+.cd-app .cd-family-who,
+.cd-app .cd-family-gadget {
+  min-height: 64px;
+  border-radius: 20px;
+  background: rgba(255, 250, 240, 0.72);
+}
+.cd-app .in .cd-family-who {
+  background: var(--cream);
+  box-shadow:
+    inset 0 -5px 0 var(--who),
+    0 3px 6px rgba(40, 25, 60, 0.18);
+}
+.cd-app .cd-family-who {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 4px 10px 8px;
+  text-align: left;
+}
+.cd-app .cd-family-gadget {
+  position: relative;
+  flex: none;
+  width: 72px;
+  padding: 5px 5px 9px;
+  background: #fff;
+  box-shadow:
+    inset 0 -5px 0 #d9ccb4,
+    0 3px 6px rgba(40, 25, 60, 0.22);
+}
+.cd-family-gadget .cd-pic {
+  height: 50px;
+}
+.cd-family-tick {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 3px solid #cfc0a3;
+  border-radius: 11px;
+  background: #fff;
+}
+.in .cd-family-tick {
+  border-color: var(--green-edge);
+  background: var(--green);
+  color: #fff;
+}
+.cd-family-face {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+.cd-family-row:not(.in) .cd-family-face {
+  opacity: 0.5;
+}
+.cd-family-names {
+  min-width: 0;
+}
+.cd-family-names > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cd-family-names b {
+  font-size: 18px;
+}
+.cd-family-names small {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+.cd-family-good {
+  position: absolute;
+  top: -4px;
+  right: -3px;
+  display: flex;
+  padding: 5px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--green-edge);
+  color: #fff;
+}
+
+/* Results */
+.cd-gains-medal {
+  justify-content: flex-start;
+  gap: 14px;
+}
+.cd-medal-won {
+  animation: cd-medal-in 0.7s 0.6s backwards;
+}
+@keyframes cd-medal-in {
+  from {
+    opacity: 0;
+    transform: scale(3) rotate(-25deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.9);
+  }
+}
+.cd-medal-words {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 19px;
+}
+.cd-medal-words .cd-new-best {
+  align-self: flex-start;
+  padding: 4px 13px 6px;
+  border-radius: 14px;
+  background: var(--coral);
+  color: #fff;
+  animation: cd-pop 0.6s 1.2s backwards;
+}
+.cd-medal-gains {
+  display: flex;
+  gap: 16px;
+}
+.cd-gains-wild {
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.cd-gains-wild .cd-gain-box {
+  margin-right: auto;
+}
+.cd-gains-wild .cd-streak {
+  flex: 1 1 230px;
+}
+.cd-gains-wild .cd-streak-now small {
+  display: none;
+}
+.cd-train-friend .cd-btn-text {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cd-train-face {
+  width: 38px;
+  height: 38px;
+}
+.cd-train-words {
+  display: block;
+  max-width: 76px;
+  text-align: left;
+  font-size: 16px;
+}
+.cd-train-words > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cd-train-words small {
+  font-size: 13px;
+}
+.cd-block.member > b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-shadow: inset 0 -4px 0 var(--who);
+  padding-bottom: 6px;
+}
+.cd-results.family .cd-places {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 18px;
+}
+.cd-results.family .cd-places li {
+  gap: 10px;
+  padding: 5px 10px;
+}
+.cd-places li.member {
+  background: #fff;
+  box-shadow: inset 7px 0 0 var(--who);
+}
+.cd-results.family .cd-places li > b {
+  min-width: 26px;
+  padding-left: 8px;
+}
+.cd-results.family .cd-place-face {
+  width: 42px;
+  height: 42px;
+}
+.cd-place-coins {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 900;
+}
+
+@media (max-width: 380px) {
+  .cd-prize-card-row {
+    gap: 6px;
+    padding-inline: 6px;
+  }
+  .cd-medals-side .cd-prize-face {
+    width: 50px;
+    height: 50px;
+  }
+  .cd-prize-words {
+    font-size: 14px;
+  }
+  .cd-prize-golds .cd-medal {
+    width: 18px;
+    height: 18px;
+    margin-right: -6px;
+  }
+  .cd-train-friend ~ .cd-btn.big .cd-icon {
+    display: none;
+  }
+  .cd-picker .cd-gadget {
+    grid-template-columns: 46px minmax(0, 1fr);
+    column-gap: 5px;
+  }
+  .cd-picker .cd-gadget-pic {
+    height: 46px;
+  }
+  .cd-foot .cd-btn.cd-foot-side {
+    gap: 6px;
+    padding-inline: 10px;
+    font-size: 16px;
+  }
+}
+@media (orientation: portrait) and (max-height: 700px) {
+  .cd-modes {
+    gap: 9px;
+  }
+  .cd-mode-pic {
+    width: 82px;
+    height: 82px;
+  }
+  .cd-app .cd-mode {
+    padding-block: 5px 10px;
+  }
+  .cd-mode-words > b {
+    font-size: 21px;
+  }
+  .cd-medal-grid {
+    gap: 9px;
+    padding: 10px;
+  }
+  .cd-medal-spot .cd-medal {
+    width: 56px;
+    height: 56px;
+  }
+}
+/* Tablets upright have room to spare. */
+@media (orientation: portrait) and (min-width: 700px) {
+  .cd-modes {
+    grid-auto-rows: minmax(84px, 200px);
+    max-width: 680px;
+    gap: 18px;
+  }
+  .cd-app .cd-mode {
+    gap: 24px;
+    padding-left: 24px;
+  }
+  .cd-mode-pic {
+    width: 132px;
+    height: 132px;
+  }
+  .cd-mode-pic > * {
+    zoom: 1.35;
+  }
+  .cd-mode-words {
+    gap: 6px;
+  }
+  .cd-mode-words > b {
+    font-size: 34px;
+  }
+  .cd-mode-line {
+    font-size: 21px;
+  }
+  .cd-medals-body {
+    max-width: 700px;
+  }
+  .cd-medal-grid {
+    grid-auto-rows: 270px;
+  }
+  .cd-medal-grid.n5 {
+    grid-auto-rows: 300px;
+  }
+  .cd-medal-spot .cd-medal {
+    width: 140px;
+    height: 140px;
+  }
+  .cd-medal-race > b {
+    font-size: 21px;
+  }
+}
+@media (orientation: landscape) {
+  .cd-modes {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 380px);
+    max-width: 1100px;
+  }
+  .cd-app .cd-mode {
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 8px 16px;
+    text-align: center;
+  }
+  .cd-mode-words {
+    flex: none;
+    align-items: center;
+    max-width: 100%;
+  }
+  .cd-mode-words > b {
+    font-size: 20px;
+  }
+  .cd-mode .cd-dots {
+    gap: 2px;
+  }
+  .cd-mode .cd-dot {
+    width: 25px;
+    height: 25px;
+  }
+  .cd-mode .cd-medal-count {
+    gap: 7px;
+  }
+  .cd-medals-body {
+    flex-direction: row;
+    max-width: 1000px;
+  }
+  .cd-medals-side {
+    flex-direction: column;
+    width: 236px;
+  }
+  .cd-medals-side > * {
+    flex: none;
+  }
+  .cd-medal-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .cd-medal-grid.n5 > :last-child {
+    grid-column: auto;
+  }
+  .cd-app .cd-trail-tabs button {
+    flex-direction: row;
+    justify-content: center;
+    min-height: 48px;
+    padding-block: 5px;
+    gap: 6px;
+  }
+  .cd-setup.family .cd-setup-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .cd-modal-card:has(.cd-picker) {
+    width: min(660px, 100%);
+  }
+  .cd-setup.relay .cd-track {
+    flex: none;
+  }
+  .cd-results.family .cd-results-body > div:first-child {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  /* Room for the track, the team or streak, and the rule. */
+  .cd-setup.relay .cd-rivals,
+  .cd-setup.wild .cd-setup-race:has(.cd-rule) .cd-rivals {
+    display: none;
+  }
+  .cd-medal-spot .cd-medal {
+    width: 62px;
+    height: 62px;
+  }
+  /* What was won stands beside the podium, in sight at once. */
+  .cd-results:is(.wild, .trail, .relay) .cd-results-body {
+    grid-template-rows: auto 1fr;
+  }
+  .cd-results:is(.wild, .trail, .relay) .cd-results-body > div:first-child {
+    display: contents;
+  }
+  .cd-results:is(.wild, .trail, .relay) .cd-gains {
+    grid-area: 1 / 2;
+    margin: 0;
+  }
+}

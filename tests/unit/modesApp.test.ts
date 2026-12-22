@@ -1,0 +1,296 @@
+/** The race modes in the app: ways back, payouts and the next step. */
+import { describe, expect, it } from "vitest";
+import { changeFamily, newFamily, togglePlayer } from "../../src/app/family";
+import { gadgetCards } from "../../src/app/gadgetChoice";
+import { parentOf } from "../../src/app/history";
+import { isNewMode, markModeSeen } from "../../src/app/modeHints";
+import { headline, nextUp, trainTip } from "../../src/app/nextUp";
+import { createRaceRun, type Settlement } from "../../src/app/raceRun";
+import type { Screen } from "../../src/app/screen";
+import { GameStore } from "../../src/app/store";
+import { CUPS, PLAYER_LANE } from "../../src/core/cups";
+import {
+  emptyModes,
+  type ModeOutcome,
+  planRace,
+  type RaceRef,
+  raceTeam,
+  settle,
+  settleFamily,
+  swapTeam,
+} from "../../src/core/modes";
+import {
+  bestOwnedGadget,
+  newCritter,
+  type Profile,
+} from "../../src/core/profile";
+import { createProfile, SAVE_KEY } from "../../src/core/save";
+import { racerFor } from "../../src/core/simulation";
+
+/** The second cup is open, and all modes with it. */
+function mia(): Profile {
+  const p = createProfile("Mia", "fox", "mia");
+  return {
+    ...p,
+    cup: 1,
+    steps: [5, 1, 0, 0, 0, 0],
+    critters: [...p.critters.map((c) => c.speciesId), "otter"].map((s) =>
+      newCritter(s, 20),
+    ),
+  };
+}
+const ben = () => createProfile("Ben", "beaver", "ben");
+
+function storeWith(...profiles: Profile[]) {
+  const data = new Map([[SAVE_KEY, JSON.stringify({ version: 1, profiles })]]);
+  let writes = 0;
+  const store = new GameStore({
+    getItem: (k) => data.get(k) ?? null,
+    setItem: (k, v) => {
+      writes++;
+      data.set(k, v);
+    },
+  });
+  store.selectPlayer(profiles[0]?.id ?? "");
+  const saved = () => JSON.parse(data.get(SAVE_KEY) ?? "").profiles;
+  return { store, saved, writes: () => writes };
+}
+
+const family = (): RaceRef => newFamily([mia(), ben()], mia(), 5);
+const REFS: RaceRef[] = [
+  { mode: "cup", cup: 1, race: 1 },
+  { mode: "wild", seed: 11 },
+  { mode: "trail", terrain: "swim", step: 1 },
+  { mode: "relay", step: 0 },
+  family(),
+];
+
+const trailOf = (screen: Screen, p: Profile | undefined): string[] => {
+  const ids: string[] = [];
+  for (let at = parentOf(screen, p); at; at = parentOf(at, p)) ids.push(at.id);
+  return ids;
+};
+
+describe("the way back", () => {
+  it("goes from a race to its mode, the hub and home", () => {
+    const ways = REFS.map((ref) =>
+      trailOf({ id: "race", ref, gadgetId: "", seed: 1 }, mia()),
+    );
+    expect(ways).toEqual([
+      ["cups", "races", "home"],
+      ["setup", "races", "home"],
+      ["trails", "races", "home"],
+      ["relays", "races", "home"],
+      ["setup", "races", "home"],
+    ]);
+    const setups = REFS.map((ref) => trailOf({ id: "setup", ref }, mia())[0]);
+    expect(setups).toEqual(["cups", "races", "trails", "relays", "races"]);
+  });
+
+  it("keeps the trail and the cup it came from", () => {
+    const at = (ref: RaceRef) => parentOf({ id: "setup", ref }, mia());
+    expect(at({ mode: "trail", terrain: "fly", step: 0 })).toEqual({
+      id: "trails",
+      terrain: "fly",
+    });
+    expect(at({ mode: "cup", cup: 0, race: 2 })).toEqual({
+      id: "cups",
+      cup: 0,
+    });
+  });
+
+  it("skips the hub before the first cleared race", () => {
+    expect(trailOf({ id: "cups" }, ben())).toEqual(["home"]);
+    expect(trailOf({ id: "cups" }, mia())).toEqual(["races", "home"]);
+  });
+});
+
+describe("a race of any mode", () => {
+  it.each(REFS)("pays $mode once and saves at once", (ref) => {
+    const { store, saved, writes } = storeWith(mia(), ben());
+    const before = store.profile as Profile;
+    const others = store.profiles;
+    const start = writes();
+    const run = createRaceRun(store, {
+      id: "race",
+      ref,
+      gadgetId: "acorn-skates",
+      seed: 3,
+    });
+    expect(writes()).toBe(start);
+    const first = run.settle();
+    expect(run.settle()).toBe(first);
+    expect(writes()).toBe(start + 1);
+    expect(first.outcome.coins).toBeGreaterThan(0);
+    expect(store.profile?.coins).toBe(before.coins + first.outcome.coins);
+    expect(store.profile?.racesRun).toBe(before.racesRun + 1);
+    expect(saved()).toEqual(store.profiles);
+    if (ref.mode !== "family") {
+      const lost = store.profile?.practice?.terrain;
+      expect(store.profile).toEqual(
+        settle(before, ref, first.place, lost).profile,
+      );
+      return;
+    }
+    const places = Object.fromEntries(
+      (run.family ?? []).map((r) => [
+        r.profileId,
+        racerFor(run.result, r.lane).place,
+      ]),
+    );
+    expect(store.profiles).toEqual(
+      settleFamily([...others], ref, places).profiles,
+    );
+    expect(first.family?.racers[0]?.lane).toBe(PLAYER_LANE);
+  });
+
+  it("leaves a wild streak alone when left early", () => {
+    const p = { ...mia(), modes: { ...emptyModes(), streak: 4 } };
+    const { store } = storeWith(p);
+    const ref: RaceRef = { mode: "wild", seed: 2 };
+    createRaceRun(store, { id: "race", ref, gadgetId: "", seed: 1 });
+    expect(store.profile?.modes.streak).toBe(4);
+  });
+});
+
+describe("several profiles", () => {
+  it("change in one write, and not at all for the same list", () => {
+    const { store, saved, writes } = storeWith(mia(), ben());
+    const start = writes();
+    store.updateAll((all) => all);
+    expect(writes()).toBe(start);
+    store.updateAll((all) => all.map((p) => ({ ...p, coins: 9 })));
+    expect(writes()).toBe(start + 1);
+    expect(saved().map((p: Profile) => p.coins)).toEqual([9, 9]);
+  });
+});
+
+describe("the family line-up", () => {
+  const all = [mia(), ben(), createProfile("Ada", "beaver", "ada")];
+  const opener = all[0] as Profile;
+  const ids = (ref: { players: { profileId: string }[] }) =>
+    ref.players.map((x) => x.profileId);
+
+  it("starts with everyone, each with their best match", () => {
+    const ref = newFamily(all, opener, 7);
+    expect(ids(ref)).toEqual(["mia", "ben", "ada"]);
+    const plan = planRace(opener, ref, all);
+    ref.players.forEach((x, i) => {
+      const best = gadgetCards(all[i] as Profile, plan)[0];
+      expect(x.gadgetId).toBe(best?.gadget.id);
+    });
+  });
+
+  it("lets anyone out and in again but the opener", () => {
+    const ref = newFamily(all, opener, 7);
+    expect(togglePlayer(ref, "mia", all, opener)).toBe(ref);
+    const two = togglePlayer(ref, "ben", all, opener);
+    expect(ids(two)).toEqual(["mia", "ada"]);
+    expect(togglePlayer(two, "ben", all, opener)).toEqual(ref);
+  });
+
+  it("keeps a picked gadget until the track changes", () => {
+    const ref = newFamily(all, opener, 7);
+    const picked = {
+      ...ref,
+      players: ref.players.map((x) => ({ ...x, gadgetId: "leaf-kite" })),
+    };
+    expect(changeFamily(picked, { seed: 7 }, all, opener)).toEqual(picked);
+    const next = changeFamily(picked, { seed: 8 }, all, opener);
+    expect(next).toEqual(newFamily(all, opener, 8));
+  });
+});
+
+describe("after a race", () => {
+  const done = (
+    ref: RaceRef,
+    place: number,
+    p: Profile,
+    change: Partial<ModeOutcome> = {},
+  ): Settlement => ({
+    ref,
+    place,
+    before: p,
+    result: {} as Settlement["result"],
+    outcome: { ...settle(p, ref, place), ...change },
+    family: null,
+  });
+  const next = (s: Settlement) => nextUp(s, 99, [mia(), ben()]);
+
+  it("leads on from a cup race without the hub", () => {
+    const on = next(done({ mode: "cup", cup: 1, race: 1 }, 2, mia()));
+    expect([on.label, on.screen]).toEqual([
+      "Next race",
+      { id: "setup", ref: { mode: "cup", cup: 1, race: 2 } },
+    ]);
+    const again = next(done({ mode: "cup", cup: 1, race: 1 }, 5, mia()));
+    expect(again.label).toBe("Retry");
+  });
+
+  it("rolls a new wild track and says when a streak is over", () => {
+    const p = { ...mia(), modes: { ...emptyModes(), streak: 4 } };
+    const s = done({ mode: "wild", seed: 1 }, 6, p);
+    expect(headline(s)).toBe("Streak over: 4!");
+    expect(next(s).screen).toEqual({
+      id: "setup",
+      ref: { mode: "wild", seed: 99 },
+    });
+  });
+
+  it("goes on after gold, to the list after the last open race", () => {
+    const at = (step: number, place: number) =>
+      next(done({ mode: "trail", terrain: "run", step }, place, mia()));
+    expect(at(0, 2).label).toBe("Retry");
+    expect(at(0, 1).screen).toEqual({
+      id: "setup",
+      ref: { mode: "trail", terrain: "run", step: 1 },
+    });
+    expect(at(1, 1).screen).toEqual({ id: "trails", terrain: "run" });
+    const relay = next(done({ mode: "relay", step: 0 }, 1, mia()));
+    expect(relay.screen.id).toBe("relays");
+  });
+
+  it("names the friend with the weak leg after a relay", () => {
+    const p = swapTeam(mia(), "climb", "otter");
+    const ref: RaceRef = { mode: "relay", step: 0 };
+    const tip = trainTip(p, ref, "climb");
+    expect([tip?.terrain, tip?.friend?.speciesId]).toEqual(["climb", "otter"]);
+    // A full leg is no use; the weakest one is named.
+    const top = CUPS[1]?.ceiling ?? 0;
+    const full = {
+      ...p,
+      critters: p.critters.map((c) =>
+        c.speciesId === "otter"
+          ? { ...c, stats: { ...c.stats, climb: top } }
+          : { ...c, stats: { ...c.stats, fly: 3 } },
+      ),
+    };
+    expect(trainTip(full, ref, "climb")?.terrain).toBe("fly");
+    expect(trainTip(p, family(), "run")).toBeNull();
+    expect(trainTip(p, { mode: "wild", seed: 1 }, "run")).toEqual({
+      terrain: "run",
+      friend: null,
+    });
+  });
+});
+
+describe("the hub", () => {
+  it("marks an open mode as new until it is opened", () => {
+    const p = mia();
+    expect(isNewMode(p, "wild", 1)).toBe(true);
+    expect(isNewMode(p, "family", 1)).toBe(false);
+    expect(isNewMode(ben(), "wild", 1)).toBe(false);
+    expect(isNewMode(markModeSeen(p, "wild"), "wild", 1)).toBe(false);
+    expect(isNewMode(p, "cup", 1)).toBe(false);
+  });
+});
+
+describe("relay gadgets", () => {
+  it("are scored with the team that races", () => {
+    const p = mia();
+    const plan = planRace(p, { mode: "relay", step: 0 });
+    const team = raceTeam(p, plan.ceiling);
+    const best = bestOwnedGadget(p, plan.track, plan.rule, team);
+    expect(gadgetCards(p, plan, team)[0]?.gadget.id).toBe(best?.id);
+  });
+});

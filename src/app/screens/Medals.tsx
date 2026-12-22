@@ -1,0 +1,180 @@
+/** The screens of the two modes with medals: the trails and the relays. */
+import { useState } from "preact/hooks";
+import { findSpecies, TERRAINS } from "../../core/critters";
+import { CUPS } from "../../core/cups";
+import {
+  GOLD,
+  type Medal,
+  type RaceRef,
+  RELAY_TRACKS,
+  refOpen,
+  TRAIL_TRACKS,
+} from "../../core/modes";
+import { activeOwned, type Profile, toRaceCritter } from "../../core/profile";
+import type { Terrain, Track } from "../../core/types";
+import {
+  CritterFace,
+  Icon,
+  SKILL_NAMES,
+  TerrainBadge,
+  TopBar,
+} from "../../ui/kit";
+import { stepCritter } from "../critterStage";
+import { Hills } from "../Hills";
+import { MedalPic, PrizeCard } from "../modeParts";
+import type { GameStore } from "../store";
+import { themeVars } from "../themeColours";
+import type { ScreenProps } from "./index";
+
+/** The race to point at: the first open one without a medal, then any gold. */
+export function nextMedal(
+  medals: readonly Medal[],
+  open: (step: number) => boolean,
+): number {
+  const first = (ok: (m: Medal) => boolean) =>
+    medals.findIndex((m, i) => open(i) && ok(m));
+  const empty = first((m) => m === 0);
+  return empty >= 0 ? empty : first((m) => m < GOLD);
+}
+
+function MedalGrid(p: {
+  store: GameStore;
+  profile: Profile;
+  tracks: readonly Track[];
+  medals: readonly Medal[];
+  refAt: (step: number) => RaceRef;
+  /** The cup that opens a race. */
+  cupAt: (step: number) => number;
+}) {
+  const open = (i: number) => refOpen(p.profile, p.refAt(i));
+  const next = nextMedal(p.medals, open);
+  return (
+    <div class={`cd-medal-grid n${p.tracks.length}`}>
+      {p.tracks.map((track, i) => {
+        const medal = p.medals[i] ?? 0;
+        const isOpen = open(i);
+        return (
+          <button
+            type="button"
+            key={track.id}
+            class={`cd-medal-race${isOpen ? "" : " shut"}${i === next ? " hint" : ""}`}
+            aria-label={`Race ${i + 1}: ${track.name}`}
+            disabled={!isOpen}
+            style={themeVars(track.theme)}
+            onClick={() => p.store.go({ id: "setup", ref: p.refAt(i) })}
+          >
+            <span class="cd-medal-spot">
+              {isOpen ? (
+                <MedalPic medal={medal} size={60} />
+              ) : (
+                <Icon name="lock" size={34} />
+              )}
+            </span>
+            <b>{isOpen ? track.name : CUPS[p.cupAt(i)]?.name}</b>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function Trails({ store, screen, profile }: ScreenProps<"trails">) {
+  const mine = activeOwned(profile);
+  const [terrain, setTerrain] = useState<Terrain>(
+    screen.terrain ?? findSpecies(mine.speciesId)?.strong ?? "run",
+  );
+  const me = toRaceCritter(profile, mine);
+  return (
+    <div
+      class={`cd-screen cd-medals t-${terrain}`}
+      style={themeVars(CUPS[profile.cup]?.theme ?? "meadow")}
+    >
+      <Hills />
+      <TopBar
+        title="Skill Trails"
+        coins={profile.coins}
+        onBack={() => store.back()}
+      />
+      <div class="cd-medals-body">
+        <div class="cd-medals-side">
+          <PrizeCard profile={profile} mode="trail" />
+          <button
+            type="button"
+            class="cd-who-races"
+            aria-label={`${mine.name}, ${SKILL_NAMES[terrain]} ${mine.stats[terrain]}. Next critter`}
+            onClick={() => stepCritter(store, 1)}
+          >
+            <span class="cd-who-face">
+              <CritterFace
+                speciesId={me.speciesId}
+                colour={me.colour}
+                hat={me.hat}
+              />
+            </span>
+            <span class="cd-who-words">
+              <b>{mine.name}</b>
+              <span>
+                <TerrainBadge terrain={terrain} size={24} />
+                {mine.stats[terrain]}
+              </span>
+            </span>
+            <Icon name="right" size={22} />
+          </button>
+        </div>
+        <div class="cd-trail">
+          <div class="cd-trail-tabs" role="tablist">
+            {TERRAINS.map((t) => (
+              <button
+                type="button"
+                role="tab"
+                key={t}
+                class={`t-${t}${t === terrain ? " on" : ""}`}
+                aria-selected={t === terrain}
+                onClick={() => setTerrain(t)}
+              >
+                <TerrainBadge terrain={t} size={30} />
+                {SKILL_NAMES[t]}
+              </button>
+            ))}
+          </div>
+          <MedalGrid
+            key={terrain}
+            store={store}
+            profile={profile}
+            tracks={TRAIL_TRACKS[terrain]}
+            medals={profile.modes.trails[terrain]}
+            refAt={(step) => ({ mode: "trail", terrain, step })}
+            cupAt={(step) => step}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function Relays({ store, profile }: ScreenProps<"relays">) {
+  return (
+    <div
+      class="cd-screen cd-medals relay"
+      style={themeVars(CUPS[profile.cup]?.theme ?? "meadow")}
+    >
+      <Hills />
+      <TopBar title="Relay" coins={profile.coins} onBack={() => store.back()} />
+      <div class="cd-medals-body">
+        <div class="cd-medals-side">
+          <PrizeCard profile={profile} mode="relay" />
+        </div>
+        <div class="cd-trail">
+          <MedalGrid
+            store={store}
+            profile={profile}
+            tracks={RELAY_TRACKS}
+            medals={profile.modes.relays}
+            refAt={(step) => ({ mode: "relay", step })}
+            cupAt={(step) => step + 1}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}

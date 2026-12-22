@@ -72,7 +72,7 @@ export function CupMap({ store, screen, profile }: ScreenProps<"cups">) {
       style={themeVars(cup.theme)}
       data-theme={cup.theme}
     >
-      <TopBar coins={profile.coins} onBack={() => store.go({ id: "home" })} />
+      <TopBar coins={profile.coins} onBack={() => store.back()} />
       <div class="cd-cup-head">
         <Button
           size="round"
@@ -135,7 +135,12 @@ export function CupMap({ store, screen, profile }: ScreenProps<"cups">) {
                 type="button"
                 aria-label={`Race ${i + 1}: ${race.track.name}`}
                 disabled={!raceUnlocked(profile, index, i)}
-                onClick={() => store.go({ id: "setup", cup: index, race: i })}
+                onClick={() =>
+                  store.go({
+                    id: "setup",
+                    ref: { mode: "cup", cup: index, race: i },
+                  })
+                }
               >
                 {won ? (
                   <Icon name="tick" size={32} />

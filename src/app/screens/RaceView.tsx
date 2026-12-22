@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { CUPS, PLAYER_LANE } from "../../core/cups";
+import { PLAYER_LANE } from "../../core/cups";
 import { Hud } from "../../ui/Hud";
 import { Button, Modal } from "../../ui/kit";
 import type { RacePhase } from "../../ui/Overlay";
@@ -7,6 +7,7 @@ import { parseRaceOptions } from "../../view/raceOptions";
 import { createScene, type SceneHandle } from "../../view/scene";
 import { beep } from "../../view/sound";
 import { expose } from "../expose";
+import { parentOf } from "../history";
 import { raceSpeed } from "../options";
 import { createRaceRun } from "../raceRun";
 import { themeVars } from "../themeColours";
@@ -27,7 +28,7 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
   const [phase, setPhase] = useState<RacePhase | "loading">("loading");
   const [count, setCount] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
-  const cup = CUPS[screen.cup];
+  const { track } = run.result.input;
   /** 1 once the scene was built again after the browser took its context. */
   const [rebuilt, setRebuilt] = useState(0);
   const [failed, setFailed] = useState<unknown>(null);
@@ -76,6 +77,8 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
         try {
           s = createScene(stage.current, VIEW, {
             input: run.result.input,
+            mine: PLAYER_LANE,
+            ...(run.family && { players: run.family }),
             speed,
           });
         } catch (error) {
@@ -111,12 +114,13 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
   // Back asks first; when the question is open, or the race over, it goes on.
   useBack(store, () => (over ? showResults() : setLeaving(!leaving)));
   return (
-    <div class="cd-screen cd-race" style={cup && themeVars(cup.theme)}>
+    <div class="cd-screen cd-race" style={themeVars(track.theme)}>
       <div class="cd-stage shown" ref={stage} />
       {(phase === "racing" || over) && (
         <Hud
           result={run.result}
           mine={PLAYER_LANE}
+          players={run.family}
           getTime={() => scene.current?.raceTime ?? 0}
           subscribe={(cb) => {
             hud.current = cb;
@@ -156,7 +160,9 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
           <div class="cd-row">
             <Button
               tone="coral"
-              onClick={() => store.go({ id: "cups", cup: screen.cup })}
+              onClick={() =>
+                store.go(parentOf(screen, store.profile) ?? { id: "home" })
+              }
             >
               Leave
             </Button>
@@ -168,7 +174,7 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
       )}
       {phase === "loading" && (
         <div class="cd-curtain">
-          <h1>{cup?.races[screen.race]?.track.name}</h1>
+          <h1>{track.name}</h1>
         </div>
       )}
     </div>

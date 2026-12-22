@@ -354,7 +354,9 @@ reached the animal should glide, not slide down, that looks awkward").
   wall (10 m) is about 9 m tall. The lip is crossed at climb speed; the next
   section starts at its own speed.
 - **Look.** A climb is a plain raised block with a grass top; raised
-  ground keeps the same block sides. No trees, cliffs or planks.
+  ground keeps the same block sides. No trees or cliffs.
+  Walls now have ledges and holds, so they read as climbable (see
+  `06_prototype.md`, "Art direction").
 - **Glide replaces slide.** The fly section `slide` is renamed `glide`, with
   the same base speed (12 m/s) and the same reference seconds, so balance and
   the harness tables do not change. The critter leaves the edge in the fly

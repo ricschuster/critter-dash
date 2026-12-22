@@ -1,6 +1,6 @@
 # 09 Sound and music
 
-Status: settled 2026-12-22 (#70), being built (#71, #72). The owner asked for sound and
+Status: settled 2026-12-22 (#70), built the same day (#71, #72). The owner asked for sound and
 music that is polished enough for a beta, not placeholders, and left the choices below to
 Claude. **Every ruling here is Claude's, open to change once the owner has listened.** The owner
 listened to the first music on 2026-12-22 (home, meadow and training were there) and said

@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- The web version is hosted on GitHub Pages at <https://ricschuster.github.io/critter-dash/>,
+  published by hand. It keeps its own save, apart from the Android app's.
+
 ## [0.9.0-beta.7] - 2026-12-23
 
 From the comments of the first family playtests.

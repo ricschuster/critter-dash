@@ -12,8 +12,7 @@ changed. You may not use it commercially.
 
 ## What counts as content
 
-- Game data files: critters, stats, gadgets, tracks and other content data, once
-  they exist.
+- Game data files: critters, stats, gadgets, tracks and other content data.
 - Pictures, models, animations, audio and music made for the game.
 - `docs/`: design notes, decision records and handoffs, including the critter
   names, characters and lore.

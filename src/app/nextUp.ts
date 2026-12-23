@@ -102,7 +102,7 @@ export function headline(s: Settlement): string {
       if (outcome.cupWon) return "You won the cup!";
       if (place === 1) return "You won!";
       if (outcome.advanced) return "You are through!";
-      if (place > 3) return "Try again!";
+      if (place > 3) return "Good try!";
       return final ? "So close!" : "Great race!";
     }
     case "wild":
@@ -122,6 +122,30 @@ export function headline(s: Settlement): string {
       return `${winner?.name ?? ""} wins!`;
     }
   }
+}
+
+/** Race counts worth a word. */
+const ROUND_NUMBERS = [10, 25, 50, 100, 200, 300, 500, 1000];
+
+/** Something this player has not done before; null most of the time. */
+export function momentOf({
+  ref,
+  before,
+  outcome,
+  family,
+}: Settlement): string | null {
+  // On a shared screen it would only be true of one.
+  if (family) return null;
+  if (
+    ref.mode === "wild" &&
+    outcome.streak > 1 &&
+    outcome.streak > before.modes.bestStreak
+  )
+    return "Longest streak!";
+  const races = outcome.profile.racesRun;
+  if (races === before.racesRun) return null;
+  if (races === 1) return "Your first race!";
+  return ROUND_NUMBERS.includes(races) ? `Race number ${races}!` : null;
 }
 
 export interface TrainTip {

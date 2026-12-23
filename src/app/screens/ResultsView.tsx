@@ -21,8 +21,11 @@ import {
   useCountUp,
 } from "../../ui/kit";
 import { WhyTable } from "../../ui/WhyTable";
+import { podiumCast, podiumWords } from "../../view/podium";
 import { randomSeed } from "../../view/raceOptions";
 import { podiumOrder } from "../../view/resultsState";
+import { themeFor } from "../../view/themes";
+import { fly, flyersFor } from "../flight";
 import { Hills } from "../Hills";
 import { MoreBelow } from "../MoreBelow";
 import { MedalPic, StreakRow } from "../modeParts";
@@ -30,10 +33,13 @@ import { NewFriend } from "../NewFriend";
 import {
   headline,
   MEDAL_NAMES,
+  momentOf,
   nextUp,
   type TrainTip,
   trainTip,
 } from "../nextUp";
+import { raceSpeed } from "../options";
+import { usePodiumStage } from "../podiumStage";
 import type { Settlement } from "../raceRun";
 import type { GameStore } from "../store";
 import { themeVars } from "../themeColours";
@@ -47,16 +53,12 @@ export function ResultsView({
 }: ScreenProps<"results">) {
   const s = screen.settlement;
   const { ref: race, result, outcome, before, family } = s;
-  const coins = useCountUp(before.coins, before.coins + outcome.coins);
   const body = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const [party, setParty] = useState(
     outcome.cupWon || outcome.newSpecies !== null,
   );
   const [seed] = useState(randomSeed);
-  // In step with the coins counting up.
-  useEffect(() => {
-    if (outcome.coins > 0 && !party) play("coins", { delay: 0.5 });
-  }, []);
 
   const { track, entries } = result.input;
   const critterOf = (r: RacerResult) =>
@@ -67,6 +69,70 @@ export function ResultsView({
     race.mode === "relay" && r.lane === PLAYER_LANE
       ? "Your team"
       : (memberOf(r)?.name ?? critterOf(r).name);
+  const [podium] = useState(() =>
+    podiumCast(
+      result,
+      family?.racers ?? [
+        {
+          lane: PLAYER_LANE,
+          name: nameOf({ lane: PLAYER_LANE } as RacerResult),
+          colour: "#f2a516",
+        },
+      ],
+    ),
+  );
+  const { stage, view, alone, shown, no3d, skip } = usePodiumStage(
+    podium,
+    themeFor(track),
+    raceSpeed(new URLSearchParams(location.search)),
+  );
+  useEffect(() => {
+    if (podium.steps.some((step) => step.ours)) play("cheer");
+  }, []);
+  // The trophy or the new friend comes next, and must not be passed by.
+  useBack(store, alone && party ? skip : null);
+
+  /** The prizes have reached their counters. */
+  const [paid, setPaid] = useState({ coins: false, boxes: false });
+  const open = !alone && !party;
+  useEffect(() => {
+    if (!open) return;
+    const find = (what: string) => root.current?.querySelector(what);
+    let stop = () => {};
+    // Once the card is up.
+    const id = setTimeout(() => {
+      const stopCoins = fly(
+        find(".cd-gain"),
+        find(".cd-coins"),
+        flyersFor(outcome.coins),
+        () => {
+          setPaid((was) => ({ ...was, coins: true }));
+          if (outcome.coins > 0) play("coins");
+        },
+      );
+      const stopBoxes = fly(
+        find(".cd-gain-box"),
+        find(".cd-home-btn"),
+        outcome.boxes,
+        () => setPaid((was) => ({ ...was, boxes: true })),
+      );
+      stop = () => {
+        stopCoins();
+        stopBoxes();
+      };
+    }, CARD_MS);
+    return () => {
+      clearTimeout(id);
+      stop();
+    };
+  }, [open]);
+  const coins = useCountUp(
+    before.coins,
+    before.coins + (paid.coins ? outcome.coins : 0),
+    0,
+  );
+  const boxes = paid.boxes ? outcome.profile.boxes : before.boxes;
+
   const face = (r: RacerResult) => {
     const c = critterOf(r);
     return (
@@ -89,80 +155,121 @@ export function ResultsView({
   );
   const { profiles } = store;
   const next = useMemo(() => nextUp(s, seed, profiles), [s, seed, profiles]);
+  const moment = momentOf(s);
+  // On the first day one button pulses: the box if there is one, or onward.
+  const early = outcome.profile.racesRun <= 2 && !family;
   const hasTrack = race.mode === "trail" || race.mode === "relay";
   return (
     <div
-      class={`cd-screen cd-results ${race.mode}`}
+      class={`cd-screen cd-results ${race.mode}${no3d ? "" : " with-podium"}${alone ? " alone" : ""}`}
       style={themeVars(track.theme)}
+      ref={root}
     >
       <Hills />
+      <div class={`cd-stage${shown ? " shown" : ""}`} ref={stage} />
+      {alone && (
+        <b class="cd-big-word cd-over" aria-hidden="true">
+          {headline(s)}
+        </b>
+      )}
+      {alone && (
+        <button
+          type="button"
+          class="cd-podium-skip cd-over"
+          aria-label="Go on"
+          data-sound="none"
+          onClick={skip}
+        />
+      )}
       <TopBar
         title={headline(s)}
         coins={coins}
         // The medals are one step back, also without a phone's back button.
         {...(hasTrack && { onBack: () => store.back() })}
       />
-      <div class="cd-results-body" ref={body}>
-        <div>
-          <div class="cd-podium">
-            {podiumOrder(result.racers).map((r) => (
-              <div
-                key={r.lane}
-                class={`cd-block p${r.place}${mark(r).class}`}
-                style={mark(r).style}
-              >
-                <span class="cd-podium-face">{face(r)}</span>
-                <b>{nameOf(r)}</b>
-                <span class="cd-podium-step">{r.place}</span>
-              </div>
-            ))}
-          </div>
-          {!family && <Gains settlement={s} />}
-          <Card>
-            <ol class="cd-places">
-              {[...result.racers]
-                .sort((a, b) => a.place - b.place)
-                .map((r) => {
-                  const member = memberOf(r);
-                  return (
-                    <li
-                      key={r.lane}
-                      class={mark(r).class.trim()}
-                      style={mark(r).style}
-                      data-lane={r.lane}
-                    >
-                      <b>{r.place}</b>
-                      <span class="cd-place-face">{face(r)}</span>
-                      <span class="cd-place-name">{nameOf(r)}</span>
-                      {member ? (
-                        <span class="cd-place-coins">
-                          <Coin size={22} />+{family?.coins[member.profileId]}
-                        </span>
-                      ) : (
-                        <span class="cd-time">{r.finishTime.toFixed(1)}</span>
-                      )}
-                    </li>
-                  );
-                })}
-            </ol>
-          </Card>
-        </div>
-        {!family && (
-          <Card class="cd-why">
-            <WhyTable
-              why={why}
-              rival={against ? face(against) : null}
-              gadget={gadget && <GadgetPic id={gadget.id} />}
-            />
-          </Card>
+      <div class="cd-results-main">
+        {!no3d && (
+          <div
+            class="cd-podium-view"
+            role="img"
+            aria-label={podiumWords(podium)}
+            ref={view}
+          />
         )}
+        <div class="cd-results-side">
+          <div class="cd-results-body" ref={body}>
+            <div>
+              {no3d && (
+                <div class="cd-podium">
+                  {podiumOrder(result.racers).map((r) => (
+                    <div
+                      key={r.lane}
+                      class={`cd-block p${r.place}${mark(r).class}`}
+                      style={mark(r).style}
+                    >
+                      <span class="cd-podium-face">{face(r)}</span>
+                      <b>{nameOf(r)}</b>
+                      <span class="cd-podium-step">{r.place}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {moment && <b class="cd-moment">{moment}</b>}
+              {!family && <Gains settlement={s} />}
+              <Card>
+                <ol class="cd-places">
+                  {[...result.racers]
+                    .sort((a, b) => a.place - b.place)
+                    .map((r) => {
+                      const member = memberOf(r);
+                      return (
+                        <li
+                          key={r.lane}
+                          class={mark(r).class.trim()}
+                          style={mark(r).style}
+                          data-lane={r.lane}
+                        >
+                          <b>{r.place}</b>
+                          <span class="cd-place-face">{face(r)}</span>
+                          <span class="cd-place-name">{nameOf(r)}</span>
+                          {member ? (
+                            <span class="cd-place-coins">
+                              <Coin size={22} />+
+                              {family?.coins[member.profileId]}
+                            </span>
+                          ) : (
+                            <span class="cd-time">
+                              {r.finishTime.toFixed(1)}
+                            </span>
+                          )}
+                        </li>
+                      );
+                    })}
+                </ol>
+              </Card>
+            </div>
+            {!family && (
+              <Card class="cd-why">
+                <WhyTable
+                  why={why}
+                  rival={against ? face(against) : null}
+                  gadget={gadget && <GadgetPic id={gadget.id} />}
+                />
+              </Card>
+            )}
+          </div>
+          <MoreBelow of={body} />
+        </div>
       </div>
-      <MoreBelow of={body} />
-      <footer class="cd-foot">
+      {/* There from the start, so that nobody in a hurry has to wait. */}
+      <footer class={`cd-foot${alone && party ? " away" : ""}`}>
         <Button
           size="round"
           icon="home"
           label="Home"
+          class="cd-home-btn"
+          badge={boxes}
+          hint={early && paid.boxes && boxes > 0}
           onClick={() => store.go({ id: "home" })}
         />
         {tip && <TrainButton store={store} tip={tip} />}
@@ -171,12 +278,13 @@ export function ResultsView({
           size="big"
           class="grow"
           icon={next.icon}
+          hint={early && open && outcome.profile.boxes === 0}
           onClick={() => store.go(next.screen)}
         >
           {next.label}
         </Button>
       </footer>
-      {party && (
+      {party && !alone && (
         <Party
           store={store}
           settlement={s}
@@ -190,6 +298,9 @@ export function ResultsView({
     </div>
   );
 }
+
+/** Until the card has slid up (ms). */
+const CARD_MS = 380;
 
 /** Coins and boxes, and what else the mode counts. */
 function Gains({ settlement: s }: { settlement: Settlement }) {

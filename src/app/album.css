@@ -406,7 +406,8 @@
     --sticker: 56px;
   }
 }
-@media (orientation: portrait) and (min-width: 700px) {
+/* A tablet held upright; a nearly square screen is too low for this. */
+@media (orientation: portrait) and (min-width: 700px) and (min-height: 900px) {
   .cd-album-slots {
     --sticker: 124px;
     grid-auto-rows: 152px;

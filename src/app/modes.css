@@ -813,7 +813,8 @@
   }
 }
 /* Tablets upright have room to spare. */
-@media (orientation: portrait) and (min-width: 700px) {
+/* A tablet held upright; a nearly square screen is too low for this. */
+@media (orientation: portrait) and (min-width: 700px) and (min-height: 900px) {
   .cd-modes {
     grid-auto-rows: minmax(84px, 200px);
     max-width: 680px;

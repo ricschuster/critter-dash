@@ -8,9 +8,11 @@ import {
   Box3,
   DirectionalLight,
   DoubleSide,
+  Group,
   HemisphereLight,
   Matrix4,
   Mesh,
+  MeshLambertMaterial,
   MeshStandardMaterial,
   type Object3D,
   PerspectiveCamera,
@@ -20,8 +22,11 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
+import type { BoxKind } from "../core/boxKinds";
 import { lookKey } from "../core/look";
+import type { FestivalId } from "../core/season";
 import type { Worn } from "../core/types";
+import { boxPaint, LID_AT } from "./boxModels";
 import { createCritterModel } from "./critterModels";
 import { partsFor } from "./critters/species";
 import { wearAlone } from "./critters/wear";
@@ -212,16 +217,20 @@ export function snapshot(key: string, make: () => Subject): string {
   }
 }
 
-/** Head and shoulders from the front, a little to one side. */
+/**
+ * Head and shoulders from the front, a little to one side; or all of it from
+ * behind, for what is on its back.
+ */
 export function critterPortrait(
   speciesId: string,
   colourHex: string,
   hat?: string,
   pattern = false,
   wear: Worn = {},
+  behind = false,
 ): string {
   const colour = colourHex.toLowerCase();
-  const key = `critter|${lookKey({ speciesId, colour, hat, wear })}|${pattern}`;
+  const key = `critter|${lookKey({ speciesId, colour, hat, wear })}|${pattern}${behind ? "|behind" : ""}`;
   return snapshot(key, () => {
     const model = createCritterModel({
       id: "portrait",
@@ -234,6 +243,14 @@ export function critterPortrait(
       ...(pattern ? { looks: ["pattern"] } : {}),
     });
     model.update(0, "run", 0, 0);
+    if (behind) {
+      model.head.rotation.set(0, 0.25, 0);
+      return {
+        object: model.root,
+        from: new Vector3(0.55, 0.4, 1),
+        margin: 1.02,
+      };
+    }
     model.head.rotation.set(0.02, 0, -0.06);
     return {
       object: model.root,
@@ -380,4 +397,19 @@ export function itemPortrait(id: string): string {
   });
   (made as ReturnType<typeof habitatItemForDisplay> | null)?.dispose();
   return url;
+}
+
+/** A closed box; a Festival Box in the look of that festival. */
+export function boxPortrait(kind: BoxKind, festival?: FestivalId): string {
+  const key = kind === "festival" ? `${kind}|${festival}` : kind;
+  return snapshot(`box|${key}`, () => {
+    const { body, lid } = boxPaint(kind, festival);
+    const material = new MeshLambertMaterial({ vertexColors: true });
+    const top = new Mesh(lid.build(), material);
+    top.position.y = LID_AT;
+    // The front is at +z, and the studio's camera stands at -z.
+    const object = new Group().add(new Mesh(body.build(), material), top);
+    object.rotation.y = Math.PI;
+    return { object, from: new Vector3(-0.42, 0.42, -1), margin: 1.03 };
+  });
 }

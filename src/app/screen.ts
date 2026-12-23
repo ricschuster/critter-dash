@@ -1,6 +1,6 @@
 /** Every screen of the game and what it needs to open. */
 import type { RaceRef } from "../core/modes";
-import type { Terrain } from "../core/types";
+import type { Slot, Terrain } from "../core/types";
 import type { ShopTab } from "./collect";
 import type { Settlement } from "./raceRun";
 
@@ -32,7 +32,7 @@ export type Screen =
   | { id: "album"; tab?: "friends" | "stickers" | "guests" }
   | { id: "gadgets" }
   /** Where there is something to buy when left out. */
-  | { id: "shop"; tab?: ShopTab }
+  | { id: "shop"; tab?: ShopTab; place?: Slot }
   | { id: "box" }
   | { id: "settings" };
 

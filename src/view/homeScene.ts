@@ -51,6 +51,8 @@ export interface HomeScene {
   setGuest(guest: Critter | null): void;
   /** Glides the camera to a habitat spot, or back to the critter. */
   look(spot: HabitatSpot | null): void;
+  /** Turns the critter: its back to the camera, or its face again. */
+  turn(behind: boolean): void;
   celebrate(): void;
   dispose(): void;
 }
@@ -96,6 +98,11 @@ function homeFraming(w: number, h: number): Framing {
     share: Math.min(0.27, (0.6 * w) / h),
   };
 }
+
+/** Critters look down -z; this one looks at the camera, or away from it. */
+export const FACING = { front: Math.PI - 0.32, behind: 0.42 } as const;
+/** How fast it turns: the share of the way left goes down by e in 1/TURN s. */
+export const TURN = 7;
 
 /** How far the camera looks down, as height over distance. */
 const LIFT = { tall: 0.2, wide: 0.21 } as const;
@@ -236,6 +243,8 @@ export function createHomeScene(
   const camera = new PerspectiveCamera(32, 1, 0.1, 600);
 
   let model: CritterModel;
+  let yaw: number = FACING.front;
+  let facing: number = FACING.front;
   let trail = friendTrail(critter);
   let species = critter.speciesId;
   const setCritter = (c: Critter) => {
@@ -243,8 +252,7 @@ export function createHomeScene(
     trail = friendTrail(c);
     model?.root.removeFromParent();
     model = createCritterModel(c);
-    // Critters look down -z; turn this one to the camera.
-    model.root.rotation.y = Math.PI - 0.32;
+    model.root.rotation.y = yaw;
     scene.add(model.root);
   };
   setCritter(critter);
@@ -419,6 +427,8 @@ export function createHomeScene(
     const dt = last < 0 ? 0 : Math.min((now - last) / 1000, 0.1);
     last = now;
     time += dt;
+    yaw += (facing - yaw) * (1 - Math.exp(-dt * TURN));
+    model.root.rotation.y = yaw;
     model.update(dt, "run", 0, 0);
     if (trail) twinkle(effects, trail, dt);
     const walks = friends.map((f) => f.walk);
@@ -473,6 +483,9 @@ export function createHomeScene(
     setHabitat: habitat.set,
     setFriends,
     setGuest,
+    turn(behind) {
+      facing = behind ? FACING.behind : FACING.front;
+    },
     look(next) {
       spot = next;
       aim();

@@ -33,6 +33,8 @@ export interface StageOptions {
   framing?: (w: number, h: number) => Framing;
   /** A habitat item to show on its spot, bought or not. */
   tried?: { spot: HabitatSpot; id: string | null } | null;
+  /** The critter shows its back, for what it wears there. */
+  behind?: boolean;
   /** The visitor of the day, and what a tap on it does. */
   guest?: Critter | null;
   onGuest?: () => void;
@@ -42,7 +44,13 @@ export interface StageOptions {
 export function useCritterStage(
   profile: Profile,
   critter: Critter,
-  { framing, tried = null, guest = null, onGuest }: StageOptions = {},
+  {
+    framing,
+    tried = null,
+    behind = false,
+    guest = null,
+    onGuest,
+  }: StageOptions = {},
 ) {
   const habitat = tried
     ? { ...profile.habitat, [tried.spot]: tried.id }
@@ -84,6 +92,7 @@ export function useCritterStage(
       });
       drawn.current = look;
       scene.current.look(tried?.spot ?? null);
+      scene.current.turn(behind);
     } catch {
       // No WebGL: the menu still works, over a plain sky.
       setNo3d(true);
@@ -124,6 +133,9 @@ export function useCritterStage(
   useEffect(() => {
     scene.current?.look(spot);
   }, [spot]);
+  useEffect(() => {
+    scene.current?.turn(behind);
+  }, [behind]);
   return { stage, scene, shown, no3d, bubble };
 }
 

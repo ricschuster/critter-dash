@@ -308,13 +308,33 @@
 .cd-friend-card .cd-critter-head {
   margin-bottom: -2px;
 }
-.cd-friend-hats {
-  display: flex;
+/* What it wears in each place, and what there is for the open one */
+.cd-friend-places {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
-  margin: 0 -14px;
-  padding: 4px 14px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  padding: 4px 0;
+}
+.cd-app .cd-friend-places .cd-hat {
+  width: 100%;
+}
+.cd-wardrobe {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  grid-auto-rows: 68px;
+  gap: 8px;
+  height: 152px;
+  margin: 0 -6px;
+  padding: 4px 6px;
+}
+.cd-app .cd-wardrobe .cd-btn,
+.cd-app .cd-wardrobe .cd-hat {
+  width: 100%;
+  height: 100%;
+}
+.cd-wardrobe > .cd-btn:only-child {
+  grid-column: 1 / -1;
 }
 .cd-app .cd-hat {
   display: flex;
@@ -1001,6 +1021,10 @@
   }
 }
 @media (orientation: landscape) and (max-height: 480px) {
+  .cd-wardrobe {
+    grid-auto-rows: 54px;
+    height: 124px;
+  }
   .cd-next-friend > .cd-shadow {
     width: 62px;
     height: 62px;

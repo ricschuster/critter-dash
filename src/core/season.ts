@@ -256,3 +256,7 @@ export function lastFestival(day: number): FestivalRun {
     .filter((r) => r.end < day)
     .at(-1) as FestivalRun;
 }
+
+/** Whose things a Festival Box has: of the one that runs, or the last one. */
+export const boxFestival = (day: number): FestivalId =>
+  (festivalOf(day) ?? lastFestival(day)).id;

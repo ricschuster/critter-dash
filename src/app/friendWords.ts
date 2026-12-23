@@ -79,7 +79,7 @@ export function friendWords(goal: FriendGoal): FriendWords {
         go: {
           label: "Shop",
           icon: "shop",
-          screen: { id: "shop", tab: "hats" },
+          screen: { id: "shop", tab: "wear" },
         },
       };
     case "events": {

@@ -477,3 +477,26 @@ Rules in `src/core/modes/event.ts`, payment in `settle.ts`, screens in `src/app/
   an event as they are. The critters of the title scene wear them as well.
 - Calm effects: 30% of the flakes and petals, no blinking, no flicker, and the string hangs still.
 - `?fps` now also shows draw calls at home.
+
+- **Voices:** none yet, as for the others.
+
+### A, B. Shop and boxes, screens
+
+- **Shop, "Wear"** (`ShopTab` id `wear`, was `hats`; the screen also takes `place`). Four chips, head, neck,
+  face and back, each with how many the player has of all there are, for sale or not. Won things are first on the shelf
+  with a small picture of where they are from (`wonFrom`); those not won yet are not shown, but a line at the end of
+  the shelf has pictures of what brings more (`morePlaces`). `shopTab` counts all things to wear;
+  `shopPlace` picks the place by the same rule. The badge on the home tile is still only for gadgets and home things.
+- **The critter turns** its back to the camera for the place "back": `turn(behind)` on the home and friend scenes,
+  `behind` in `useCritterStage` and `useFriendStage`. `CritterFace` has `behind` too, for the prize card.
+- **One friend** (`FriendView`): four squares show what it wears. A tap opens that place: the skills make room for
+  what the player owns for it, without prices, and "Done" or back closes it.
+- **Boxes:** with more than one kind a row of them to pick from; the picked kind stays while there is one. Bodies and
+  lids are in `src/view/boxModels.ts` (used by the scene and by the pictures), the openings in `boxScene.ts`:
+  surprise as before, cute hops from side to side (hearts), legendary rises, turns and trembles for 2.5 s in growing
+  rays (gold fireworks, a blue and gold card), festival shakes with its own particles. Calm effects: shorter,
+  no turning, a third of the particles, no fireworks after the burst.
+- **The look of a Festival Box** is that of the festival its prize will be from: `boxFestival(day)` in `season.ts`.
+- **`BoxPic`** (UI kit): `<BoxPic kind="cute" size={64} />`; for a Festival Box also
+  `festival={boxFestival(today())}`. For wherever a box is won.
+- A home thing from a box has "Place at home" on its card. Without boxes the screen shows how each kind is won.

@@ -14,7 +14,14 @@ export {
 } from "./friendship";
 export { Coin, Icon, type IconName, Star } from "./icons";
 export { Modal } from "./Modal";
-export { CritterFace, GadgetPic, HatPic, ItemPic, WearPic } from "./portraits";
+export {
+  BoxPic,
+  CritterFace,
+  GadgetPic,
+  HatPic,
+  ItemPic,
+  WearPic,
+} from "./portraits";
 
 export const SKILL_NAMES: Record<Terrain, string> = {
   run: "Run",

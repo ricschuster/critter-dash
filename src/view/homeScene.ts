@@ -75,6 +75,8 @@ export const MAX_FRIENDS = 3;
 const FRIEND_SIZE = 0.6;
 /** The visitor of the day, a step behind the critter. */
 const GUEST = { x: 1.3, z: -0.75, size: 0.72, top: 2.25 } as const;
+/** Upright screens are narrow, so there it stands closer and further back. */
+const GUEST_TALL = { x: 1.02, z: -1.25 } as const;
 /** It hops now and then, to be seen (seconds). */
 const GUEST_HOPS = 5;
 
@@ -257,7 +259,6 @@ export function createHomeScene(
     guest = c && createCritterModel(c);
     guestSpecies = c?.speciesId ?? "";
     if (!guest) return;
-    guest.root.position.set(GUEST.x, groundY(GUEST.x, GUEST.z), GUEST.z);
     guest.root.rotation.y = Math.PI + 0.3;
     guest.root.scale.setScalar(GUEST.size);
     scene.add(guest.root);
@@ -267,6 +268,8 @@ export function createHomeScene(
   const updateGuest = (dt: number) => {
     if (!guest) return;
     guest.update(dt, "run", 0, 0);
+    const { x, z } = camera.aspect > 0.7 ? GUEST : GUEST_TALL;
+    guest.root.position.set(x, groundY(x, z), z);
     if (time > nextHop) {
       guest.react("hop");
       nextHop = time + GUEST_HOPS;

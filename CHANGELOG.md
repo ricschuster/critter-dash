@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
+- A visitor in the meadow every day, dressed up, with a race and a present for you, and a
+  photo of each of the 28 guests in the album.
 - Star Cups with 30 tracks of their own: longer, with more changes of terrain.
 - Best friends: racing and training with a critter fills its hearts, up to level 10. Levels
   pay coins, and three of them bring a look that only this critter has: a sparkle trail, a
@@ -17,6 +19,8 @@ All notable changes to this project are documented here. The format is based on
 
 ### Changed
 
+- After a lost race the big button leads to training, unless you only just missed.
+- Boxes hold no starting gadgets while there are new ones to win.
 - Clear finish close-ups, walls that stand up, no rival of your own species, and a first
   look along the track.
 - Training follows the next race: the skill that helps most there has a flag, the race and

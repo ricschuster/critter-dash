@@ -80,7 +80,7 @@ export function VisitGains({ settlement: s }: { settlement: Settlement }) {
         <GuestFace guest={guest} />
       </span>
       <span class="cd-guest-words">
-        <b>{present ? "A present for you!" : "That was fun!"}</b>
+        <b>{present ? "A present!" : "That was fun!"}</b>
         <span class="cd-guest-won">
           {present && <PresentPic size={34} />}
           <span class="cd-gain">

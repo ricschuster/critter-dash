@@ -222,3 +222,12 @@
     display: none;
   }
 }
+@media (orientation: portrait) and (max-height: 700px) {
+  .cd-guest-face {
+    width: 52px;
+    height: 52px;
+  }
+  .cd-setup.visit .cd-rivals {
+    display: none;
+  }
+}

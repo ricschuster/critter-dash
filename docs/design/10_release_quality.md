@@ -750,3 +750,42 @@ First races from cup 2 are won in 62, 70, 81, 74 and 85%, with a top 3 in 91 to 
 - **Pools:** floats every 2 m instead of 1.25, in the colour of the water instead of red and
   white. Bubbles 3 a second instead of 7, smaller and fainter. Rain rings are half as many
   and half as strong. Swim training uses the same bubbles.
+
+## Build notes, round four
+
+### T6. After a lost race (2026-12-23)
+
+- **Results** (`resultsPulse` in `src/app/nextUp.ts`): after a lost race Train is the big
+  pulsing button and Retry the small one, unless the critter is ready and missed by one place.
+  A second loss without a run in between always leads to training; with the skill full,
+  Retry stays. Trails and relays follow the same rule. In the cups one button now pulses
+  after every race, not only on the first day.
+- **A child who only presses what pulses** (60 seeds for each starter, loose player): all 180
+  get through cups 1 and 2, in 14 races and 36 runs on average, with at most 2 losses in a
+  row without training. One who always pressed the big green button never got through.
+- **Boxes:** a sprout that is drawn becomes a new splash gadget while there is one. For that
+  child, repeats fell from 37 to 4% of the first cup's boxes. `npm run playthrough`: income
+  up to the ending within 1%, 3 to 8% less in the first cup, races within 0.5; players
+  have 7.2 gadgets after the first cup, was 5.5.
+- **Coins:** home points at Gadgets when a level up makes an owned gadget the best one for
+  the next race. A look at the gadgets ends it until the next race (`gadgetsAt` in the save).
+- **Trails** open on the newest one that is not gold, on another skill if that has a newer one.
+
+### T4. A visitor every day (2026-12-23)
+
+- **Guests** (`src/core/visitor.ts`): 28, two of each species, in shop hats and colours. Each
+  comes once in 28 days, in a new order each time, never the same species two days running.
+  They are the same for all players on a day. The app turns the date into a whole number.
+- **Race** (`src/core/modes/visit.ts`): a wild track in one of the player's worlds, another one
+  each day, always with a rule. Winning a cup during the day changes the track, not the guest.
+  The guest is in the lane beside the player and on paper the fastest rival. It may be of the
+  player's species, then never in the same colour. `withGuest` is the place for the
+  challenger rule of T2: the guest should be the one it speeds up.
+- **Balance**, 700 races at five strengths, no cheering: won 34 to 40%, top 3 in 74 to 79%
+  (Wild Race without a streak 24 to 35% and 72 to 80%).
+- **Present:** 45 coins times the cup's scale, on top of the place, and a box on one day in
+  five. It comes when the day is not that of the last present, so a changed clock does no harm.
+- **Income up to the ending** (`npm run playthrough`, "visited" players): 7% more at three cups
+  (15 cup races) a day. At only three cup races a day it is 25 to 33% more, as such a player
+  meets far more guests; the races needed stay the same.
+- **Album:** a third page with a photo of each guest met. It is no part of the 40 stickers.

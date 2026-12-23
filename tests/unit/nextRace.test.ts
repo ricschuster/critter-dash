@@ -140,7 +140,8 @@ describe("a new player who follows the pulses", () => {
     for (let step = 1; step < 40; step++) {
       const { go } = homeHint(p);
       if (go === "box") p = openBox(p, seed * 100 + step).profile;
-      else if (go === "gadgets") p = markGadgetsSeen(markHintSeen(p, UPGRADE_HINT));
+      else if (go === "gadgets")
+        p = markGadgetsSeen(markHintSeen(p, UPGRADE_HINT));
       else if (go === "train") {
         const terrain = nextSkill(p);
         const run = createRun(seed * 100 + step, terrain, planRun(p));

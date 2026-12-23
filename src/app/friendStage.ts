@@ -1,5 +1,7 @@
 /** The meadow with one friend up close, on a box of the page. */
+
 import { useEffect, useRef, useState } from "preact/hooks";
+import { lookKey } from "../core/look";
 import type { Critter } from "../core/types";
 import { MAX_SCENES, useContextLoss } from "../ui/useContextLoss";
 import {
@@ -26,7 +28,7 @@ export function useFriendStage(critter: Critter, options: FriendStageOptions) {
   const [no3d, setNo3d] = useState(false);
   /** Counts the scenes built: another after each lost context. */
   const [round, setRound] = useState(0);
-  const look = `${critter.speciesId}|${critter.colour}|${critter.hat ?? ""}|${critter.looks ?? ""}`;
+  const look = lookKey(critter);
   const drawn = useRef(look);
   const giveUp = () => {
     setNo3d(true);

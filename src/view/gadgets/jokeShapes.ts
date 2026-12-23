@@ -6,7 +6,6 @@ import {
   TorusKnotGeometry,
   Vector2,
 } from "three";
-import { bead, tint, turned } from "../critters/hats";
 import { hex, mix } from "../critters/palette";
 import {
   ball,
@@ -21,6 +20,7 @@ import {
   sweep,
   type V3,
 } from "../critters/sculpt";
+import { bead, tint, turned } from "../critters/wearKit";
 import { shapeStore, stick } from "./shapes";
 
 const WHITE = hex(0xffffff);

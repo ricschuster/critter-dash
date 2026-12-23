@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { play } from "../audio/effects";
 import { isSilent, toggleSilence } from "../audio/mixer";
+import { lookKey } from "../core/look";
 import type { RaceResult, SectionKind } from "../core/types";
 import { isCalm } from "../view/calm";
 import {
@@ -177,6 +178,7 @@ function PassCard({ pass, racer }: { pass: Pass; racer: HudRacer }) {
               speciesId={racer.speciesId}
               colour={racer.colour}
               hat={racer.hat}
+              wear={racer.wear}
             />
           </span>
         </span>
@@ -196,7 +198,12 @@ function Runner({ racer: r, lead }: { racer: HudRacer; lead: boolean }) {
         zIndex: r.mine || lead ? 9 : r.ring ? 5 : 1,
       }}
     >
-      <Face speciesId={r.speciesId} colour={r.colour} hat={r.hat} />
+      <Face
+        speciesId={r.speciesId}
+        colour={r.colour}
+        hat={r.hat}
+        wear={r.wear}
+      />
     </span>
   );
 }
@@ -215,6 +222,7 @@ function GapChip({ rival, racer }: { rival: HudRival; racer: HudRacer }) {
           speciesId={racer.speciesId}
           colour={racer.colour}
           hat={racer.hat}
+          wear={racer.wear}
         />
       </span>
       <svg viewBox="0 0 12 12" width="13" height="13" aria-hidden="true">
@@ -239,7 +247,12 @@ function TeamRow({ team }: { team: TeamSlot[] }) {
           class={`friend ${t.terrain}${t.on ? " on" : ""}`}
           style={{ "--fur": t.colour }}
         >
-          <Face speciesId={t.speciesId} colour={t.colour} hat={t.hat} />
+          <Face
+            speciesId={t.speciesId}
+            colour={t.colour}
+            hat={t.hat}
+            wear={t.wear}
+          />
         </span>
       ))}
     </div>
@@ -404,10 +417,11 @@ export function Hud({ result, mine, players, getTime, subscribe }: HudProps) {
       <div hidden>
         {allFriends(result).map((c) => (
           <Face
-            key={`${c.speciesId}${c.colour}${c.hat ?? ""}`}
+            key={lookKey(c)}
             speciesId={c.speciesId}
             colour={c.colour}
             hat={c.hat}
+            wear={c.wear}
           />
         ))}
       </div>

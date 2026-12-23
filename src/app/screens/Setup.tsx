@@ -151,6 +151,7 @@ function OwnSetup({
                     speciesId={critter.speciesId}
                     colour={critter.colour}
                     hat={critter.hat}
+                    wear={critter.wear}
                   />
                 </span>
                 {critter.id === plan.challenger && (
@@ -238,6 +239,7 @@ function TeamCard(p: { team: Team; onPick: (terrain: Terrain) => void }) {
                 speciesId={c.speciesId}
                 colour={c.colour}
                 hat={c.hat}
+                wear={c.wear}
               />
             </span>
             <span class="cd-team-skill">

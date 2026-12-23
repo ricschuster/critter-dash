@@ -1,4 +1,5 @@
 /** Opens the game. */
+
 import { render } from "preact";
 import { listenForClicks } from "../audio/clicks";
 import { preloadEffects } from "../audio/effects";
@@ -6,6 +7,7 @@ import { unlock } from "../audio/mixer";
 import { STARTER_SPECIES } from "../core/critters";
 import { activeOwned, toRaceCritter } from "../core/profile";
 import type { SaveStorage } from "../core/save";
+import type { Worn } from "../core/types";
 import { drawAhead } from "../ui/kit/portraits";
 import { App } from "./App";
 import { codeLoaded, faceDrawn, isLoading } from "./loading";
@@ -28,6 +30,7 @@ interface Face {
   speciesId: string;
   colour?: string;
   hat?: string | undefined;
+  wear?: Worn;
 }
 
 /**
@@ -42,9 +45,10 @@ function facesToDraw({ profiles }: GameStore): Face[] {
     faces.push({ speciesId: p.face });
     const owned = profiles.length === 1 ? p.critters : [activeOwned(p)];
     for (const o of owned) {
-      const { speciesId, colour, hat } = toRaceCritter(p, o);
+      const { speciesId, colour, hat, wear } = toRaceCritter(p, o);
       faces.push({ speciesId, colour });
-      if (hat) faces.push({ speciesId, colour, hat });
+      if (hat || wear)
+        faces.push({ speciesId, colour, hat, ...(wear ? { wear } : {}) });
     }
   }
   return [...new Map(faces.map((f) => [JSON.stringify(f), f])).values()];

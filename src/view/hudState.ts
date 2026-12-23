@@ -5,7 +5,7 @@ import { findSpecies } from "../core/critters";
 import type { Tier } from "../core/gadgets";
 import { sectionType } from "../core/sections";
 import { GADGET_FEST, positionAt, racerFor } from "../core/simulation";
-import type { RaceResult, SectionKind } from "../core/types";
+import type { RaceResult, SectionKind, Worn } from "../core/types";
 import { raceOrder } from "./family";
 import { photoSpan } from "./photoFinish";
 import { friendFor, sectionAt, type TeamSlot, teamRow } from "./relay";
@@ -33,6 +33,7 @@ export interface HudRacer {
   colour: string;
   speciesId: string;
   hat?: string | undefined;
+  wear?: Worn | undefined;
   /** Distance along the track, 0 to 1. */
   frac: number;
   mine: boolean;
@@ -259,6 +260,7 @@ export function hudState(
       colour: friend.colour,
       speciesId: friend.speciesId,
       hat: friend.hat,
+      wear: friend.wear,
       frac: stripFrac(result, dist.get(e.lane) ?? 0),
       // Nobody is "you" in a family race.
       mine: e.lane === mine && !ring,

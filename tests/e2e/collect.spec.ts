@@ -517,7 +517,7 @@ test("pictures leave nothing on the graphics card", async ({ page }) => {
     const pictures = [
       art.critterPortrait("fox", "#ff8800"),
       art.critterPortrait("puffin", "#3366aa", "crown"),
-      art.hatPortrait("crown"),
+      art.wearPortrait("crown"),
       art.gadgetPortrait("duck-boat"),
       art.itemPortrait("duck-pond"),
     ];

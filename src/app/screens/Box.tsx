@@ -273,6 +273,7 @@ function PrizeCard({
           speciesId={look.speciesId}
           colour={look.colour}
           hat={look.hat}
+          wear={look.wear}
         />
         <Sparks />
         {!prize.duplicate && <b class="cd-ribbon">New!</b>}

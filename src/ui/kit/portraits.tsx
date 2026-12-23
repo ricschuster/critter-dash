@@ -1,11 +1,14 @@
 /** Pictures of critters and gadgets, drawn a few per frame so screens open fast. */
+
 import { useEffect, useState } from "preact/hooks";
 import { findSpecies } from "../../core/critters";
+import { lookKey } from "../../core/look";
+import type { Worn } from "../../core/types";
 import {
   critterPortrait,
   gadgetPortrait,
-  hatPortrait,
   itemPortrait,
+  wearPortrait,
 } from "../../view/portraits";
 import "./portraits.css";
 
@@ -48,16 +51,18 @@ interface Look {
   /** "#rrggbb"; the species' own colour when left out. */
   colour?: string;
   hat?: string | null | undefined;
+  wear?: Worn | undefined;
   /** With the fur pattern of a best friend. */
   pattern?: boolean;
 }
 
-function faceOf({ speciesId, colour, hat, pattern = false }: Look) {
+function faceOf({ speciesId, colour, hat, wear, pattern = false }: Look) {
   const hex = colour ?? findSpecies(speciesId)?.colour ?? "#888888";
   return {
     hex,
-    key: `${speciesId}|${hex}|${hat ?? ""}|${pattern}`,
-    draw: () => critterPortrait(speciesId, hex, hat ?? undefined, pattern),
+    key: `${lookKey({ speciesId, colour: hex, hat, ...(wear ? { wear } : {}) })}|${pattern}`,
+    draw: () =>
+      critterPortrait(speciesId, hex, hat ?? undefined, pattern, wear),
   };
 }
 
@@ -134,14 +139,18 @@ export function GadgetPic({ id }: { id: string }) {
   );
 }
 
-export function HatPic({ id }: { id: string }) {
-  const url = usePicture(`hat|${id}`, () => hatPortrait(id));
+/** Anything to wear, in any of the four places, on its own. */
+export function WearPic({ id }: { id: string }) {
+  const url = usePicture(`wear|${id}`, () => wearPortrait(id));
   return (
     <span class="cd-pic">
       {url && <img src={url} alt="" draggable={false} />}
     </span>
   );
 }
+
+/** The older name. */
+export const HatPic = WearPic;
 
 /** A habitat item. */
 export function ItemPic({ id }: { id: string }) {

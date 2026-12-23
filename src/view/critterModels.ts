@@ -23,6 +23,9 @@
  * - "under": origin on the ground below the body's middle, for things ridden
  *   on. Set `object.userData.rideHeight` (unit metres) to lift the critter
  *   that far; it then sits still instead of running.
+ * What the critter wears (Critter.hat and Critter.wear) is part of its mesh. A
+ * gadget in "back" hides the thing worn on the back, and one in "head" the
+ * glasses; both return on detach(). Hats, neck things and moustaches stay.
  * attach() replaces what was in the slot. detach() puts moved children back in
  * the object, so the caller can keep and animate references to its own parts.
  */
@@ -50,6 +53,7 @@ import {
   type SkinPiece,
 } from "./critters/skin";
 import { partsFor } from "./critters/species";
+import { hatFit, wearGeometry } from "./critters/wear";
 import type { Phase } from "./trackPath";
 
 export type { Reaction } from "./critters/animate";
@@ -182,6 +186,34 @@ export function createCritterModel(critter: Critter): CritterModel {
     ? [bone(torso, parts.flap, -1), bone(torso, parts.flap)]
     : [];
 
+  // What is worn on the face and the back has a bone of its own, so that it can
+  // step aside for a gadget and still be part of the one mesh.
+  const wear = critter.wear ?? {};
+  const wearPieces: { geo: BufferGeometry; bone: Bone }[] = [];
+  const dress = (slot: "neck" | "face" | "back"): Bone | null => {
+    const id = wear[slot];
+    const geo = id && wearGeometry(slot, id, critter.speciesId, parts);
+    if (!geo) return null;
+    const b = new Bone();
+    (slot === "face" ? head : torso).add(b);
+    bones.push(b);
+    wearPieces.push({ geo, bone: b });
+    return b;
+  };
+  dress("neck");
+  const faceBone = dress("face");
+  const backBone = dress("back");
+  /** A mask goes where glasses are; a moustache can stay. */
+  const giveWay = (slot: AttachSlot, on: boolean) => {
+    const b =
+      slot === "back"
+        ? backBone
+        : slot === "head" && wear.face !== "moustache"
+          ? faceBone
+          : null;
+    b?.scale.setScalar(on ? 1e-4 : 1);
+  };
+
   const headSlot = anchor(head, fit.head);
   const backSlot = anchor(torso, fit.back);
   const under = new Group();
@@ -238,10 +270,7 @@ export function createCritterModel(critter: Critter): CritterModel {
       }),
     );
     if (hat) {
-      const own =
-        fit.hats?.[critter.hat ?? ""] ??
-        (critter.hat === "headphones" ? fit.phones : undefined);
-      const place = own ? anchor(head, { ...fit.head, ...own }) : headSlot;
+      const place = anchor(head, hatFit(critter.hat ?? "", fit));
       place.updateMatrix();
       list.push({
         geo: hat,
@@ -249,18 +278,27 @@ export function createCritterModel(critter: Critter): CritterModel {
         finish: "hat",
         matrix: new Matrix4().copy(place.matrix),
       });
-      if (place !== headSlot) place.removeFromParent();
+      place.removeFromParent();
     }
+    for (const { geo, bone: b } of wearPieces)
+      list.push({ geo, bone: bones.indexOf(b), finish: "hat" });
     return list;
   };
   body.add(
     createSkin(
-      [critter.speciesId, critter.colour, hat ? critter.hat : ""]
+      [
+        critter.speciesId,
+        critter.colour,
+        hat ? critter.hat : "",
+        wear.neck ?? "",
+        wear.face ?? "",
+        wear.back ?? "",
+      ]
         .join("|")
         .toLowerCase(),
       bones,
       pieces,
-      hat !== null,
+      hat !== null || wearPieces.length > 0,
       critter.looks?.includes("pattern")
         ? patternFor(critter.speciesId, critter.colour)
         : undefined,
@@ -277,6 +315,7 @@ export function createCritterModel(critter: Critter): CritterModel {
     }
     w.object.removeFromParent();
     worn.delete(slot);
+    giveWay(slot, false);
   };
 
   const animator = createAnimator(traits, seedOf(critter.id));
@@ -302,6 +341,7 @@ export function createCritterModel(critter: Critter): CritterModel {
           child.visible = false;
       }
       worn.set(slot, { object, moved });
+      giveWay(slot, true);
     },
     detach,
     react: (kind, size) => animator.react(kind, size),

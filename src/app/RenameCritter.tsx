@@ -12,7 +12,7 @@ export function RenameCritter(p: {
   critter: OwnedCritter;
   onClose: () => void;
 }) {
-  const { speciesId, colour, hat } = p.critter;
+  const { speciesId, colour, hat, wear } = p.critter;
   const [name, setName] = useState(p.critter.name);
   useBack(p.store, p.onClose);
   const save = () => {
@@ -28,6 +28,7 @@ export function RenameCritter(p: {
             speciesId={speciesId}
             colour={colourHex(speciesId, colour)}
             hat={hat ?? undefined}
+            wear={wear}
           />
         </span>
         <form

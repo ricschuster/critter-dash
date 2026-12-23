@@ -25,7 +25,7 @@
       @keyframes punch { 0% { transform: scale(2.4); opacity: 0; } 24% { transform: scale(.88); opacity: 1; } 42% { transform: scale(1.08); } 60%, 82% { transform: scale(1); opacity: 1; } 100% { transform: scale(.8); opacity: 0; } }
       .fps { position: absolute; top: calc(max(12px, env(safe-area-inset-top)) + 118px); right: max(12px, env(safe-area-inset-right)); font: 600 14px monospace; color: #fff; background: rgba(0,0,0,.45); padding: 4px 8px; border-radius: 6px; }
       .fps::after { display: block; white-space: pre; content: var(--draws, ""); }
-      .boot-oops { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 260px; width: min(300px, 80vw); padding: 20px; border-radius: 22px; background: #fffaf0; color: #3b2f4a; text-align: center; pointer-events: auto; }
+      .boot-oops { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 300px; max-width: 80vw; box-sizing: content-box; padding: 20px; border-radius: 22px; background: #fffaf0; color: #3b2f4a; text-align: center; pointer-events: auto; }
       .boot-oops button { min-height: 54px; padding: 0 24px; border: 0; border-radius: 18px; background: #45c554; color: #fff; font: 900 20px Fredoka, system-ui, sans-serif; }
       /* The load screen: all of it is here, to show before any script has run. */
       .load { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vmin; box-sizing: border-box; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: linear-gradient(#2f9bf0, #7fd0fb 45%, #d6f3ff); transition: opacity .3s; }

@@ -222,8 +222,9 @@ Pig, cougar, lion and penguin (2026-12-23), in this order after the bat in `SPEC
   props in `jokeShapes.ts`; the mud slide uses the move of the belly slide.
 - **Guests:** Truffles and Hamlet, Dakota and Bandit, Rumble and Groove, Snowball and Igloo. A tour is
   now 36 days, so the visitor of a given day is another one than before.
-- **Voices:** none yet. `critterSound` gives `undefined` for a species without one, and screens
-  then stay silent or play "select".
+- **Voices:** all ten friends have one, made like the first fourteen: a motif under 1.2 s on
+  recorded instruments (`scripts/audio/effects/`, table in its README). Checked by measurement;
+  nobody has listened to them yet.
 - **Rivals:** unchanged, as `RIVAL_SPECIES` comes from the cast of the cups.
 - **The guest as the strongest rival:** holds for champions too since package F (see there).
 
@@ -363,7 +364,7 @@ Monkey, seal and octopus (2026-12-23), in this order after the penguin in `SPECI
 - **Quirks:** six new moves in `animate.ts` (vine, snack, porpoise, balance, jet, fives) and six new props
   in `jokeShapes.ts`; the vine is the old one.
 - **Guests:** Coco and Bongo, Marble and Snorkel, Squiggle and Inky. A tour is now 42 days.
-- **Voices:** none yet, as for the first four.
+- **Voices:** made together with those of the first four (see there).
 
 ### B. Wearables, art
 
@@ -414,7 +415,7 @@ Reindeer, easter bunny and spider (2026-12-23), in this order at the end of `SPE
 - **Guests:** none, on purpose: a friend that comes with its festival is not met before it. The halves
   that a tour of visitors starts and ends with are still those of `SPECIES`; the second one now has
   fewer guests, and a tour still has 42 days.
-- **Voices:** none yet, as for the others.
+- **Voices:** made together with those of the first four (see there).
 
 ### F. An event every week
 

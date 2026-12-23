@@ -1,12 +1,11 @@
 /**
- * The surprise box: a round-cornered parcel with an acorn cap for a lid, on a
- * bit of grass. It drops in, shakes when tapped, and bursts open. The canvas is
- * see-through, so the screen behind it sets the sky.
+ * A box of one of the four kinds, on a bit of grass. It drops in, does its own
+ * dance when tapped, and bursts open. The canvas is see-through, so the screen
+ * behind it sets the sky.
  */
 import {
   AdditiveBlending,
   CanvasTexture,
-  CylinderGeometry,
   DirectionalLight,
   Group,
   HemisphereLight,
@@ -20,106 +19,116 @@ import {
   SRGBColorSpace,
   WebGLRenderer,
 } from "three";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { createEffects } from "./effects";
+import type { BoxKind } from "../core/boxKinds";
+import type { FestivalId } from "../core/season";
+import { BODY, boxPaint, LID_AT } from "./boxModels";
+import { isCalm } from "./calm";
+import { createEffects, type ParticleKind } from "./effects";
 import { setupRenderer } from "./environment";
 import { Paint, SHAPES } from "./paint";
 
 export interface BoxScene {
   /** Shakes, then bursts; `onBurst` is called as the lid flies off. */
   open(onBurst: () => void): void;
-  /** Drops the next box in. */
-  next(): void;
+  /** Drops a box in: the next one, or another kind. */
+  show(kind: BoxKind, festival: FestivalId): void;
   dispose(): void;
 }
 
-const SHAKE = 0.8;
-const BODY = { w: 2, h: 1.45 };
 const DROP_FROM = 7;
 const GRAVITY = 34;
 
-const PURPLE = [0x7a45d1, 0xa97af5] as const;
-const CREAM = [0xffe3a3, 0xfff6da] as const;
-const CAP = [0x8a4f24, 0xb9763a] as const;
-
-function buildBody(): Paint {
-  const { w, h } = BODY;
-  const paint = new Paint();
-  const block = new RoundedBoxGeometry(1, 1, 1, 5, 0.16);
-  paint.add(block, [0, h / 2, 0], [w, h, w], PURPLE[0], PURPLE[1]);
-  // Ribbons round the four sides, just proud of the walls.
-  const band = w + 0.07;
-  paint.add(block, [0, h / 2, 0], [0.42, h + 0.01, band], CREAM[0], CREAM[1]);
-  paint.add(block, [0, h / 2, 0], [band, h + 0.01, 0.42], CREAM[0], CREAM[1]);
-  // The opening under the lid, full of light.
-  paint.add(block, [0, h, 0], [w * 0.84, 0.05, w * 0.84], 0x5a2fa8);
-  paint.add(block, [0, h + 0.02, 0], [w * 0.74, 0.06, w * 0.74], 0xfff3b0);
-  // A gold seal with an acorn, like the one on the coins.
-  const disc = new CylinderGeometry(1, 1, 1, 28).toNonIndexed();
-  const z = band / 2;
-  const flat = [Math.PI / 2, 0, 0] as const;
-  paint.add(disc, [0, 0.72, z], [0.46, 0.14, 0.46], 0xe39a10, 0xe39a10, flat);
-  paint.add(
-    disc,
-    [0, 0.72, z + 0.05],
-    [0.37, 0.12, 0.37],
-    0xffd64d,
-    0xffd64d,
-    flat,
-  );
-  const front = z + 0.12;
-  paint.add(SHAPES.ball, [0, 0.66, front], [0.15, 0.2, 0.06], 0xc97a12);
-  paint.add(SHAPES.ball, [0, 0.8, front], [0.21, 0.1, 0.08], 0x8a4f24);
-  return paint;
+interface Show {
+  /** Seconds from the tap to the burst, and with calm effects. */
+  build: number;
+  calmBuild: number;
+  /** Tint of the rays, and how strong they are around the closed box. */
+  rays: number;
+  glow: number;
+  /** What flies out, and how much of it. */
+  burst: readonly (readonly [ParticleKind, number, colour?: number])[];
+  /** Sparks round the closed box. */
+  trail?: ParticleKind;
 }
 
-function buildLid(): Paint {
-  const paint = new Paint();
-  const dome = new SphereGeometry(1, 36, 12, 0, 7, 0, Math.PI / 2);
-  const cap = dome.toNonIndexed();
-  const r = 1.42;
-  const tall = 0.95;
-  paint.add(cap, [0, 0, 0], [r, tall, r], CAP[0], CAP[1]);
-  paint.add(SHAPES.dome, [0, 0, 0], [r, 0.2, r], 0x74401b, 0x9c5f2c);
-  // Rows of scales, closer together toward the top.
-  for (let row = 0; row < 5; row++) {
-    const up = 0.16 + row * 0.27;
-    const ring = Math.cos(up);
-    const count = Math.round(20 * ring);
-    for (let i = 0; i < count; i++) {
-      const a = ((i + (row % 2) / 2) / count) * Math.PI * 2;
-      paint.add(
-        SHAPES.ball,
-        [
-          Math.cos(a) * ring * r * 0.97,
-          Math.sin(up) * tall * 0.97,
-          Math.sin(a) * ring * r * 0.97,
-        ],
-        [0.2, 0.15, 0.2],
-        0x9a5a28,
-        0xd08d4a,
-      );
-    }
-  }
-  paint.add(
-    SHAPES.post,
-    [0, 0.85, 0],
-    [0.15, 0.5, 0.15],
-    0x6b3c1a,
-    0x9c5f2c,
-    [0, 0, -0.18],
-  );
-  for (const side of [-1, 1])
-    paint.add(
-      SHAPES.ball,
-      [side * 0.48, 1.06, 0.08],
-      [0.46, 0.09, 0.24],
-      0x4fae35,
-      0x9be25a,
-      [0, 0, side * 0.35],
-    );
-  return paint;
-}
+const SHOWS: Record<Exclude<BoxKind, "festival">, Show> = {
+  surprise: {
+    build: 0.8,
+    calmBuild: 0.8,
+    rays: 0xffffff,
+    glow: 0,
+    burst: [
+      ["confetti", 120],
+      ["sparkle", 24],
+    ],
+  },
+  cute: {
+    build: 1.1,
+    calmBuild: 0.8,
+    rays: 0xffb3dc,
+    glow: 0,
+    burst: [
+      ["hearts", 34],
+      ["friend-meadow", 30],
+      ["confetti", 40, 0xffc0da],
+    ],
+  },
+  legendary: {
+    build: 2.5,
+    calmBuild: 1.3,
+    rays: 0xffd98a,
+    glow: 0.42,
+    burst: [
+      ["firework", 90, 0xffd86a],
+      ["confetti", 90, 0xffd23f],
+      ["sparkle", 40],
+    ],
+    trail: "sparkle",
+  },
+};
+
+const FESTIVE: Record<FestivalId, Pick<Show, "rays" | "burst" | "trail">> = {
+  winter: {
+    rays: 0xcfeaff,
+    burst: [
+      ["friend-snow", 60],
+      ["snow", 60],
+      ["confetti", 40, 0xffffff],
+    ],
+    trail: "snow",
+  },
+  spring: {
+    rays: 0xfff0a0,
+    burst: [
+      ["friend-meadow", 70],
+      ["confetti", 60],
+    ],
+  },
+  summer: {
+    rays: 0xa8f4ff,
+    burst: [
+      ["friend-beach", 50],
+      ["splash", 50],
+      ["confetti", 40],
+    ],
+  },
+  lantern: {
+    rays: 0xffb04a,
+    burst: [
+      ["leaves", 40],
+      ["friend-night", 40],
+      ["confetti", 40, 0xff9a34],
+    ],
+  },
+};
+
+const showOf = (kind: BoxKind, festival: FestivalId): Show =>
+  kind === "festival"
+    ? { build: 1.3, calmBuild: 0.8, glow: 0, ...FESTIVE[festival] }
+    : SHOWS[kind];
+
+/** More gold in the sky after a Legendary Box, seconds after the burst. */
+const ENCORES = [0.45, 0.95] as const;
 
 function buildGround(): Paint {
   const paint = new Paint();
@@ -147,6 +156,8 @@ function buildGround(): Paint {
   }
   return paint;
 }
+
+const easeInOut = (t: number) => t * t * (3 - 2 * t);
 
 /** Soft rays from the middle, fading to nothing at the rim. */
 function rayTexture(): CanvasTexture {
@@ -188,7 +199,11 @@ function rayTexture(): CanvasTexture {
   return texture;
 }
 
-export function createBoxScene(container: HTMLElement): BoxScene {
+export function createBoxScene(
+  container: HTMLElement,
+  first: BoxKind,
+  firstFestival: FestivalId,
+): BoxScene {
   const renderer = new WebGLRenderer({ antialias: true, alpha: true });
   setupRenderer(renderer);
   renderer.setClearColor(0x000000, 0);
@@ -216,10 +231,25 @@ export function createBoxScene(container: HTMLElement): BoxScene {
     return m;
   };
   const ground = mesh(buildGround());
-  const body = mesh(buildBody());
-  const lid = mesh(buildLid());
+  let kind = first;
+  let festival = firstFestival;
+  let plan = showOf(kind, festival);
+  let paint = boxPaint(kind, festival);
+  const body = mesh(paint.body);
+  const lid = mesh(paint.lid);
   const box = new Group();
   box.add(body, lid);
+  const become = (next: BoxKind, during: FestivalId) => {
+    if (next === kind && (during === festival || next !== "festival")) return;
+    kind = next;
+    festival = during;
+    plan = showOf(kind, festival);
+    paint = boxPaint(kind, festival);
+    body.geometry.dispose();
+    lid.geometry.dispose();
+    body.geometry = paint.body.build();
+    lid.geometry = paint.lid.build();
+  };
   const rays = new Mesh(
     new PlaneGeometry(1, 1),
     new MeshBasicMaterial({
@@ -273,13 +303,17 @@ export function createBoxScene(container: HTMLElement): BoxScene {
   let onBurst: (() => void) | null = null;
   const lidPace = { x: 0, y: 0 };
 
+  /** Encores of the burst still to come. */
+  let encores: number[] = [];
+  const calm = isCalm();
+
   const enter = (s: Stage) => {
     stage = s;
     since = 0;
   };
   const closeLid = () => {
     lid.visible = true;
-    lid.position.set(0, BODY.h + 0.02, 0);
+    lid.position.set(0, LID_AT, 0);
     lid.rotation.set(0, 0, 0);
   };
   closeLid();
@@ -289,10 +323,63 @@ export function createBoxScene(container: HTMLElement): BoxScene {
     lidPace.x = 1.9;
     lidPace.y = 13;
     squash = -0.32;
-    effects.burst("confetti", { x: 0, y: BODY.h, z: 0.4 }, 120);
-    effects.burst("sparkle", { x: 0, y: BODY.h + 0.4, z: 0.6 }, 24);
+    for (const [what, amount, colour] of plan.burst) {
+      const high = what === "confetti" ? 0 : what === "firework" ? 1.3 : 0.4;
+      const at = { x: 0, y: BODY.h + high, z: 0.5 };
+      effects.burst(what, at, calm ? Math.ceil(amount / 3) : amount, colour);
+    }
+    encores = kind === "legendary" && !calm ? [...ENCORES] : [];
     onBurst?.();
     onBurst = null;
+  };
+
+  /** From the tap to the burst, `t` from 0 to 1: each kind has its own way. */
+  const dance = (t: number) => {
+    const wild = calm ? 0.35 : 1;
+    if (kind === "cute") {
+      // It hops from side to side, higher each time, and wags its ears.
+      const hop = Math.sin(t * Math.PI * 4);
+      box.rotation.z = -hop * 0.17 * wild;
+      box.position.x = hop * 0.35 * wild;
+      box.position.y = Math.abs(hop) * (0.25 + 0.5 * t) * wild;
+      squash = (0.12 - Math.abs(hop) * 0.2) * wild;
+      squashSpeed = 0;
+      lid.rotation.z = Math.sin(since * 30) * 0.06 * wild;
+      glow = t * 0.4;
+      return;
+    }
+    if (kind === "legendary") {
+      // It rises, turns once round, trembles, holds its breath, and drops.
+      const up = Math.sin(Math.min(1, t / 0.85) * (Math.PI / 2));
+      const fall = Math.max(0, (t - 0.9) / 0.1);
+      const tremble = Math.max(0, t - 0.35) * wild;
+      box.position.y = 0.75 * up * (1 - fall * fall);
+      if (!calm)
+        box.rotation.y -= Math.PI * 2 * easeInOut(Math.min(1, t / 0.7));
+      box.rotation.z = Math.sin(since * 48) * 0.09 * tremble;
+      lid.position.y = LID_AT + Math.abs(Math.sin(since * 37)) * 0.22 * tremble;
+      glow = plan.glow + 0.85 * t * t;
+      if (!calm && Math.random() < 0.25 + 0.5 * t) {
+        const a = Math.random() * Math.PI * 2;
+        effects.burst(
+          "sparkle",
+          { x: Math.cos(a) * 1.7, y: 0.4 + 2 * t, z: Math.sin(a) * 1.2 },
+          1,
+        );
+      }
+      return;
+    }
+    const turn = kind === "festival" ? 0.22 : 0.1;
+    box.rotation.z = Math.sin(since * 46) * (0.04 + 0.13 * t) * wild;
+    box.rotation.y += Math.sin(since * 31) * turn * t * wild;
+    box.position.y = Math.abs(Math.sin(since * 23)) * 0.2 * t * wild;
+    lid.position.y = LID_AT + Math.abs(Math.sin(since * 40)) * 0.2 * t * wild;
+    glow = t * 0.45;
+    if (kind === "festival") {
+      const [spark] = plan.burst[0] ?? [];
+      const at = { x: 0, y: BODY.h + 0.5, z: 0.8 };
+      if (spark && Math.random() < 0.3 * wild) effects.burst(spark, at, 1);
+    }
   };
 
   let last = performance.now();
@@ -322,12 +409,8 @@ export function createBoxScene(container: HTMLElement): BoxScene {
         box.position.y = Math.sin((beat / 0.5) * Math.PI) * 0.14;
       }
     } else if (stage === "shake") {
-      const t = Math.min(1, since / SHAKE);
-      box.rotation.z = Math.sin(since * 46) * (0.04 + 0.13 * t);
-      box.rotation.y += Math.sin(since * 31) * 0.1 * t;
-      box.position.y = Math.abs(Math.sin(since * 23)) * 0.2 * t;
-      lid.position.y = BODY.h + 0.02 + Math.abs(Math.sin(since * 40)) * 0.2 * t;
-      glow = t * 0.45;
+      const t = Math.min(1, since / (calm ? plan.calmBuild : plan.build));
+      dance(t);
       if (t >= 1) burst();
     } else {
       lidPace.y -= 20 * dt;
@@ -336,16 +419,42 @@ export function createBoxScene(container: HTMLElement): BoxScene {
       lid.rotation.z -= 5 * dt;
       lid.rotation.x += 3 * dt;
       if (lid.position.y < -6) lid.visible = false;
-      glow = Math.max(0.55, 1.5 - since * 1.4);
+      const strong = kind === "legendary" ? 0.85 : 0.55;
+      glow = Math.max(strong, strong + 0.95 - since * 1.4);
+      if (since > (encores[0] ?? Infinity)) {
+        const side = encores.length % 2 ? 1 : -1;
+        effects.burst(
+          "firework",
+          { x: side * 1.7, y: 3.4, z: -0.4 },
+          45,
+          side > 0 ? 0xffd86a : 0x9fc4ff,
+        );
+        encores.shift();
+      }
+    }
+    if (stage === "rest" || stage === "drop") {
+      const beat = calm ? 0 : 0.08 * Math.sin(now * 0.0025);
+      glow = plan.glow > 0 && height === 0 ? plan.glow + beat : 0;
+    }
+    if (plan.trail && !calm && stage !== "open") {
+      const a = Math.random() * Math.PI * 2;
+      const low = plan.trail === "snow" ? 2.8 : 0.3;
+      const at = {
+        x: Math.cos(a) * 1.8,
+        y: low + Math.random() * 1.6,
+        z: Math.sin(a) * 1.4,
+      };
+      effects.trail(plan.trail, at, dt * 0.8);
     }
     squashSpeed += (-230 * squash - 13 * squashSpeed) * dt;
     squash += squashSpeed * dt;
     box.scale.set(1 + squash * 0.6, 1 - squash, 1 + squash * 0.6);
 
     rays.visible = glow > 0.01;
-    rays.position.set(0, BODY.h + 0.25, -1.4);
+    rays.position.set(0, BODY.h + 0.25 + box.position.y * 0.6, -1.4);
     rays.quaternion.copy(camera.quaternion);
-    rays.rotateZ(now * 0.0004);
+    if (!calm) rays.rotateZ(now * 0.0004);
+    rays.material.color.setHex(plan.rays);
     rays.scale.setScalar(3 + glow * 5);
     rays.material.opacity = Math.min(1, glow);
     effects.update(dt);
@@ -359,8 +468,12 @@ export function createBoxScene(container: HTMLElement): BoxScene {
       onBurst = done;
       enter("shake");
     },
-    next() {
+    show(next, during) {
+      become(next, during);
       closeLid();
+      encores = [];
+      squash = 0;
+      squashSpeed = 0;
       effects.clear();
       glow = 0;
       height = DROP_FROM;

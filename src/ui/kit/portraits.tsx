@@ -1,10 +1,13 @@
 /** Pictures of critters and gadgets, drawn a few per frame so screens open fast. */
 
 import { useEffect, useState } from "preact/hooks";
+import type { BoxKind } from "../../core/boxKinds";
 import { findSpecies } from "../../core/critters";
 import { lookKey } from "../../core/look";
+import type { FestivalId } from "../../core/season";
 import type { Worn } from "../../core/types";
 import {
+  boxPortrait,
   critterPortrait,
   gadgetPortrait,
   itemPortrait,
@@ -54,15 +57,24 @@ interface Look {
   wear?: Worn | undefined;
   /** With the fur pattern of a best friend. */
   pattern?: boolean;
+  /** All of it from behind, to show what is on its back. */
+  behind?: boolean;
 }
 
-function faceOf({ speciesId, colour, hat, wear, pattern = false }: Look) {
+function faceOf({
+  speciesId,
+  colour,
+  hat,
+  wear,
+  pattern = false,
+  behind = false,
+}: Look) {
   const hex = colour ?? findSpecies(speciesId)?.colour ?? "#888888";
   return {
     hex,
-    key: `${lookKey({ speciesId, colour: hex, hat, ...(wear ? { wear } : {}) })}|${pattern}`,
+    key: `${lookKey({ speciesId, colour: hex, hat, ...(wear ? { wear } : {}) })}|${pattern}|${behind}`,
     draw: () =>
-      critterPortrait(speciesId, hex, hat ?? undefined, pattern, wear),
+      critterPortrait(speciesId, hex, hat ?? undefined, pattern, wear, behind),
   };
 }
 
@@ -157,6 +169,34 @@ export function ItemPic({ id }: { id: string }) {
   const url = usePicture(`habitat|${id}`, () => itemPortrait(id));
   return (
     <span class="cd-pic">
+      {url && <img src={url} alt="" draggable={false} />}
+    </span>
+  );
+}
+
+/**
+ * A closed box of a kind. Pass `boxFestival(today())` as the festival, so that
+ * a Festival Box has the look of what is in it.
+ */
+export function BoxPic({
+  kind,
+  size,
+  festival = "winter",
+}: {
+  kind: BoxKind;
+  /** Pixels per side; as large as its place when left out. */
+  size?: number;
+  festival?: FestivalId;
+}) {
+  const url = usePicture(
+    kind === "festival" ? `box|${kind}|${festival}` : `box|${kind}`,
+    () => boxPortrait(kind, festival),
+  );
+  return (
+    <span
+      class="cd-pic cd-box-pic"
+      style={size ? { width: size, height: size } : undefined}
+    >
       {url && <img src={url} alt="" draggable={false} />}
     </span>
   );

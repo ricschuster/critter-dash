@@ -9,12 +9,7 @@ import { FESTIVAL_ITEMS, HABITAT_ITEMS } from "./habitat";
 import type { Profile } from "./profile";
 import { cupScale } from "./rewards";
 import { createRng, hashSeed, type Rng } from "./rng";
-import {
-  type FestivalId,
-  festivalOf,
-  findFestival,
-  lastFestival,
-} from "./season";
+import { boxFestival, type FestivalId, findFestival } from "./season";
 import { countBox } from "./tally";
 import type { Gadget } from "./types";
 
@@ -259,11 +254,9 @@ function festivalBox(p: Profile, rng: Rng, id: FestivalId): BoxOutcome {
   return items.includes(won) ? newItem(p, won) : newCosmetic(p, won);
 }
 
-/** Whose things a Festival Box has: of the one that runs, or the last one. */
-function festivalFor(p: Profile, day: number | undefined): FestivalId {
-  if (day === undefined) return p.festival?.id ?? "winter";
-  return (festivalOf(day) ?? lastFestival(day)).id;
-}
+/** Without a day: of the festival the player was last in. */
+const festivalFor = (p: Profile, day: number | undefined): FestivalId =>
+  day === undefined ? (p.festival?.id ?? "winter") : boxFestival(day);
 
 /** Opens a box of a kind. The day is needed for Festival Boxes only. */
 export function openBox(

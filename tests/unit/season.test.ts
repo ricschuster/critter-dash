@@ -4,6 +4,7 @@ import { dayFromUrl, dayOf } from "../../src/app/today";
 import { findWearable, wearablesFrom } from "../../src/core/cosmetics";
 import { FESTIVAL_ITEMS } from "../../src/core/habitat";
 import {
+  boxFestival,
   dateFrom,
   dayFrom,
   daysLeft,
@@ -46,6 +47,13 @@ describe("the calendar", () => {
     // The earliest and the latest there are.
     expect(easter(1818)).toEqual([3, 22]);
     expect(easter(2038)).toEqual([4, 25]);
+  });
+
+  it("fills Festival Boxes from the one that runs, or else the last", () => {
+    expect(boxFestival(dayFrom(2026, 12, 23))).toBe("winter");
+    expect(boxFestival(dayFrom(2027, 1, 20))).toBe("winter");
+    expect(boxFestival(dayFrom(2027, 9, 1))).toBe("summer");
+    expect(boxFestival(dayFrom(2027, 10, 31))).toBe("lantern");
   });
 
   it("starts a week on Monday", () => {

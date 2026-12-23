@@ -214,7 +214,12 @@ Each package adds its results here.
 - **Hooks:** the scene sends `bump` and `golden` events, for vibration.
 
 Bots over 200 seeds, average points and stars
-(`TRAINING_TABLE=1 npx vitest run tests/unit/training.test.ts`):
+(`TRAINING_| 1 | 1.17 to 1.32 | 2.19 to 2.42 | 2.18 to 2.36 | 2.38 to 2.68 | 2.19 to 2.42 |
+| 2 | 1.25 to 1.42 | 2.47 to 2.58 | 2.72 to 2.85 | 2.77 to 2.89 | 2.63 to 2.73 |
+| 3 | 1.19 to 1.36 | 2.38 to 2.50 | 2.68 to 2.83 | 2.72 to 2.81 | 2.58 to 2.67 |
+| 4 | 1.25 to 1.48 | 2.53 to 2.74 | 2.88 to 2.98 | 2.83 to 2.94 | 2.77 to 2.89 |
+| 5 | 1.25 to 1.42 | 2.41 to 2.56 | 2.80 to 2.87 | 2.74 to 2.90 | 2.61 to 2.75 |
+| 6 | 1.20 to 1.41 | 2.46 to 2.57 | 2.71 to 2.86 | 2.76 to 2.88 | 2.68 to 2.77 |=1 npx vitest run tests/unit/training.test.ts`):
 
 | Terrain | Loose | Decent | Best |
 | --- | --- | --- | --- |
@@ -363,3 +368,48 @@ builds, so timings vary). Not a real phone or tablet.
   frames the nearest one.
 - **Calm effects:** no push-ins, kicks or swing.
 - **Larger on tablets:** from 700 px wide and 600 px high, so not on a phone on its side.
+
+### R2. Training that grows (2026-12-22)
+
+- **Growth** (`src/core/training/growth.ts`): speed 1, 1.08, 1.17, 1.26, 1.3, 1.3 by cup.
+  Courses get longer with it, so a run stays 26 to 32 s and 100 points. Later cups add a
+  second, longer magnet for the wider swings. Cup 1 follows the same rules as before.
+- **New pieces** (`laterPieces.ts`, `pieces.ts`): per skill five twist pieces and two with
+  a golden acorn as prize, plus four busier shared ones. Each skill borrows a second
+  twist: rolling balls when running, fountains when swimming, spring mushrooms when
+  climbing, winds when flying. A borrowed twist gets its own first lesson
+  (`seenHints`: `twist-<terrain>-2`).
+- **Worlds** (`src/view/training/worlds.ts`): one `WorldLook` from the race theme feeds
+  all four settings. The world is that of the open cup; one run in four shows an earlier
+  one, but not before the first win in a cup. After the ending all six take turns.
+- **Special runs** (`plan.ts`): a pure rule of the profile id and the count of finished
+  runs, so leaving a run or changing critter never draws again. First in run 4 or 5, then
+  one in each five, never two in a row, each kind once in three. They pay 10 coins times
+  the cup's scale. No new save fields.
+- **Friends catch up:** double gain while another trained critter is better in that skill.
+- **Review:** `?train=run&world=snow&level=5&special=chase`.
+
+Bots over 200 seeds, stars, lowest to highest of the four skills (`npm run training`):
+
+| Cup | Loose | Decent | Decent: Golden Rush | Chase | Night Run |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1.17 to 1.32 | 2.19 to 2.42 | 2.18 to 2.36 | 2.38 to 2.68 | 2.19 to 2.42 |
+| 2 | 1.25 to 1.42 | 2.47 to 2.58 | 2.72 to 2.85 | 2.77 to 2.89 | 2.63 to 2.73 |
+| 3 | 1.19 to 1.36 | 2.38 to 2.50 | 2.68 to 2.83 | 2.72 to 2.81 | 2.58 to 2.67 |
+| 4 | 1.25 to 1.48 | 2.53 to 2.74 | 2.88 to 2.98 | 2.83 to 2.94 | 2.77 to 2.89 |
+| 5 | 1.25 to 1.42 | 2.41 to 2.56 | 2.80 to 2.87 | 2.74 to 2.90 | 2.61 to 2.75 |
+| 6 | 1.20 to 1.41 | 2.46 to 2.57 | 2.71 to 2.86 | 2.76 to 2.88 | 2.68 to 2.77 |
+
+Against the aims (decent 2 to 2.5, loose at least 1.2): the decent bot is up to 0.24 above
+in cups 2 to 6 and near 3 in special runs, which were meant to be slightly easier. The
+loose bot is a little below in climbing in cup 1 (as before) and cup 3.
+
+Pace (`npm run playthrough`), runs per cup: casual 16, 16, 17, 15, 17, 16; good 13, 14, 13,
+14, 14, 14; casual swapping 16, 11, 14, 14, 18, 15 (was 16, 11, 15, 17, 22, 17); good
+swapping 13, 10, 11, 12, 16, 13 (was 13, 10, 12, 15, 18, 15). In the Snowflake Cup the
+casual swapping player needs more than four tries in 30% of games, was 57%. The swapping
+players are under the 12 runs of note 06 in cups 2 and 3; in cup 2 they already were.
+
+Draw calls, average in one run, for run, swim, climb and fly: 74, 77, 44, 49 in the
+meadow (was 74, 73, 44, 49), 98, 103, 52, 59 in the night world, the heaviest. Frame time
+on the desktop stays the same within the noise, 2 to 6 ms.

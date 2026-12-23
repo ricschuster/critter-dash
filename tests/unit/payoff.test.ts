@@ -154,7 +154,14 @@ describe("moments", () => {
   });
 
   it("in training are the next ten and a full skill", () => {
-    const gain = { before: 8, gained: 3, coins: 0, ceiling: 20 };
+    const gain = {
+      before: 8,
+      gained: 3,
+      coins: 0,
+      bonus: 0,
+      doubled: false,
+      ceiling: 20,
+    };
     expect(skillMoment(gain)).toBe("10!");
     expect(skillMoment({ ...gain, before: 10 })).toBeNull();
     expect(skillMoment({ ...gain, before: 17 })).toBe("Full!");

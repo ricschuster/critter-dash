@@ -15,7 +15,7 @@ import {
 import { type Current, currentX, leapHeight, RINGS_PER_ROW } from "./twists";
 
 /** The pad lies just before the row of the first acorn in the air. */
-function hop(
+export function hop(
   id: string,
   xs: number[],
   firstInAir: number,
@@ -34,7 +34,7 @@ function hop(
 }
 
 /** Acorns inside a current lie along its middle, whatever `xs` says. */
-function stream(
+export function stream(
   id: string,
   xs: number[],
   currents: Current[],
@@ -50,7 +50,7 @@ function stream(
   return { ...piece(id, acorns, special, ...obstacles), currents };
 }
 
-function cones(
+export function cones(
   id: string,
   xs: number[],
   at: [number, number][],
@@ -65,7 +65,7 @@ function cones(
 
 const RING_ROWS = [3.5, 11, 18.5, 26];
 
-function rings(
+export function rings(
   id: string,
   xs: number[],
   special: [number, number],
@@ -76,6 +76,26 @@ function rings(
     rings: xs
       .slice(0, RINGS_PER_ROW)
       .map((x, place) => ({ x, distance: RING_ROWS[place] as number, place })),
+  };
+}
+
+/** A row of rings along the middle of the currents that carry you to them. */
+export function streamRings(
+  id: string,
+  currents: Current[],
+  special: [number, number],
+  ...obstacles: Obstacle[]
+): Piece {
+  const row = rings(id, [0, 0, 0, 0], special, ...obstacles);
+  return {
+    ...row,
+    currents,
+    rings: row.rings.map((r) => {
+      const c = currents.find(
+        (s) => r.distance >= s.distance && r.distance <= s.distance + s.length,
+      );
+      return c ? { ...r, x: currentX(c, r.distance) } : r;
+    }),
   };
 }
 

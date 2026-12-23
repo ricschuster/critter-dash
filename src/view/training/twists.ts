@@ -3,13 +3,23 @@
  * yet: the "you" arrow bounces over where to go. No words.
  */
 import type { Quaternion } from "three";
-import type { Course, Point, RunEvent, RunState } from "../../core/training";
+import {
+  type Course,
+  type Lesson,
+  type Point,
+  type RunEvent,
+  type RunState,
+  TWIST_KINDS,
+  type TwistKind,
+} from "../../core/training";
+import type { Terrain } from "../../core/types";
 import { createMarker } from "../critterModels";
 import { createCurrents } from "./currents";
 import { createHopPads } from "./hopPads";
 import type { Workshop } from "./kit";
 import { createPinecones } from "./pinecones";
 import { createRings } from "./rings";
+import type { WorldLook } from "./worlds";
 
 export interface TwistView {
   play?(event: RunEvent): void;
@@ -26,31 +36,55 @@ export interface Twists {
 const POINT_FROM = 42;
 
 /** Where the arrow points in a first lesson. */
-function lessonOf(course: Course): (Point & { h: number }) | null {
+function lessonOf(
+  course: Course,
+  kind: TwistKind,
+): (Point & { h: number }) | null {
   const [pad] = course.pads;
   const [current] = course.currents;
   const [cone] = course.cones;
   const [ring] = course.rings;
-  if (pad) return { ...pad, h: 1.3 };
-  if (current) return { x: current.x, distance: current.distance + 1, h: 1 };
-  // The safe side of the lane, where the pinecone will pass.
-  if (cone)
-    return { x: cone.x > 0 ? -1.6 : 1.6, distance: cone.distance, h: 1.8 };
-  return ring ? { ...ring, h: 2.8 } : null;
+  switch (kind) {
+    case "pads":
+      return pad ? { ...pad, h: 1.3 } : null;
+    case "currents":
+      return current
+        ? { x: current.x, distance: current.distance + 1, h: 1 }
+        : null;
+    case "cones":
+      // The safe side of the lane, where the ball will pass.
+      return cone
+        ? { x: cone.x > 0 ? -1.6 : 1.6, distance: cone.distance, h: 1.8 }
+        : null;
+    case "rings":
+      return ring ? { ...ring, h: 2.8 } : null;
+  }
 }
 
 export function createTwists(
   work: Workshop,
   course: Course,
-  lesson: boolean,
+  terrain: Terrain,
+  look: WorldLook,
+  lesson: Lesson | null,
 ): Twists {
   const views: TwistView[] = [];
-  if (course.pads.length > 0) views.push(createHopPads(work, course));
-  if (course.currents.length > 0) views.push(createCurrents(work, course));
-  if (course.cones.length > 0) views.push(createPinecones(work, course));
+  if (course.pads.length > 0)
+    views.push(createHopPads(work, course, terrain, look));
+  if (course.currents.length > 0)
+    views.push(createCurrents(work, course, terrain === "fly"));
+  if (course.cones.length > 0)
+    views.push(
+      createPinecones(
+        work,
+        course,
+        terrain === "climb" ? look.climbRoller : look.roller,
+        terrain !== "climb",
+      ),
+    );
   if (course.rings.length > 0) views.push(createRings(work, course));
 
-  const to = lesson ? lessonOf(course) : null;
+  const to = lesson ? lessonOf(course, TWIST_KINDS[terrain][lesson]) : null;
   const arrow = to ? createMarker() : null;
   if (arrow) {
     work.own(arrow.geometry);

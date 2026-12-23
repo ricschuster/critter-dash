@@ -17,6 +17,8 @@ const FORWARD_RATE = 7;
 const SIDE_RATE = 9;
 /** Share of a leap's height it rises along. */
 const LEAP_FOLLOW = 0.45;
+/** Degrees wider for a course twice as fast. */
+const WIDER = 12;
 /** Seconds to swing to the finish shot. */
 const SWING = 1.3;
 
@@ -43,6 +45,8 @@ export function createTrainingCamera(
   path: TrainingPath,
   length: number,
   heightShare: number,
+  /** Speed of the course, as a share of the first cup's: faster looks wider. */
+  pace = 1,
 ): TrainingCamera {
   const camera = new PerspectiveCamera(50, 1, 0.3, 700);
   const chase = new Object3D();
@@ -75,7 +79,7 @@ export function createTrainingCamera(
       wide = aspect > 1;
       // 0 for a tall phone, 1 for a phone on its side; tablets in between.
       const t = Math.min(1, Math.max(0, (aspect - 0.46) / 1.3));
-      camera.fov = lerp(55, 43, t);
+      camera.fov = lerp(55, 43, t) + (pace - 1) * WIDER;
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
       up = lerp(8.6, 5.4, t) * heightShare;

@@ -9,6 +9,8 @@ import {
   raceUnlocked,
 } from "./profile";
 import { countRun } from "./tally";
+import type { SpecialRun } from "./training/growth";
+import { specialRun } from "./training/plan";
 import type { Stars } from "./training/stars";
 import type { Terrain } from "./types";
 
@@ -25,6 +27,10 @@ export const HALF_GAIN_FROM = 0.75;
  * player behind the rising ceilings, most of all in the last cup's jump of 20.
  */
 export const TRAINING_BONUS: readonly number[] = [1, 1, 1, 1, 1, 3];
+/** On top for a special run, times the cup's scale. */
+export const SPECIAL_COINS = 10;
+/** Times the gain of a critter that is behind your best in that skill. */
+export const CATCH_UP = 2;
 /** A species won later starts at this share of the ceiling in every skill. */
 export const PRIZE_START = 0.55;
 /** Training runs that home asks for after a lost race. */
@@ -40,7 +46,33 @@ export function cupScale(cupIndex: number): number {
 export interface TrainingOutcome {
   profile: Profile;
   gained: number;
+  /** For a skill at the ceiling, and for a special run. */
   coins: number;
+  /** The part of the coins that a special run paid. */
+  bonus: number;
+  /** The gain was doubled, to catch up with a friend. */
+  doubled: boolean;
+}
+
+/**
+ * Whether a run on this skill counts double: another critter that has been
+ * trained is better at it. Friends nobody trained yet do not count, so a new
+ * player's first critter learns at the usual pace.
+ */
+export function catchesUp(
+  p: Profile,
+  terrain: Terrain,
+  speciesId = p.activeCritter,
+): boolean {
+  const stat = findOwned(p, speciesId)?.stats[terrain];
+  if (stat === undefined) return false;
+  const { trained } = p.album.tally;
+  return p.critters.some(
+    (c) =>
+      c.speciesId !== speciesId &&
+      trained.includes(c.speciesId) &&
+      c.stats[terrain] > stat,
+  );
 }
 
 /** One finished training run by the active critter. */
@@ -48,8 +80,11 @@ export function applyTraining(
   p: Profile,
   terrain: Terrain,
   stars: Stars,
+  special: SpecialRun | null = specialRun(p),
 ): TrainingOutcome {
-  if (![1, 2, 3].includes(stars)) return { profile: p, gained: 0, coins: 0 };
+  if (![1, 2, 3].includes(stars))
+    return { profile: p, gained: 0, coins: 0, bonus: 0, doubled: false };
+  const bonus = special ? Math.round(SPECIAL_COINS * cupScale(p.cup)) : 0;
   const critter = activeOwned(p);
   const { album } = countRun(p, critter.speciesId, terrain, stars);
   const ceiling = ceilingFor(p);
@@ -58,16 +93,19 @@ export function applyTraining(
     p.practice && left > 0 ? { ...p.practice, runs: left } : null;
   const stat = critter.stats[terrain];
   if (stat >= ceiling) {
-    const coins = CEILING_COINS * stars;
+    const coins = CEILING_COINS * stars + bonus;
     return {
       profile: { ...p, album, practice, coins: p.coins + coins },
       gained: 0,
       coins,
+      bonus,
+      doubled: false,
     };
   }
   const raw = stars + (TRAINING_BONUS[p.cup] ?? 1);
   const full = stat >= HALF_GAIN_FROM * ceiling ? Math.ceil(raw / 2) : raw;
-  const gained = Math.min(full, ceiling - stat);
+  const doubled = catchesUp(p, terrain);
+  const gained = Math.min(full * (doubled ? CATCH_UP : 1), ceiling - stat);
   const trained = {
     ...critter,
     stats: { ...critter.stats, [terrain]: stat + gained },
@@ -77,10 +115,13 @@ export function applyTraining(
       ...p,
       album,
       practice,
+      coins: p.coins + bonus,
       critters: p.critters.map((c) => (c === critter ? trained : c)),
     },
     gained,
-    coins: 0,
+    coins: bonus,
+    bonus,
+    doubled,
   };
 }
 

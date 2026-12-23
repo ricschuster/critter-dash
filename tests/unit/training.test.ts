@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { TERRAINS } from "../../src/core/critters";
 import {
   buildCourse,
-  COURSE_LENGTH,
   createRun,
   FIXED_DT,
   type RunEvent,
@@ -152,7 +151,7 @@ describe("course", () => {
   it("starts the twist in its simplest form in a lesson", () => {
     for (const [seed, terrain] of courses(50)) {
       const ids = TWIST_PIECES[terrain].map((p) => p.id);
-      const course = buildCourse(seed, terrain, true);
+      const course = buildCourse(seed, terrain, { lesson: "own" });
       const met = course.pieces.filter((p) => ids.includes(p.id));
       expect(met).toHaveLength(3);
       expect(met[0]?.id).toBe(ids[0]);
@@ -174,7 +173,7 @@ describe("run", () => {
     while (!parts.finished) b.push(...stepRun(parts, 0, 0.007));
     expect(b).toEqual(a);
     expect(parts.points).toBe(whole.points);
-    expect(whole.distance).toBe(COURSE_LENGTH);
+    expect(whole.distance).toBe(300);
   });
 
   it("takes 30 s without bumps and finishes once", () => {

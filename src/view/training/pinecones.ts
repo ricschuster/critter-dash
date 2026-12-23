@@ -1,6 +1,7 @@
 /**
- * Climb: pinecones that roll down a marked lane. A second before one rolls, it
- * drops into the top of the lane, shakes there, and the lane lights up.
+ * What rolls down a marked lane: pinecones on a trunk, a ball of the world on a
+ * trail. A second before one rolls, it drops into the top of the lane, shakes
+ * there, and the lane lights up.
  */
 import {
   CircleGeometry,
@@ -17,9 +18,10 @@ import {
   LANE_ABOVE,
   LANE_BELOW,
 } from "../../core/training";
-import { mix, Paint, SHAPES } from "../paint";
+import { Paint } from "../paint";
 import { arrowTexture, spotMatrix, type Workshop } from "./kit";
 import type { TwistView } from "./twists";
+import { paintRoller, type RollerKind } from "./worlds";
 
 const RADIUS = 0.66;
 /** Off the bark, whose scales stick out a little. */
@@ -32,35 +34,18 @@ const LANE_FROM = 70;
 const DROP = 0.4;
 const HOP_OFF = 0.7;
 
-/** Lies across the lane, so it rolls about its long axis. */
-function paintCone(): Paint {
-  const p = new Paint();
-  const dark = 0x5a2a18;
-  p.add(SHAPES.ball, [0, 0, 0], [0.84, 0.56, 0.56], dark, 0x8a4626);
-  const rows = 6;
-  for (let r = 0; r < rows; r++) {
-    const x = -0.68 + (r * 1.36) / (rows - 1);
-    const around = 0.57 * Math.sqrt(Math.max(0.12, 1 - (x / 0.86) ** 2));
-    for (let i = 0; i < 7; i++) {
-      const a = ((i + (r % 2) / 2) / 7) * Math.PI * 2;
-      const at = (k: number) =>
-        [x, Math.cos(a) * around * k, Math.sin(a) * around * k] as const;
-      p.add(SHAPES.dot, at(1), [0.2, 0.2, 0.2], mix(dark, 0xb86a38, 0.7));
-      p.add(SHAPES.dot, at(1.22), [0.09, 0.09, 0.09], 0xe8b478);
-    }
-  }
-  for (const [y, z] of [
-    [0.2, 0],
-    [-0.12, 0.17],
-    [-0.12, -0.17],
-  ] as const)
-    p.add(SHAPES.bead, [0.92, y, z], [0.24, 0.13, 0.13], 0x3fa83f, 0x9ae24c);
-  return p;
-}
-
-export function createPinecones(work: Workshop, { cones }: Course): TwistView {
+export function createPinecones(
+  work: Workshop,
+  { cones }: Course,
+  kind: RollerKind,
+  /** Flat ground, seen from farther off: the ball is a little bigger. */
+  flat: boolean,
+): TwistView {
+  const shape = new Paint();
+  paintRoller(shape, kind);
+  const big = flat ? 1.12 : 1.02;
   const cone = work.own(
-    new InstancedMesh(work.own(paintCone().build()), work.lit, cones.length),
+    new InstancedMesh(work.own(shape.build()), work.lit, cones.length),
   );
   cone.castShadow = true;
   const shade = work.own(
@@ -156,7 +141,7 @@ export function createPinecones(work: Workshop, { cones }: Course): TwistView {
           roll += t * 9;
           size = 1 - out ** 3;
         }
-        const spot = { x: across, d, h, size: size * 1.02 };
+        const spot = { x: across, d, h, size: size * big };
         cone.setMatrixAt(
           i,
           spotMatrix(m, work.path, { ...spot, lean: [roll, shake] }),

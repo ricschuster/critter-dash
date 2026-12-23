@@ -1,4 +1,7 @@
-/** Swim: bright bands of fast water with arrows that run along them. */
+/**
+ * Bright bands with arrows that run along them: fast water for a swimmer, and
+ * wind for a flyer.
+ */
 import {
   BufferGeometry,
   Float32BufferAttribute,
@@ -19,6 +22,7 @@ const FADE = 1.6;
 export function createCurrents(
   work: Workshop,
   { currents }: Course,
+  wind: boolean,
 ): TwistView {
   const pos: number[] = [];
   const uv: number[] = [];
@@ -39,7 +43,7 @@ export function createCurrents(
         [-1, far],
       ] as const) {
         const x = currentX(c, d) + (side * CURRENT_WIDTH) / 2;
-        work.path.place(v, x, d, 0.09);
+        work.path.place(v, x, d, wind ? -0.12 : 0.09);
         pos.push(v.x, v.y, v.z);
         uv.push((side + 1) / 2, d / ARROW);
         const shown = Math.min(1, (d - c.distance) / FADE, (end - d) / FADE);
@@ -52,7 +56,11 @@ export function createCurrents(
   geo.setAttribute("uv", new Float32BufferAttribute(uv, 2));
   geo.setAttribute("color", new Float32BufferAttribute(col, 4));
   const map = work.own(
-    arrowTexture({ back: [120, 255, 240, 185], edge: 250, arrow: 255 }),
+    arrowTexture(
+      wind
+        ? { back: [255, 244, 176, 105], edge: 235, arrow: 245 }
+        : { back: [120, 255, 240, 185], edge: 250, arrow: 255 },
+    ),
   );
   const paint = work.own(
     new MeshBasicMaterial({
@@ -61,6 +69,7 @@ export function createCurrents(
       transparent: true,
       depthWrite: false,
       side: 2,
+      fog: !wind,
     }),
   );
   const mesh = work.mesh(geo, false, paint);

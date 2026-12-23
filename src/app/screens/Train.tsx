@@ -1,13 +1,17 @@
 import { useState } from "preact/hooks";
+import { TERRAINS } from "../../core/critters";
 import {
   activeOwned,
   ceilingFor,
+  findOwned,
+  type Profile,
   toRaceCritter,
   weakestSkill,
 } from "../../core/profile";
-import { applyTraining, markHintSeen } from "../../core/rewards";
-import type { Stars } from "../../core/training";
-import type { Terrain } from "../../core/types";
+import { applyTraining, catchesUp, markHintSeen } from "../../core/rewards";
+import type { Lesson, Stars } from "../../core/training";
+import { planRun, type RunPlan } from "../../core/training/plan";
+import type { Critter, Terrain } from "../../core/types";
 import type { TrainingGain } from "../../ui/training/EndPanel";
 import { TrainMenu } from "../../ui/training/TrainMenu";
 import { TrainRun } from "../../ui/training/TrainRun";
@@ -17,19 +21,47 @@ import { useBack } from "../useBack";
 import type { ScreenProps } from "./index";
 
 /** The first run may come straight from the URL, once per page load. */
-let direct = trainingOptions(new URLSearchParams(location.search));
+const asked = trainingOptions(new URLSearchParams(location.search));
+let direct = asked;
 
 interface Run {
   terrain: Terrain;
   seed: number;
+  plan: RunPlan;
 }
 
-const newRun = (terrain: Terrain): Run => ({ terrain, seed: randomSeed() });
+/** What the profile says the next run is like, unless the URL says it. */
+function nextPlan(profile: Profile): RunPlan {
+  const plan = planRun(profile);
+  if (!asked) return plan;
+  const others = profile.critters.filter(
+    (c) => c.speciesId !== profile.activeCritter,
+  );
+  return {
+    level: asked.level ?? plan.level,
+    world: asked.world ?? plan.world,
+    special: asked.special ?? plan.special,
+    friend: plan.friend ?? others[0]?.speciesId ?? null,
+  };
+}
+
+const twistHint = (terrain: Terrain, twist: Lesson) =>
+  twist === "own" ? `twist-${terrain}` : `twist-${terrain}-2`;
 
 /** Training: pick a skill, play its mini-game, and take the gain home. */
 export function Train({ store, screen, profile }: ScreenProps<"train">) {
   const [params] = useState(() => new URLSearchParams(location.search));
   const [bot] = useState(() => trainingBot(params));
+  const plan = nextPlan(profile);
+  const newRun = (terrain: Terrain): Run => ({
+    terrain,
+    seed: randomSeed(),
+    plan,
+  });
+  const friendOf = ({ friend }: RunPlan): Critter | null => {
+    const owned = friend === null ? undefined : findOwned(profile, friend);
+    return owned ? toRaceCritter(profile, owned) : null;
+  };
   const [run, setRun] = useState<Run | null>(() => {
     const first = direct;
     direct = null;
@@ -59,6 +91,12 @@ export function Train({ store, screen, profile }: ScreenProps<"train">) {
         coins={profile.coins}
         weakest={weakest}
         suggested={screen.terrain ?? weakest}
+        doubled={TERRAINS.filter(
+          (t) => mine.stats[t] < ceiling && catchesUp(profile, t),
+        )}
+        world={plan.world}
+        special={plan.special}
+        friend={friendOf(plan)}
         onPick={(terrain) => setRun(newRun(terrain))}
         onBack={() => store.go({ id: "home" })}
       />
@@ -67,14 +105,30 @@ export function Train({ store, screen, profile }: ScreenProps<"train">) {
 
   const { terrain } = run;
   const hint = `train-${terrain}`;
-  const twist = `twist-${terrain}`;
+  const seen = (twist: Lesson) =>
+    profile.seenHints.includes(twistHint(terrain, twist));
+  // One new thing at a time: the borrowed twist waits for the own one.
+  const lesson = !seen("own")
+    ? "own"
+    : run.plan.level > 0 && !seen("borrowed")
+      ? "borrowed"
+      : null;
   /** Pays and saves the run; the scene calls it once, at the line. */
   const finish = (stars: Stars): TrainingGain => {
-    const gain = { before: mine.stats[terrain], gained: 0, coins: 0, ceiling };
+    const gain: TrainingGain = {
+      before: mine.stats[terrain],
+      gained: 0,
+      coins: 0,
+      bonus: 0,
+      doubled: false,
+      ceiling,
+    };
     store.update((p) => {
-      const out = applyTraining(p, terrain, stars);
+      const out = applyTraining(p, terrain, stars, run.plan.special);
       gain.gained = out.gained;
       gain.coins = out.coins;
+      gain.bonus = out.bonus;
+      gain.doubled = out.doubled;
       return out.profile;
     });
     return gain;
@@ -89,8 +143,12 @@ export function Train({ store, screen, profile }: ScreenProps<"train">) {
       bot={bot}
       hint={!profile.seenHints.includes(hint)}
       onSteered={() => store.update((p) => markHintSeen(p, hint))}
-      lesson={!profile.seenHints.includes(twist)}
-      onTwist={() => store.update((p) => markHintSeen(p, twist))}
+      plan={run.plan}
+      friend={friendOf(run.plan)}
+      lesson={lesson}
+      onTwist={(twist) =>
+        store.update((p) => markHintSeen(p, twistHint(terrain, twist)))
+      }
       onFinish={finish}
       first={profile.racesRun === 0}
       onAgain={() => setRun(newRun(terrain))}

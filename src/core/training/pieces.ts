@@ -24,6 +24,11 @@ export const PIECE_LENGTH = 30;
 export const TRAIL_WIDTH = 8;
 export const ACORNS_PER_PIECE = 10;
 export const MIN_OPEN = 3;
+/** Obstacles in a piece: at the start, and in one from a later cup. */
+export const MAX_OBSTACLES = 2;
+export const MAX_LATER_OBSTACLES = 4;
+/** How far past the end of its piece a leap may land, before anything there. */
+export const LANDING_OVER = 2;
 export const LOG_MAX_WIDTH = 3;
 export const BUSH_WIDTH = 1.5;
 /** How far the critter's centre can go from the trail centre. */
@@ -49,7 +54,11 @@ export interface Acorn extends Point {
 
 export interface Piece {
   id: string;
+  /** Cup number from 0 in which it first turns up; none means from the start. */
+  from?: number;
   acorns: Acorn[];
+  /** Golden acorns on the easy line; a piece with one has nothing else to get. */
+  golden?: Acorn[];
   obstacles: Obstacle[];
   /** Where a golden acorn or magnet may go; off the easy line. */
   special: Point;
@@ -177,10 +186,66 @@ export const PIECES: readonly Piece[] = [
   ),
 ];
 
+const later = (from: number, p: Piece): Piece => ({ ...p, from });
+
+/**
+ * Shared pieces of later cups: more in the way and wider swings, never less
+ * than 3 m open.
+ */
+export const LATER_PIECES: readonly Piece[] = [
+  later(
+    1,
+    piece(
+      "slalom",
+      line(0, 2.2, 2.4, 0.2, -2.2, -2.4, 0, 2.2, 2.4, 0.2),
+      [-3, 6.6],
+      bush(0, 6.6),
+      bush(0.4, 16),
+      bush(-0.2, 24.4),
+    ),
+  ),
+  later(
+    1,
+    piece(
+      "log-swing",
+      line(0.6, 2.6, 2, -0.6, -2.6, -2, 0.4, 2.6, 2, -0.6),
+      [-3.4, 9.8],
+      log(-2.4, 6, 3),
+      log(2.4, 14.6, 3),
+      log(-2.4, 23, 3),
+    ),
+  ),
+  later(
+    1,
+    piece(
+      "bush-gates",
+      line(-0.8, -2.8, -2.2, 0.4, 2.4, 0, -2.2, 0.4, 2.6, 2),
+      [-3, 13.2],
+      bush(0.4, 6),
+      bush(3, 6),
+      bush(-0.4, 25),
+      bush(-3, 25),
+    ),
+  ),
+  later(
+    2,
+    piece(
+      "log-weave",
+      line(0.4, 2.6, 0.4, -2, -2.2, 0.2, 2.4, 1.6, -0.8, -2.6),
+      [-3.4, 9],
+      log(-2.5, 5),
+      log(2.5, 12),
+      log(-2.5, 19),
+      log(2.5, 26),
+    ),
+  ),
+];
+
 export function mirrorPiece(source: Piece): Piece {
   const flip = <T extends Point>(p: T): T => ({ ...p, x: 0 - p.x });
   return {
-    id: source.id,
+    ...source,
+    ...(source.golden && { golden: source.golden.map(flip) }),
     acorns: source.acorns.map(flip),
     obstacles: source.obstacles.map(flip),
     special: flip(source.special),
@@ -247,7 +312,7 @@ function validateTwists(p: Piece): string[] {
     Math.abs(x) + width / 2 > TRAIL_WIDTH / 2;
   for (const pad of p.pads) {
     const landing = pad.distance + LEAP_LENGTH;
-    if (off(pad.distance, landing) || wide(pad.x, PAD_WIDTH)) {
+    if (off(pad.distance, landing - LANDING_OVER) || wide(pad.x, PAD_WIDTH)) {
       problems.push("leap off the piece");
     }
     if (p.special.distance > pad.distance && p.special.distance < landing) {
@@ -256,7 +321,8 @@ function validateTwists(p: Piece): string[] {
     if (p.obstacles.some((o) => inside(pad, o, 1))) {
       problems.push("hop pad at an obstacle");
     }
-    if (!p.obstacles.some((o) => o.distance > pad.distance)) {
+    const under = [...p.obstacles, ...p.cones, ...p.pads];
+    if (!under.some((o) => o.distance > pad.distance)) {
       problems.push("nothing to leap over");
     }
   }
@@ -289,8 +355,9 @@ function validateTwists(p: Piece): string[] {
     ) {
       problems.push("pinecone lane off the piece");
     }
-    const meets = p.acorns.some(
+    const meets = [...p.acorns, ...(p.golden ?? [])].some(
       (a) =>
+        (a.h ?? 0) < 1.2 &&
         Math.abs(a.distance - c.distance) < 3 &&
         Math.abs(a.x - c.x) < CONE_WIDTH / 2 + 0.4,
     );
@@ -311,16 +378,20 @@ function validateTwists(p: Piece): string[] {
 export function validatePiece(p: Piece): string[] {
   const problems: string[] = [];
   const half = TRAIL_WIDTH / 2;
-  // A whole row of rings is worth as much as ten acorns.
-  const acorns = p.rings.length > 0 ? 0 : ACORNS_PER_PIECE;
+  // A whole row of rings is worth as much as ten acorns, and a golden acorn
+  // is all there is in its piece.
+  const golden = p.golden ?? [];
+  const acorns = p.rings.length + golden.length > 0 ? 0 : ACORNS_PER_PIECE;
   if (p.acorns.length !== acorns) {
     problems.push(`has ${p.acorns.length} acorns, not ${acorns}`);
   }
   if (p.rings.length > 0 && p.rings.length !== RINGS_PER_ROW) {
     problems.push(`has ${p.rings.length} rings, not ${RINGS_PER_ROW}`);
   }
-  if (p.obstacles.length > 2) problems.push("has more than two obstacles");
-  for (const point of [...p.acorns, p.special] as Acorn[]) {
+  if (golden.length > 1) problems.push("has more than one golden acorn");
+  if (p.obstacles.length > (p.from ? MAX_LATER_OBSTACLES : MAX_OBSTACLES))
+    problems.push("has too many obstacles");
+  for (const point of [...p.acorns, ...golden, p.special] as Acorn[]) {
     if (
       Math.abs(point.x) > CRITTER_LIMIT ||
       point.distance < 0 ||
@@ -355,7 +426,7 @@ export function validatePiece(p: Piece): string[] {
       problems.push(`less than ${MIN_OPEN} m open at ${b.from}`);
     }
   }
-  const onLine = [...p.acorns, ...p.rings].some(
+  const onLine = [...p.acorns, ...golden, ...p.rings].some(
     (a) =>
       Math.abs(a.x - p.special.x) < 1.2 &&
       Math.abs(a.distance - p.special.distance) < 3,

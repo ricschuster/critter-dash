@@ -79,6 +79,17 @@ function nextGoal(state: RunState, ahead: number): Point | undefined {
   return next;
 }
 
+/** Lies under a leap that it is in, or is lined up for. */
+function leaptOver(state: RunState, at: Point): boolean {
+  return state.course.pads.some(
+    (p) =>
+      at.distance > p.distance &&
+      at.distance < p.distance + LEAP_LENGTH &&
+      (state.leapFrom === p.distance ||
+        (p.distance > state.distance && Math.abs(p.x - state.x) < 1)),
+  );
+}
+
 /** What is in the way close ahead: an obstacle, or a pinecone on its way. */
 function inTheWay(state: RunState): { x: number; width: number } | undefined {
   // In a leap, only what lies beyond the landing counts.
@@ -88,7 +99,8 @@ function inTheWay(state: RunState): { x: number; width: number } | undefined {
     (c, i) =>
       (c.phase === "warning" || c.phase === "rolling") &&
       !c.past &&
-      (state.course.cones[i] as Point).distance < state.distance + 14,
+      (state.course.cones[i] as Point).distance < state.distance + 14 &&
+      !leaptOver(state, state.course.cones[i] as Point),
   );
   if (coming >= 0) {
     return { x: (state.course.cones[coming] as Point).x, width: CONE_WIDTH };
@@ -148,15 +160,16 @@ function bestRoute(course: Course): Float64Array {
   // Always over the pads, for the acorns in the air.
   for (const p of course.pads) paint(p.distance, p.x, 0.6, 50);
   for (const r of course.rings) paint(r.distance, r.x, 0.7, 4);
+  const leapt = (o: Point) =>
+    course.pads.some(
+      (p) => o.distance > p.distance && o.distance < p.distance + LEAP_LENGTH,
+    );
   for (const c of course.cones) {
+    if (leapt(c)) continue;
     for (let d = c.distance - 2.5; d <= c.distance + 2.5; d += SLICE) {
       paint(d, c.x, CONE_WIDTH / 2 + 0.4, -100);
     }
   }
-  const leapt = (o: Obstacle) =>
-    course.pads.some(
-      (p) => o.distance > p.distance && o.distance < p.distance + LEAP_LENGTH,
-    );
   for (const o of course.obstacles as Obstacle[]) {
     if (leapt(o)) continue;
     const deep = obstacleDepth(o) / 2 + 0.25;

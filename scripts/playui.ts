@@ -32,7 +32,7 @@ import { createProfile } from "../src/core/save";
 import type { Stars } from "../src/core/training";
 import type { Terrain } from "../src/core/types";
 
-const BASE = "http://localhost:5173";
+const BASE = `http://localhost:${process.env.DEV_PORT ?? 5173}`;
 const KEY = "critter-dash-save";
 const BOT = process.env.PLAY_BOT ?? "loose";
 const SEED = Number(process.env.PLAY_SEED ?? 1);
@@ -148,7 +148,7 @@ class Player {
     });
     const page = await context.newPage();
     // Without Vite's own socket, a file saved meanwhile cannot reload the game.
-    await page.routeWebSocket(/localhost:5173/, () => {});
+    await page.routeWebSocket(/localhost:\d+/, () => {});
     page.on("pageerror", (e) => problem(`${name}: page error ${e}`));
     page.on("console", (m) => {
       if (m.type() !== "error" && m.type() !== "warning") return;

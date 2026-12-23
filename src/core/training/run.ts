@@ -70,7 +70,7 @@ export interface RunState {
   x: number;
   /** Where the steering wants the critter; x follows at a capped speed. */
   targetX: number;
-  /** Metres steered while running, either way. */
+  /** Metres that steering moved its goal while running, either way. */
   steered: number;
   distance: number;
   /** Forward speed in m/s: halved while bumped, 0 once finished. */
@@ -190,9 +190,12 @@ export function heightAt(state: RunState, distance: number): number {
   return state.leapFrom === null ? 0 : leapHeight(distance - state.leapFrom);
 }
 
-function aim(state: RunState, steer: number): void {
+function aim(state: RunState, steer: number, counts: boolean): void {
   const gain = state.bumpLeft > 0 ? 0.5 : 1;
-  state.targetX = clamp(state.targetX + steer * gain, CRITTER_LIMIT);
+  const before = state.targetX;
+  state.targetX = clamp(before + steer * gain, CRITTER_LIMIT);
+  // Only what moves the critter: pushing on at the edge is not steering.
+  if (counts) state.steered += Math.abs(state.targetX - before);
 }
 
 function moveSideways(state: RunState): void {
@@ -486,8 +489,7 @@ export function stepRun(
 ): RunEvent[] {
   const events: RunEvent[] = [];
   if (state.finished) return events;
-  state.steered += Math.abs(steer);
-  aim(state, steer);
+  aim(state, steer, true);
   advance(state, dt, () => tick(state, events));
   return events;
 }
@@ -495,6 +497,6 @@ export function stepRun(
 /** Steering without moving forward, for the countdown. */
 export function steerRun(state: RunState, steer: number, dt: number): void {
   if (state.finished) return;
-  aim(state, steer);
+  aim(state, steer, false);
   advance(state, dt, () => moveSideways(state));
 }

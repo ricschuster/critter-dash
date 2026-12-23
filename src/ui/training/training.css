@@ -415,6 +415,7 @@ html.calm .cd-app .tr-call {
   margin-left: -105px;
   pointer-events: none;
 }
+/* First a slide along the bar, then a tap to the right and one to the left. */
 .tr-hand i {
   position: absolute;
   left: 6px;
@@ -423,6 +424,23 @@ html.calm .cd-app .tr-call {
   height: 14px;
   border-radius: 7px;
   background: rgba(255, 255, 255, 0.6);
+  animation: tr-bar 5s linear infinite;
+}
+.tr-hand b {
+  position: absolute;
+  left: 162px;
+  top: -16px;
+  width: 56px;
+  height: 56px;
+  margin-left: -5px;
+  border: 6px solid #fff;
+  border-radius: 50%;
+  opacity: 0;
+  animation: tr-touch 5s ease-out infinite;
+}
+.tr-hand b.left {
+  left: 2px;
+  animation-delay: 1s;
 }
 .tr-hand span {
   position: absolute;
@@ -431,15 +449,62 @@ html.calm .cd-app .tr-call {
   width: 54px;
   margin-left: -26px;
   filter: drop-shadow(0 3px 3px rgba(40, 25, 60, 0.4));
-  animation: tr-slide 1.7s ease-in-out infinite;
+  animation: tr-slide 5s ease-in-out infinite;
+}
+@keyframes tr-bar {
+  0%,
+  44% {
+    opacity: 1;
+  }
+  50%,
+  95% {
+    opacity: 0;
+  }
+}
+@keyframes tr-touch {
+  0%,
+  59% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  72%,
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
 }
 @keyframes tr-slide {
   0%,
   100% {
-    transform: translateX(-74px);
+    transform: translate(0, 0);
   }
-  50% {
-    transform: translateX(74px);
+  12% {
+    transform: translate(-74px, 0);
+  }
+  34% {
+    transform: translate(74px, 0);
+  }
+  44% {
+    transform: translate(0, 0);
+  }
+  /* Lifts, and comes down again beside the critter. */
+  54% {
+    transform: translate(80px, -16px) scale(1.12);
+  }
+  60%,
+  65% {
+    transform: translate(80px, 0) scale(0.95);
+  }
+  74% {
+    transform: translate(-80px, -16px) scale(1.12);
+  }
+  80%,
+  85% {
+    transform: translate(-80px, 0) scale(0.95);
   }
 }
 .tr-curtain {

@@ -535,3 +535,19 @@ test("plays offline from a subfolder and offers a new version", async ({
     rmSync(out, { recursive: true, force: true });
   }
 });
+
+test("a save that cannot be read is said, with a copy to keep", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("critter-dash-save", "{broken"),
+  );
+  await page.goto("/");
+  await onScreen(page, "players");
+  await expect(page.locator(".cd-trouble")).toContainText("For a parent:");
+  const download = page.waitForEvent("download");
+  await button(page, "Download a copy").click();
+  expect(readFileSync(await (await download).path(), "utf8")).toBe("{broken");
+  await expect(page.locator(".cd-trouble")).toHaveCount(0);
+  await expect(button(page, "Play")).toBeEnabled();
+});

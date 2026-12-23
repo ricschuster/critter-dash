@@ -306,7 +306,9 @@ test("winning a cup brings a trophy and a new friend", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("leaving a race early costs nothing", async ({ page }) => {
+test("the race waits while it asks, and leaving early costs nothing", async ({
+  page,
+}) => {
   test.setTimeout(60_000);
   await savedPlayers(page, [almostThere()]);
   await page.setViewportSize(PHONE);
@@ -318,6 +320,11 @@ test("leaving a race early costs nothing", async ({ page }) => {
   await button(page, "Go!").click();
   await page.waitForFunction(() => window.__critterDash?.phase === "countdown");
   await button(page, "Leave the race").click();
+  // Longer than the countdown: the race waits for the answer.
+  await page.waitForTimeout(6_000);
+  expect(await page.evaluate(() => window.__critterDash?.phase)).toBe(
+    "countdown",
+  );
   await button(page, "Leave").click();
   await onScreen(page, "cups");
   const mia = (await saved(page)).profiles[0];

@@ -36,6 +36,54 @@ function playing() {
   return { storage, store };
 }
 
+describe("trouble with the save", () => {
+  const seen = (text: string) => {
+    const storage = memory();
+    storage.setItem(SAVE_KEY, text);
+    return new GameStore(storage).trouble;
+  };
+
+  it("is said when a save could not be read, with the text of it", () => {
+    expect(seen("{broken")).toEqual({
+      kind: "unread",
+      text: "{broken",
+      newer: false,
+    });
+    expect(seen('{"version":2}')).toMatchObject({ newer: true });
+    expect(new GameStore(memory()).trouble).toBeNull();
+    expect(new GameStore(playing().storage).trouble).toBeNull();
+  });
+
+  it("is said once a session when nothing can be written", () => {
+    const { storage, store } = playing();
+    const { setItem } = storage;
+    storage.setItem = () => {
+      throw new Error("full");
+    };
+    store.update((p) => ({ ...p, coins: 7 }));
+    expect(store.trouble).toEqual({ kind: "unsaved" });
+    expect(store.profile?.coins).toBe(7);
+    store.dismissTrouble();
+    store.update((p) => ({ ...p, coins: 8 }));
+    expect(store.trouble).toBeNull();
+    storage.setItem = setItem;
+    store.update((p) => ({ ...p, coins: 9 }));
+    expect(new GameStore(storage).profile?.coins).toBe(9);
+  });
+
+  it("goes when the save works again", () => {
+    const { storage, store } = playing();
+    const { setItem } = storage;
+    storage.setItem = () => {
+      throw new Error("full");
+    };
+    store.update((p) => ({ ...p, coins: 7 }));
+    storage.setItem = setItem;
+    store.update((p) => ({ ...p, coins: 8 }));
+    expect(store.trouble).toBeNull();
+  });
+});
+
 describe("game store", () => {
   it("opens on the players with none or several, else at home", () => {
     const { storage, store } = playing();

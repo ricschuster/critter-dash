@@ -61,6 +61,8 @@ export {
 } from "./run";
 /** Star marks on the bar and stars for a finished run. */
 export { STAR_MARKS, type Stars, starsFor } from "./stars";
+/** What a tap on the trail means. */
+export { TAP_SPEED, type TapSteering, tapTo } from "./tap";
 /** Sizes and shapes of the twists, for the models. */
 export {
   CONE_WARN_SECONDS,

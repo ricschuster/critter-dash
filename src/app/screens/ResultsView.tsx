@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "preact/hooks";
 import { play } from "../../audio/effects";
 import { playStinger } from "../../audio/music";
 import { CUPS, PLAYER_LANE, RACES_PER_CUP } from "../../core/cups";
@@ -17,6 +23,7 @@ import {
   GadgetPic,
   Icon,
   LevelNote,
+  LONG_TITLE,
   Modal,
   SKILL_NAMES,
   Star,
@@ -54,6 +61,14 @@ import { themeVars } from "../themeColours";
 import { useBack } from "../useBack";
 import { VisitGains } from "../visitorParts";
 import type { ScreenProps } from "./index";
+
+function Held({ picture }: { picture: HTMLCanvasElement }) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    box.current?.replaceChildren(picture);
+  }, [picture]);
+  return <div class="cd-held cd-over" ref={box} aria-hidden="true" />;
+}
 
 export function ResultsView({
   store,
@@ -160,6 +175,8 @@ export function ResultsView({
     if (member) return { class: " member", style: { "--who": member.colour } };
     return { class: !family && r.lane === PLAYER_LANE ? " mine" : "" };
   };
+  /** The last picture of the race, until the podium has come up over it. */
+  const held = alone && !no3d ? screen.picture : undefined;
   const gadget = entries[PLAYER_LANE]?.gadget;
   // Kept: the coins count up through many drawings, and these take a while.
   const why = useMemo(() => raceWhy(result, PLAYER_LANE), [result]);
@@ -177,14 +194,18 @@ export function ResultsView({
   const hasTrack = race.mode === "trail" || race.mode === "relay";
   return (
     <div
-      class={`cd-screen cd-results ${race.mode}${no3d ? "" : " with-podium"}${alone ? " alone" : ""}`}
+      class={`cd-screen cd-results ${race.mode}${no3d ? "" : " with-podium"}${alone ? " alone" : ""}${held ? " held" : ""}`}
       style={themeVars(track.theme)}
       ref={root}
     >
       <Hills />
+      {held && <Held picture={held} />}
       <div class={`cd-stage${shown ? " shown" : ""}`} ref={stage} />
       {alone && (
-        <b class="cd-big-word cd-over" aria-hidden="true">
+        <b
+          class={`cd-big-word cd-over${headline(s).length > LONG_TITLE ? " long" : ""}`}
+          aria-hidden="true"
+        >
           {headline(s)}
         </b>
       )}

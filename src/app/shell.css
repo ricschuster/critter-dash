@@ -12,6 +12,30 @@
   left: var(--safe-l);
   font-size: 16px;
 }
+/* Beside the album button, and sideways between the corners of the screen. */
+.cd-trouble {
+  position: absolute;
+  z-index: 10;
+  top: calc(var(--safe-t) + 64px);
+  right: calc(var(--safe-r) + 2px);
+  width: min(340px, calc(100% - 92px));
+  padding: 12px 14px;
+  font-size: 16px;
+}
+.cd-trouble p {
+  margin: 0 0 10px;
+}
+.cd-trouble .cd-btn {
+  font-size: 16px;
+}
+@media (orientation: landscape) {
+  .cd-trouble {
+    top: var(--safe-t);
+    right: auto;
+    left: 38%;
+    width: 400px;
+  }
+}
 .cd-settings {
   align-items: center;
 }

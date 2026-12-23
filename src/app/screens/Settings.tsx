@@ -1,13 +1,14 @@
 import { useRef, useState } from "preact/hooks";
 import { play } from "../../audio/effects";
 import { setSoundSettings, soundSettings } from "../../audio/mixer";
-import { SAVE_VERSION, type SaveData } from "../../core/save";
-import { exportSave, importSave } from "../../core/saveCopy";
+import type { SaveData } from "../../core/save";
+import { importSave } from "../../core/saveCopy";
 import { buzz, isBuzzOn, setBuzz } from "../../ui/haptics";
 import { Button, Card, Icon, type IconName, Modal, TopBar } from "../../ui/kit";
 import { isCalm, setCalm } from "../../view/calm";
 import { Hills } from "../Hills";
-import { inApp, shareFile } from "../native";
+import { copyOf, keepCopy } from "../keepCopy";
+import { inApp } from "../native";
 import type { GameStore } from "../store";
 import { themeVars } from "../themeColours";
 import { useBack } from "../useBack";
@@ -131,22 +132,6 @@ function Switch(p: {
 
 const SHARE_FAILED = "The save could not be shared. Nothing has changed.";
 
-function saveName(): string {
-  return `critter-dash-save-${new Date().toISOString().slice(0, 10)}.json`;
-}
-
-function download(text: string): void {
-  const url = URL.createObjectURL(
-    new Blob([text], { type: "application/json" }),
-  );
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = saveName();
-  link.click();
-  // Not at once: some browsers start the download a moment later.
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
-
 function SaveCopy({
   store,
   note,
@@ -161,14 +146,8 @@ function SaveCopy({
   const [failed, setFailed] = useState(false);
   const app = inApp();
   const keep = () => {
-    const text = exportSave({
-      version: SAVE_VERSION,
-      profiles: [...store.profiles],
-    });
     setFailed(false);
-    // The app's web view cannot download.
-    if (app) void shareFile(saveName(), text).then((ok) => setFailed(!ok));
-    else download(text);
+    void keepCopy(copyOf(store)).then((ok) => setFailed(!ok));
   };
   return (
     <Card class="cd-settings-card">

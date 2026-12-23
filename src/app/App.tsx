@@ -15,6 +15,7 @@ import { screenReady } from "./loading";
 import { NewVersion } from "./NewVersion";
 import { inApp } from "./native";
 import { SafeScreen } from "./SafeScreen";
+import { SaveTrouble } from "./SaveTrouble";
 import { StickerToast } from "./StickerToast";
 import type { ScreenId } from "./screen";
 import { SCREENS, type ScreenProps } from "./screens";
@@ -72,7 +73,9 @@ export function App({ store }: { store: GameStore }) {
             profile={profile as ScreenProps<ScreenId>["profile"]}
           />
         </SafeScreen>
-        {(screen.id === "home" || screen.id === "players") && <NewVersion />}
+        {/* Starting a new version would lose what could not be saved. */}
+        {(screen.id === "home" || screen.id === "players") &&
+          (store.trouble ? <SaveTrouble store={store} /> : <NewVersion />)}
         <StickerToast store={store} />
         {showFps && <FpsMeter />}
       </div>

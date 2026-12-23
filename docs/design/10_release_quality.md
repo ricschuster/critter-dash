@@ -789,3 +789,27 @@ First races from cup 2 are won in 62, 70, 81, 74 and 85%, with a top 3 in 91 to 
   (15 cup races) a day. At only three cup races a day it is 25 to 33% more, as such a player
   meets far more guests; the races needed stay the same.
 - **Album:** a third page with a photo of each guest met. It is no part of the 40 stickers.
+
+### T1. Little hands
+
+- **Taps:** a tap means a place on the trail (`src/core/training/tap.ts`), and what lies
+  near it: within 1.4 m the critter goes for those acorns, pad or ring, and keeps to their
+  line for 2 s. Without that help a child who points a metre off got two stars in only about
+  a quarter of runs. A finger still for 0.25 s does the same and goes on until the critter is
+  under it. A drag counts from its first pixel, as before; past 10 pixels it is never a tap.
+- **Measured** with 0.6 s delay and 15% stray taps. In the rules, 300 runs each, two stars or
+  more: 86 to 100% in the first cup, and later 89 to 97% for run, swim and climb, 50 to 59% for
+  fly. With real touches in the browser (28 pixels off): 42 of 44 runs, 11 of them three
+  stars. Wild tapping: one star in 90% or more, never three.
+- **The rule about steering** counts metres that the critter's goal moved, so pushing on at
+  the edge is no longer steering. A thumb that only rests moves it 4 m at most, of the 8.
+- **Fingers:** a resting finger has to move 10 pixels to take over, so trembling does not.
+- **Leaving:** the race stands still and takes 0.6 s to get up to speed again. Training asks
+  nothing when left, so there is nothing to pause; a hidden page already did.
+- **Save trouble** shows on the home and players screens only, beside the buttons, once a
+  session. While it is there, "New version" is not, as a reload would lose what is unsaved.
+- **Family looks:** for the race only, a second critter of a kind wears its player's colour
+  (`src/core/familyLooks.ts`). A colour that was picked stays; two who picked the same get two
+  shades of it. The six label colours are new: the closest two differ by 31 in Lab for normal
+  and red-green blind eyes, where it was 17. Six of one starter differ by 20 or more.
+- **Finish:** the last picture of the race stays until the podium fades in over it.

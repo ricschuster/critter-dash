@@ -89,6 +89,9 @@ export function CoinPill({ coins }: { coins: number }) {
   );
 }
 
+/** More letters than this and a title may need smaller ones. */
+export const LONG_TITLE = 16;
+
 export function TopBar(p: {
   title?: string;
   /** Left out while the player has no coins to show. */
@@ -104,7 +107,9 @@ export function TopBar(p: {
       ) : (
         p.left
       )}
-      <h1>{p.title}</h1>
+      <h1 class={(p.title?.length ?? 0) > LONG_TITLE ? "long" : ""}>
+        {p.title}
+      </h1>
       {p.coins !== undefined && <CoinPill coins={p.coins} />}
     </header>
   );

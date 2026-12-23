@@ -239,8 +239,10 @@ export function TrainRun(p: TrainRunProps) {
         </div>
       )}
       {!steered && ready && gain === null && (
-        <div class="tr-hand" role="img" aria-label="Slide left and right">
+        <div class="tr-hand" role="img" aria-label="Slide or tap to steer">
           <i />
+          <b />
+          <b class="left" />
           <span>
             <HandIcon />
           </span>

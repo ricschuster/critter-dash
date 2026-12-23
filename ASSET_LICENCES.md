@@ -9,6 +9,7 @@ otherwise.
 | `public/icons/*.png` | Our own fox model, drawn by `scripts/icons.ts` | CC BY-NC 4.0 |
 | `public/audio/sfx.ogg` | Our own recipes (`scripts/audio/effects/`), made from the CC0 recordings below | CC BY-NC 4.0 |
 | `public/audio/music/*.ogg` | Our own scores (`scripts/audio/pieces/`), played by the CC0 recordings below | CC BY-NC 4.0 |
+| `public/fonts/*.woff2` | [Fredoka](https://github.com/hafontia/Fredoka-One), The Fredoka Project Authors, unchanged | OFL 1.1, text in `public/fonts/OFL.txt` |
 | Recordings in the music: band | [Versilian Community Sample Library](https://github.com/sgossner/VCSL) and [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), Versilian Studios | CC0 1.0 |
 | Recordings in the music: ukulele | [FreePats ukulele](https://github.com/freepats/ukulele1), Mateusz Dąbrowski | CC0 1.0 |
 | Recordings in `sfx.ogg`: instruments | [Versilian Community Sample Library](https://github.com/sgossner/VCSL) and [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), Versilian Studios | CC0 1.0 |

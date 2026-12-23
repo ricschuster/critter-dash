@@ -6,7 +6,7 @@ import {
   skillToTrain,
 } from "../core/profile";
 import type { Terrain } from "../core/types";
-import { upgradesReady } from "./collect";
+import { shopReady, upgradesReady } from "./collect";
 
 /** Marked as seen when the player first opens training. */
 export const TRAIN_HINT = "train";
@@ -45,4 +45,20 @@ export function homeHint(p: Profile): NextStep {
       return { go: "train", terrain };
   }
   return { go: "race" };
+}
+
+export type HomeTile = "train" | "gadgets" | "shop" | "box";
+
+/**
+ * The buttons under "Race". A new player starts with training only; the others
+ * come when there is something in them, so that nothing empty calls for a tap.
+ */
+export function homeTiles(p: Profile): HomeTile[] {
+  const raced = (races: number) => p.racesRun >= races;
+  return [
+    "train",
+    ...(raced(1) ? (["gadgets"] as const) : []),
+    ...(raced(2) || shopReady(p) ? (["shop"] as const) : []),
+    ...(raced(3) || p.boxes > 0 ? (["box"] as const) : []),
+  ];
 }

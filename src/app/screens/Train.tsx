@@ -92,7 +92,12 @@ export function Train({ store, screen, profile }: ScreenProps<"train">) {
       lesson={!profile.seenHints.includes(twist)}
       onTwist={() => store.update((p) => markHintSeen(p, twist))}
       onFinish={finish}
+      first={profile.racesRun === 0}
       onAgain={() => setRun(newRun(terrain))}
+      // Before the first race one run is enough: home shows the way to it.
+      onDone={() =>
+        profile.racesRun === 0 ? store.go({ id: "home" }) : setRun(null)
+      }
       onLeave={() => setRun(null)}
     />
   );

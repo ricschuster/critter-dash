@@ -556,6 +556,23 @@ taken up here.
   It can be raced again for fun. There is no streak, no count of missed days and no reminder.
 - The day is that of the device. It works offline, for ever, and never the same twice in a row.
 
+### T5. Every tap counts
+
+- While the Final Dash waits, taps still do something: they light up to three sparks on the
+  golden meter, and each spark makes the Final Dash longer and bigger. Without sparks it is a
+  little shorter than now, with all three a little longer, so the balance marks stay.
+- In a Family Race whoever is outside the picture has their face at its edge, with an arrow.
+
+### T6. After a lost race
+
+- When training would help (the critter is not ready), Train is the big pulsing button on the
+  results and Retry the small one. After a near miss with a ready critter, Retry stays big.
+- **Boxes:** nothing a player already owns at the top, or was given at the start, comes out as
+  a repeat for coins while something new can be won in that tier or the next.
+- **Coins:** home pulses Gadgets again when a level up is affordable that helps in the next race,
+  at most once between two races.
+- Trails open on the newest one that is not gold.
+
 ## Build notes, round three
 
 ### S2. Races you can read to the end (2026-12-23)

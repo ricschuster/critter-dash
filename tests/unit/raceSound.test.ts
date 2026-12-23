@@ -26,24 +26,9 @@ describe("ids", () => {
     const named = [...effects.matchAll(/`([a-z][a-z0-9-]*)`/g)].map(
       (m) => m[1] as string,
     );
-    // These have no voice yet and stay silent, until all new ones are made.
-    const waiting = [
-      "pig",
-      "cougar",
-      "lion",
-      "penguin",
-      "monkey",
-      "seal",
-      "octopus",
-      "reindeer",
-      "easter-bunny",
-      "spider",
-    ];
-    const voiced = SPECIES.filter((s) => !waiting.includes(s.id));
-    const species = voiced.map((s) => `critter-${s.id}`);
+    const species = SPECIES.map((s) => `critter-${s.id}`);
     expect([...EFFECT_IDS].sort()).toEqual([...named, ...species].sort());
-    for (const s of voiced) expect(critterSound(s.id)).toBeDefined();
-    for (const id of waiting) expect(critterSound(id)).toBeUndefined();
+    for (const s of SPECIES) expect(critterSound(s.id)).toBeDefined();
   });
 
   test("the pieces and stingers are those of the design note", () => {

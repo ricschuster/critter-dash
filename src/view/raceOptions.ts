@@ -26,6 +26,8 @@ export interface RaceOptions {
   gadget: boolean;
   /** Your gadget, from `?gadget=<id>`; Puff Floaties when left out. */
   gadgetId?: string;
+  /** Your critter is one of this species, from `?species=<id>`. */
+  species?: string;
   /** Null means a random seed per race. */
   seed: number | null;
   /** Skip the first tap. */
@@ -81,6 +83,7 @@ export function parseRaceOptions(
     camRaw === "side" || camRaw === "start" ? camRaw : "chase";
 
   const gadgetId = findGadget(p.get("gadget") ?? "")?.id;
+  const species = findSpecies(p.get("species") ?? "")?.id;
   const autoRaw = p.get("auto");
   const relayRaw = p.get("relay");
   const familyRaw = Number(p.get("family"));
@@ -102,6 +105,7 @@ export function parseRaceOptions(
     critterId,
     gadget: p.get("gadget") !== "0",
     ...(gadgetId ? { gadgetId } : {}),
+    ...(species ? { species } : {}),
     seed,
     auto: autoRaw !== null && autoRaw !== "0" && autoRaw !== "false",
     at: atSec,
@@ -208,7 +212,9 @@ export function wearing(critter: Critter, ids: readonly string[]): Critter {
  */
 export function buildRaceInput(opts: RaceOptions, seed: number): RaceInput {
   if (opts.event) {
-    const { speciesId } = laneOrder(opts.critterId)[YOUR_LANE] as Critter;
+    const speciesId =
+      opts.species ??
+      (laneOrder(opts.critterId)[YOUR_LANE] as Critter).speciesId;
     const p = {
       ...newProfile("review", "You", speciesId),
       cup: 2,
@@ -224,8 +230,13 @@ export function buildRaceInput(opts: RaceOptions, seed: number): RaceInput {
   const track = trackFor(opts);
   const first = sectionType(at(track.sections, 0).kind).terrain;
   const players = new Set([mine, ...reviewPlayers(opts).map((p) => p.lane)]);
-  const entries = laneOrder(opts.critterId).map((plain, lane): Entry => {
+  const mySpecies = findSpecies(opts.species ?? "");
+  const entries = laneOrder(opts.critterId).map((known, lane): Entry => {
     const sets = opts.wear;
+    const plain =
+      mySpecies && lane === mine
+        ? { ...known, speciesId: mySpecies.id, colour: mySpecies.colour }
+        : known;
     const critter = sets ? wearing(plain, at(sets, lane % sets.length)) : plain;
     const carried = opts.gadget && players.has(lane) ? gadget : null;
     if (!opts.relay) return { critter, lane, gadget: carried };

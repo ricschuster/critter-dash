@@ -222,8 +222,9 @@ Pig, cougar, lion and penguin (2026-12-23), in this order after the bat in `SPEC
   props in `jokeShapes.ts`; the mud slide uses the move of the belly slide.
 - **Guests:** Truffles and Hamlet, Dakota and Bandit, Rumble and Groove, Snowball and Igloo. A tour is
   now 36 days, so the visitor of a given day is another one than before.
-- **Voices:** none yet. `critterSound` gives `undefined` for a species without one, and screens
-  then stay silent or play "select".
+- **Voices:** all ten friends have one, made like the first fourteen: a motif under 1.2 s on
+  recorded instruments (`scripts/audio/effects/`, table in its README). Checked by measurement;
+  nobody has listened to them yet.
 - **Rivals:** unchanged, as `RIVAL_SPECIES` comes from the cast of the cups.
 - **The guest as the strongest rival:** holds for champions too since package F (see there).
 
@@ -363,7 +364,7 @@ Monkey, seal and octopus (2026-12-23), in this order after the penguin in `SPECI
 - **Quirks:** six new moves in `animate.ts` (vine, snack, porpoise, balance, jet, fives) and six new props
   in `jokeShapes.ts`; the vine is the old one.
 - **Guests:** Coco and Bongo, Marble and Snorkel, Squiggle and Inky. A tour is now 42 days.
-- **Voices:** none yet, as for the first four.
+- **Voices:** made together with those of the first four (see there).
 
 ### B. Wearables, art
 
@@ -414,7 +415,7 @@ Reindeer, easter bunny and spider (2026-12-23), in this order at the end of `SPE
 - **Guests:** none, on purpose: a friend that comes with its festival is not met before it. The halves
   that a tour of visitors starts and ends with are still those of `SPECIES`; the second one now has
   fewer guests, and a tour still has 42 days.
-- **Voices:** none yet, as for the others.
+- **Voices:** made together with those of the first four (see there).
 
 ### F. An event every week
 
@@ -476,6 +477,29 @@ Rules in `src/core/modes/event.ts`, payment in `settle.ts`, screens in `src/app/
   an event as they are. The critters of the title scene wear them as well.
 - Calm effects: 30% of the flakes and petals, no blinking, no flicker, and the string hangs still.
 - `?fps` now also shows draw calls at home.
+
+- **Voices:** none yet, as for the others.
+
+### A, B. Shop and boxes, screens
+
+- **Shop, "Wear"** (`ShopTab` id `wear`, was `hats`; the screen also takes `place`). Four chips, head, neck,
+  face and back, each with how many the player has of all there are, for sale or not. Won things are first on the shelf
+  with a small picture of where they are from (`wonFrom`); those not won yet are not shown, but a line at the end of
+  the shelf has pictures of what brings more (`morePlaces`). `shopTab` counts all things to wear;
+  `shopPlace` picks the place by the same rule. The badge on the home tile is still only for gadgets and home things.
+- **The critter turns** its back to the camera for the place "back": `turn(behind)` on the home and friend scenes,
+  `behind` in `useCritterStage` and `useFriendStage`. `CritterFace` has `behind` too, for the prize card.
+- **One friend** (`FriendView`): four squares show what it wears. A tap opens that place: the skills make room for
+  what the player owns for it, without prices, and "Done" or back closes it.
+- **Boxes:** with more than one kind a row of them to pick from; the picked kind stays while there is one. Bodies and
+  lids are in `src/view/boxModels.ts` (used by the scene and by the pictures), the openings in `boxScene.ts`:
+  surprise as before, cute hops from side to side (hearts), legendary rises, turns and trembles for 2.5 s in growing
+  rays (gold fireworks, a blue and gold card), festival shakes with its own particles. Calm effects: shorter,
+  no turning, a third of the particles, no fireworks after the burst.
+- **The look of a Festival Box** is that of the festival its prize will be from: `boxFestival(day)` in `season.ts`.
+- **`BoxPic`** (UI kit): `<BoxPic kind="cute" size={64} />`; for a Festival Box also
+  `festival={boxFestival(today())}`. For wherever a box is won.
+- A home thing from a box has "Place at home" on its card. Without boxes the screen shows how each kind is won.
 
 ### E. The festival page, and presents on screen
 

@@ -1037,6 +1037,10 @@
   }
 }
 @media (orientation: landscape) and (max-height: 480px) {
+  .cd-wardrobe {
+    grid-auto-rows: 54px;
+    height: 124px;
+  }
   .cd-next-friend > .cd-shadow {
     width: 62px;
     height: 62px;

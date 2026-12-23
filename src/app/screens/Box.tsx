@@ -214,7 +214,12 @@ export function Box({ store, profile }: ScreenProps<"box">) {
       )}
       {opened?.shown && (
         <>
-          {onShow === "legendary" && <Confetti />}
+          {onShow === "legendary" && (
+            <>
+              <div class="cd-legend-rays" aria-hidden="true" />
+              <Confetti />
+            </>
+          )}
           <PrizeCard
             prize={opened.prize}
             legendary={onShow === "legendary"}

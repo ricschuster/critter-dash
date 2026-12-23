@@ -18,6 +18,8 @@ export interface Focus {
 
 export interface ObstacleLook {
   shape: Paint;
+  /** Drawn with it, but outside its danger line: foam on the water. */
+  trim?: Paint;
   /** Height of its origin off the surface. */
   h: number;
   /** Floats up and down by this much. */

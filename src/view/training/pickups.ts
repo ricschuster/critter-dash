@@ -5,7 +5,6 @@
  */
 import {
   AdditiveBlending,
-  BufferAttribute,
   DataTexture,
   type Group,
   InstancedMesh,
@@ -28,6 +27,7 @@ import {
   type RunState,
 } from "../../core/training";
 import { mix, Paint, SHAPES } from "../paint";
+import { outline } from "./kit";
 import type { TrainingPath } from "./path";
 
 /** Only pickups this near are drawn: metres behind and ahead. */
@@ -125,32 +125,26 @@ export function createPickups(
     plain.emissive.set(0xff8090);
     plain.emissiveIntensity = 0.35;
   }
-  if (rush) {
-    lit.emissive.set(0xffa600);
-    lit.emissiveIntensity = 0.45;
-  }
+  lit.emissive.set(rush ? 0xffcc00 : 0xffc400);
+  lit.emissiveIntensity = rush ? 0.45 : 0.3;
   if (dark) {
-    lit.emissive.set(0xff9a3c);
+    lit.emissive.set(0xffc22e);
     lit.emissiveIntensity = 0.55;
   }
-  const nut = (
-    rush
-      ? paintAcorn(0xffa000, 0xffe23c, 0xe07800)
-      : paintAcorn(0xe8701a, 0xffb648, 0x8a4a22)
+  // Bright yellow in every world: the only thing on a course that is.
+  const nut = paintAcorn(
+    0xffc814,
+    0xfff45c,
+    rush ? 0xf08a00 : 0xb0610f,
   ).build();
-  // A pale rim, so an acorn stands out on sand, bark, water and trees alike.
-  const rimShape = nut.clone();
-  const P = rimShape.getAttribute("position") as BufferAttribute;
-  const N = rimShape.getAttribute("normal") as BufferAttribute;
-  const grown = new Float32Array(P.count * 3);
-  for (let i = 0; i < P.count; i++) {
-    grown[i * 3] = P.getX(i) + N.getX(i) * 0.075;
-    grown[i * 3 + 1] = P.getY(i) + N.getY(i) * 0.075;
-    grown[i * 3 + 2] = P.getZ(i) + N.getZ(i) * 0.075;
-  }
-  rimShape.setAttribute("position", new BufferAttribute(grown, 3));
+  // A pale rim and a dark line round it: the one stands out on trees, water
+  // and bark, the other on sand and snow.
+  const rimShape = outline(nut, [
+    [0.075, dark ? 0xffe98a : 0xfffbe6],
+    [0.12, 0x5a3208],
+  ]);
   const rimPaint = new MeshBasicMaterial({
-    color: dark ? 0xffe98a : 0xfffbe6,
+    vertexColors: true,
     side: 1,
     fog: !dark,
   });

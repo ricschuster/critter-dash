@@ -19,7 +19,7 @@ import {
   LANE_BELOW,
 } from "../../core/training";
 import { Paint } from "../paint";
-import { arrowTexture, spotMatrix, type Workshop } from "./kit";
+import { arrowTexture, markDanger, spotMatrix, type Workshop } from "./kit";
 import type { TwistView } from "./twists";
 import { paintRoller, type RollerKind } from "./worlds";
 
@@ -47,6 +47,7 @@ export function createPinecones(
   const cone = work.own(
     new InstancedMesh(work.own(shape.build()), work.lit, cones.length),
   );
+  markDanger(work, cone, cone.geometry);
   cone.castShadow = true;
   const shade = work.own(
     new InstancedMesh(
@@ -88,7 +89,7 @@ export function createPinecones(
   });
 
   const calmLane = new Color(0xfff0c8);
-  const hotLane = new Color(0xff5a1e);
+  const hotLane = new Color(0xff2348);
   const m = new Matrix4();
   const nowhere = new Matrix4().makeScale(0, 0, 0);
   return {

@@ -1,7 +1,7 @@
 /** Logs and bushes of a course, in the look of the setting. */
 import { InstancedMesh, Matrix4, Vector3 } from "three";
 import type { Obstacle, ObstacleKind } from "../../core/training";
-import { spotMatrix, type Workshop } from "./kit";
+import { markDanger, spotMatrix, type Workshop } from "./kit";
 import type { ObstacleLook } from "./setting";
 
 /** Width of the log shape as painted. */
@@ -25,13 +25,17 @@ export function createObstacles(
     const items = all
       .filter((o) => o.kind === kind)
       .map((o) => ({ ...o, wobble: 0 }));
-    const geo = work.own(look.shape.build());
+    const solid = work.own(look.shape.build());
+    const geo = look.trim
+      ? work.own(look.shape.merge(look.trim, [0, 0, 0], 1, 0).build())
+      : solid;
     const mesh = work.own(
       new InstancedMesh(geo, work.lit, Math.max(1, items.length)),
     );
     mesh.count = items.length;
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.frustumCulled = false;
+    markDanger(work, mesh, solid);
     work.group.add(mesh);
     return { look, items, mesh };
   });

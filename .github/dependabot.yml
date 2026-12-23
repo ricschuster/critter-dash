@@ -8,18 +8,20 @@ updates:
     commit-message:
       prefix: ci
 
-  # Add one entry per package manager your stack uses, for example:
-  #
-  # - package-ecosystem: npm
-  #   directory: '/'
-  #   schedule:
-  #     interval: weekly
-  #   open-pull-requests-limit: 5
-  #   commit-message:
-  #     prefix: chore
-  #   groups:
-  #     dev-dependencies:
-  #       dependency-type: development
-  #
-  # See https://docs.github.com/en/code-security/dependabot/dependabot-version-updates
-  # for the full list of supported ecosystems (pip, bundler, cargo, gomod, ...).
+  # Few, grouped pull requests: only one can be merged at a time here, and
+  # each one runs the full browser tests.
+  - package-ecosystem: npm
+    directory: '/'
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+    groups:
+      # A package joins the first group it fits. These belong together.
+      three:
+        patterns: ['three', '@types/three']
+      capacitor:
+        patterns: ['@capacitor/*']
+      dev-dependencies:
+        dependency-type: development

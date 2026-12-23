@@ -1,7 +1,8 @@
 name: Enable auto-merge
 
 # OPT-IN. Move this file (and update-branches.yml) into .github/workflows/ to
-# use it; see "Solo-maintainer auto-merge" in README.md for the one-time setup.
+# use it; see "Solo-maintainer auto-merge" in the README.md of this folder for
+# the one-time setup.
 #
 # Arms GitHub's auto-merge on any PR opened by the repository owner, so a PR
 # merges itself as soon as the required checks and branch protection are

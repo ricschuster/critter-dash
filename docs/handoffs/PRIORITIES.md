@@ -32,7 +32,6 @@ Set 2026-12-23: `0.9.0-beta.7` answers all comments of the first family playtest
 - Owner reads the rulings in notes 06, 07 and 10, and the brief (#7).
 - Tune pace, steering and star levels from what the playtests show.
 - Store listing and signing, when the owner wants them.
-- Small repo questions for the owner: `2026-12-23d.md`, "Risks or decisions needed".
 
 ## Milestone order
 

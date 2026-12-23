@@ -16,7 +16,9 @@ All notable changes to this project are documented here. The format is based on
 - Your best time on every cup, star and trail track, and "New record!" when you beat it.
 - The Final Dash: the third dash waits, golden, for the last stretch of the race.
 - In every race one rival has a little flame: the fastest here, who keeps up with you.
-- Family Race is filmed for the whole family, with a row of faces in race order.
+- Family Race is filmed for the whole family. Every player has a cheer button of their own,
+  all at once, with their place on it. Who is outside the picture has their face at its edge.
+- While the Final Dash waits, taps light up to three sparks that make it longer and bigger.
 
 ### Changed
 

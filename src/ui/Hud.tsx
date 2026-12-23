@@ -9,6 +9,7 @@ import {
   type HudRacer,
   type HudRival,
   type HudState,
+  hudFinal,
   hudSpots,
   hudState,
   ordinal,
@@ -16,7 +17,7 @@ import {
 import { createPassWatch, type Pass, type PassWatch } from "../view/passes";
 import { overhead } from "../view/readout";
 import { allFriends, type TeamSlot } from "../view/relay";
-import { Face, KindIcon, SpotStar } from "./icons";
+import { Face, FinishFlag, KindIcon, SpotStar } from "./icons";
 import { GadgetPic } from "./kit/portraits";
 import "./hud.css";
 
@@ -252,6 +253,7 @@ export function Hud({ result, mine, players, getTime, subscribe }: HudProps) {
   watch.current ??= createPassWatch(mine);
   const [pass, setPass] = useState<Pass | null>(null);
   const spots = useMemo(() => hudSpots(result), [result.input.track]);
+  const final = useMemo(() => hudFinal(result), [result.input.track]);
 
   useEffect(() => {
     const tick = () => {
@@ -264,9 +266,9 @@ export function Hud({ result, mine, players, getTime, subscribe }: HudProps) {
         const shows = was?.first ? FIRST_SHOWS : PASS_SHOWS;
         const over = !was || time > was.time + shows || time < was.time;
         // Nor does it stay when the lead is lost again.
-        const lost = was?.first && news && !news.up;
+        const lost = was?.first && next.place > 1;
         if (news && (over || !was.first || news.first || lost)) return news;
-        return over || next.finished ? null : was;
+        return over || lost || next.finished ? null : was;
       });
       const s = signature(next);
       if (s === sig.current) return;
@@ -372,6 +374,11 @@ export function Hud({ result, mine, players, getTime, subscribe }: HudProps) {
             <SpotStar />
           </span>
         ))}
+        {!players?.length && (
+          <span class="final-flag" style={{ left: `${final * 100}%` }}>
+            <FinishFlag />
+          </span>
+        )}
         {state.racers.map((r) => (
           <Runner key={r.lane} racer={r} />
         ))}

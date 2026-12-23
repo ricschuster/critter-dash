@@ -1,9 +1,11 @@
-/** Cheer dashes: their rules (docs/design/10_release_quality.md, sections A and R1). */
+/** Cheer dashes: their rules (docs/design/10_release_quality.md, sections A, R1 and S3). */
 import { sectionLength, sectionType } from "./sections";
 import type { Track } from "./types";
 
-/** Dashes in one race. */
+/** Dashes in one race. The last one is the Final Dash. */
 export const CHEER_MAX = 3;
+/** The Final Dash starts this near the finish: seconds at base speed. */
+export const FINAL_SECONDS = 8;
 /** Seconds from the start of one dash to the earliest start of the next. */
 export const CHEER_SPACING = 5;
 /** Extra speed during a dash; it multiplies with gadgets and quirks. */
@@ -90,29 +92,43 @@ export function spotAt(
   return spots.find((s) => dist >= s.from && dist < s.to) ?? null;
 }
 
+/** Where the last stretch begins, and the Final Dash may start (metres). */
+export function finalFrom(track: Track): number {
+  let left = FINAL_SECONDS;
+  let after = 0;
+  for (const s of [...track.sections].reverse()) {
+    const seconds = Math.min(left, s.refSeconds);
+    after += seconds * sectionType(s.kind).baseSpeed;
+    left -= seconds;
+  }
+  const total = track.sections.reduce((sum, s) => sum + sectionLength(s), 0);
+  return Math.max(0, total - after);
+}
+
+/** The next dash would be the Final Dash. */
+export const isFinalNext = (dashes: readonly number[]): boolean =>
+  dashes.length === CHEER_MAX - 1;
+
 /** Seconds a dash lasts. */
 export const dashSeconds = (perfect: boolean): number =>
   CHEER_SECONDS + (perfect ? PERFECT_EXTRA : 0);
 
 /**
- * The dashes that count: in time order, from "Go!" on, each at least
- * CHEER_SPACING after the last one that counts, and no more than CHEER_MAX.
- * What counts before a moment never depends on what is asked for after it.
+ * Whether a dash may start at `time`, after these ones: from "Go!" on,
+ * CHEER_SPACING after the one before, and the Final Dash only with
+ * `inStretch`, the critter past `finalFrom`.
  */
-export function validCheers(asked: readonly number[] = []): number[] {
-  const kept: number[] = [];
-  for (const t of [...asked].sort((a, b) => a - b))
-    if (canCheer(kept, t)) kept.push(t);
-  return kept;
-}
-
-/** Whether a dash may start at `time`, after these ones. */
-export function canCheer(dashes: readonly number[], time: number): boolean {
+export function canCheer(
+  dashes: readonly number[],
+  time: number,
+  inStretch: boolean,
+): boolean {
   const last = dashes[dashes.length - 1];
   return (
     Number.isFinite(time) &&
     time >= 0 &&
     dashes.length < CHEER_MAX &&
+    (inStretch || !isFinalNext(dashes)) &&
     (last === undefined || time - last >= CHEER_SPACING)
   );
 }

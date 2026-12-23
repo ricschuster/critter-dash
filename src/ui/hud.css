@@ -553,6 +553,14 @@
   margin-left: -9px;
 }
 
+/* The Final Dash may start from here on. */
+.final-flag {
+  position: absolute;
+  bottom: calc(100% - 6px);
+  margin-left: -4px;
+  line-height: 0;
+}
+
 /* An overtake, below the place and beside your critter's way. */
 .pass {
   position: absolute;

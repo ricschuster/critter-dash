@@ -86,6 +86,21 @@ export function Heart({ size = 18 }: { size?: number }) {
   );
 }
 
+/** The finish flag: of the Final Dash, and of the stretch where it goes off. */
+export function FinishFlag({ size = 24 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+      <title>Final Dash</title>
+      <path d="M4 2v20" stroke="#3b2f4a" stroke-width="3.500" />
+      <path d="M5 3h17v12H5z" fill="#fff" stroke="#3b2f4a" stroke-width="2" />
+      <path
+        d="M6 4h4v3.500H6zM14 4h4v3.500h-4zM10 7.500h4V11h-4zM18 7.500h3V11h-3zM6 11h4v3H6zM14 11h4v3h-4z"
+        fill="#3b2f4a"
+      />
+    </svg>
+  );
+}
+
 /** Terrain icon: fly uses the glide icon. */
 export function TerrainIcon({
   terrain,

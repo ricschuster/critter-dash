@@ -2,6 +2,8 @@ import {
   CHEER_MAX,
   CHEER_SECONDS,
   CHEER_SPACING,
+  finalFrom,
+  isFinalNext,
   perfectSpots,
 } from "./cheers";
 import {
@@ -299,12 +301,19 @@ function flatStats(value: number): Record<Terrain, number> {
   return { run: v, swim: v, climb: v, fly: v };
 }
 
-/** When a player who cheers steadily gets their dashes (seconds). */
-export const DASH_TIMES: readonly number[] = [6, 14, 22];
+/** When a player who cheers steadily gets their first two dashes (seconds). */
+export const DASH_TIMES: readonly number[] = [6, 14];
+/** Still tapping, for the Final Dash: the first that is allowed counts. */
+const TAPS_ON = Array.from({ length: 400 }, (_, i) => 19 + i / 5);
+/** A steady player's first `dashes` dashes. */
+const steadyCheers = (dashes: number): number[] => [
+  ...DASH_TIMES.slice(0, dashes),
+  ...(dashes > DASH_TIMES.length ? TAPS_ON : []),
+];
 /** The earliest a quick finger has the meter full (seconds). */
 const FIRST_DASH = 3;
 /** The race modes are measured for a player who gets two of them. */
-const MODE_CHEERS = DASH_TIMES.slice(0, 2);
+const MODE_CHEERS = steadyCheers(2);
 
 /** The three starters, or `stats` in all of them, with the best gadget. */
 function starterRacers(
@@ -329,7 +338,7 @@ function starterRacers(
 /**
  * Share of races the player finishes in the first `top` places, averaged over
  * the three starter species, with the best gadget of the tier and the first
- * `dashes` of DASH_TIMES.
+ * `dashes` of a steady player.
  */
 export function playerRate(
   cupIndex: number,
@@ -345,7 +354,7 @@ export function playerRate(
 ): number {
   const race = CUPS[cupIndex]?.races[raceIndex];
   if (!race) throw new Error(`No race ${cupIndex}/${raceIndex}`);
-  const cheers = DASH_TIMES.slice(0, dashes);
+  const cheers = steadyCheers(dashes);
   let good = 0;
   for (const { critter, gadget } of starterRacers(race, stats, tier, level)) {
     for (let i = 0; i < races; i++) {
@@ -395,6 +404,7 @@ export function finalWins(
  */
 export function perfectDashes(input: RaceInput, lane: number): number[] {
   const spots = perfectSpots(input.track);
+  const stretch = finalFrom(input.track);
   const entry = racerEntry(input, lane);
   const plan = (plainAt: number): number[] => {
     const dashes: number[] = [];
@@ -403,6 +413,8 @@ export function perfectDashes(input: RaceInput, lane: number): number[] {
       entry.cheers = [...dashes];
       const result = simulateRace(input);
       const { finishTime } = racerFor(result, lane);
+      if (isFinalNext(dashes))
+        from = Math.max(from, timeAt(result, lane, stretch) + 0.05);
       const perfect = spots
         .map((s) => {
           const start = Math.max(from, timeAt(result, lane, s.from) + 0.05);
@@ -522,7 +534,7 @@ export function closeness(
         gadget,
         seed + i,
       );
-      racerEntry(input, PLAYER_LANE).cheers = DASH_TIMES.slice(0, dashes);
+      racerEntry(input, PLAYER_LANE).cheers = steadyCheers(dashes);
       const result = simulateRace(input);
       const [first, second] = result.racers
         .map((r) => r.finishTime)

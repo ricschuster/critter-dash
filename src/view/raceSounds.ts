@@ -16,6 +16,7 @@ import {
   stopStinger,
   wantedMusic,
 } from "../audio/music";
+import { CHEER_MAX } from "../core/cheers";
 import { racerFor } from "../core/simulation";
 import type { RaceResult, ThemeId } from "../core/types";
 import type { Pass } from "./passes";
@@ -87,6 +88,7 @@ function cuesFor(result: RaceResult, mine: number): Cue[] {
         { time: e.time, id: "whoosh" },
         { time: e.time, id: "cheer" },
         ...(e.perfect ? [{ time: e.time, id: "golden" } as const] : []),
+        ...(e.use === CHEER_MAX ? [{ time: e.time, id: "lead" } as const] : []),
       );
   for (const leg of relayLegs(result, mine).slice(1))
     cues.push({ time: leg.time, id: "swap" });

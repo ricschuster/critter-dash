@@ -1,6 +1,6 @@
 /** Pure race HUD state: what to show at a race time. No DOM, no Three.js. */
 
-import { perfectSpots, type SpotKind } from "../core/cheers";
+import { finalFrom, perfectSpots, type SpotKind } from "../core/cheers";
 import { findSpecies } from "../core/critters";
 import type { Tier } from "../core/gadgets";
 import { sectionType } from "../core/sections";
@@ -129,6 +129,10 @@ export function hudSpots(result: RaceResult): HudSpot[] {
     frac1: stripFrac(result, s.to),
   }));
 }
+
+/** Where on the strip the last stretch begins. */
+export const hudFinal = (result: RaceResult): number =>
+  stripFrac(result, finalFrom(result.input.track));
 
 /** Your latest quirk while its name shows. */
 function quirkAt(

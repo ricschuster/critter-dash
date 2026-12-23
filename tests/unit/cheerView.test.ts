@@ -10,6 +10,7 @@ import {
   dashLeft,
   EMPTY_METER,
   fillAt,
+  isLoaded,
   tapMeter,
 } from "../../src/view/cheerMeter";
 import { CRITTER_MID } from "../../src/view/critterModels";
@@ -90,6 +91,20 @@ describe("the cheer meter", () => {
     expect(fillAt({ fill: 1, at: 4 }, [1], 4)).toBeLessThan(0.5);
     expect(fillAt({ fill: 1, at: 5.9 }, [1], 5.9)).toBeLessThan(1);
     expect(fillAt({ fill: 1, at: 30 }, [1, 7, 14], 30)).toBe(0);
+  });
+
+  it("loads the Final Dash and keeps it for the last stretch", () => {
+    const two = [1, 7];
+    let meter = EMPTY_METER;
+    for (let t = 12; t < 14; t += 0.2) {
+      const next = tapMeter(meter, two, t, undefined, false);
+      expect(next.dash).toBe(false);
+      meter = next.meter;
+    }
+    expect(isLoaded(meter, two)).toBe(true);
+    // No drain, and the first tap in the stretch is enough.
+    expect(fillAt(meter, two, 25)).toBe(1);
+    expect(tapMeter(meter, two, 25, undefined, true).dash).toBe(true);
   });
 
   it("shows how much of a dash is left", () => {

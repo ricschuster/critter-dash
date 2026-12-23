@@ -1,6 +1,6 @@
 /** Plays a RaceResult back: places and poses every critter each frame. */
 import { type Camera, Group, type MeshBasicMaterial, Vector3 } from "three";
-import { dashSeconds } from "../core/cheers";
+import { CHEER_MAX, dashSeconds } from "../core/cheers";
 import { positionAt, racerFor } from "../core/simulation";
 import type { Critter, Entry, RaceEvent, RaceResult } from "../core/types";
 import { isCalm } from "./calm";
@@ -87,8 +87,11 @@ const RUN_ON_SPEED = 5;
 /** In the close-up no head, at this height, is this near to the camera. */
 const HEADS = 2.4;
 const HEAD_ROOM = 4.2;
-/** Seconds the crowd stays wild. */
+/** Seconds the crowd stays wild, and how long a tap keeps it hopping. */
 const GLEE = 2.2;
+const TAP_GLEE = 0.9;
+/** A Final Dash: how much more of everything. */
+const FINAL_BIG = 1.6;
 
 /** How far to the side the friend who has done its part steps (metres). */
 const ASIDE = 0.65;
@@ -215,6 +218,7 @@ export class RacePlayer {
   private readonly dashLines = createSpeedLines("sunburst");
   private readonly dashTrail = new Group();
   private perfect = false;
+  private final = false;
   private rivalLane: number | null = null;
   /** Whom the close-up at the finish is for, and since when (seconds). */
   private hero: { lane: number; since: number } | null = null;
@@ -399,6 +403,7 @@ export class RacePlayer {
     // At home it is busy with its own party.
     if (this.time >= racerFor(this.result, this.mine).finishTime) return;
     this.perkedAt = this.clock;
+    this.gleeUntil = Math.max(this.gleeUntil, this.clock + TAP_GLEE);
     this.lanes[this.mine]?.active.model.react("hop");
   }
 
@@ -616,9 +621,9 @@ export class RacePlayer {
         if (dashing && !this.hold) {
           const at = lane.root.position;
           this.effects?.trail(
-            this.perfect ? "perfect" : "dash",
+            this.perfect || this.final ? "perfect" : "dash",
             { x: at.x, y: at.y + 0.8, z: at.z + 0.8 },
-            dt,
+            this.final ? dt * FINAL_BIG : dt,
           );
         }
       }
@@ -745,7 +750,8 @@ export class RacePlayer {
       const old = this.frozenAt !== null && this.time - e.time > FROZEN_QUIRK;
       if (old) continue;
       if (e.type === "quirk") this.quirk(e.lane, e.quirkId);
-      else if (e.type === "cheer") this.dash(e.lane, e.perfect);
+      else if (e.type === "cheer")
+        this.dash(e.lane, e.perfect, e.use === CHEER_MAX);
       else this.boost(e.lane);
     }
   }
@@ -777,21 +783,25 @@ export class RacePlayer {
 
   /**
    * Off it goes: a leap, a burst of pink and gold, a jolt of the camera. The
-   * crowd jumps, and rivals nearby look round.
+   * crowd jumps, and rivals nearby look round. The Final Dash has fireworks,
+   * and the crowd stays up until the line.
    */
-  private dash(lane: number, perfect: boolean): void {
+  private dash(lane: number, perfect: boolean, final: boolean): void {
     const l = this.lanes[lane];
     if (!l) return;
     if (lane === this.mine) {
       this.sinceBoost = 0;
-      this.boostPower = perfect ? KICK_POWER.perfect : KICK_POWER.dash;
-      this.pusher.start(perfect ? "perfect" : "dash");
+      const kind = final ? "final" : perfect ? "perfect" : "dash";
+      this.boostPower = KICK_POWER[kind];
+      this.pusher.start(kind);
       this.perfect = perfect;
+      this.final = final;
       this.bigUntil = this.clock + dashSeconds(perfect);
-      this.gleeUntil = this.clock + GLEE;
+      this.gleeUntil = this.clock + (final ? 3 * GLEE : GLEE);
     }
     this.perkedAt = this.clock;
-    if (!l.active.quirks.playing) l.active.model.react("leap", DASH_LEAP);
+    if (!l.active.quirks.playing)
+      l.active.model.react("leap", DASH_LEAP * (final ? 1.25 : 1));
     this.lanes.forEach((other, i) => {
       if (i === lane || other.active.quirks.playing) return;
       const away = other.root.position.distanceTo(l.root.position);
@@ -802,6 +812,10 @@ export class RacePlayer {
     const at = { x: p.x, y: p.y + 0.9, z: p.z + 0.3 };
     this.effects?.burst("sparkle", at, 22, DASH_COLOUR);
     this.effects?.burst(perfect ? "perfect" : "sparkle", at);
+    if (!final) return;
+    this.effects?.burst("firework", { ...at, y: at.y + 1.5 }, 60);
+    for (const s of [-1, 1])
+      this.effects?.burst("confetti", { x: s * 5.4, y: at.y + 2, z: at.z }, 40);
   }
 
   /** Dust, splashes, wakes and your finish confetti. */

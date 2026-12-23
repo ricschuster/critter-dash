@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { play } from "../../audio/effects";
-import { perfectSpots, spotAt } from "../../core/cheers";
+import { finalFrom, perfectSpots, spotAt } from "../../core/cheers";
 import { PLAYER_LANE } from "../../core/cups";
 import { positionAt, racerFor } from "../../core/simulation";
 import { Cheer } from "../../ui/Cheer";
@@ -154,6 +154,10 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
 
   const over = phase === "finished";
   const spots = useMemo(() => perfectSpots(track), [track]);
+  const stretch = useMemo(() => finalFrom(track), [track]);
+  /** Where your critter is now (metres). */
+  const myDist = () =>
+    positionAt(run.result, PLAYER_LANE, scene.current?.raceTime ?? 0);
   const perfect = result.events.reduce(
     (was, e) =>
       e.type === "cheer" && e.lane === PLAYER_LANE ? e.perfect : was,
@@ -197,10 +201,10 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
           dashes={run.dashes}
           perfect={perfect}
           inSpot={() => {
-            const time = scene.current?.raceTime ?? 0;
-            const dist = positionAt(run.result, PLAYER_LANE, time);
-            return time > 0 && spotAt(spots, dist) !== null;
+            const dist = myDist();
+            return dist > 0 && spotAt(spots, dist) !== null;
           }}
+          inStretch={() => myDist() >= stretch}
           forShow={over || !!run.family}
           hint={firstRace}
           paused={leaving && !over}

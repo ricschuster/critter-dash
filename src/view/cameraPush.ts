@@ -2,12 +2,13 @@
  * Short push-ins of the race camera for big moments. Eased both ways, and never
  * two in quick succession, so that nobody gets dizzy. Pure numbers.
  */
-export type PushKind = "dash" | "perfect" | "quirk" | "first";
+export type PushKind = "dash" | "perfect" | "final" | "quirk" | "first";
 
 /** How far in, as a share of the distance, and for how long (seconds). */
 const PUSHES: Record<PushKind, { share: number; hold: number }> = {
   dash: { share: 0.11, hold: 1.2 },
   perfect: { share: 0.15, hold: 1.5 },
+  final: { share: 0.18, hold: 2 },
   quirk: { share: 0.13, hold: 1.1 },
   first: { share: 0.09, hold: 0.9 },
 };
@@ -22,7 +23,7 @@ const OUT_TAU = 0.55;
 const STRETCH_TAU = 1.2;
 
 export interface Pusher {
-  /** Asks for one; false when the last one was too short a time ago. */
+  /** Asks for one; false when too soon after the last, but the Final Dash gets it. */
   start(kind: PushKind): boolean;
   update(dt: number, lastStretch: boolean): void;
   /** Share of the distance to take off now. */
@@ -41,7 +42,7 @@ export function createPusher(): Pusher {
     from + (to - from) * (1 - Math.exp(-dt / tau));
   return {
     start(kind) {
-      if (clock - startedAt < PUSH_EVERY) return false;
+      if (kind !== "final" && clock - startedAt < PUSH_EVERY) return false;
       startedAt = clock;
       goal = PUSHES[kind].share;
       until = clock + PUSHES[kind].hold;

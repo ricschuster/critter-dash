@@ -11,6 +11,10 @@ export interface TrainingGain {
   gained: number;
   /** Paid instead of points when the skill is at the ceiling. */
   coins: number;
+  /** Paid on top for a special run, and part of `coins`. */
+  bonus: number;
+  /** The gain was doubled, to catch up with a friend. */
+  doubled: boolean;
   ceiling: number;
 }
 
@@ -65,7 +69,7 @@ export function EndPanel(p: {
     return () => clearTimeout(id);
   }, [paid, ticks, gain.gained]);
   useEffect(() => {
-    if (paid && gain.gained === 0 && gain.coins > 0) play("coins");
+    if (paid && gain.coins > 0) play("coins");
   }, [paid]);
   const moment = ticks > 0 && ticks >= gain.gained ? skillMoment(gain) : null;
   const ready = step > stars + 1;
@@ -81,6 +85,13 @@ export function EndPanel(p: {
       <div class="tr-gain">
         <h2>{SKILL_NAMES[p.terrain]}</h2>
         {moment && <b class="tr-moment">{moment}</b>}
+        {paid && gain.gained > 0 && gain.bonus > 0 && (
+          <span class="tr-bonus">
+            +{gain.bonus}
+            <Coin size={26} />
+          </span>
+        )}
+        {paid && gain.doubled && <span class="tr-double">x2</span>}
         <span class={`tr-plus${paid ? " on" : ""} t-${p.terrain}`}>
           +{gain.gained || gain.coins}
           {gain.gained === 0 && <Coin size={30} />}

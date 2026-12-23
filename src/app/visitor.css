@@ -53,7 +53,7 @@
     inset 0 -4px 0 var(--edge),
     0 3px 7px rgba(40, 25, 60, 0.25);
 }
-.cd-visitor .waits .cd-present {
+.cd-visitor .waits :is(.cd-present, .cd-box-badge) {
   animation: cd-gift 2.6s ease-in-out infinite;
 }
 .cd-visitor.flat .cd-pic {

@@ -581,6 +581,20 @@ html.calm .cd-app .tr-call {
 .tr-end .cd-stat b {
   font-size: 24px;
 }
+.tr-festival {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  visibility: hidden;
+}
+.tr-festival.on {
+  visibility: visible;
+  animation: cd-pop 0.45s;
+}
+.tr-festival .cd-token-line {
+  background: var(--cream-low);
+  box-shadow: none;
+}
 .tr-end-buttons {
   display: flex;
   gap: 12px;

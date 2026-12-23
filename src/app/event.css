@@ -61,19 +61,8 @@
   --low: #c94a86;
 }
 
-/* Boxes in the colours of their kind */
 .cd-box-badge {
   display: flex;
-  color: var(--purple);
-}
-.cd-box-badge.cute {
-  color: #f2568f;
-}
-.cd-box-badge.legendary {
-  padding: 4px;
-  border-radius: 30%;
-  background: radial-gradient(#3d4fa8, #232a66);
-  color: #ffd23f;
 }
 .cd-round-prize {
   position: relative;

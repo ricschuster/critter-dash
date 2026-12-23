@@ -8,6 +8,7 @@ const MUSIC: Record<ScreenId, MusicId | null> = {
   home: "home",
   settings: "home",
   album: "home",
+  festival: "home",
   races: "paddock",
   cups: "paddock",
   trails: "paddock",

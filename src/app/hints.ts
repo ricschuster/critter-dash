@@ -2,6 +2,7 @@
 import { boxCount } from "../core/boxKinds";
 import { trainingDue, usefulUpgrade } from "../core/nextRace";
 import { isChampion, type Profile } from "../core/profile";
+import { type FestivalRun, festivalOf } from "../core/season";
 import { shopReady, upgradesReady } from "./collect";
 
 /** Marked as seen at the first level up. */
@@ -16,7 +17,7 @@ export function endingDue(p: Profile): boolean {
 }
 
 export interface NextStep {
-  go: "train" | "race" | "box" | "gadgets";
+  go: "train" | "race" | "box" | "gadgets" | "festival";
 }
 
 /** A level up helps in the next race, and was not pointed at since the last. */
@@ -28,14 +29,47 @@ export function upgradeDue(p: Profile): boolean {
 export const markGadgetsSeen = (p: Profile): Profile =>
   p.gadgetsAt === p.racesRun ? p : { ...p, gadgetsAt: p.racesRun };
 
+const FESTIVAL_HINT = "festival-";
+const festivalHint = ({ id, year }: Pick<FestivalRun, "id" | "year">) =>
+  `${FESTIVAL_HINT}${id}-${year}`;
+
+/** The page was opened. In place of the one before: the list does not grow. */
+export function markFestivalSeen(
+  p: Profile,
+  run: Pick<FestivalRun, "id" | "year">,
+): Profile {
+  const hint = festivalHint(run);
+  if (p.seenHints.includes(hint)) return p;
+  const others = p.seenHints.filter((h) => !h.startsWith(FESTIVAL_HINT));
+  return { ...p, seenHints: [...others, hint] };
+}
+
 /**
- * Boxes first, then the first level up ever, later any that helps in the next
- * race, once between two races. Then training until the critter is
- * ready for the next race, and then that race.
+ * The festival's button waits for the first sticker, like the album's, so that
+ * a new player has one step less.
  */
-export function homeHint(p: Profile): NextStep {
+export const festivalShows = (p: Profile): boolean => p.album.earned.length > 0;
+
+/** A festival runs whose page the player has not opened yet. */
+export function festivalNew(p: Profile, day: number): boolean {
+  const run = festivalOf(day);
+  return (
+    run !== null &&
+    p.racesRun > 0 &&
+    festivalShows(p) &&
+    !p.seenHints.includes(festivalHint(run))
+  );
+}
+
+/**
+ * Boxes first, a new festival, then the first level up ever, later any that helps in the next
+ * race, once between two races. Then training until the critter is
+ * ready for the next race, and then that race. Without the day no festival runs.
+ */
+export function homeHint(p: Profile, day?: number): NextStep {
   const seen = (hint: string) => p.seenHints.includes(hint);
   if (boxCount(p) > 0) return { go: "box" };
+  if (day !== undefined && festivalNew(p, day)) return { go: "festival" };
   if (upgradesReady(p).length > 0 && !seen(UPGRADE_HINT))
     return { go: "gadgets" };
   if (seen(UPGRADE_HINT) && upgradeDue(p)) return { go: "gadgets" };

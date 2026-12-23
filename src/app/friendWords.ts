@@ -9,6 +9,8 @@ export interface FriendWords {
   icon: IconName;
   /** On the small card. */
   short: string;
+  /** What is counted, after "4 of 10"; left out where a number says it all. */
+  unit?: string;
   /** In the window: what to do. */
   long: string;
   /** Where to do it, and the button that leads there. */
@@ -32,6 +34,7 @@ export function friendWords(goal: FriendGoal): FriendWords {
       return {
         icon: "medal",
         short: `${need} trail golds`,
+        unit: "trail golds",
         long: `Win ${need} gold medals on Skill Trails`,
         go: { label: "Skill Trails", icon: "flag", screen: { id: "trails" } },
       };
@@ -39,6 +42,7 @@ export function friendWords(goal: FriendGoal): FriendWords {
       return {
         icon: "medal",
         short: `${need} relay golds`,
+        unit: "relay golds",
         long: `Win ${need} gold medals in the Relay`,
         go: { label: "Relay", icon: "flag", screen: { id: "relays" } },
       };
@@ -46,6 +50,7 @@ export function friendWords(goal: FriendGoal): FriendWords {
       return {
         icon: "album",
         short: `${need} stickers`,
+        unit: "stickers",
         long: `Get ${need} stickers`,
         go: {
           label: "My stickers",
@@ -57,6 +62,7 @@ export function friendWords(goal: FriendGoal): FriendWords {
       return {
         icon: "star",
         short: `${need} stars`,
+        unit: "stars",
         long: `Win ${need} stars in the Star Cups`,
         go: {
           label: "Star Cups",
@@ -68,6 +74,7 @@ export function friendWords(goal: FriendGoal): FriendWords {
       return {
         icon: "box",
         short: `${need} boxes`,
+        unit: "boxes",
         long: `Open ${need} boxes`,
         go: { label: "Boxes", icon: "box", screen: { id: "box" } },
       };
@@ -75,6 +82,7 @@ export function friendWords(goal: FriendGoal): FriendWords {
       return {
         icon: "hat",
         short: `${need} to wear`,
+        unit: "things",
         long: `Own ${need} things to wear`,
         go: {
           label: "Shop",
@@ -87,6 +95,7 @@ export function friendWords(goal: FriendGoal): FriendWords {
       return {
         icon: "trophy",
         short: `${need} ${events}`,
+        unit: events,
         long: `Win ${need} special ${events}`,
         go: { label: "Race", icon: "flag", screen: { id: "races" } },
       };
@@ -95,6 +104,7 @@ export function friendWords(goal: FriendGoal): FriendWords {
       return {
         icon: "heart",
         short: `${need} visitors`,
+        unit: "visitors",
         long: `Race with ${need} visitors`,
         go: { label: "Home", icon: "home", screen: { id: "home" } },
       };
@@ -102,6 +112,7 @@ export function friendWords(goal: FriendGoal): FriendWords {
       return {
         icon: "gadgets",
         short: `${need} gadgets`,
+        unit: "gadgets",
         long: `Own ${need} gadgets`,
         go: { label: "Gadgets", icon: "gadgets", screen: { id: "gadgets" } },
       };
@@ -116,11 +127,12 @@ export function friendWords(goal: FriendGoal): FriendWords {
       const { name, when, token } = findFestival(festival ?? "winter");
       return {
         icon: "star",
-        short: `${when[0]?.toUpperCase()}${when.slice(1)}`,
+        short: open ? "Here now!" : `${when[0]?.toUpperCase()}${when.slice(1)}`,
+        unit: token.many,
         long: open
           ? `Win ${need} ${token.many} in the ${name}`
           : `Comes ${when}`,
-        go: { label: "Race", icon: "flag", screen: { id: "races" } },
+        go: { label: name, icon: "star", screen: { id: "festival" } },
       };
     }
   }

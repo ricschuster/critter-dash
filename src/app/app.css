@@ -429,6 +429,14 @@
   color: var(--purple);
   text-shadow: none;
 }
+/* What the first time through brings, at the other side of the rule. */
+.cd-node-box {
+  position: absolute;
+  top: 30px;
+  right: calc(50% + 20px);
+  display: flex;
+  pointer-events: none;
+}
 .cd-node-name {
   margin-top: 5px;
   padding: 3px 9px;

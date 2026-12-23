@@ -49,6 +49,8 @@ export interface FestivalGain {
   tokens: number;
   total: number;
   presents: GivenPresent[];
+  /** What comes after them, as it would be paid now, and the tokens to it. */
+  next: TrackStep & { left: number };
   /** All coins and boxes of the presents; `special` is a part of `boxes`. */
   coins: number;
   boxes: number;
@@ -168,6 +170,7 @@ export function earnTokens(
     tokens,
     total,
     presents: [],
+    next: nextPresent({ id: run.id, tokens: total }),
     coins: 0,
     boxes: 0,
     special: {},
@@ -184,6 +187,7 @@ export function earnTokens(
     gain.boxes++;
     gain.special = sumSpecial(gain.special, boxOf(step.gift.box));
   }
+  gain.next.gift = giftFor(profile, gain.next.gift);
   const festival = { ...was, tokens: total, given: reached };
   return { profile: { ...profile, festival }, gain };
 }

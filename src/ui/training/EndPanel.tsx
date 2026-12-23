@@ -1,6 +1,7 @@
 /** After a run: the stars pop one by one, the bar grows, then the buttons. */
 import { useEffect, useState } from "preact/hooks";
 import { acornSemitones, play } from "../../audio/effects";
+import type { FestivalGain } from "../../core/festival";
 import type { LevelUp } from "../../core/friendship";
 import type { Stars } from "../../core/training";
 import type { Terrain } from "../../core/types";
@@ -13,6 +14,7 @@ import {
   Star,
   StatBar,
 } from "../kit";
+import { PresentCards, TokenLine } from "../kit/festive";
 
 /** What the run paid, already saved. */
 export interface TrainingGain {
@@ -27,6 +29,8 @@ export interface TrainingGain {
   ceiling: number;
   /** You are better friends now. */
   friend: LevelUp | null;
+  /** Tokens and presents, while a festival runs. */
+  festival: FestivalGain | null;
 }
 
 const STAR_MS = 380;
@@ -116,6 +120,12 @@ export function EndPanel(p: {
         value={gain.before + ticks}
         ceiling={gain.ceiling}
       />
+      {gain.festival && (
+        <div class={`tr-festival${paid ? " on" : ""}`}>
+          <TokenLine gain={gain.festival} />
+          {paid && <PresentCards gain={gain.festival} />}
+        </div>
+      )}
       <div class={`tr-end-buttons${ready ? " on" : ""}`}>
         <Button
           tone="blue"

@@ -25,6 +25,9 @@ export function Modal(p: {
   typing?: boolean;
   /** It comes with a tune of its own. */
   quiet?: boolean;
+  class?: string;
+  /** What fills the screen behind the card. */
+  behind?: ComponentChildren;
   children: ComponentChildren;
 }) {
   const card = useRef<HTMLDivElement>(null);
@@ -57,7 +60,13 @@ export function Modal(p: {
     };
   }, []);
   return (
-    <div class="cd-modal" role="dialog" aria-modal="true" aria-label={p.label}>
+    <div
+      class={`cd-modal ${p.class ?? ""}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={p.label}
+    >
+      {p.behind}
       <div class="cd-card cd-modal-card" ref={card} tabIndex={-1}>
         {p.children}
       </div>

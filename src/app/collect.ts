@@ -1,4 +1,5 @@
 /** What the gadget, shop and box screens ask of a profile. */
+import { COLOURS, HATS, NATURAL } from "../core/cosmetics";
 import { CUPS } from "../core/cups";
 import { findGadget, tierOpenFrom } from "../core/gadgets";
 import { HABITAT_ITEMS } from "../core/habitat";
@@ -33,6 +34,34 @@ export function shopReady(p: Profile): boolean {
   return (
     shopGadgets(p).some((id) => p.coins >= (price(id) ?? Infinity)) ||
     newInReach(p).length > 0
+  );
+}
+
+export type ShopTab = "gadgets" | "hats" | "colours" | "home";
+
+/**
+ * Where the shop opens: at what gave it its mark, else at the first tab with
+ * something the player can pay for, else at one that is not sold out.
+ */
+export function shopTab(p: Profile): ShopTab {
+  const prices: Record<ShopTab, number[]> = {
+    gadgets: shopGadgets(p).map((id) => price(id) ?? Infinity),
+    hats: HATS.filter((h) => !p.cosmetics.includes(h.id)).map((h) => h.price),
+    colours: COLOURS.filter(
+      (c) => c.id !== NATURAL && !p.cosmetics.includes(c.id),
+    ).map((c) => c.price),
+    home: HABITAT_ITEMS.filter((i) => !p.habitatOwned.includes(i.id)).map(
+      (i) => i.price,
+    ),
+  };
+  const canPay = (tab: ShopTab) => prices[tab].some((c) => c <= p.coins);
+  if (canPay("gadgets")) return "gadgets";
+  if (newInReach(p).length > 0) return "home";
+  const tabs = ["hats", "colours", "home"] as const;
+  return (
+    tabs.find(canPay) ??
+    (["gadgets", ...tabs] as const).find((t) => prices[t].length > 0) ??
+    "hats"
   );
 }
 

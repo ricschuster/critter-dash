@@ -346,7 +346,16 @@ export const frog: Builder = (p) => {
     },
     fit: {
       head: { at: [0, 0.24, 0.015], tilt: 0.1, scale: 0.9 },
-      phones: { at: [0, 0.16, 0.03], scale: 1.1 },
+      phones: { at: [0, 0.2, 0.0], scale: 1.12 },
+      // Brims and rims clear the bumps of the eyes.
+      hats: {
+        "party-hat": { at: [0, 0.23, -0.005], scale: 1.05 },
+        beanie: { at: [0, 0.285, 0.02], scale: 1 },
+        "straw-hat": { at: [0, 0.285, 0.02], tilt: 0.04 },
+        "wizard-hat": { at: [0, 0.3, 0.02], tilt: 0.04 },
+        "propeller-cap": { at: [0, 0.28, 0.02], tilt: 0.06, scale: 0.98 },
+        "heart-boppers": { at: [0, 0.225, 0.0], tilt: 0, scale: 1.12 },
+      },
       back: { at: [0, 0.165, 0.06], tilt: 0, scale: 0.95 },
       hand: { at: [0, -0.13, -0.03], scale: 0.85 },
       foot: { at: [0.015, -0.14, 0.02], scale: 0.95 },
@@ -479,7 +488,12 @@ export const koala: Builder = (p) => {
       ...FIT,
       back: { ...FIT.back, at: [0, 0.2, 0.04] },
       head: { at: [0, 0.205, -0.01], tilt: 0, scale: 0.92 },
-      phones: { at: [0, 0.21, 0.0], scale: 1.04 },
+      phones: { at: [0, 0.235, 0.0], scale: 1.1 },
+      // Over the tuft, and the band outside the fur.
+      hats: {
+        "party-hat": { at: [0, 0.225, -0.01], scale: 1.1 },
+        "heart-boppers": { at: [0, 0.23, 0.0], scale: 1.16 },
+      },
     },
     traits: { tailRest: 0, tailSway: 0.3, cadence: 0.95, earSwing: 0.3 },
   };
@@ -695,7 +709,12 @@ export const bat: Builder = (p) => {
     },
     fit: {
       head: { at: [0, 0.2, -0.01], tilt: 0, scale: 0.84 },
-      phones: { at: [0, 0.2, 0], scale: 0.96 },
+      phones: { at: [0, 0.22, 0], scale: 1.0 },
+      // Over the tuft, and the band outside the fur.
+      hats: {
+        "party-hat": { at: [0, 0.215, -0.005], scale: 1.08 },
+        "heart-boppers": { at: [0, 0.215, 0], scale: 1.06 },
+      },
       back: { at: [0, 0.03, 0.172], tilt: Math.PI / 2, scale: 0.92 },
       hand: { at: [0, -0.17, -0.06], scale: 0.7 },
       foot: { at: [0, -0.105, -0.03], scale: 0.8 },

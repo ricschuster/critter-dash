@@ -684,6 +684,11 @@ const goat: Builder = (p) => {
       foot: { ...FIT.foot, scale: 0.9 },
       head: { at: [0, 0.235, -0.05], tilt: 0, scale: 0.72 },
       phones: { at: [0, 0.18, 0.01], scale: 0.86 },
+      // Over the wool and round the horns.
+      hats: {
+        "wizard-hat": { at: [0, 0.275, -0.045], scale: 0.78 },
+        "heart-boppers": { at: [0, 0.215, 0.03], scale: 0.92 },
+      },
     },
     traits: { tailRest: 0.1, tailSway: 0.8, earSwing: 0.8, cadence: 0.95 },
   };

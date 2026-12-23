@@ -31,6 +31,8 @@ export interface TrainMenuProps {
 export function TrainMenu(p: TrainMenuProps) {
   // At the ceiling everywhere there is nothing to point at.
   const room = p.stats[p.weakest] < p.ceiling;
+  // Among equals none is the weakest.
+  const lowest = TERRAINS.filter((t) => p.stats[t] === p.stats[p.weakest]);
   return (
     <div class="cd-screen tr-menu">
       <TopBar title={`Train ${p.name}`} coins={p.coins} onBack={p.onBack} />
@@ -53,7 +55,9 @@ export function TrainMenu(p: TrainMenuProps) {
             <PlacePicture terrain={t} world={p.world} special={p.special} />
             <span class="tr-name">{SKILL_NAMES[t]}</span>
             {p.doubled.includes(t) && <span class="tr-double">x2</span>}
-            {room && t === p.weakest && <span class="tr-weak">Weakest</span>}
+            {room && t === p.weakest && lowest.length === 1 && (
+              <span class="tr-weak">Weakest</span>
+            )}
             <span class="tr-bar">
               <StatBar terrain={t} value={p.stats[t]} ceiling={p.ceiling} />
             </span>

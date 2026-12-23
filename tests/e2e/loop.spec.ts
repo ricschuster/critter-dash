@@ -272,9 +272,12 @@ test("winning a cup brings a trophy and a new friend", async ({ page }) => {
   await shot(page, "cup-won");
   // A double tap still shows the new friend.
   await button(page, "Hooray!").dblclick();
+  await expect(page.getByRole("heading", { name: "Ollie" })).toBeVisible();
+  await shot(page, "new-friend");
+  await checkFit(page);
+  await button(page, "Rename").click();
   const friendName = page.getByLabel("Name", { exact: true });
   await expect(friendName).toHaveValue("Ollie");
-  await shot(page, "new-friend");
   await friendName.fill("Bubbles");
   await button(page, "Hooray!").click();
   await checkFit(page);

@@ -27,6 +27,8 @@ import "./modes.css";
 import "./shell.css";
 import "./album.css";
 import "./payoff.css";
+import "./collection.css";
+import "./tablet.css";
 
 const showFps = new URLSearchParams(location.search).has("fps");
 

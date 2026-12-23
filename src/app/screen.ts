@@ -1,6 +1,7 @@
 /** Every screen of the game and what it needs to open. */
 import type { RaceRef } from "../core/modes";
 import type { Terrain } from "../core/types";
+import type { ShopTab } from "./collect";
 import type { Settlement } from "./raceRun";
 
 export type Screen =
@@ -21,10 +22,11 @@ export type Screen =
   | { id: "results"; settlement: Settlement }
   /** The last cup is won. */
   | { id: "ending" }
-  /** The sticker album. */
-  | { id: "album" }
+  /** The collection: friends and stickers. What is new shows first. */
+  | { id: "album"; tab?: "friends" | "stickers" }
   | { id: "gadgets" }
-  | { id: "shop" }
+  /** Where there is something to buy when left out. */
+  | { id: "shop"; tab?: ShopTab }
   | { id: "box" }
   | { id: "settings" };
 

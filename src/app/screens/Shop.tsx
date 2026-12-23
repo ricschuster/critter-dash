@@ -34,13 +34,12 @@ import {
 } from "../../ui/kit";
 import type { Framing } from "../../view/homeScene";
 import { CritterArrows } from "../CritterArrows";
-import { markReachSeen, newInReach } from "../collect";
+import { markReachSeen, newInReach, type ShopTab, shopTab } from "../collect";
 import { useCritterStage } from "../critterStage";
 import { CoinsShort, GadgetSheet } from "../GadgetSheet";
 import type { ScreenProps } from "./index";
 
-type Tab = "gadgets" | "hats" | "colours" | "home";
-const TABS: readonly { id: Tab; name: string; icon: IconName }[] = [
+const TABS: readonly { id: ShopTab; name: string; icon: IconName }[] = [
   { id: "gadgets", name: "Gadgets", icon: "gadgets" },
   { id: "hats", name: "Hats", icon: "hat" },
   { id: "colours", name: "Colours", icon: "colour" },
@@ -54,15 +53,17 @@ function shopFraming(w: number, h: number): Framing {
   return { x: 0.5, y: 0.275, share: Math.min(0.235, (0.6 * w) / h) };
 }
 
-export function Shop({ store, profile }: ScreenProps<"shop">) {
+export function Shop({ store, screen, profile }: ScreenProps<"shop">) {
   const mine = activeOwned(profile);
-  const [tab, setTab] = useState<Tab>("gadgets");
+  const [tab, setTab] = useState<ShopTab>(() => screen.tab ?? shopTab(profile));
   /** The hat, colour or habitat item being tried on, bought or not. */
   const [tried, setTried] = useState<string | null>(null);
   const [offer, setOffer] = useState<string | null>(null);
   const [calm, setCalm] = useState(false);
   /** The home tab has something new in reach: why the shop had its badge. */
-  const [fresh, setFresh] = useState(() => newInReach(profile).length > 0);
+  const [fresh, setFresh] = useState(
+    () => newInReach(profile).length > 0 && tab !== "home",
+  );
   useEffect(() => store.update(markReachSeen), [store]);
   const item = tried ? findHabitatItem(tried) : undefined;
   const isHat = tried !== null && findHat(tried) !== undefined;

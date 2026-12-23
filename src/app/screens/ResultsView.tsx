@@ -445,7 +445,8 @@ function Party(p: {
           </div>
         </Modal>
       )}
-      <Confetti />
+      {/* A friend brings its own. */}
+      {!showFriend && <Confetti />}
     </>
   );
 }

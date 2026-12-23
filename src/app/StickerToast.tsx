@@ -1,5 +1,5 @@
 /**
- * "New sticker!", for a moment under the top bar. Taps go through it, and it
+ * "New sticker!", for a moment over the top bar. Taps go through it, and it
  * waits while a race, a training run or a window is on screen.
  */
 import { useEffect, useState } from "preact/hooks";
@@ -19,7 +19,7 @@ const SHOW_MS = 3400;
 const LOOK_MS = 300;
 /** More than this many share their pictures. */
 const MOST_PICTURES = 3;
-const BUSY = ".cd-modal, .cd-curtain, .tr-hud, .cd-race, .cd-ending";
+const BUSY = ".cd-modal, .cd-party, .cd-curtain, .tr-hud, .cd-race, .cd-ending";
 
 export function StickerToast({ store }: { store: GameStore }) {
   const [shown, setShown] = useState<Goal[]>([]);

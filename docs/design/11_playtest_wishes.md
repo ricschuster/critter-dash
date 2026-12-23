@@ -310,3 +310,21 @@ points 79 to 95 in the first cup) and one who never steers passed 25 in two runs
 `npm run training`, normal runs, before and after: decent 2.2 to 2.7, now 2.4 to 3.0; loose 1.2 to 1.5, now
 1.3 to 1.9; best 3.0, now at least 2.96. A little kinder on purpose: the top mark stays within reach of a
 flawless run in the first cup, and a child who ignores the rings still gets two stars in fly.
+
+### D. Friends, monkey, seal and octopus
+
+Monkey, seal and octopus (2026-12-23), in this order after the penguin in `SPECIES`.
+
+- **Looks:** builders in `src/view/critters/seaAndTree.ts`, one mesh each, 6,100 to 8,300 triangles.
+  From behind they read by the big side ears and the curled tail, the spots and the two hind flippers,
+  and the round flecked dome with arms on all sides.
+- **Octopus arms:** two on each of the four leg bones, so the usual moves work. The second arm of a pair
+  wears a copy of the paw gadget (`hand2`, `foot2` in `Fit`): eight skates, eight springs, eight boots,
+  and mitts on the front four. That is four more draw calls while it wears foot gadgets.
+- **No tail:** `tail` is now optional in `CritterParts`. The seal's hind limbs are its tail flippers.
+- **New traits:** `limbs` (smaller swings, for flippers and arms), `gallop` (less of it moves the limbs in
+  turn) and `jelly` (squash and stretch in the hop). The seal bounces high and soft on its belly.
+- **Quirks:** six new moves in `animate.ts` (vine, snack, porpoise, balance, jet, fives) and six new props
+  in `jokeShapes.ts`; the vine is the old one.
+- **Guests:** Coco and Bongo, Marble and Snorkel, Squiggle and Inky. A tour is now 42 days.
+- **Voices:** none yet, as for the first four.

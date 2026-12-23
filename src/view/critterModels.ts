@@ -20,6 +20,8 @@
  *   "hands" the birds wear them near their wing tips. Anything else in the
  *   object stays at the body's middle, at sole height (y = 0 on the ground):
  *   it leans and hops with the body but does not swing with the legs.
+ *   The octopus has two arms on each leg bone: the second wears a copy that
+ *   follows the paw mesh, so all eight are dressed.
  * - "under": origin on the ground below the body's middle, for things ridden
  *   on. Set `object.userData.rideHeight` (unit metres) to lift the critter
  *   that far; it then sits still instead of running.
@@ -40,7 +42,7 @@ import {
 import type { Critter } from "../core/types";
 import { createAnimator, type Reaction } from "./critters/animate";
 import { hatGeometry } from "./critters/hats";
-import type { Part } from "./critters/parts";
+import type { Fit, Part } from "./critters/parts";
 import { patternFor } from "./critters/pattern";
 import { clamp01, mirror } from "./critters/sculpt";
 import {
@@ -176,8 +178,8 @@ export function createCritterModel(critter: Critter): CritterModel {
   const shins = parts.shin
     ? [bone(legs[2], parts.shin, -1), bone(legs[3], parts.shin)]
     : [];
-  const tail = bone(inner, parts.tail);
-  const tip = parts.tip ? bone(tail, parts.tip) : null;
+  const tail = parts.tail ? bone(inner, parts.tail) : null;
+  const tip = tail && parts.tip ? bone(tail, parts.tip) : null;
   const flaps = parts.flap
     ? [bone(torso, parts.flap, -1), bone(torso, parts.flap)]
     : [];
@@ -195,6 +197,16 @@ export function createCritterModel(critter: Critter): CritterModel {
     footL: anchor(shins[0] ?? legs[2], fit.foot, -1),
     footR: anchor(shins[1] ?? legs[3], fit.foot),
   };
+  /** The second arms of the octopus, by the limb they copy. */
+  const seconds = new Map<Group, Group>();
+  const second = (first: Group, fit2: Fit["hand2"], side: number) => {
+    const bone = first.parent;
+    if (fit2 && bone) seconds.set(first, anchor(bone, fit2, side));
+  };
+  second(paws.handL, fit.hand2, -1);
+  second(paws.handR, fit.hand2, 1);
+  second(paws.footL, fit.foot2, -1);
+  second(paws.footR, fit.foot2, 1);
   const spots: Record<
     AttachSlot,
     { base: Group; limbs: Record<string, Group> }
@@ -267,7 +279,10 @@ export function createCritterModel(critter: Critter): CritterModel {
     ),
   );
 
-  const worn = new Map<AttachSlot, { object: Object3D; moved: Object3D[] }>();
+  const worn = new Map<
+    AttachSlot,
+    { object: Object3D; moved: Object3D[]; twins: [Mesh, Mesh][] }
+  >();
   const detach = (slot: AttachSlot) => {
     const w = worn.get(slot);
     if (!w) return;
@@ -275,6 +290,7 @@ export function createCritterModel(critter: Critter): CritterModel {
       m.visible = true;
       w.object.add(m);
     }
+    for (const [, copy] of w.twins) copy.removeFromParent();
     w.object.removeFromParent();
     worn.delete(slot);
   };
@@ -293,15 +309,22 @@ export function createCritterModel(critter: Critter): CritterModel {
       const { base, limbs } = spots[slot];
       base.add(object);
       const moved: Object3D[] = [];
+      const twins: [Mesh, Mesh][] = [];
       for (const child of [...object.children]) {
         const limb = limbs[child.name];
         if (!limb) continue;
         limb.add(child);
         moved.push(child);
+        const other = seconds.get(limb);
+        if (other && child instanceof Mesh) {
+          const copy = child.clone();
+          other.add(copy);
+          twins.push([child, copy]);
+        }
         if (traits.biped && child.name.startsWith("front"))
           child.visible = false;
       }
-      worn.set(slot, { object, moved });
+      worn.set(slot, { object, moved, twins });
     },
     detach,
     react: (kind, size) => animator.react(kind, size),
@@ -321,6 +344,13 @@ export function createCritterModel(critter: Critter): CritterModel {
         f.squash,
         1 / Math.sqrt(f.squash),
       );
+      for (const { twins } of worn.values())
+        for (const [paw, copy] of twins) {
+          copy.scale.copy(paw.scale);
+          copy.quaternion.copy(paw.quaternion);
+          copy.position.copy(paw.position);
+          copy.material = paw.material;
+        }
       rig.position.y = mid + rideNow;
       rig.rotation.set(f.rock, 0, f.roll);
       const thin = 1 / Math.sqrt(f.stretch);
@@ -339,7 +369,7 @@ export function createCritterModel(critter: Critter): CritterModel {
       head.position.y += (mid + 0.02 - head.position.y) * f.tuck;
       head.position.z += (-0.04 - head.position.z) * f.tuck;
       head.scale.setScalar(1 - 0.62 * f.tuck);
-      tail.scale.setScalar(1 - 0.97 * f.tuck);
+      tail?.scale.setScalar(1 - 0.97 * f.tuck);
       ears.forEach((e, i) => {
         e.rotation.x = f.ear[i as 0 | 1];
       });
@@ -387,7 +417,7 @@ export function createCritterModel(critter: Critter): CritterModel {
       for (const s of sails)
         s.scale.set(1, 0.8 + 0.2 * wide, 0.6 + 0.4 * Math.max(wide, f.wrap));
 
-      tail.rotation.set(f.tail.x - (traits.tailRest ?? 0), f.tail.y, 0);
+      tail?.rotation.set(f.tail.x - (traits.tailRest ?? 0), f.tail.y, 0);
       tip?.rotation.set(f.tip.x, f.tip.y, 0);
       flaps.forEach((m, i) => {
         const side = i ? 1 : -1;

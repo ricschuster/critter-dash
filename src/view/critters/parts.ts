@@ -36,6 +36,9 @@ export interface Fit {
   hats?: Readonly<Record<string, { at?: V3; tilt?: number; scale?: number }>>;
   hand: { at: V3; scale: number };
   foot: { at: V3; scale: number };
+  /** A second limb on the same bone (octopus): it wears a copy. */
+  hand2?: { at: V3; scale: number };
+  foot2?: { at: V3; scale: number };
 }
 
 export interface Traits {
@@ -54,6 +57,12 @@ export interface Traits {
   bounce?: number;
   /** Steps faster (above 1) or slower than usual. */
   cadence?: number;
+  /** Swings and spreads its limbs less (below 1), for flippers and arms. */
+  limbs?: number;
+  /** 1 gallops, 0 moves its limbs in diagonal pairs (1 is usual). */
+  gallop?: number;
+  /** Squashes on landing and stretches in the air when running. */
+  jelly?: number;
 }
 
 export interface CritterParts {
@@ -72,7 +81,7 @@ export interface CritterParts {
    * rests knee forward and unfolds backwards to kick; feet hang on this part.
    */
   shin?: Part;
-  tail: Part;
+  tail?: Part;
   /** In tail space. */
   tip?: Part;
   /** Gliding skin, in torso space. */

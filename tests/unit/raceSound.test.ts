@@ -27,7 +27,15 @@ describe("ids", () => {
       (m) => m[1] as string,
     );
     // These have no voice yet and stay silent, until all new ones are made.
-    const waiting = ["pig", "cougar", "lion", "penguin"];
+    const waiting = [
+      "pig",
+      "cougar",
+      "lion",
+      "penguin",
+      "monkey",
+      "seal",
+      "octopus",
+    ];
     const voiced = SPECIES.filter((s) => !waiting.includes(s.id));
     const species = voiced.map((s) => `critter-${s.id}`);
     expect([...EFFECT_IDS].sort()).toEqual([...named, ...species].sort());

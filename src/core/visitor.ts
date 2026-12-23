@@ -72,6 +72,12 @@ export const GUESTS: readonly Guest[] = [
   guest("Groove", "lion", "headphones", "berry"),
   guest("Snowball", "penguin", "beanie", "natural"),
   guest("Igloo", "penguin", "party-hat", "sky"),
+  guest("Coco", "monkey", "flower-crown", "natural"),
+  guest("Bongo", "monkey", "headphones", "golden"),
+  guest("Marble", "seal", "beanie", "natural"),
+  guest("Snorkel", "seal", "pirate-hat", "midnight"),
+  guest("Squiggle", "octopus", "crown", "natural"),
+  guest("Inky", "octopus", "wizard-hat", "berry"),
 ];
 
 export const findGuest = (id: string): Guest | undefined =>

@@ -234,6 +234,42 @@ export const SPECIES: readonly Species[] = [
       quirk("waddle", "Waddle", "run", false),
     ],
   },
+  {
+    id: "monkey",
+    name: "Momo",
+    colour: "#9a5a38",
+    strong: "climb",
+    second: "run",
+    weak: "swim",
+    quirks: [
+      quirk("vine-swing", "Vine swing", "climb", true),
+      quirk("banana-break", "Banana break", "climb", false),
+    ],
+  },
+  {
+    id: "seal",
+    name: "Selma",
+    colour: "#a4c0d8",
+    strong: "swim",
+    second: "fly",
+    weak: "climb",
+    quirks: [
+      quirk("wave-hop", "Wave hop", "swim", true),
+      quirk("ball-trick", "Ball trick", "swim", false),
+    ],
+  },
+  {
+    id: "octopus",
+    name: "Olga",
+    colour: "#ff7a62",
+    strong: "swim",
+    second: "climb",
+    weak: "fly",
+    quirks: [
+      quirk("ink-jet", "Ink jet", "swim", true),
+      quirk("eight-high-fives", "Eight high fives", "climb", false),
+    ],
+  },
 ];
 
 /** Species a new player owns. */

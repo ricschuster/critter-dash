@@ -563,6 +563,105 @@ const JOKES: Record<string, Joke> = {
     },
     puff: { kind: "snow", at: [0.15, 0.45, 0.75], amount: 5 },
   },
+  "vine-swing": {
+    react: "vine",
+    seconds: 1.6,
+    props: ["vine"],
+    held: true,
+    move: ([m], u) => {
+      // Fixed high above; its loose end goes with the hand.
+      const swing = Math.sin(u * Math.PI * 4);
+      m?.position.set(0.2, 0.42, -1.2);
+      m?.rotation.set(0, 0.16 * swing, 0);
+      show(m, pop(u, 0.1, 0.9) * 0.9);
+    },
+    puff: { kind: "leaves", at: [0.12, 0.5, 0.8], amount: 6 },
+  },
+  "banana-break": {
+    react: "snack",
+    seconds: 1.7,
+    props: ["banana", "peel"],
+    move: ([banana, peel], u, t) => {
+      const bites = Math.min(3, Math.floor(Math.max(0, u - 0.2) / 0.15));
+      banana?.position.set(0.46, 0.55, -0.5);
+      banana?.rotation.set(-0.7, 0.4, -0.35 + 0.1 * Math.sin(t * 24));
+      show(banana, u < 0.68 ? pop(u, 0.12, 1) * (1.05 - 0.14 * bites) : 0);
+      // Over the shoulder, turning as it goes.
+      const v = (u - 0.68) / 0.32;
+      peel?.position.set(0.46 - 0.2 * v, 0.6 + 0.7 * arc(v), -0.5 + 1.5 * v);
+      peel?.rotation.set(v * 7, v * 5, 0);
+      show(peel, pop(v, 0.1, 0.8));
+    },
+    puff: { kind: "sparkle", at: [0.35], amount: 5 },
+  },
+  "wave-hop": {
+    react: "porpoise",
+    seconds: 1.6,
+    props: ["crest", "crest"],
+    held: true,
+    move: (props, u) => {
+      props.forEach((m, i) => {
+        // Below the critter at the top of its hop.
+        const v = (u - 0.5 * i) / 0.5;
+        m.position.set(0, 0.02, -0.9 + 1.8 * v);
+        show(m, pop(v, 0.22, 0.78));
+      });
+    },
+    puff: { kind: "splash", at: [0.04, 0.44, 0.54, 0.92] },
+  },
+  "ball-trick": {
+    react: "balance",
+    seconds: 1.7,
+    props: ["beach-ball"],
+    held: true,
+    move: ([m], u, t) => {
+      const drop = Math.max(0, 1 - u / 0.16);
+      const sway = Math.sin(u * 22);
+      m?.position.set(
+        -0.1 * sway,
+        1.18 + 0.7 * drop + 0.03 * Math.abs(Math.sin(u * 50)),
+        -0.3,
+      );
+      m?.rotation.set(0.3, t * 6, 0.25);
+      show(m, pop(u, 0.08, 0.9));
+    },
+    puff: { kind: "splash", at: [0.1, 0.5], amount: 6 },
+  },
+  "ink-jet": {
+    react: "jet",
+    seconds: 1.4,
+    props: ["ink", "ink", "ink"],
+    held: true,
+    move: (props, u, t) => {
+      props.forEach((m, i) => {
+        // Left behind one by one, a little to the side of the view.
+        const v = (u - 0.24 - 0.13 * i) / 0.5;
+        const s = i % 2 ? 1 : -1;
+        m.position.set(s * (0.16 + 0.12 * v), 0.16 + 0.1 * v, 0.4 + 0.75 * v);
+        m.rotation.set(0, t * 2 * s + i, 0);
+        show(m, v > 0 && v < 1 ? (0.5 + 0.8 * v) * Math.min(1, 4 - 4 * v) : 0);
+      });
+    },
+    puff: { kind: "bubbles", at: [0.26, 0.45, 0.65] },
+  },
+  "eight-high-fives": {
+    react: "fives",
+    seconds: 1.7,
+    props: ["five", "five", "five", "five", "five", "five", "five", "five"],
+    held: true,
+    move: (props, u) => {
+      props.forEach((m, i) => {
+        // Right round the clock, each up as the arm on its side slaps.
+        const v = (u - 0.08 - 0.1 * i) / 0.3;
+        const a = ((i + 0.5) / 8) * Math.PI * 2;
+        const r = 0.68 + 0.08 * arc(v);
+        m.position.set(Math.sin(a) * r, 0.42, -0.25 - Math.cos(a) * r);
+        m.rotation.set(0, -a, 0);
+        show(m, pop(v, 0.3, 0.7) * 1.15);
+      });
+    },
+    puff: { kind: "sparkle", at: [0.13, 0.33, 0.53, 0.73], amount: 5 },
+  },
 };
 
 export const QUIRK_IDS = Object.keys(JOKES);

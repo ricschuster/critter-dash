@@ -176,3 +176,20 @@ The widest gap between terrains is 4.5 points; the unit test holds it under 8.
 
 Draw calls, average and most in one run, before and after: run
 60, 77 to 62, 79; swim 60, 74 to 61, 76; climb 35, 42 to 37, 49; fly 44, 49 to 46, 51.
+
+### D. Pay-off and first impression (2026-12-22)
+
+- **Podium:** `src/view/podiumScene.ts`, in the race's world. The top three stand on the
+  steps, relay teams as a team; ours who missed them stand on the grass beside. It is
+  alone for 2.5 s, then the card comes; a tap skips. The buttons are there from the
+  start, so "Next race" is one tap from the results. Without 3D the flat podium stays.
+- **Calm effects:** no confetti, no camera moves, and prizes count up without flying.
+- **Prizes:** at most eight coins fly (`src/app/flight.ts`), also from an opened box.
+  Moments: first race, race 10, 25, 50 and so on, longest streak, the next ten of a skill.
+- **Words:** out of the top 3 now says "Good try!" instead of "Try again!".
+- **Title:** `src/view/titleScene.ts`; the players' own critters run past, then the first
+  cup's rivals. The load screen in `index.html` has a copy of the logo.
+- **First day:** a new player has Train only; gadgets come after race 1, the shop after
+  race 2, boxes with the first box or after race 3. The first "Done" leads home, where Race pulses.
+- **Time to the first race:** 56 s from opening, with the decent bot at normal speed and
+  1.5 s before each tap.

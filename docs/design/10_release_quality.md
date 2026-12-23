@@ -214,12 +214,7 @@ Each package adds its results here.
 - **Hooks:** the scene sends `bump` and `golden` events, for vibration.
 
 Bots over 200 seeds, average points and stars
-(`TRAINING_| 1 | 1.17 to 1.32 | 2.19 to 2.42 | 2.18 to 2.36 | 2.38 to 2.68 | 2.19 to 2.42 |
-| 2 | 1.25 to 1.42 | 2.47 to 2.58 | 2.72 to 2.85 | 2.77 to 2.89 | 2.63 to 2.73 |
-| 3 | 1.19 to 1.36 | 2.38 to 2.50 | 2.68 to 2.83 | 2.72 to 2.81 | 2.58 to 2.67 |
-| 4 | 1.25 to 1.48 | 2.53 to 2.74 | 2.88 to 2.98 | 2.83 to 2.94 | 2.77 to 2.89 |
-| 5 | 1.25 to 1.42 | 2.41 to 2.56 | 2.80 to 2.87 | 2.74 to 2.90 | 2.61 to 2.75 |
-| 6 | 1.20 to 1.41 | 2.46 to 2.57 | 2.71 to 2.86 | 2.76 to 2.88 | 2.68 to 2.77 |=1 npx vitest run tests/unit/training.test.ts`):
+(`TRAINING_BOTS=1 npx vitest run tests/unit/training.test.ts`):
 
 | Terrain | Loose | Decent | Best |
 | --- | --- | --- | --- |
@@ -455,3 +450,66 @@ A new reviewer, not told the earlier scores, played the finished branch. First t
 Two reviewers scored, so a difference of one point means little. Verdict: "narrowly yes,
 about 65% sure" on a par with popular games. The aim of 8 everywhere is not met. The
 owner paused the work here; the open findings are in the handoff `2026-12-22d.md`.
+
+## Round three: rulings after the second review (2026-12-23)
+
+Aim: 8 or more in every area from a new reviewer who built none of it.
+
+### S1. The next race leads the training
+
+- **Next race first:** training points at what the next race needs. A pure core rule
+  picks, for the active critter, the skill below the ceiling that gains the most time a
+  run on the next open cup race's track. The tile shows a flag with "Next race", and the
+  top of the screen the next track's name and its terrains as icons. "Weakest" goes.
+- **Ready or not:** home pulses Train until the critter is about even with the next race's
+  rivals, but never for more than three runs in a row; then Race. Race is never locked.
+- **Race 2:** a new player who follows the pulses wins or comes top 3 in Duckpond Dash at
+  the first try in at least 85% of games, and wins 50% or more.
+- **Effort pays:** 1 star +1, 2 stars +3, 3 stars +5 as a start, tuned so that the pace of
+  the decent player stays. A run without steering earns one star at most.
+
+### S2. Races you can read to the end
+
+- **Finish close-up:** nobody stands between the camera and your critter, and it is in the
+  picture from the line to the podium, in every world, place and lane.
+- **Walls:** on a climb your critter, its rivals and their gadgets stay apart. Rivals'
+  props are smaller or calmer than yours there; nothing covers your critter for more than
+  a moment. Climbing must look like going up a wall, not along a road.
+- **No twins:** no made-up rival has the player's species; another of the cast takes its
+  place with the same strength. Relay teams are left as they are.
+- **First picture:** no race opens on a blank wall or ground.
+
+### S3. The last dash is for the last stretch
+
+- Dashes one and two start as now. The third is the **Final Dash**: it only starts in the
+  last 8 s of the race. Until then the meter fills golden and waits, showing the finish
+  flag; taps go on giving hearts and crowd noise.
+- So a steady tapper has something to do to the line. The balance marks stay.
+
+### S4. A Family Race for the family
+
+- **Camera:** frames all family members while they fit, else the leading ones, and eases
+  between them. In the last stretch it stays with those who fight for the best place, so
+  the family winner is always in the picture at the line.
+- **HUD:** no "you". In place of rank, gap and gadget a row of the family's faces in race
+  order, each with its colour, name and place; it moves as they overtake.
+- **Cheering:** a tap cheers for everybody in the family.
+
+### S5. More after the ending
+
+- **Star Cups get tracks of their own:** 30 new layouts with new names, longer than the
+  cups' and with more changes of terrain. Balance as in section C.
+- **Best friends:** every critter has a friendship level, 1 to 10, that grows by racing and
+  training with it. Levels pay coins, and at 3, 6 and 10 a look that only it can wear:
+  a sparkle trail, a pattern colour, a golden name plate with a crown. Fourteen critters
+  give a long goal without a grind. Old saves start from what they already show.
+- **Records:** each cup, star and trail race keeps your best time. The setup shows it, and
+  beating it is a moment on the results.
+
+### S6. Small things
+
+- The sticker message never covers a headline, prizes or a button, either way up.
+- Training: acorns, obstacles and critter are told apart at a glance in all six worlds.
+- The countdown leaves your critter free; "You lead!" ends with the lead; the Gadgets tab
+  of the shop says so when you own them all; no brown spike at the end of a climb run.
+- Wide screens: menus use the width, with no large empty sides on a tablet.

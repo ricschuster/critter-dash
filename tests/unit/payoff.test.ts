@@ -160,6 +160,7 @@ describe("moments", () => {
       coins: 0,
       bonus: 0,
       doubled: false,
+      friend: null,
       ceiling: 20,
     };
     expect(skillMoment(gain)).toBe("10!");

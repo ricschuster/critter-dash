@@ -4,6 +4,7 @@ import { play } from "../../audio/effects";
 import { critterSound } from "../../audio/ids";
 import { colourHex, findHat } from "../../core/cosmetics";
 import { power, TERRAINS } from "../../core/critters";
+import { toggleLook } from "../../core/friendship";
 import {
   activeOwned,
   ceilingFor,
@@ -17,7 +18,9 @@ import {
   Button,
   Card,
   CritterFace,
+  FriendName,
   HatPic,
+  HeartRow,
   Icon,
   StatBar,
   TopBar,
@@ -100,7 +103,7 @@ export function FriendView(p: {
       )}
       <Card class="cd-friend-card">
         <div class="cd-critter-head">
-          <h1>{friend.name}</h1>
+          <FriendName friend={friend} />
           <Button
             size="round"
             icon="edit"
@@ -112,6 +115,10 @@ export function FriendView(p: {
             Power <b>{power(critter)}</b>
           </span>
         </div>
+        <HeartRow
+          friend={friend}
+          onLook={(look) => store.update((q) => toggleLook(q, speciesId, look))}
+        />
         <div class="cd-stats">
           {TERRAINS.map((t) => (
             <StatBar

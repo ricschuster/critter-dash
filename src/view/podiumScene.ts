@@ -24,7 +24,7 @@ import {
   type Reaction,
   releaseCritterArt,
 } from "./critterModels";
-import { createEffects } from "./effects";
+import { createEffects, friendTrail } from "./effects";
 import { createEnvironment, setupRenderer } from "./environment";
 import { type Area, centreOn, distanceFor } from "./framing";
 import {
@@ -34,7 +34,7 @@ import {
 } from "./gadgetModels";
 import { groundY } from "./habitat/layout";
 import { buildIsland, type PropSpot } from "./homeScene";
-import { createNameTag } from "./nameTag";
+import { createNameTag, GOLD_PLATE } from "./nameTag";
 import { Paint } from "./paint";
 import type { PodiumCast, Stand } from "./podium";
 import { createQuality } from "./quality";
@@ -168,6 +168,7 @@ function numberPlate(place: number): { mesh: Mesh; dispose(): void } {
 
 interface Guest {
   model: CritterModel;
+  trail: ReturnType<typeof friendTrail>;
   gadget: GadgetModel | null;
   ours: boolean;
   onGround: boolean;
@@ -211,7 +212,13 @@ export function createPodiumScene(
 
   const signs: { dispose(): void }[] = [];
   const nameAt = (s: Stand, x: number, y: number, z: number) => {
-    const tag = createNameTag(s.name, s.colour);
+    const crown = s.critters[0]?.looks?.includes("plate") && !s.critters[1];
+    const own = s.name === s.critters[0]?.name;
+    const tag = createNameTag(
+      s.name,
+      crown && own ? GOLD_PLATE : s.colour,
+      crown,
+    );
     // It stands in the world here, so what is before it covers it.
     (tag.mesh.material as MeshBasicMaterial).depthTest = true;
     tag.mesh.renderOrder = 1;
@@ -238,6 +245,7 @@ export function createPodiumScene(
       if (fits) model.attach(gadget.slot, gadget.object);
       guests.push({
         model,
+        trail: friendTrail(c),
         gadget: fits ? gadget : null,
         ours: s.ours,
         onGround: s.place > 3,
@@ -324,6 +332,10 @@ export function createPodiumScene(
       }
       g.model.update(dt, "run", 0, 0);
       g.gadget?.update(dt);
+      if (g.trail) {
+        const { x, y, z } = g.model.root.position;
+        effects.trail(g.trail, { x, y: y + 1, z }, dt * 0.6);
+      }
     }
     if (party && time < CONFETTI_S && time >= nextConfetti) {
       for (const side of [-1, 1])

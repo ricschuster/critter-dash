@@ -48,14 +48,16 @@ interface Look {
   /** "#rrggbb"; the species' own colour when left out. */
   colour?: string;
   hat?: string | null | undefined;
+  /** With the fur pattern of a best friend. */
+  pattern?: boolean;
 }
 
-function faceOf({ speciesId, colour, hat }: Look) {
+function faceOf({ speciesId, colour, hat, pattern = false }: Look) {
   const hex = colour ?? findSpecies(speciesId)?.colour ?? "#888888";
   return {
     hex,
-    key: `${speciesId}|${hex}|${hat ?? ""}`,
-    draw: () => critterPortrait(speciesId, hex, hat ?? undefined),
+    key: `${speciesId}|${hex}|${hat ?? ""}|${pattern}`,
+    draw: () => critterPortrait(speciesId, hex, hat ?? undefined, pattern),
   };
 }
 

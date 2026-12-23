@@ -2,8 +2,9 @@
 import { useRef } from "preact/hooks";
 import { colourHex, NATURAL } from "../../core/cosmetics";
 import { type FriendGoal, friendGoals } from "../../core/friends";
+import { levelOf, looksOf } from "../../core/friendship";
 import { activeOwned, findOwned, type Profile } from "../../core/profile";
-import { Button, CritterFace, Icon, Modal } from "../../ui/kit";
+import { Button, CritterFace, HeartLevel, Icon, Modal } from "../../ui/kit";
 import { friendWords } from "../friendWords";
 import { MoreBelow } from "../MoreBelow";
 import type { Screen } from "../screen";
@@ -78,7 +79,7 @@ export function FriendGrid(p: {
               data-friend={speciesId}
               aria-label={
                 mine
-                  ? `${mine.name}${speciesId === racer ? ", your racer" : ""}`
+                  ? `${mine.name}, friends level ${levelOf(mine)}${speciesId === racer ? ", your racer" : ""}`
                   : `Not here yet: ${words.long}`
               }
               onClick={() => p.onOpen(goal)}
@@ -90,6 +91,7 @@ export function FriendGrid(p: {
                       speciesId={speciesId}
                       colour={colourHex(speciesId, mine.colour)}
                       hat={mine.hat}
+                      pattern={looksOf(mine).includes("pattern")}
                     />
                   ) : (
                     <CritterFace speciesId={speciesId} />
@@ -97,7 +99,18 @@ export function FriendGrid(p: {
                 </span>
               </span>
               {mine ? (
-                <b>{mine.name}</b>
+                <>
+                  <b
+                    class={
+                      looksOf(mine).includes("plate") ? "cd-gold-name" : ""
+                    }
+                  >
+                    {mine.name}
+                  </b>
+                  <span class="cd-friend-heart">
+                    <HeartLevel level={levelOf(mine)} />
+                  </span>
+                </>
               ) : (
                 <>
                   <span class="cd-friend-way">

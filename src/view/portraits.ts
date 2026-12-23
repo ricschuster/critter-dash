@@ -213,8 +213,9 @@ export function critterPortrait(
   speciesId: string,
   colourHex: string,
   hat?: string,
+  pattern = false,
 ): string {
-  const key = `critter|${speciesId}|${colourHex.toLowerCase()}|${hat ?? ""}`;
+  const key = `critter|${speciesId}|${colourHex.toLowerCase()}|${hat ?? ""}|${pattern}`;
   return snapshot(key, () => {
     const model = createCritterModel({
       id: "portrait",
@@ -223,6 +224,7 @@ export function critterPortrait(
       colour: colourHex,
       stats: { run: 0, swim: 0, climb: 0, fly: 0 },
       ...(hat ? { hat } : {}),
+      ...(pattern ? { looks: ["pattern"] } : {}),
     });
     model.update(0, "run", 0, 0);
     model.head.rotation.set(0.02, 0, -0.06);

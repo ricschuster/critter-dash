@@ -487,6 +487,22 @@
   padding: 0 0 4px;
   overflow: hidden;
 }
+.cd-track-pic {
+  position: relative;
+}
+.cd-best-time {
+  position: absolute;
+  right: 8px;
+  bottom: 5px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 9px 2px 5px;
+  border-radius: 12px;
+  background: rgba(255, 250, 240, 0.94);
+  font-size: 15px;
+  font-weight: 700;
+}
 .cd-strip {
   display: block;
   width: 100%;

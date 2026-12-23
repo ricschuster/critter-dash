@@ -44,7 +44,7 @@ export function useCritterStage(
   const stage = useRef<HTMLDivElement>(null);
   const scene = useRef<HomeScene | null>(null);
   const [shown, setShown] = useState(false);
-  const look = `${critter.speciesId}|${critter.colour}|${critter.hat ?? ""}`;
+  const look = `${critter.speciesId}|${critter.colour}|${critter.hat ?? ""}|${critter.looks ?? ""}`;
   const drawn = useRef(look);
 
   /** Counts the scenes built: another after each lost context. */

@@ -249,6 +249,15 @@
   background: var(--green);
   color: #fff;
 }
+.cd-friend-heart {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+}
+.cd-friend-tile > .cd-gold-name {
+  padding: 0 10px 1px;
+  border-radius: 11px;
+}
 .cd-missing-pic {
   --ask: 84px;
   width: 186px;

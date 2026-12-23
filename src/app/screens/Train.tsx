@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import { TERRAINS } from "../../core/critters";
+import { levelUps } from "../../core/friendship";
 import {
   activeOwned,
   ceilingFor,
@@ -122,6 +123,7 @@ export function Train({ store, screen, profile }: ScreenProps<"train">) {
       bonus: 0,
       doubled: false,
       ceiling,
+      friend: null,
     };
     store.update((p) => {
       const out = applyTraining(p, terrain, stars, run.plan.special);
@@ -129,6 +131,7 @@ export function Train({ store, screen, profile }: ScreenProps<"train">) {
       gain.coins = out.coins;
       gain.bonus = out.bonus;
       gain.doubled = out.doubled;
+      gain.friend = levelUps(p, out.profile)[0] ?? null;
       return out.profile;
     });
     return gain;

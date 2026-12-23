@@ -423,6 +423,12 @@ html.calm .cd-app .tr-call {
   min-height: 46px;
   margin-top: 6px;
 }
+.tr-friend {
+  display: flex;
+  justify-content: center;
+  min-height: 36px;
+  margin-bottom: 6px;
+}
 .tr-gain h2 {
   font-size: 26px;
 }

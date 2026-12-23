@@ -41,6 +41,7 @@ import type { Critter } from "../core/types";
 import { createAnimator, type Reaction } from "./critters/animate";
 import { hatGeometry } from "./critters/hats";
 import type { Part } from "./critters/parts";
+import { patternFor } from "./critters/pattern";
 import { clamp01, mirror } from "./critters/sculpt";
 import {
   createSkin,
@@ -217,6 +218,12 @@ export function createCritterModel(critter: Critter): CritterModel {
   };
 
   const hat = critter.hat ? hatGeometry(critter.hat) : null;
+  /** Too thin for a fur pattern, unless they are wings. */
+  const plain = new Set([
+    parts.hind,
+    parts.shin,
+    traits.biped ? undefined : parts.front,
+  ]);
   const pieces = (): SkinPiece[] => {
     const list = shapes.map(
       ({ part, side, finish }, i): SkinPiece => ({
@@ -224,6 +231,10 @@ export function createCritterModel(critter: Critter): CritterModel {
         bone: i,
         finish,
         noShadow: finish === "gloss",
+        ...(finish === "fur" &&
+          !plain.has(part) && {
+            pattern: part === parts.head ? "behind" : "all",
+          }),
       }),
     );
     if (hat) {
@@ -250,6 +261,9 @@ export function createCritterModel(critter: Critter): CritterModel {
       bones,
       pieces,
       hat !== null,
+      critter.looks?.includes("pattern")
+        ? patternFor(critter.speciesId, critter.colour)
+        : undefined,
     ),
   );
 

@@ -26,7 +26,7 @@ export function useFriendStage(critter: Critter, options: FriendStageOptions) {
   const [no3d, setNo3d] = useState(false);
   /** Counts the scenes built: another after each lost context. */
   const [round, setRound] = useState(0);
-  const look = `${critter.speciesId}|${critter.colour}|${critter.hat ?? ""}`;
+  const look = `${critter.speciesId}|${critter.colour}|${critter.hat ?? ""}|${critter.looks ?? ""}`;
   const drawn = useRef(look);
   const giveUp = () => {
     setNo3d(true);

@@ -96,7 +96,7 @@ export function createTrainingScene(
   setupRenderer(renderer);
   container.appendChild(renderer.domElement);
 
-  const run = createRun(opts.seed);
+  const run = createRun(opts.seed, opts.terrain);
   const { length } = run.course;
   const bot = opts.bot ? createPlayer(opts.bot, opts.seed) : null;
   const setting = createSetting(opts.terrain, run.course);
@@ -214,7 +214,7 @@ export function createTrainingScene(
         if (opts.terrain === "swim") sound("splash");
         model.react("stumble");
         obstacles.bump(e.distance, e.x);
-        const { puff } = setting.obstacles[e.kind];
+        const { puff } = setting.obstacles[e.kind === "cone" ? "log" : e.kind];
         path.place(at, e.x, e.distance, 0.8);
         effects.burst(puff.kind, at, undefined, puff.colour);
         break;

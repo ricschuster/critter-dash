@@ -4,6 +4,22 @@
  * (negative is left), distance is metres forward from the start of the piece.
  */
 
+import {
+  CONE_WIDTH,
+  type Cone,
+  type Current,
+  currentX,
+  type HopPad,
+  inCurrent,
+  LANE_ABOVE,
+  LANE_BELOW,
+  LEAP_LENGTH,
+  PAD_WIDTH,
+  RING_REACH,
+  RINGS_PER_ROW,
+  type Ring,
+} from "./twists";
+
 export const PIECE_LENGTH = 30;
 export const TRAIL_WIDTH = 8;
 export const ACORNS_PER_PIECE = 10;
@@ -26,12 +42,22 @@ export interface Obstacle extends Point {
   width: number;
 }
 
+export interface Acorn extends Point {
+  /** Metres above the usual height, for one in the arc of a leap. */
+  h?: number;
+}
+
 export interface Piece {
   id: string;
-  acorns: Point[];
+  acorns: Acorn[];
   obstacles: Obstacle[];
   /** Where a golden acorn or magnet may go; off the easy line. */
   special: Point;
+  /** The twists of twistPieces.ts; the shared pieces have none. */
+  pads: HopPad[];
+  currents: Current[];
+  cones: Cone[];
+  rings: Ring[];
 }
 
 /** Size of an obstacle along the trail. */
@@ -40,21 +66,21 @@ export function obstacleDepth(obstacle: Obstacle): number {
 }
 
 // Acorns sit at these distances in every piece; only their x differs.
-const ROWS = [2, 4.8, 7.6, 10.4, 13.2, 16, 18.8, 21.6, 24.4, 27.2];
+export const ROWS = [2, 4.8, 7.6, 10.4, 13.2, 16, 18.8, 21.6, 24.4, 27.2];
 
-function line(...xs: number[]): Point[] {
+export function line(...xs: number[]): Point[] {
   return xs.map((x, i) => ({ x, distance: ROWS[i] ?? PIECE_LENGTH }));
 }
 
-function log(x: number, distance: number, width = 2.6): Obstacle {
+export function log(x: number, distance: number, width = 2.6): Obstacle {
   return { kind: "log", x, distance, width };
 }
 
-function bush(x: number, distance: number): Obstacle {
+export function bush(x: number, distance: number): Obstacle {
   return { kind: "bush", x, distance, width: BUSH_WIDTH };
 }
 
-function piece(
+export function piece(
   id: string,
   acorns: Point[],
   special: [number, number],
@@ -65,6 +91,10 @@ function piece(
     acorns,
     obstacles,
     special: { x: special[0], distance: special[1] },
+    pads: [],
+    currents: [],
+    cones: [],
+    rings: [],
   };
 }
 
@@ -154,6 +184,10 @@ export function mirrorPiece(source: Piece): Piece {
     acorns: source.acorns.map(flip),
     obstacles: source.obstacles.map(flip),
     special: flip(source.special),
+    pads: source.pads.map(flip),
+    currents: source.currents.map((c) => ({ ...flip(c), shift: 0 - c.shift })),
+    cones: source.cones.map(flip),
+    rings: source.rings.map(flip),
   };
 }
 
@@ -165,14 +199,36 @@ function inside(point: Point, obstacle: Obstacle, margin: number): boolean {
   );
 }
 
-/** Widest free stretch of trail among obstacles that sit side by side. */
-function widestOpening(at: Obstacle, all: Obstacle[]): number {
+/** Something that blocks part of the trail between two distances. */
+interface Block {
+  x: number;
+  width: number;
+  from: number;
+  to: number;
+}
+
+/** Obstacles, and the lanes of pinecones as if a cone were all along them. */
+function blocksOf(p: Piece): Block[] {
+  return [
+    ...p.obstacles.map((o) => ({
+      x: o.x,
+      width: o.width,
+      from: o.distance - obstacleDepth(o) / 2,
+      to: o.distance + obstacleDepth(o) / 2,
+    })),
+    ...p.cones.map((c) => ({
+      x: c.x,
+      width: CONE_WIDTH,
+      from: c.distance - LANE_BELOW,
+      to: c.distance + LANE_ABOVE,
+    })),
+  ];
+}
+
+/** Widest free stretch of trail among blocks that lie side by side. */
+function widestOpening(at: Block, all: Block[]): number {
   const beside = all
-    .filter(
-      (o) =>
-        Math.abs(o.distance - at.distance) <
-        (obstacleDepth(o) + obstacleDepth(at)) / 2 + 1,
-    )
+    .filter((o) => o.from < at.to + 1 && o.to > at.from - 1)
     .sort((a, b) => a.x - a.width / 2 - (b.x - b.width / 2));
   let edge = -TRAIL_WIDTH / 2;
   let widest = 0;
@@ -183,15 +239,88 @@ function widestOpening(at: Obstacle, all: Obstacle[]): number {
   return Math.max(widest, TRAIL_WIDTH / 2 - edge);
 }
 
+/** The rules of the twists. */
+function validateTwists(p: Piece): string[] {
+  const problems: string[] = [];
+  const off = (from: number, to: number) => from < 0 || to > PIECE_LENGTH;
+  const wide = (x: number, width: number) =>
+    Math.abs(x) + width / 2 > TRAIL_WIDTH / 2;
+  for (const pad of p.pads) {
+    const landing = pad.distance + LEAP_LENGTH;
+    if (off(pad.distance, landing) || wide(pad.x, PAD_WIDTH)) {
+      problems.push("leap off the piece");
+    }
+    if (p.special.distance > pad.distance && p.special.distance < landing) {
+      problems.push("special spot under a leap");
+    }
+    if (p.obstacles.some((o) => inside(pad, o, 1))) {
+      problems.push("hop pad at an obstacle");
+    }
+    if (!p.obstacles.some((o) => o.distance > pad.distance)) {
+      problems.push("nothing to leap over");
+    }
+  }
+  for (const c of p.currents) {
+    const end = c.distance + c.length;
+    // The foam at its sides may touch the bank, its middle may not.
+    if (
+      off(c.distance, end) ||
+      Math.max(Math.abs(c.x), Math.abs(c.x + c.shift)) > CRITTER_LIMIT - 0.9
+    ) {
+      problems.push("current off the piece");
+    }
+    // It never carries a critter into an obstacle, nor drops it before one.
+    for (const o of p.obstacles) {
+      for (let d = c.distance; d <= end + 4; d += 0.25) {
+        if (
+          Math.abs(d - o.distance) < obstacleDepth(o) / 2 &&
+          Math.abs(currentX(c, d) - o.x) < o.width / 2 + 0.6
+        ) {
+          problems.push(`current into an obstacle at ${d}`);
+        }
+      }
+      if (inCurrent(c, o.x, o.distance)) problems.push("obstacle in a current");
+    }
+  }
+  for (const c of p.cones) {
+    if (
+      off(c.distance - LANE_BELOW, c.distance + LANE_ABOVE) ||
+      wide(c.x, CONE_WIDTH)
+    ) {
+      problems.push("pinecone lane off the piece");
+    }
+    const meets = p.acorns.some(
+      (a) =>
+        Math.abs(a.distance - c.distance) < 3 &&
+        Math.abs(a.x - c.x) < CONE_WIDTH / 2 + 0.4,
+    );
+    if (meets) problems.push("acorn where the pinecone comes by");
+  }
+  for (const r of p.rings) {
+    if (off(r.distance, r.distance) || Math.abs(r.x) > CRITTER_LIMIT - 1) {
+      problems.push("ring off the piece");
+    }
+    if (p.obstacles.some((o) => inside(r, o, RING_REACH))) {
+      problems.push("ring at an obstacle");
+    }
+  }
+  return problems;
+}
+
 /** Every rule a piece must meet; returns the problems found (empty when fine). */
 export function validatePiece(p: Piece): string[] {
   const problems: string[] = [];
   const half = TRAIL_WIDTH / 2;
-  if (p.acorns.length !== ACORNS_PER_PIECE) {
-    problems.push(`has ${p.acorns.length} acorns, not ${ACORNS_PER_PIECE}`);
+  // A whole row of rings is worth as much as ten acorns.
+  const acorns = p.rings.length > 0 ? 0 : ACORNS_PER_PIECE;
+  if (p.acorns.length !== acorns) {
+    problems.push(`has ${p.acorns.length} acorns, not ${acorns}`);
+  }
+  if (p.rings.length > 0 && p.rings.length !== RINGS_PER_ROW) {
+    problems.push(`has ${p.rings.length} rings, not ${RINGS_PER_ROW}`);
   }
   if (p.obstacles.length > 2) problems.push("has more than two obstacles");
-  for (const point of [...p.acorns, p.special]) {
+  for (const point of [...p.acorns, p.special] as Acorn[]) {
     if (
       Math.abs(point.x) > CRITTER_LIMIT ||
       point.distance < 0 ||
@@ -199,7 +328,8 @@ export function validatePiece(p: Piece): string[] {
     ) {
       problems.push(`pickup off the trail at ${point.x}, ${point.distance}`);
     }
-    if (p.obstacles.some((o) => inside(point, o, 0.25))) {
+    const high = (point.h ?? 0) > 1.2;
+    if (!high && p.obstacles.some((o) => inside(point, o, 0.25))) {
       problems.push(`pickup in an obstacle at ${point.x}, ${point.distance}`);
     }
   }
@@ -218,15 +348,19 @@ export function validatePiece(p: Piece): string[] {
     ) {
       problems.push(`obstacle off the piece at ${o.x}, ${o.distance}`);
     }
-    if (widestOpening(o, p.obstacles) < MIN_OPEN) {
-      problems.push(`less than ${MIN_OPEN} m open at ${o.distance}`);
+  }
+  const blocks = blocksOf(p);
+  for (const b of blocks) {
+    if (widestOpening(b, blocks) < MIN_OPEN) {
+      problems.push(`less than ${MIN_OPEN} m open at ${b.from}`);
     }
   }
-  const onLine = p.acorns.some(
+  const onLine = [...p.acorns, ...p.rings].some(
     (a) =>
       Math.abs(a.x - p.special.x) < 1.2 &&
       Math.abs(a.distance - p.special.distance) < 3,
   );
   if (onLine) problems.push("special spot is on the easy line");
+  problems.push(...validateTwists(p));
   return problems;
 }

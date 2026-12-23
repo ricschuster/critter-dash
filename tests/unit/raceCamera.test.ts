@@ -1,6 +1,6 @@
 import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { PLAYER_LANE } from "../../src/core/cups";
+import { CUPS, PLAYER_LANE } from "../../src/core/cups";
 import { TRACKS } from "../../src/core/tracks";
 import { blendCameras } from "../../src/view/cameraBlend";
 import { CRITTER_MID, CRITTER_TOP } from "../../src/view/critterModels";
@@ -11,6 +11,7 @@ import {
   CAMERA_SIDE,
   createRaceCamera,
   GROUND_CLEARANCE,
+  inPicture,
   MAX_PITCH,
   PHASE_SHOTS,
   planPitch,
@@ -27,6 +28,7 @@ import {
   COUNT_SECONDS,
   createStartFlyover,
   FLY_SECONDS,
+  firstShot,
   flyoverPose,
   startShot,
 } from "../../src/view/startFlyover";
@@ -102,8 +104,8 @@ describe.each(TRACKS)("race camera plan on $id", (track) => {
     for (let d = 0; d < path.length; d += 1) {
       const p = path.pointAt(d);
       const s = planShot(path, d, 1);
-      if (p.phase === "swim") swims.push(s.distance);
       const ahead = path.pointAt(Math.min(path.length, d + 2)).phase;
+      if (p.phase === "swim" && ahead !== "climbUp") swims.push(s.distance);
       if (p.phase === "run" && ahead === "run" && p.y < 0.5)
         runs.push(s.distance);
       expect(s.yaw).toBeGreaterThan(0);
@@ -146,18 +148,89 @@ describe("start", () => {
     });
   }
 
-  it("fly-over starts high past the far end and ends on the start shot", () => {
+  it("fly-over ends on the start shot", () => {
     const end = startShot(9 / 19.5);
-    const zEnd = -180;
-    const a = flyoverPose(0, zEnd, end);
-    expect(a.z).toBeLessThan(zEnd);
-    expect(a.y).toBeGreaterThan(50);
-    expect(a.aimZ).toBeGreaterThan(a.z);
-    const b = flyoverPose(1, zEnd, end);
+    const { points } = buildTrackPath(TRACKS[0] as (typeof TRACKS)[number]);
+    const b = flyoverPose(1, firstShot(points, 9 / 19.5), end);
     for (const k of ["x", "y", "z", "aimX", "aimY", "aimZ"] as const)
       expect(b[k]).toBeCloseTo(end[k], 6);
   });
+
+  // Nothing but the course itself can hide the start, and the course is this
+  // wide on either side of its middle.
+  const COURSE = 11;
+  const cupTracks = CUPS.flatMap((c) => c.races.map((r) => r.track));
+
+  it.each([412 / 839, 800 / 1280, 839 / 412])(
+    "no cup race opens on a blank wall (%s)",
+    (aspect) => {
+      const end = startShot(aspect);
+      for (const track of cupTracks) {
+        const { points } = buildTrackPath(track);
+        const surface = surfaceTable(points);
+        const from = firstShot(points, aspect);
+        const inView = points.filter((p) => {
+          const at = inPicture(from, { x: 0, y: p.y, z: p.z }, aspect);
+          return Math.abs(at.x) < 1 && Math.abs(at.y) < 1;
+        });
+        expect(inView.length / points.length, track.id).toBeGreaterThan(0.8);
+        const start = { x: 0, y: CRITTER_MID, z: 0 };
+        for (let u = 0; u <= 1; u += 0.05) {
+          const p = flyoverPose(u, from, end);
+          const clear =
+            Math.abs(p.x) > COURSE || sightClear(p, start, surface, 0.1);
+          expect(clear, `${track.id} at ${u.toFixed(2)}`).toBe(true);
+          if (u < 0.75) continue;
+          const at = inPicture(p, start, aspect);
+          expect(Math.max(Math.abs(at.x), Math.abs(at.y))).toBeLessThan(0.95);
+        }
+      }
+    },
+  );
 });
+
+describe.each(CUPS.map((c) => [c.name, c] as const))(
+  "walls of the %s",
+  (_name, cup) => {
+    it.each([412 / 839, 839 / 412])(
+      "stand up, with the lanes side by side (%s)",
+      (aspect) => {
+        for (const { track } of cup.races) {
+          const path = buildTrackPath(track);
+          let dist = 0;
+          const spot = (lane: number) => {
+            const p = path.pointAt(dist);
+            return { x: laneX(lane), y: p.y, z: p.z, dist };
+          };
+          const race = createRaceCamera(path, () => spot(PLAYER_LANE));
+          race.resize(aspect * 1000, 1000);
+          const { camera } = race;
+          let onWall = 0;
+          for (let t = 0; dist < path.length; t += 1 / 30) {
+            dist += 0.25;
+            race.update(t, 1 / 30);
+            onWall = path.pointAt(dist).phase === "climbUp" ? onWall + 1 : 0;
+            // The camera has a second to come down to it.
+            if (onWall < 30) continue;
+            camera.updateMatrixWorld();
+            const { x, y, z } = spot(PLAYER_LANE);
+            const seen = (dx: number, dy: number) =>
+              new Vector3(x + dx, y + dy, z + 0.6).project(camera);
+            const me = seen(0, 0);
+            expect(Math.abs(me.x)).toBeLessThan(0.5);
+            expect(Math.abs(me.y)).toBeLessThan(0.6);
+            // A metre up is as long on the screen as a metre across, or nearly.
+            const long = (dx: number, dy: number) => {
+              const v = seen(dx, dy).sub(me);
+              return Math.hypot(v.x * aspect, v.y);
+            };
+            expect(long(0, 1) / long(1, 0)).toBeGreaterThan(0.8);
+          }
+        }
+      },
+    );
+  },
+);
 
 describe.each([
   ["portrait", 412, 915],
@@ -175,7 +248,7 @@ describe.each([
       z: p.z,
       dist,
     }));
-    const fly = createStartFlyover(-path.length);
+    const fly = createStartFlyover(path.points);
     for (const c of [race, fly]) c.resize(w, h);
     race.update(0, 0);
     fly.at(COUNT_SECONDS);

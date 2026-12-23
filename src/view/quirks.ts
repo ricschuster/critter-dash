@@ -455,6 +455,8 @@ export interface QuirkPlayer {
   /** Starts a joke on this critter; unknown ids do nothing. */
   play(id: string): void;
   update(dt: number): void;
+  /** Size of the props; 1 is usual. */
+  resize(size: number): void;
   stop(): void;
   readonly playing: boolean;
 }
@@ -481,6 +483,7 @@ export function createQuirkPlayer(
       return joke !== null;
     },
     stop,
+    resize: (size) => group.scale.setScalar(size),
     play(id) {
       const next = JOKES[id];
       if (!next) return;

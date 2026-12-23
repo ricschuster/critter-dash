@@ -35,13 +35,14 @@ export interface PhaseShot {
 }
 /**
  * The shot by path phase. Water sits lower and turns less, so the far
- * shore shows at the top of the frame across a long pool.
+ * shore shows at the top of the frame across a long pool. A wall is seen from
+ * nearly straight behind: so it stands up, and the lanes stay side by side.
  */
 export const PHASE_SHOTS: Record<Phase, PhaseShot> = {
   run: { distance: 16, pitch: BASE_PITCH, yaw: BASE_YAW },
   swim: { distance: 15, pitch: 38 * DEG, yaw: 22 * DEG },
-  climbUp: { distance: 14.5, pitch: BASE_PITCH, yaw: BASE_YAW },
-  lip: { distance: 14.5, pitch: BASE_PITCH, yaw: BASE_YAW },
+  climbUp: { distance: 15.5, pitch: 14 * DEG, yaw: 17 * DEG },
+  lip: { distance: 14.5, pitch: 40 * DEG, yaw: 28 * DEG },
   glide: { distance: 16, pitch: 52 * DEG, yaw: BASE_YAW },
 };
 /** Usual distance to your critter (metres). */
@@ -75,6 +76,9 @@ export const BLEND_PULL = 2.5;
 /** Easing time constants (seconds). */
 const ZOOM_TAU = 0.7;
 const YAW_TAU = 1.2;
+/** From the look down of one section to that of the next. */
+const TILT_TAU = 0.45;
+/** Quick, as something hides your critter; slow on the way back. */
 const PITCH_RISE_TAU = 0.15;
 const PITCH_FALL_TAU = 0.8;
 const HEIGHT_TAU = 0.25;
@@ -188,9 +192,10 @@ export const CAMERA_SIDE = 1;
 /** Shot wanted at path distance `dist` (before easing and crest clearing). */
 export function planShot(path: TrackPath, dist: number, side: 1 | -1): Shot {
   const here = path.pointAt(dist);
-  // Water a little ahead takes over early; otherwise the phase here.
+  // Water or a wall a little ahead takes over early; otherwise the phase here.
   const ahead = path.pointAt(Math.min(path.length, dist + 2)).phase;
-  const phase = ahead === "swim" ? ahead : here.phase;
+  const early = ahead === "swim" || ahead === "climbUp";
+  const phase = early ? ahead : here.phase;
   const base = PHASE_SHOTS[phase];
   const top = phase === "run" && here.y > 1 ? TOP_EXTRA : 0;
   const drift = Math.sin(here.sectionIndex * 2.4) * YAW_DRIFT;
@@ -344,6 +349,8 @@ export function createRaceCamera(
   let dist = RUN_DISTANCE;
   let yaw = BASE_YAW;
   let pitch = BASE_PITCH;
+  /** Look down of the section, before anything in the way. */
+  let tilt = BASE_PITCH;
   let y = 0;
   let company = ALONE;
   let near = false;
@@ -365,7 +372,14 @@ export function createRaceCamera(
       if (camera.aspect < NARROW_ASPECT) plan.distance *= NARROW_PULL;
       const wantCloser = time < CLOSER_FROM ? 1 : CLOSER;
       closer = first ? wantCloser : ease(closer, wantCloser, dt, CLOSER_TAU);
-      const wantPitch = planPitch(path, f.dist, f.x, plan, surfaceAt);
+      tilt = first ? plan.pitch : ease(tilt, plan.pitch, dt, TILT_TAU);
+      const wantPitch = planPitch(
+        path,
+        f.dist,
+        f.x,
+        { ...plan, pitch: tilt },
+        surfaceAt,
+      );
       if (first) {
         dist = plan.distance;
         yaw = plan.yaw;

@@ -8,6 +8,7 @@ import type { Focus } from "./cameraDirector";
 import { KICK_POWER } from "./cameraKick";
 import { createPusher } from "./cameraPush";
 import {
+  CRITTER_MID,
   CRITTER_TOP,
   type CritterModel,
   createCritterModel,
@@ -15,7 +16,7 @@ import {
 } from "./critterModels";
 import type { Effects } from "./effects";
 import { stackUp } from "./family";
-import { runOut } from "./finishSwing";
+import { inTheWay, runOn, runOut } from "./finishSwing";
 import {
   createGadgetModel,
   createSpeedLines,
@@ -68,12 +69,24 @@ const ARROW_UNTIL = 3;
 /** It is back while a rival is this near, and until it is that far (metres). */
 const ARROW_IN = 1.9;
 const ARROW_OUT = 2.7;
+/**
+ * On a wall, where all are close together, a rival, its gadget and its jokes
+ * are this much smaller, so that yours stands out.
+ */
+const ON_WALL = { critter: 0.14, gadget: 0.22, joke: 0.35 };
+/** Seconds to shrink and to grow back. */
+const WALL_TAU = 0.25;
 /** Yours is this much larger in a quirk or a dash. */
 const PUFFED_UP = 0.18;
 /** Seconds from one cheer at the finish to the next. */
 const PARTY_EVERY = 1.9;
 /** The last stretch: this many metres before the line. */
 const LAST_METRES = 24;
+/** How fast its legs go when it runs on for the close-up (m/s). */
+const RUN_ON_SPEED = 5;
+/** In the close-up no head, at this height, is this near to the camera. */
+const HEADS = 2.4;
+const HEAD_ROOM = 4.2;
 /** Seconds the crowd stays wild. */
 const GLEE = 2.2;
 
@@ -82,13 +95,13 @@ const ASIDE = 0.65;
 /** How far before the edge it stops. */
 const BEFORE_EDGE = 0.4;
 /**
- * Where the rest of your team cheers, x and z from you: a row beyond the
- * finish line, as the race camera sees it.
+ * Where the rest of your team cheers, x and z from you: beside and behind, as
+ * the camera of the close-up passes on the other side and ends in front.
  */
 const CHEERS: readonly (readonly [number, number])[] = [
-  [-2, -0.4],
-  [-0.9, -1.45],
-  [0.3, -2.4],
+  [-1.7, -0.3],
+  [-2.2, 1.1],
+  [-0.7, 1.7],
 ];
 /** Seconds between one friend's cheer and the next one's. */
 const CHEER_STEP = 0.2;
@@ -114,6 +127,8 @@ interface Lane {
   members: Member[];
   active: Member;
   legs: Leg[];
+  /** 1 on a wall, eased; always 0 for you and the family. */
+  wall: number;
 }
 
 /** A family player, with the arrow and name over their critter. */
@@ -201,6 +216,8 @@ export class RacePlayer {
   private readonly dashTrail = new Group();
   private perfect = false;
   private rivalLane: number | null = null;
+  /** Whom the close-up at the finish is for, and since when (seconds). */
+  private hero: { lane: number; since: number } | null = null;
   private perkedAt = Number.NEGATIVE_INFINITY;
   /** Gadget uses and quirks in time order, and how many have been shown. */
   private events: ShowEvent[] = [];
@@ -235,7 +252,13 @@ export class RacePlayer {
             greeted: false,
           };
         });
-        return { root, members, active: members[0] as Member, legs: [] };
+        return {
+          root,
+          members,
+          active: members[0] as Member,
+          legs: [],
+          wall: 0,
+        };
       });
     const own = players.find((p) => p.lane === mine);
     this.marker = createMarker(own?.colour);
@@ -342,6 +365,7 @@ export class RacePlayer {
     this.events = showEvents(result);
     this.shown = 0;
     this.rivalLane = null;
+    this.hero = null;
     this.phases.length = 0;
     this.cheered.clear();
     this.sinceBoost = Number.POSITIVE_INFINITY;
@@ -511,12 +535,29 @@ export class RacePlayer {
     });
   }
 
-  /** Hide rivals closer than `near` metres to the camera (never your own). */
+  /** The close-up of this lane is `since` seconds on: it runs out of the row. */
+  closeUp(lane: number, since: number): void {
+    this.hero = { lane, since };
+  }
+
+  /**
+   * Hides rivals closer than `near` metres to the camera, and in the close-up
+   * whoever would stand before its hero. Never your own, or the hero.
+   */
   hideNear(camera: Vector3, near: number): void {
+    const hero = this.hero?.lane;
+    const face = hero === undefined ? null : this.spotOf(hero);
+    if (face) spot.set(face.x, face.y + CRITTER_MID, face.z);
+    const stands = (p: Vector3) =>
+      face !== null &&
+      (inTheWay(camera, spot, p) ||
+        Math.hypot(p.x - camera.x, p.y + HEADS - camera.y, p.z - camera.z) <
+          HEAD_ROOM);
     this.lanes.forEach(({ root }, lane) => {
+      const p = root.position;
       root.visible =
-        lane === this.mine ||
-        root.position.distanceToSquared(camera) >= near * near;
+        lane === (hero ?? this.mine) ||
+        (p.distanceToSquared(camera) >= near * near && !stands(p));
     });
   }
 
@@ -531,7 +572,9 @@ export class RacePlayer {
         this.result && this.runsOut(i)
           ? this.time - racerFor(this.result, i).finishTime
           : 0;
-      const on = runOut(past);
+      const further = this.hero?.lane === i ? this.hero.since : 0;
+      const on = runOut(past) + runOn(further);
+      const runs = further > 0 && runOn(further + 0.1) > runOn(further);
       lane.root.position.set(laneX(i), p.y, p.z - on);
 
       const at = legIndex(lane.legs, this.time);
@@ -545,18 +588,24 @@ export class RacePlayer {
       for (const m of lane.members) m.model.root.visible = false;
 
       const { model } = lane.active;
+      const climbing = p.phase === "climbUp" && !this.isOurs(i);
+      const ease = this.frozenAt === null ? 1 - Math.exp(-dt / WALL_TAU) : 1;
+      lane.wall += (Number(climbing) - lane.wall) * ease;
+      const small = (share: number) => 1 - share * lane.wall;
+
       const hop = arriving(age);
       model.root.visible = true;
       model.root.position.set(0, hop.up, 0);
       const puff = i === this.mine ? 1 + PUFFED_UP * this.big : 1;
-      model.root.scale.setScalar(hop.scale * puff);
+      model.root.scale.setScalar(hop.scale * puff * small(ON_WALL.critter));
       this.wear(i, model);
       const kit = this.kits[i];
       if (kit) {
         const works = segment?.gadgetActive ?? false;
         kit.gadget.setActive(works);
         kit.gadget.update(dt);
-        kit.lines.update(dt, works);
+        kit.gadget.object.scale.setScalar(small(ON_WALL.gadget));
+        kit.lines.update(dt, works && !climbing);
       }
       if (i === this.mine) {
         const lines = this.dashLines;
@@ -573,7 +622,13 @@ export class RacePlayer {
           );
         }
       }
-      model.update(dt, on ? "run" : p.phase, on ? 0 : p.pitch, speed);
+      model.update(
+        dt,
+        on ? "run" : p.phase,
+        on ? 0 : p.pitch,
+        runs ? RUN_ON_SPEED : speed,
+      );
+      lane.active.quirks.resize(small(ON_WALL.joke));
       lane.active.quirks.update(dt);
       this.leavers(lane, at, i, dt);
       this.cheerers(lane, i, dt);
@@ -594,6 +649,11 @@ export class RacePlayer {
 
   private runsOut(lane: number): boolean {
     if (this.frozenAt !== null || isCalm()) return false;
+    return this.isOurs(lane);
+  }
+
+  /** You, or one of the family. */
+  private isOurs(lane: number): boolean {
     return lane === this.mine || this.marks.some((m) => m.lane === lane);
   }
 
@@ -702,6 +762,7 @@ export class RacePlayer {
     const root = this.lanes[lane]?.root.position;
     const kit = this.kits[lane];
     if (!root || !kit) return;
+    const climbs = this.phases[lane] === "climbUp";
     if (lane === this.mine) {
       this.sinceBoost = 0;
       this.boostPower = KICK_POWER.gadget;
@@ -709,7 +770,7 @@ export class RacePlayer {
     this.effects?.burst(
       "sparkle",
       { x: root.x, y: root.y + 0.9, z: root.z + 0.3 },
-      lane === this.mine ? 24 : 12,
+      lane === this.mine ? 24 : climbs ? 4 : 12,
       kit.colour,
     );
   }

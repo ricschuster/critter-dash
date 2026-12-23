@@ -3,6 +3,7 @@ import { findSpecies, power, TERRAINS, validateCritter } from "./critters";
 import { GADGETS, gadgetAtLevel, TIER_INFO, type Tier } from "./gadgets";
 import { sectionType } from "./sections";
 import { trackRefSeconds, validateTrack } from "./tracks";
+import { type StandIn, withoutTwins } from "./twins";
 import type {
   Critter,
   Entry,
@@ -68,6 +69,8 @@ interface CupSpec {
   /** Rival gadgets: tier and level, one per rival. */
   kit: readonly (readonly [Tier, number])[];
   rivals: readonly RivalSpec[];
+  /** Of the other species: they step in for a twin of the player's critter. */
+  spares: readonly RivalSpec[];
   tracks: readonly TrackSpec[];
 }
 
@@ -110,6 +113,11 @@ const SPECS: readonly CupSpec[] = [
       rival("Pippin", "flying-squirrel", "#9aa7c7"),
       rival("Tansy", "hare", "#d8bd8a"),
       rival("Mossy", "otter", "#5f6b4a"),
+    ],
+    spares: [
+      rival("Thistle", "goat", "#cbbf9a"),
+      rival("Sorrel", "red-panda", "#b8563a"),
+      rival("Skylark", "puffin", "#46566b"),
     ],
     tracks: [
       race(
@@ -160,6 +168,11 @@ const SPECS: readonly CupSpec[] = [
       rival("Marina", "puffin", "#37566e"),
       rival("Pebble", "goat", "#b9b4a8"),
     ],
+    spares: [
+      rival("Dune", "hare", "#d9b98c"),
+      rival("Starfish", "red-panda", "#cf6a4e"),
+      rival("Breezy", "flying-squirrel", "#8fb0c4"),
+    ],
     tracks: [
       race(
         "shell-shore",
@@ -205,6 +218,11 @@ const SPECS: readonly CupSpec[] = [
       rival("Conker", "red-panda", "#a83f2a"),
       rival("Nutmeg", "fox", "#c96f2b"),
       rival("Willow", "otter", "#8a7a5c"),
+    ],
+    spares: [
+      rival("Twiggy", "beaver", "#7a4a2c"),
+      rival("Barley", "goat", "#cdb58a"),
+      rival("Sloe", "puffin", "#4a3f5c"),
     ],
     tracks: [
       race(
@@ -257,6 +275,11 @@ const SPECS: readonly CupSpec[] = [
       rival("Juniper", "red-panda", "#8e4b3a"),
       rival("Sage", "flying-squirrel", "#8d9c82"),
     ],
+    spares: [
+      rival("Umber", "beaver", "#8a5236"),
+      rival("Cobble", "otter", "#96705a"),
+      rival("Flint", "puffin", "#4d4a55"),
+    ],
     tracks: [
       race(
         "mesa-circuit",
@@ -302,6 +325,11 @@ const SPECS: readonly CupSpec[] = [
       rival("Mitten", "red-panda", "#b25563"),
       rival("Frosty", "otter", "#8b95a5"),
       rival("Aurora", "hare", "#e9eef2"),
+    ],
+    spares: [
+      rival("Timber", "beaver", "#7d6252"),
+      rival("Nippy", "fox", "#dfe6ec"),
+      rival("Drifty", "flying-squirrel", "#a9c0d6"),
     ],
     tracks: [
       race(
@@ -353,6 +381,11 @@ const SPECS: readonly CupSpec[] = [
       rival("Orion", "red-panda", "#7a3b6e"),
       rival("Nova", "fox", "#d0607a"),
       rival("Dusk", "beaver", "#4a3f55"),
+    ],
+    spares: [
+      rival("Eclipse", "otter", "#5b5478"),
+      rival("Misty", "hare", "#a7a3c9"),
+      rival("Zodiac", "goat", "#b9b2d6"),
     ],
     tracks: [
       race(
@@ -418,6 +451,9 @@ export function leanedStats(
   };
 }
 
+const rivalId = (cup: CupSpec, name: string): string =>
+  `${cup.id}-${name.toLowerCase()}`;
+
 function rivalCritter(
   cup: CupSpec,
   spec: RivalSpec,
@@ -427,7 +463,7 @@ function rivalCritter(
   const species = findSpecies(spec.speciesId);
   if (!species) throw new Error(`Unknown species ${spec.speciesId}`);
   return {
-    id: `${cup.id}-${spec.name.toLowerCase()}`,
+    id: rivalId(cup, spec.name),
     name: spec.name,
     speciesId: spec.speciesId,
     colour: spec.colour,
@@ -519,8 +555,37 @@ function buildCup(spec: CupSpec): Cup {
 
 export const CUPS: readonly Cup[] = SPECS.map(buildCup);
 
+/** All who can step in for a twin: the cups' spares, then their rivals. */
+export const STAND_INS: readonly StandIn[] = (["spares", "rivals"] as const)
+  .flatMap((list) => SPECS.map((cup) => ({ cup, list: cup[list] })))
+  .flatMap(({ cup, list }) =>
+    list.map(({ name, speciesId, colour }) => ({
+      critter: { id: rivalId(cup, name), name, speciesId, colour },
+      theme: cup.theme,
+    })),
+  );
+
 /** The rivals' gadget tiers and levels in each cup, one per rival. */
 export const CUP_KITS: readonly CupSpec["kit"][] = SPECS.map((s) => s.kit);
+
+/** The rivals of a cup race for this critter: none is of its species. */
+export function cupRivals(
+  cupIndex: number,
+  raceIndex: number,
+  mine: Pick<Critter, "speciesId" | "name">,
+): CupRace["rivals"] {
+  const cup = CUPS[cupIndex];
+  const cupRace = cup?.races[raceIndex];
+  if (!cup || !cupRace) throw new Error(`No race ${cupIndex}/${raceIndex}`);
+  return withoutTwins(
+    cupRace.rivals,
+    [mine.speciesId],
+    STAND_INS,
+    cup.theme,
+    cup.ceiling,
+    [mine.name],
+  );
+}
 
 /** The player in PLAYER_LANE (stats clamped to the ceiling), rivals around. */
 export function cupRaceInput(
@@ -535,7 +600,8 @@ export function cupRaceInput(
   if (!cup || !cupRace) throw new Error(`No race ${cupIndex}/${raceIndex}`);
   const stats = { ...playerCritter.stats };
   for (const t of TERRAINS) stats[t] = Math.min(stats[t], cup.ceiling);
-  const entries: Entry[] = cupRace.rivals.map((r, i) => ({
+  const rivals = cupRivals(cupIndex, raceIndex, playerCritter);
+  const entries: Entry[] = rivals.map((r, i) => ({
     ...r,
     lane: i < PLAYER_LANE ? i : i + 1,
   }));

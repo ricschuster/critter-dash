@@ -50,6 +50,8 @@ export interface EffectsOptions {
   capacity?: number;
   /** Colour of running dust, from the theme. */
   dust?: number;
+  /** Nearer to the camera than this they shrink away, to hide nobody (metres). */
+  clear?: number;
 }
 
 /** Shape numbers in the fragment shader. */
@@ -285,11 +287,12 @@ export function createEffects(opts: EffectsOptions = {}): Effects {
     transparent: true,
     depthWrite: false,
     toneMapped: false,
-    uniforms: { uPixels: pixels },
+    uniforms: { uPixels: pixels, uClear: { value: opts.clear ?? 0 } },
     vertexShader: `
 attribute vec4 aColor;
 attribute vec3 aLook;
 uniform float uPixels;
+uniform float uClear;
 varying vec4 vColor;
 varying vec2 vLook;
 void main() {
@@ -298,6 +301,7 @@ void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
   gl_PointSize = aColor.a > 0.0 ? aLook.x * uPixels / max(0.5, -mv.z) : 0.0;
+  if (uClear > 0.0) gl_PointSize *= smoothstep(0.5, 1.0, -mv.z / uClear);
 }`,
     fragmentShader: `
 varying vec4 vColor;

@@ -110,7 +110,7 @@ export function createScene(
     clouds: world.gapClouds,
     fog: opts.cam !== "side",
   });
-  const effects = createEffects({ dust: theme.dust });
+  const effects = createEffects({ dust: theme.dust, clear: 4.5 });
   scene.add(effects.object);
   const weather = createWeather(rule, path);
   if (weather) scene.add(weather.object);
@@ -169,9 +169,7 @@ export function createScene(
     race ??
     (opts.cam === "side" ? createSideCamera(path) : createStartCamera());
 
-  const fly = race
-    ? createStartFlyover(at(path.points, path.points.length - 1).z)
-    : null;
+  const fly = race ? createStartFlyover(path.points) : null;
   const blendCam = new PerspectiveCamera(RACE_VFOV, 1, 0.1, 600);
   let stage: SceneStage = "waiting";
   /** Seconds since the tap; runs on past "Go!" until "Go!" has shown. */
@@ -274,6 +272,7 @@ export function createScene(
       swing = { t: 0, lane, from: { x, y, z, ...aim } };
     }
     swing.t += dt;
+    player.closeUp(swing.lane, swing.t);
     const spot = player.spotOf(swing.lane);
     const p = swingPose(swing.t, swing.from, spot, camera.aspect);
     camera.position.set(p.x, p.y, p.z);

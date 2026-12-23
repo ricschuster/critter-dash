@@ -88,6 +88,8 @@ those stats, and a race simulation that turns stats into a result.
 4. **Later, maybe.** Track builder for kids to make their own tracks. Family
    rivalry, where family members' critters race each other on one device.
 
+(2026-12-23: family races on one device are built, `07_beta.md`; the track builder is not.)
+
 ## MVP scope
 
 The smallest version that proves the loop is fun:
@@ -146,5 +148,6 @@ See `docs/design/03_milestones.md` once it exists for the phased plan.
   Preact (ADR 0003).
 - **Family rivalry.** Several players with their own critters on one device,
   racing each other. Maybe later.
+  (2026-12-23: built as Family Race, `07_beta.md`.)
 - **Name check.** "Critter Dash" not yet checked against trademarks or store
   listings; low priority for a hobby release.

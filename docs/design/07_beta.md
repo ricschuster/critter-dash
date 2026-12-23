@@ -149,6 +149,9 @@ starters.
   the owner's step.
 - Version `0.9.0-beta.1`.
 
+(2026-12-23: Pages is on, and the game is at
+<https://ricschuster.github.io/critter-dash/>. Publishing is still by hand.)
+
 ## Contracts
 
 ```ts

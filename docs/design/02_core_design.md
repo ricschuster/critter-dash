@@ -183,6 +183,7 @@ you did not win.
 **Settled:** one profile per family member on the device. A player picks their
 face on start and has their own critters, cups, coins and collection. This
 keeps family rivalry possible later.
+(2026-12-23: built as Family Race, `07_beta.md`.)
 
 ## Economy and rewards
 

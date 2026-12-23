@@ -214,7 +214,7 @@ Each package adds its results here.
 - **Hooks:** the scene sends `bump` and `golden` events, for vibration.
 
 Bots over 200 seeds, average points and stars
-(`TRAINING_BOTS=1 npx vitest run tests/unit/training.test.ts`):
+(`TRAINING_TABLE=1 npx vitest run tests/unit/training.test.ts`):
 
 | Terrain | Loose | Decent | Best |
 | --- | --- | --- | --- |

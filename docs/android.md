@@ -1,7 +1,8 @@
 # The Android app
 
 The same game as in the browser, packed into an app (ADR 0005). It plays without
-a network and keeps its saves on the device.
+a network and keeps its saves on the device. It does not ask for the internet
+permission, so it cannot send or fetch anything.
 
 ## Once on each phone or tablet
 

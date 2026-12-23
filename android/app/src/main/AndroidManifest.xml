@@ -41,6 +41,7 @@
 
     <!-- Permissions -->
 
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- No INTERNET permission on purpose: the game is served from the app's own
+         files, and without it nothing can leave the device. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

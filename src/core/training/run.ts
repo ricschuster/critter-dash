@@ -30,8 +30,12 @@ export const BUMP_IMMUNE_SECONDS = 1.5;
 export const MAGNET_RADIUS = 4;
 /** Sideways reach of the critter for picking things up. */
 export const COLLECT_REACH = 0.7;
+/** In a chase you see the acorns later, so they are easier to get. */
+const CHASE_REACH = 0.76;
 /** For a golden acorn on the easy line: it is big, and worth a whole swing. */
 const PRIZE_REACH = 1.1;
+/** With golden acorns everywhere they need not be that easy. */
+const RUSH_REACH = 0.9;
 /** Sideways size of the critter for bumping, smaller so near misses pass. */
 export const BUMP_REACH = 0.3;
 /** How far above or below the critter an acorn can be to be picked up. */
@@ -262,7 +266,13 @@ function takePickups(
       const level =
         Math.abs((p.h ?? 0) - heightAt(state, p.distance)) <= HEIGHT_REACH;
       const reach =
-        p.kind === "golden" && !p.loose ? PRIZE_REACH : COLLECT_REACH;
+        p.kind === "golden" && !p.loose
+          ? state.course.special === "rush"
+            ? RUSH_REACH
+            : PRIZE_REACH
+          : state.course.special === "chase"
+            ? CHASE_REACH
+            : COLLECT_REACH;
       if (crossed && level && Math.abs(p.x - state.x) <= reach) {
         collect(state, p, events);
       } else if (

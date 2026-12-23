@@ -71,18 +71,15 @@ export const LATER_TWISTS: Record<Terrain, readonly Piece[]> = {
       [-3, 2],
       { obstacles: [log(0.9, 10.4, 3), log(-0.9, 24, 3)] },
     ),
-    later(
-      3,
-      {
-        ...hop(
-          "hop-ball",
-          [0.4, -1.2, -1.4, -1.4, 0.2, 1.8, 2.2, 0.4, -1.4, -2.2],
-          3,
-          [2.4, 8],
-        ),
-        cones: [{ x: -1.4, distance: 16 }],
-      },
-    ),
+    later(3, {
+      ...hop(
+        "hop-ball",
+        [0.4, -1.2, -1.4, -1.4, 0.2, 1.8, 2.2, 0.4, -1.4, -2.2],
+        3,
+        [2.4, 8],
+      ),
+      cones: [{ x: -1.4, distance: 16 }],
+    }),
     later(
       4,
       cones(

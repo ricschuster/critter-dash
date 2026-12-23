@@ -81,7 +81,7 @@ const FIRST_SLOTS: readonly (readonly number[])[] = [
 /** Pieces with 10 points in every course; the golden ones come on top. */
 const FULL_PIECES = 9;
 /** Acorn pieces of a Golden Rush in which a golden acorn takes five places. */
-const RUSH_PIECES = 6;
+const RUSH_PIECES = 5;
 /** The rows that keep their acorn there, and the row of the golden one. */
 const RUSH_KEEPS = [0, 1, 2, 8, 9];
 const RUSH_ROW = 5;

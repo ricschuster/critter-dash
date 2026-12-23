@@ -63,7 +63,9 @@ for (const special of WHICH) {
         const end = kind === "best" ? a.least : a.bumps.toFixed(1);
         return `${kind} ${a.points.toFixed(1)}, ${a.stars.toFixed(2)}, ${end}, ${a.time.toFixed(1)} s`;
       });
-      console.log(`  cup ${level + 1} ${terrain.padEnd(5)} ${cells.join("  |  ")}`);
+      console.log(
+        `  cup ${level + 1} ${terrain.padEnd(5)} ${cells.join("  |  ")}`,
+      );
     }
   });
 }

@@ -4,6 +4,8 @@
  * 30 s, with more in the way and more twists. A course is worth 100 points in
  * every cup.
  */
+import type { Terrain } from "../types";
+
 export interface Growth {
   /** Times the speed of the first cup. */
   speed: number;
@@ -42,6 +44,15 @@ export type SpecialRun = (typeof SPECIAL_RUNS)[number];
 
 /** A twist to show at its simplest: the terrain's own, or the borrowed one. */
 export type Lesson = "own" | "borrowed";
+
+export type TwistKind = "pads" | "currents" | "cones" | "rings";
+
+export const TWIST_KINDS: Record<Terrain, Record<Lesson, TwistKind>> = {
+  run: { own: "pads", borrowed: "cones" },
+  swim: { own: "currents", borrowed: "pads" },
+  climb: { own: "cones", borrowed: "pads" },
+  fly: { own: "rings", borrowed: "currents" },
+};
 
 export interface CourseOptions {
   /** The highest open cup, from 0. */

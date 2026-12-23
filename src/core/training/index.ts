@@ -25,6 +25,8 @@ export {
   type Lesson,
   SPECIAL_RUNS,
   type SpecialRun,
+  TWIST_KINDS,
+  type TwistKind,
 } from "./growth";
 /** Obstacle shapes and trail sizes, for the models. */
 export {

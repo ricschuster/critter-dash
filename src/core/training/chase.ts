@@ -9,8 +9,8 @@ import { STAR_MARKS } from "./stars";
 import { leapHeight } from "./twists";
 
 /** Metres ahead at the start, and once the points for three stars are in. */
-export const CHASE_FAR = 24;
-export const CHASE_NEAR = 10;
+export const CHASE_FAR = 17;
+export const CHASE_NEAR = 12;
 
 export function chaseGap(points: number): number {
   const near = Math.min(1, points / STAR_MARKS[2]);

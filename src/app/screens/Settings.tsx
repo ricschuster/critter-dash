@@ -6,6 +6,7 @@ import { exportSave, importSave } from "../../core/saveCopy";
 import { Button, Card, Icon, type IconName, Modal, TopBar } from "../../ui/kit";
 import { isCalm, setCalm } from "../../view/calm";
 import { Hills } from "../Hills";
+import { buzz, isBuzzOn, setBuzz } from "../haptics";
 import { inApp, shareFile } from "../native";
 import type { GameStore } from "../store";
 import { themeVars } from "../themeColours";
@@ -15,6 +16,7 @@ import type { ScreenProps } from "./index";
 export function Settings({ store }: ScreenProps<"settings">) {
   const [{ music, sounds }, setSound] = useState(soundSettings);
   const [calm, setCalmNow] = useState(isCalm);
+  const [buzzes, setBuzzNow] = useState(isBuzzOn);
   /** A file just read, waiting for the word to replace the players. */
   const [found, setFound] = useState<SaveData | null>(null);
   const [note, setNote] = useState("");
@@ -41,6 +43,17 @@ export function Settings({ store }: ScreenProps<"settings">) {
             onChange={(on) => {
               setSoundSettings({ sounds: on });
               setSound(soundSettings());
+            }}
+          />
+          <Switch
+            icon="buzz"
+            label="Buzz"
+            on={buzzes}
+            onChange={(on) => {
+              setBuzz(on);
+              setBuzzNow(on);
+              // Felt at once when switched on.
+              buzz("gadget");
             }}
           />
           <Switch

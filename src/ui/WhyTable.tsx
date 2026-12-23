@@ -1,9 +1,9 @@
-/** Seconds won and lost against one rival, by terrain, and by the gadget. */
+/** Seconds won and lost against one rival, by terrain, by the gadget and by cheering. */
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import type { Why } from "../core/why";
 import { barFraction, barScale, secondsLabel } from "../view/resultsState";
-import { TerrainIcon } from "./icons";
+import { Heart, TerrainIcon } from "./icons";
 import "./why.css";
 
 export function WhyTable({
@@ -96,6 +96,33 @@ export function WhyTable({
             )}
           </span>
         </button>
+        {why.cheer && (
+          <button
+            type="button"
+            class="why-row gadget-row"
+            aria-expanded={open === "cheer"}
+            data-terrain="cheer"
+            onClick={() => toggle("cheer")}
+          >
+            <span class="kind kind-cheer">
+              <Heart size={24} />
+            </span>
+            <span class="bar-area">
+              <span class="bar-mid" />
+              <span
+                class="bar gain"
+                style={{
+                  width: `${barFraction(why.cheer.saved, scale) * 50}%`,
+                }}
+              />
+            </span>
+            <span class="why-end">
+              {open === "cheer" && (
+                <span class="secs">{secondsLabel(-why.cheer.saved)}</span>
+              )}
+            </span>
+          </button>
+        )}
       </div>
     </>
   );

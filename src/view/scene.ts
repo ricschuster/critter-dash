@@ -9,6 +9,7 @@ import { releaseCritterArt } from "./critterModels";
 import { createEffects } from "./effects";
 import { createEnvironment, setupRenderer } from "./environment";
 import { releaseGadgetArt } from "./gadgetModels";
+import { playRate } from "./photoFinish";
 import { createQuality } from "./quality";
 import {
   BLEND_PULL,
@@ -25,7 +26,13 @@ import {
 } from "./raceOptions";
 import { RacePlayer } from "./racePlayer";
 import { createRaceSounds } from "./raceSounds";
-import { createDrawReadout, overhead, trackOverhead } from "./readout";
+import {
+  createDrawReadout,
+  overhead,
+  trackOverhead,
+  trackUnderfoot,
+  underfoot,
+} from "./readout";
 import { createSideCamera, createStartCamera } from "./reviewCameras";
 import {
   COUNT_SECONDS,
@@ -56,6 +63,10 @@ export interface SceneHandle {
   setRace(result: RaceResult | null): void;
   /** Run the fly-over and countdown, then the race clock starts. */
   startCountdown(result: RaceResult): void;
+  /** The race under way goes on with another cheer dash from now on. */
+  swapResult(result: RaceResult): void;
+  /** Your critter reacts to a cheer. */
+  perk(): void;
   readonly stage: SceneStage;
   /** The race clock in seconds (frozen at `at` for review shots). */
   readonly raceTime: number;
@@ -122,13 +133,21 @@ export function createScene(
   scene.add(player.group);
 
   const race =
-    opts.cam === "chase" ? createRaceCamera(path, () => player.focus) : null;
+    opts.cam === "chase"
+      ? createRaceCamera(
+          path,
+          () => player.focus,
+          () => player.rival,
+        )
+      : null;
   const sounds = createRaceSounds(
     mine,
     theme.id,
     setup?.players?.map((p) => p.lane),
   );
+  let playing: RaceResult | null = null;
   const newRace = (result: RaceResult | null) => {
+    playing = result;
     player.setResult(result);
     race?.reset();
     sounds.reset(result);
@@ -180,6 +199,12 @@ export function createScene(
       blendTime = 0;
       stage = "countdown";
     },
+    swapResult(result) {
+      playing = result;
+      player.swapResult(result);
+      sounds.swap(result);
+    },
+    perk: () => player.perk(),
     get stage() {
       return stage;
     },
@@ -204,6 +229,7 @@ export function createScene(
       renderer.setAnimationLoop(null);
       sounds.stop();
       overhead.shown = false;
+      underfoot.shown = false;
       window.removeEventListener("resize", resize);
       effects.dispose();
       player.dispose();
@@ -223,7 +249,11 @@ export function createScene(
   let last = -1;
   renderer.setAnimationLoop((now: number) => {
     const real = last < 0 ? 0 : Math.min((now - last) / 1000, 0.1);
-    const dt = real * (setup?.speed ?? 1);
+    const slow =
+      playing && stage === "racing" && opts.at === null && !isCalm()
+        ? playRate(playing, mine, player.time)
+        : 1;
+    const dt = real * (setup?.speed ?? 1) * slow;
     last = now;
     quality.frame(now);
     if (stage === "countdown") {
@@ -296,6 +326,7 @@ export function createScene(
     renderer.render(scene, cam);
     draws.end(now);
     trackOverhead(player.marker, cam, player.overheadLift);
+    trackUnderfoot(player.focus, cam);
     handle.onFrame?.(now);
   });
 

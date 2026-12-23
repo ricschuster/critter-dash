@@ -62,7 +62,7 @@ interface Cue {
   id: EffectId;
 }
 
-/** Gadget, quirk and relay swap sounds of your critter, in time order. */
+/** Gadget, quirk, cheer dash and relay swap sounds of your critter, in time order. */
 function cuesFor(result: RaceResult, mine: number): Cue[] {
   const cues = [
     ...gadgetUseTimes(result, mine).map(
@@ -78,6 +78,10 @@ function cuesFor(result: RaceResult, mine: number): Cue[] {
         time: e.time,
         id: e.helpful ? "quirk-good" : "quirk-silly",
       });
+  // A dash is both: off you go, and the crowd is with you.
+  for (const e of result.events)
+    if (e.type === "cheer" && e.lane === mine)
+      cues.push({ time: e.time, id: "whoosh" }, { time: e.time, id: "cheer" });
   for (const leg of relayLegs(result, mine).slice(1))
     cues.push({ time: leg.time, id: "swap" });
   return cues.sort((a, b) => a.time - b.time);
@@ -86,6 +90,8 @@ function cuesFor(result: RaceResult, mine: number): Cue[] {
 export interface RaceSounds {
   /** New race (or none); clears what has fired and stops the last one. */
   reset(result: RaceResult | null): void;
+  /** The same race from now on with another cheer dash; nothing is repeated. */
+  swap(result: RaceResult): void;
   /** The fly-over before the countdown. */
   intro(): void;
   /** "Go!": its call and the piece start together. */
@@ -132,6 +138,12 @@ export function createRaceSounds(
       clock = 0;
       ledAt = Number.NEGATIVE_INFINITY;
       step = createStepper(theme);
+    },
+    swap(next) {
+      result = next;
+      // What has been heard is the same in both, so the count still fits.
+      cues = cuesFor(next, mine);
+      preloadStinger(finishStinger(next, mine, family));
     },
     intro() {
       preloadMusic(piece);

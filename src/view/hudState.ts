@@ -4,7 +4,9 @@ import type { Tier } from "../core/gadgets";
 import { sectionType } from "../core/sections";
 import { GADGET_FEST, positionAt } from "../core/simulation";
 import type { RaceResult, SectionKind } from "../core/types";
+import { photoSpan } from "./photoFinish";
 import { friendFor, sectionAt, type TeamSlot, teamRow } from "./relay";
+import { nearestRival } from "./rival";
 
 export interface HudGadget {
   id: string;
@@ -41,6 +43,14 @@ export interface HudSection {
   frac1: number;
 }
 
+/** The nearest rival: its face comes from the racer in this lane. */
+export interface HudRival {
+  lane: number;
+  ahead: boolean;
+  /** Seconds between you. */
+  gap: number;
+}
+
 export interface HudState {
   /** 1 to 6. */
   place: number;
@@ -49,6 +59,10 @@ export interface HudState {
   gadget: HudGadget | null;
   racers: HudRacer[];
   sections: HudSection[];
+  /** Null before "Go!" and once you are home. */
+  rival: HudRival | null;
+  /** You have just crossed the line in a photo finish. */
+  photo: boolean;
   /** Your relay team, the racing friend lit; null without a team. */
   team: TeamSlot[] | null;
 }
@@ -70,6 +84,8 @@ export function hudState(
   mine: number,
   time: number,
   players: readonly { lane: number; colour: string }[] = [],
+  /** The rival's lane shown until now (see nearestRival). */
+  keep: number | null = null,
 ): HudState {
   const me = result.racers.find((r) => r.lane === mine);
   if (!me) throw new Error(`no racer in lane ${mine}`);
@@ -158,12 +174,19 @@ export function hudState(
     };
   });
 
+  const near = nearestRival(result, mine, time, keep);
   return {
     place,
     finished,
     gadget,
     racers,
     sections: hudSections(result),
+    rival: near && {
+      lane: near.lane,
+      ahead: near.metres > 0,
+      gap: near.seconds,
+    },
+    photo: finished && photoSpan(result, mine) !== null,
     team: entry ? teamRow(entry, terrainOf(mine)) : null,
   };
 }

@@ -29,6 +29,7 @@ import {
   legIndex,
   relayLegs,
 } from "./relay";
+import { nearestRival } from "./rival";
 import { laneX, type Phase, type TrackPath } from "./trackPath";
 
 /** Seconds the finished racers stay on screen before the race counts as done. */
@@ -39,7 +40,19 @@ const FROZEN_QUIRK = 1.4;
 /** A swap this recent still gets its hop and sparkle. */
 const HOP_REACT = 0.3;
 
-type ShowEvent = Extract<RaceEvent, { type: "gadgetFire" | "quirk" }>;
+type ShowEvent = Extract<RaceEvent, { type: "gadgetFire" | "quirk" | "cheer" }>;
+
+function showEvents(result: RaceResult | null): ShowEvent[] {
+  return (result?.events ?? []).filter(
+    (e): e is ShowEvent =>
+      e.type === "gadgetFire" || e.type === "quirk" || e.type === "cheer",
+  );
+}
+
+/** Colour of the burst at a cheer dash. */
+const DASH_COLOUR = 0xff7fb0;
+/** Seconds between two hops for your cheering. */
+const PERK_EVERY = 0.8;
 
 /** How far to the side the friend who has done its part steps (metres). */
 const ASIDE = 0.65;
@@ -122,6 +135,8 @@ export class RacePlayer {
   hold = false;
   /** Where your critter is, for the camera and the sun. */
   readonly focus: Focus = { x: 0, y: 0, z: 0, dist: 0 };
+  /** The rival nearest to you, for the camera; null when there is none. */
+  rival: Focus | null = null;
   /** Path phase under your critter, for sound triggers. */
   phase: Phase = "run";
 
@@ -131,7 +146,7 @@ export class RacePlayer {
   /** The arrow over your critter. */
   readonly marker: ReturnType<typeof createMarker>;
   private readonly marks: Mark[] = [];
-  /** Seconds since your gadget last fired, on the clock of the picture. */
+  /** Seconds since your gadget or a cheer dash last fired, on the clock of the picture. */
   sinceBoost = Number.POSITIVE_INFINITY;
   private clock = 0;
   private readonly phases: Phase[] = [];
@@ -141,6 +156,10 @@ export class RacePlayer {
   private sinceFinish = 0;
   private waves = 0;
   private readonly kits: (Kit | null)[] = [];
+  /** Streaks behind you during a cheer dash. */
+  private readonly dashLines = createSpeedLines("sunburst");
+  private rivalLane: number | null = null;
+  private perkedAt = Number.NEGATIVE_INFINITY;
   /** Gadget uses and quirks in time order, and how many have been shown. */
   private events: ShowEvent[] = [];
   private shown = 0;
@@ -255,16 +274,36 @@ export class RacePlayer {
         m.greeted = false;
       }
     });
-    this.events = (result?.events ?? []).filter(
-      (e): e is ShowEvent => e.type === "gadgetFire" || e.type === "quirk",
-    );
+    this.events = showEvents(result);
     this.shown = 0;
+    this.rivalLane = null;
     this.phases.length = 0;
     this.cheered.clear();
     this.sinceBoost = Number.POSITIVE_INFINITY;
     this.waves = 0;
     this.effects?.clear();
     this.time = result && this.frozenAt !== null ? this.frozenAt : 0;
+  }
+
+  /**
+   * The race under way, solved again with a cheer dash that starts now or later.
+   * Up to now both are the same, so what has been shown is not shown again.
+   */
+  swapResult(result: RaceResult): void {
+    this.result = result;
+    this.events = showEvents(result);
+    this.lanes.forEach((lane, i) => {
+      lane.legs = relayLegs(result, i);
+    });
+  }
+
+  /** Your critter hears you: a happy hop, not at every tap. */
+  perk(): void {
+    if (!this.result || this.clock - this.perkedAt < PERK_EVERY) return;
+    // At home it is busy with its own party.
+    if (this.time >= racerFor(this.result, this.mine).finishTime) return;
+    this.perkedAt = this.clock;
+    this.lanes[this.mine]?.active.model.react("hop");
   }
 
   /** True once every racer is over the line (never when the clock is frozen). */
@@ -390,6 +429,11 @@ export class RacePlayer {
         kit.gadget.update(dt);
         kit.lines.update(dt, on);
       }
+      if (i === this.mine) {
+        const lines = this.dashLines;
+        if (lines.object.parent !== model.stage) model.stage.add(lines.object);
+        lines.update(dt, segment?.cheering ?? false);
+      }
       model.update(dt, p.phase, p.pitch, speed);
       lane.active.quirks.update(dt);
       this.leavers(lane, at, i, dt);
@@ -405,7 +449,19 @@ export class RacePlayer {
         this.phase = p.phase;
       }
     });
+    this.followRival();
     this.showEvents();
+  }
+
+  private followRival(): void {
+    const near =
+      this.result &&
+      nearestRival(this.result, this.mine, this.time, this.rivalLane);
+    this.rivalLane = near?.lane ?? null;
+    const p = near && this.lanes[near.lane]?.root.position;
+    this.rival = p
+      ? { x: p.x, y: p.y, z: p.z, dist: this.focus.dist + near.metres }
+      : null;
   }
 
   /** The next friend hops in. */
@@ -485,6 +541,7 @@ export class RacePlayer {
       const old = this.frozenAt !== null && this.time - e.time > FROZEN_QUIRK;
       if (old) continue;
       if (e.type === "quirk") this.lanes[e.lane]?.active.quirks.play(e.quirkId);
+      else if (e.type === "cheer") this.dash(e.lane);
       else this.boost(e.lane);
     }
   }
@@ -501,6 +558,19 @@ export class RacePlayer {
       lane === this.mine ? 24 : 12,
       kit.colour,
     );
+  }
+
+  /** Off it goes: a leap, a burst of pink and gold, a push of the camera. */
+  private dash(lane: number): void {
+    const l = this.lanes[lane];
+    if (!l) return;
+    if (lane === this.mine) this.sinceBoost = 0;
+    this.perkedAt = this.clock;
+    l.active.model.react("leap");
+    const p = l.root.position;
+    const at = { x: p.x, y: p.y + 0.9, z: p.z + 0.3 };
+    this.effects?.burst("sparkle", at, 22, DASH_COLOUR);
+    this.effects?.burst("sparkle", at, 14);
   }
 
   /** Dust, splashes, wakes and your finish confetti. */

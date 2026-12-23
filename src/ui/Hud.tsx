@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { play } from "../audio/effects";
 import { isSilent, toggleSilence } from "../audio/mixer";
 import type { RaceResult, SectionKind } from "../core/types";
+import { isCalm } from "../view/calm";
 import {
   type HudGadget,
   type HudRacer,
+  type HudRival,
   type HudState,
   hudState,
   ordinal,
@@ -40,6 +42,10 @@ function signature(s: HudState): string {
     s.finished ? 1 : 0,
     g ? `${g.used}${g.active ? "a" : ""}${Math.ceil(g.left * BAR_STEPS)}` : "-",
     ...s.racers.map((r) => `${Math.round(r.frac / DOT_STEP)}${r.speciesId}`),
+    s.rival
+      ? `${s.rival.lane}${s.rival.ahead ? "a" : "b"}${s.rival.gap.toFixed(1)}`
+      : "-",
+    s.photo ? 1 : 0,
     s.team?.findIndex((t) => t.on) ?? -1,
   ].join(",");
 }
@@ -153,6 +159,32 @@ function Runner({ racer: r }: { racer: HudRacer }) {
   );
 }
 
+/** Who is nearest, and how far: the arrow up is a rival ahead of you. */
+function GapChip({ rival, racer }: { rival: HudRival; racer: HudRacer }) {
+  return (
+    <div class={`gap-chip${rival.ahead ? " ahead" : ""}`}>
+      <span
+        class={`gap-face${racer.ring ? " ringed" : ""}`}
+        style={{ "--fur": racer.colour, "--ring": racer.ring }}
+      >
+        <Face
+          speciesId={racer.speciesId}
+          colour={racer.colour}
+          hat={racer.hat}
+        />
+      </span>
+      <svg viewBox="0 0 12 12" width="13" height="13" aria-hidden="true">
+        <title>{rival.ahead ? "Ahead" : "Behind"}</title>
+        <path
+          d={rival.ahead ? "M6 1 11.500 10.500H.5z" : "M6 11 .5 1.500h11z"}
+          fill="#fff"
+        />
+      </svg>
+      {rival.gap.toFixed(1)} s
+    </div>
+  );
+}
+
 /** Your relay team in terrain order, the friend who races now lit. */
 function TeamRow({ team }: { team: TeamSlot[] }) {
   return (
@@ -176,10 +208,12 @@ export function Hud({ result, mine, players, getTime, subscribe }: HudProps) {
   );
   const [muted, setMutedState] = useState(isSilent);
   const sig = useRef(signature(state));
+  const nearest = useRef<number | null>(null);
 
   useEffect(() => {
     const tick = () => {
-      const next = hudState(result, mine, getTime(), players);
+      const next = hudState(result, mine, getTime(), players, nearest.current);
+      nearest.current = next.rival?.lane ?? null;
       const s = signature(next);
       if (s === sig.current) return;
       sig.current = s;
@@ -190,6 +224,8 @@ export function Hud({ result, mine, players, getTime, subscribe }: HudProps) {
   }, [result, mine, players, getTime, subscribe]);
 
   const g = state.gadget;
+  const rival = state.rival;
+  const beside = rival && state.racers.find((r) => r.lane === rival.lane);
   const placeClass = state.place <= 3 ? `p${state.place}` : "p0";
   const [, number, suffix] = ordinal(state.place).match(/^(\d+)(.*)$/) ?? [];
   return (
@@ -216,13 +252,17 @@ export function Hud({ result, mine, players, getTime, subscribe }: HudProps) {
           </div>
         )}
       </div>
+      {rival && beside && <GapChip rival={rival} racer={beside} />}
+      {state.photo && !isCalm() && <div class="photo">Photo finish!</div>}
       {g?.active && <Boost gadget={g} key={g.used} />}
       <button
         type="button"
         class="sound"
         aria-label="Sound"
         aria-pressed={muted}
-        onClick={() => {
+        onClick={(e) => {
+          // After a tap the space bar is for cheering again.
+          if (e.detail > 0) e.currentTarget.blur();
           toggleSilence();
           setMutedState(isSilent());
           play("toggle-on");

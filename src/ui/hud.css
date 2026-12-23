@@ -479,3 +479,86 @@
     height: 14px;
   }
 }
+
+/* The nearest rival and the seconds between you, under the place. */
+.gap-chip {
+  position: absolute;
+  top: calc(var(--pad-t) + clamp(72px, 21vmin, 132px) + 14px);
+  left: var(--pad-l);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 38px;
+  padding: 0 12px 0 4px;
+  border: 3px solid #fff;
+  border-radius: 22px;
+  box-sizing: border-box;
+  background: #2f9d55;
+  color: #fff;
+  font:
+    900 19px var(--font, system-ui),
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 3px 0 rgba(59, 47, 74, 0.4);
+}
+.gap-chip.ahead {
+  background: #d9503f;
+}
+.gap-face {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--fur) 45%, #fff);
+}
+.gap-face.ringed {
+  box-shadow: 0 0 0 3px var(--ring);
+}
+
+.photo {
+  position: absolute;
+  top: 34%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font:
+    900 clamp(34px, 9vmin, 64px) var(--font, system-ui),
+    sans-serif;
+  color: #fff;
+  text-shadow:
+    3px 0 0 #3b2f4a,
+    -3px 0 0 #3b2f4a,
+    0 3px 0 #3b2f4a,
+    0 -3px 0 #3b2f4a,
+    0 7px 0 rgba(59, 47, 74, 0.5);
+  animation: photo-in 1.8s ease-out both;
+}
+/* The flash of the camera. */
+.photo::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  animation: photo-flash 0.35s ease-out;
+}
+@keyframes photo-flash {
+  from {
+    opacity: 0.6;
+  }
+}
+@keyframes photo-in {
+  0% {
+    transform: scale(0.4);
+  }
+  15% {
+    transform: scale(1.15);
+  }
+  25%,
+  80% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

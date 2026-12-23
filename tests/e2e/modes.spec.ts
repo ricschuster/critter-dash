@@ -142,6 +142,8 @@ test("the race menu is readable on a sideways phone", async ({ page }) => {
   };
   await page.setViewportSize({ width: 640, height: 360 });
   await start(page, [mia({ trails, bestStreak: 128, familyWins: 999 }), ben()]);
+  // Such a streak wins the cougar, who says hello first.
+  await button(page, "Hooray!").click();
   await button(page, "Race").click();
   await onScreen(page, "races");
   await expect(page.locator(".cd-modes .cd-new-mark").nth(3)).toBeVisible();

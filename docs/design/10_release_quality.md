@@ -572,3 +572,27 @@ Aim: 8 or more in every area from a new reviewer who built none of it.
 - **Records:** the best time by track id, to a tenth. The first time on a track is no
   record, as there is nothing to beat. Wild races, relays and family races keep none.
 - `?auto&track=<id>` now finds the tracks of all cups, for example `star-rainbows-end`.
+
+### S6. Small things
+
+- **Training you can read:** acorns are yellow with a pale and a dark rim, everything to
+  avoid has a red line round it and plum or rose colours, and your own critter stands in
+  a white ring. No obstacle is orange any more: straw became a barrel, the pumpkin a
+  striped squash. The acorn in the menus is yellow too.
+- **Measured** in seven frames, as the smallest colour difference (OKLab, times 100): acorn to
+  a red fox 5 before, 16 after; fox to obstacle 1 and 17; acorn to ground 1 and 17. For a
+  red-green colour-blind player 3 and 12, 0 and 14, 1 and 14. Acorn to obstacle hardly moved
+  (7 and 7, colour-blind 6 and 7): there the line and the shape tell them apart.
+- **Cost:** 3 draw calls more on average (climbing 48 to 52, swimming 83 to 86).
+- **The spike** at the end of a climb was the last bark of the trunk, right in front of the
+  camera. The bark now ends 5 m before the line, and the camera rises over the finish arch.
+- **Sticker message:** it looks for a free place (`toastPlace.ts`) and waits when a screen has
+  none, for example the cup map or the shop on a small phone. On the results it is no
+  message but a pill with the other prizes.
+- **Shop:** it already opened on a tab with something to buy. New is the picture on the
+  Gadgets tab when you own them all.
+- **Tablets on their side** (at least 560 px high): larger track, rivals, family rows, cup map
+  and friend cards. Five relays fill their grid. A setup with few gadgets shows them large.
+- **Pools:** floats every 2 m instead of 1.25, in the colour of the water instead of red and
+  white. Bubbles 3 a second instead of 7, smaller and fainter. Rain rings are half as many
+  and half as strong. Swim training uses the same bubbles.

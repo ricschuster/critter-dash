@@ -13,6 +13,14 @@ All notable changes to this project are documented here. The format is based on
   fancy pattern and a golden name.
 - Your best time on every cup, star and trail track, and "New record!" when you beat it.
 
+### Changed
+
+- Training is easier to read: yellow acorns, a red line round what to avoid, and a ring
+  under your own critter.
+- Pools in races are calmer, and menus use the room of a tablet on its side.
+- The message for a new sticker no longer covers titles, prizes, faces or buttons.
+- No more brown spike in the picture at the end of a climb.
+
 ## [0.9.0-beta.4] - 2026-12-22
 
 ### Added

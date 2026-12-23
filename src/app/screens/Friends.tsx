@@ -93,6 +93,7 @@ export function FriendGrid(p: {
                       speciesId={speciesId}
                       colour={colourHex(speciesId, mine.colour)}
                       hat={mine.hat}
+                      wear={mine.wear}
                       pattern={looksOf(mine).includes("pattern")}
                     />
                   ) : (

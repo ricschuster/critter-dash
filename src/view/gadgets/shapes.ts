@@ -12,7 +12,6 @@ import {
   TubeGeometry,
   Vector3,
 } from "three";
-import { bead, hoop, tint, turned } from "../critters/hats";
 import { hex, mix } from "../critters/palette";
 import {
   ball,
@@ -26,6 +25,7 @@ import {
   sweep,
   type V3,
 } from "../critters/sculpt";
+import { bead, hoop, tint, turned } from "../critters/wearKit";
 
 const WHITE = hex(0xffffff);
 const INK = hex(0x24161a);

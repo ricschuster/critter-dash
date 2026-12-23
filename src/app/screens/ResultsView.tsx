@@ -167,7 +167,12 @@ export function ResultsView({
   const face = (r: RacerResult) => {
     const c = critterOf(r);
     return (
-      <CritterFace speciesId={c.speciesId} colour={c.colour} hat={c.hat} />
+      <CritterFace
+        speciesId={c.speciesId}
+        colour={c.colour}
+        hat={c.hat}
+        wear={c.wear}
+      />
     );
   };
   /** Yours, or in a family race the colour of the player. */

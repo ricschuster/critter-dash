@@ -167,6 +167,7 @@ export function EdgeFaces({
                 speciesId={critter.speciesId}
                 colour={critter.colour}
                 hat={critter.hat}
+                wear={critter.wear}
               />
             </span>
           </div>

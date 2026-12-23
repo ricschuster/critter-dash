@@ -3,9 +3,11 @@
  * renderer is shared by every portrait; `snapshot` is open to other subjects.
  * Without WebGL the answer is an empty string, never an error.
  */
+
 import {
   Box3,
   DirectionalLight,
+  DoubleSide,
   HemisphereLight,
   Matrix4,
   Mesh,
@@ -18,9 +20,11 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
+import { lookKey } from "../core/look";
+import type { Worn } from "../core/types";
 import { createCritterModel } from "./critterModels";
-import { hatGeometry } from "./critters/hats";
 import { partsFor } from "./critters/species";
+import { wearAlone } from "./critters/wear";
 import { gadgetForDisplay } from "./gadgetModels";
 import { habitatItemForDisplay } from "./habitat";
 
@@ -214,8 +218,10 @@ export function critterPortrait(
   colourHex: string,
   hat?: string,
   pattern = false,
+  wear: Worn = {},
 ): string {
-  const key = `critter|${speciesId}|${colourHex.toLowerCase()}|${hat ?? ""}|${pattern}`;
+  const colour = colourHex.toLowerCase();
+  const key = `critter|${lookKey({ speciesId, colour, hat, wear })}|${pattern}`;
   return snapshot(key, () => {
     const model = createCritterModel({
       id: "portrait",
@@ -224,6 +230,7 @@ export function critterPortrait(
       colour: colourHex,
       stats: { run: 0, swim: 0, climb: 0, fly: 0 },
       ...(hat ? { hat } : {}),
+      wear,
       ...(pattern ? { looks: ["pattern"] } : {}),
     });
     model.update(0, "run", 0, 0);
@@ -232,7 +239,7 @@ export function critterPortrait(
       object: model.root,
       // Head with ears and hat, plus a little of the shoulders.
       frame: model.head,
-      below: 0.02,
+      below: wear.neck ? 0.2 : 0.02,
       from: new Vector3(-0.5, 0.16, -1),
       margin: 1.04,
       bust: true,
@@ -333,18 +340,25 @@ export function gadgetPortrait(id: string): string {
   }));
 }
 
-/** A hat on its own, from the front and a little above. */
-export function hatPortrait(id: string): string {
-  return snapshot(`hat|${id}`, () => {
-    const geometry = hatGeometry(id);
-    if (!geometry) throw new Error(`Unknown hat ${id}`);
+/** A thing to wear on its own; those for the back are seen from behind. */
+export function wearPortrait(id: string): string {
+  return snapshot(`wear|${id}`, () => {
+    const made = wearAlone(id);
+    if (!made) throw new Error(`Unknown thing to wear ${id}`);
     const material = new MeshStandardMaterial({
       vertexColors: true,
       roughness: 0.7,
+      side: DoubleSide,
     });
     return {
-      object: new Mesh(geometry, material),
-      from: new Vector3(-0.45, 0.45, -1),
+      object: new Mesh(made.geometry, material),
+      from: made.behind
+        ? new Vector3(0.45, 0.35, 1)
+        : new Vector3(
+            id === "moustache" ? -0.1 : -0.45,
+            id === "moustache" ? 0.1 : 0.45,
+            -1,
+          ),
       margin: 1.08,
     };
   });

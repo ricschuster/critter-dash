@@ -1,4 +1,4 @@
-import type { SectionKind, Terrain } from "../core/types";
+import type { SectionKind, Terrain, Worn } from "../core/types";
 import { CritterFace } from "./kit/portraits";
 
 export function KindIcon({
@@ -69,6 +69,7 @@ export function Face(p: {
   speciesId: string;
   colour: string;
   hat?: string | undefined;
+  wear?: Worn | undefined;
 }) {
   return <CritterFace {...p} />;
 }

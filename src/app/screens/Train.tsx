@@ -102,6 +102,7 @@ export function Train({ store, screen, profile }: ScreenProps<"train">) {
         speciesId={mine.speciesId}
         colour={critter.colour}
         hat={mine.hat}
+        wear={mine.wear}
         stats={mine.stats}
         ceiling={ceiling}
         coins={profile.coins}

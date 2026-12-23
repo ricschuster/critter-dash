@@ -1,80 +1,19 @@
 /**
- * The eight hats of the shop and four of the sticker album. Origin on top of a skull of radius 0.25 (centre at y = -0.2),
+ * The first eight hats of the shop and four of the sticker album; the later ones
+ * are in moreHats.ts. Origin on top of a skull of radius 0.25 (centre at y = -0.2),
  * +y up, -z forward; critterModels.ts fits them to each head.
  */
 import {
   BoxGeometry,
   type BufferGeometry,
-  Color,
-  Float32BufferAttribute,
+  type Color,
   LatheGeometry,
-  TorusGeometry,
   Vector2,
 } from "three";
+import { MORE_HATS } from "./moreHats";
 import { hex } from "./palette";
-import { ball, blend, fuse, place, rod, skin, sweep, type V3 } from "./sculpt";
-
-export type Tint = Color | ((x: number, y: number, z: number) => Color);
-
-/** Give a stock geometry our attributes: colour in, uv out. */
-export function tint(g: BufferGeometry, c: Tint): BufferGeometry {
-  const p = g.getAttribute("position");
-  const out: number[] = [];
-  for (let i = 0; i < p.count; i++) {
-    const k = c instanceof Color ? c : c(p.getX(i), p.getY(i), p.getZ(i));
-    out.push(k.r, k.g, k.b);
-  }
-  g.setAttribute("color", new Float32BufferAttribute(out, 3));
-  g.deleteAttribute("uv");
-  return g;
-}
-
-/** A turned shape from [radius, height] pairs. */
-export const turned = (pts: [number, number][], c: Tint, seg = 20) =>
-  tint(
-    new LatheGeometry(
-      pts.map((p) => new Vector2(p[0], p[1])),
-      seg,
-    ),
-    c,
-  );
-export const hoop = (r: number, thick: number, y: number, c: Tint) =>
-  tint(
-    new TorusGeometry(r, thick, 6, 20).rotateX(Math.PI / 2).translate(0, y, 0),
-    c,
-  );
-export const bead = (at: V3, r: V3 | number, c: Color, detail = 1) =>
-  skin(ball(at, r), detail, c, at);
-
-/** A bead so flat that `bead` would fray at its rim: a ball pressed to shape. */
-const flat = (at: V3, r: V3, c: Color, detail = 2) =>
-  bead([0, 0, 0], 1, c, detail)
-    .scale(...r)
-    .translate(...at);
-
-const pompom = (at: V3, r: number, c: Color) =>
-  skin(
-    blend(
-      0.015,
-      ball(at, r),
-      ...Array.from({ length: 12 }, (_, i) => {
-        const y = 1 - (2 * (i + 0.5)) / 12;
-        const a = i * 2.39996;
-        const s = Math.sqrt(1 - y * y) * r * 0.72;
-        return ball(
-          [
-            at[0] + Math.cos(a) * s,
-            at[1] + y * r * 0.72,
-            at[2] + Math.sin(a) * s,
-          ],
-          r * 0.45,
-        );
-      }),
-    ),
-    3,
-    c,
-    at,
-  );
+import { blend, fuse, place, rod, skin, sweep, type V3 } from "./sculpt";
+import { bead, flat, hoop, pompom, tint, turned } from "./wearKit";
 
 const HATS: Record<string, () => BufferGeometry> = {
   "party-hat": () => {
@@ -595,6 +534,7 @@ const HATS: Record<string, () => BufferGeometry> = {
       [0, -0.022, 0],
     );
   },
+  ...MORE_HATS,
 };
 
 export const HAT_IDS: readonly string[] = Object.keys(HATS);

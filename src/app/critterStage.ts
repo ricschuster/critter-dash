@@ -1,8 +1,10 @@
 /** The 3D meadow with the current critter, as used by home and the shop. */
+
 import { useEffect, useRef, useState } from "preact/hooks";
 import { play } from "../audio/effects";
 import { critterSound } from "../audio/ids";
 import type { HabitatSpot } from "../core/habitat";
+import { lookKey } from "../core/look";
 import { activeOwned, type Profile, toRaceCritter } from "../core/profile";
 import { selectCritter } from "../core/rewards";
 import type { Critter } from "../core/types";
@@ -47,7 +49,7 @@ export function useCritterStage(
   const stage = useRef<HTMLDivElement>(null);
   const scene = useRef<HomeScene | null>(null);
   const [shown, setShown] = useState(false);
-  const look = `${critter.speciesId}|${critter.colour}|${critter.hat ?? ""}|${critter.looks ?? ""}`;
+  const look = lookKey(critter);
   const drawn = useRef(look);
   /** Kept over the guest's head, once there is one. */
   const bubble = useRef<HTMLDivElement>(null);

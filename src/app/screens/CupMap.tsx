@@ -153,6 +153,7 @@ export function CupMap({ store, screen, profile }: ScreenProps<"cups">) {
                     speciesId={me.speciesId}
                     colour={me.colour}
                     hat={me.hat}
+                    wear={me.wear}
                   />
                 </span>
               )}

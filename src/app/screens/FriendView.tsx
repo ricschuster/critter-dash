@@ -80,6 +80,7 @@ export function FriendView(p: {
             speciesId={speciesId}
             colour={colourHex(speciesId, friend.colour)}
             hat={friend.hat}
+            wear={friend.wear}
           />
         </span>
       )}

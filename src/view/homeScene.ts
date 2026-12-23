@@ -20,6 +20,7 @@ import {
 import { play } from "../audio/effects";
 import { critterSound } from "../audio/ids";
 import { emptyHabitat, type Habitat, type HabitatSpot } from "../core/habitat";
+import { lookKey } from "../core/look";
 import type { Critter } from "../core/types";
 import {
   CRITTER_MID,
@@ -228,8 +229,7 @@ export function createHomeScene(
 
   let friends: Friend[] = [];
   const setFriends = (list: readonly Critter[]) => {
-    const lookOf = (c: Critter) =>
-      `${c.id}|${c.colour}|${c.hat ?? ""}|${c.looks ?? ""}`;
+    const lookOf = (c: Critter) => `${c.id}|${lookKey(c)}`;
     const wanted = list.slice(0, MAX_FRIENDS);
     const stay = friends.filter((f) => wanted.some((c) => lookOf(c) === f.id));
     for (const f of friends)

@@ -13,8 +13,10 @@ import { MoreBelow } from "./MoreBelow";
 import type { Settlement } from "./raceRun";
 
 export function GuestFace({ guest }: { guest: Guest }) {
-  const { speciesId, colour, hat } = guestCritter(guest);
-  return <CritterFace speciesId={speciesId} colour={colour} hat={hat} />;
+  const { speciesId, colour, hat, wear } = guestCritter(guest);
+  return (
+    <CritterFace speciesId={speciesId} colour={colour} hat={hat} wear={wear} />
+  );
 }
 
 /** A wrapped present with a bow. */

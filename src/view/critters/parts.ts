@@ -29,11 +29,25 @@ export interface Fit {
   head: { at: V3; tilt: number; scale: number };
   /** Middle of the back, in torso space, with the turn about x. */
   back: { at: V3; tilt: number; scale: number };
-  /** Paw centres, in leg space, with a size factor. */
   /** Headphones, which wrap the whole skull; the head fit when left out. */
   phones?: { at: V3; scale: number };
   /** Hats that need a place of their own; what is left out is as `head`. */
   hats?: Readonly<Record<string, { at?: V3; tilt?: number; scale?: number }>>;
+  /**
+   * Things round the neck. Left out, the ring goes where the way round between
+   * head and body is shortest (measure.ts). `at` is its middle in torso space,
+   * `tilt` how far it leans to the front, `grow` widens it.
+   */
+  neck?: { at?: V3; tilt?: number; grow?: number };
+  /**
+   * Glasses and the like. Left out, they sit on the eyes. `at` moves them from
+   * there, `scale` is their size, `turn` how far each lens turns outward, and
+   * `lip` moves the moustache from its place under the nose.
+   */
+  face?: { at?: V3; scale?: number; turn?: number; lip?: V3 };
+  /** Things on the back that need a place of their own, as `hats`. */
+  backs?: Readonly<Record<string, { at?: V3; tilt?: number; scale?: number }>>;
+  /** Paw centres, in leg space, with a size factor. */
   hand: { at: V3; scale: number };
   foot: { at: V3; scale: number };
   /** A second limb on the same bone (octopus): it wears a copy. */

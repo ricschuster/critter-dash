@@ -2,10 +2,11 @@
  * The training screen: the next race, and one big tile per skill with a flag on
  * the one which that race needs most.
  */
+
 import { TERRAINS } from "../../core/critters";
 import { sectionType } from "../../core/sections";
 import type { SpecialRun } from "../../core/training";
-import type { Critter, Terrain, ThemeId, Track } from "../../core/types";
+import type { Critter, Terrain, ThemeId, Track, Worn } from "../../core/types";
 import {
   CritterFace,
   Icon,
@@ -23,6 +24,7 @@ export interface TrainMenuProps {
   speciesId: string;
   colour: string;
   hat: string | null;
+  wear?: Worn | undefined;
   stats: Record<Terrain, number>;
   ceiling: number;
   coins: number;
@@ -51,7 +53,12 @@ export function TrainMenu(p: TrainMenuProps) {
       <TopBar title={`Train ${p.name}`} coins={p.coins} onBack={p.onBack} />
       <div class={`tr-top${p.special ? " special" : ""}`}>
         <div class="tr-face">
-          <CritterFace speciesId={p.speciesId} colour={p.colour} hat={p.hat} />
+          <CritterFace
+            speciesId={p.speciesId}
+            colour={p.colour}
+            hat={p.hat}
+            wear={p.wear}
+          />
         </div>
         {p.track && (
           <NextRace

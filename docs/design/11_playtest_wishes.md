@@ -40,7 +40,8 @@ things never changes stats. Old saves load with everything they had.
 
 Four places, one thing in each: `hat`, `neck`, `face`, `back`. `OwnedCritter` and `Critter` keep
 `hat` and gain an optional `wear: { neck?, face?, back? }`. While a gadget in the "back" slot is worn in
-a race, the thing on the back is not drawn; the other three always are.
+a race, the thing on the back is not drawn. A gadget that is a mask (Bubble Snorkel) hides glasses the same way.
+Everything else is always drawn.
 
 `cosmetics.ts` has one list of wearables: `{ id, name, slot, price, from }`, `from` is `shop`,
 `album`, `cute`, `legendary` or a festival id. `HATS` and the other names in use stay as filters of it.
@@ -328,3 +329,33 @@ Monkey, seal and octopus (2026-12-23), in this order after the penguin in `SPECI
   in `jokeShapes.ts`; the vine is the old one.
 - **Guests:** Coco and Bongo, Marble and Snorkel, Squiggle and Inky. A tour is now 42 days.
 - **Voices:** none yet, as for the first four.
+
+### B. Wearables, art
+
+All 56 things have a shape. Hats are in `hats.ts` and `moreHats.ts`; the rest in `wearNeck.ts`,
+`wearFace.ts` and `wearBack.ts`, with the building blocks of all of them in `wearKit.ts` (all under
+`src/view/critters/`). `wear.ts` is the way in: `WEAR_IDS`, `wearGeometry`, `hatFit`, `wearAlone`.
+
+- **Made to measure.** `measure.ts` measures each species once, from its own geometry: the tightest way
+  round between head and body (the neck), the skin round the trunk from nape to tail, the eyes and the
+  nose. Neck cloth is bent to that skin, capes are draped over it (over the shell and the spines too) and
+  end before the tail, glasses sit on the eyes. A new species therefore needs no numbers.
+- **To tune a species,** add to its `fit` (`parts.ts`): `neck: { at, tilt, grow }`, `face: { at, scale,
+  turn, lip }`, `backs: { "<id>": { at, tilt, scale } }`, and `hats` as before. New hats use the place of an
+  old one of the same kind (`SITS_AS` in `wear.ts`). Only the frog needed a number (`face.lip`). The
+  measures expect the head and torso parts to be closed skins round their centres, the eyes to be a
+  pair at both sides of x = 0, and `fit.back.tilt` to be 0 on four feet and pi/2 on two.
+- **From behind** every neck thing has something at the nape: scarf ends and a knot, a second bow, the
+  corner of the bandana, bells, stars, shells. Under a cape a scarf has no ends behind.
+- **One draw call.** All of it is in the one mesh of the critter. The things on the face and the back have
+  a bone of their own; a gadget in "back" shrinks the back one to nothing, and one in "head" (the
+  Bubble Snorkel is a mask) does so with glasses, not with a moustache. Both return on `detach`. Nothing sways.
+- **Weight:** new things have at most 1,600 triangles, most of them 300 to 1,500.
+- **Look keys:** `lookKey(critter)` in `src/core/look.ts`, for anything that keeps a drawing per look.
+  `CritterFace` and `Face` take `wear`; `WearPic` (also as `HatPic`) draws any thing on its own.
+- **To look at them:** `/dev/gallery.html?sheet=wear&slot=neck` shows a slot on the fox;
+  `&thing=red-scarf,red-cape` shows those on all species, `&view=front,behind` picks the cameras. In a
+  race, `?auto&wear=red-cape.beanie,backpack` dresses the lanes in turn.
+- **Known:** ears come through hats, as before. The upright tail of the flying squirrel covers most of
+  what is on its back. Balloons reach higher than the "you" arrow, which is drawn over them. A neck
+  thing on the lion is half under its mane in front.

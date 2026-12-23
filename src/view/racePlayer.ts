@@ -1,8 +1,14 @@
 /** Plays a RaceResult back: places and poses every critter each frame. */
 import { type Camera, Group, type MeshBasicMaterial, Vector3 } from "three";
-import { CHEER_MAX, dashSeconds } from "../core/cheers";
+import { CHEER_MAX } from "../core/cheers";
 import { positionAt, racerFor } from "../core/simulation";
-import type { Critter, Entry, RaceEvent, RaceResult } from "../core/types";
+import type {
+  CheerEvent,
+  Critter,
+  Entry,
+  RaceEvent,
+  RaceResult,
+} from "../core/types";
 import { isCalm } from "./calm";
 import type { Focus } from "./cameraDirector";
 import { KICK_POWER } from "./cameraKick";
@@ -91,8 +97,11 @@ const HEAD_ROOM = 4.2;
 /** Seconds the crowd stays wild, and how long a tap keeps it hopping. */
 const GLEE = 2.2;
 const TAP_GLEE = 0.9;
-/** A Final Dash: how much more of everything. */
-const FINAL_BIG = 1.6;
+/** A Final Dash: how much more of everything, and more again for each spark. */
+const FINAL_BIG = 1.3;
+const SPARK_BIG = 0.25;
+/** Trails of a family's dashes, which often run side by side. */
+const FAMILY_TRAIL = 0.7;
 
 /** Hearts over each of the family for a tap. */
 const HEARTS = 4;
@@ -140,6 +149,20 @@ interface Lane {
   legs: Leg[];
   /** 1 on a wall, eased; always 0 for you and the family. */
   wall: number;
+}
+
+/** How a critter with someone to cheer for it looks in a dash. */
+interface DashLook {
+  /** Streaks behind it. */
+  lines: SpeedLines;
+  trail: Group;
+  /** Sparkles in golden colours: a perfect or a Final Dash. */
+  golden: boolean;
+  /** How much of everything; 1 for a usual dash. */
+  size: number;
+  /** Until when it is puffed up, and how much it is now. */
+  bigUntil: number;
+  big: number;
 }
 
 /** A family player, with the arrow and name over their critter. */
@@ -211,9 +234,6 @@ export class RacePlayer {
   /** 1 while the arrow shows, eased. */
   private arrow = 1;
   private confusing = false;
-  /** Until when yours is puffed up, and how much it is now. */
-  private bigUntil = 0;
-  private big = 0;
   private gleeUntil = 0;
   /** When yours cheers again after the line. */
   private partyAt = 0;
@@ -226,11 +246,8 @@ export class RacePlayer {
   private sinceFinish = 0;
   private waves = 0;
   private readonly kits: (Kit | null)[] = [];
-  /** Streaks behind you during a cheer dash. */
-  private readonly dashLines = createSpeedLines("sunburst");
-  private readonly dashTrail = new Group();
-  private perfect = false;
-  private final = false;
+  /** By lane: yours, or all of the family's. */
+  private readonly dashLooks = new Map<number, DashLook>();
   private rivalLane: number | null = null;
   /** In a family race nobody is "you": the lane of the first of them now. */
   private lead: number;
@@ -238,7 +255,8 @@ export class RacePlayer {
   private star: number;
   /** Whom the close-up at the finish is for, and since when (seconds). */
   private hero: { lane: number; since: number } | null = null;
-  private perkedAt = Number.NEGATIVE_INFINITY;
+  /** When each last hopped for a cheer, by lane. */
+  private readonly perkedAt = new Map<number, number>();
   /** Gadget uses and quirks in time order, and how many have been shown. */
   private events: ShowEvent[] = [];
   private shown = 0;
@@ -253,8 +271,14 @@ export class RacePlayer {
   ) {
     this.passes = createPassWatch(mine);
     this.lead = this.star = mine;
-    this.dashTrail.scale.set(1.35, 1.35, 1.9);
-    this.dashTrail.add(this.dashLines.object);
+    for (const lane of players.length ? players.map((p) => p.lane) : [mine]) {
+      const lines = createSpeedLines("sunburst");
+      const trail = new Group();
+      trail.scale.set(1.35, 1.35, 1.9);
+      trail.add(lines.object);
+      const calm = { golden: false, size: 1, bigUntil: 0, big: 0 };
+      this.dashLooks.set(lane, { lines, trail, ...calm });
+    }
     this.lanes = [...entries]
       .sort((a, b) => a.lane - b.lane)
       .map((entry) => {
@@ -417,7 +441,8 @@ export class RacePlayer {
     this.pusher.reset();
     this.arrow = 1;
     this.confusing = false;
-    this.bigUntil = this.big = this.gleeUntil = 0;
+    this.gleeUntil = 0;
+    for (const look of this.dashLooks.values()) look.bigUntil = look.big = 0;
     this.parties = 0;
     this.waves = 0;
     this.effects?.clear();
@@ -430,22 +455,28 @@ export class RacePlayer {
    */
   swapResult(result: RaceResult): void {
     this.result = result;
+    if (this.marks.length) this.star = bestLane(result, this.ours);
     this.events = showEvents(result);
     this.lanes.forEach((lane, i) => {
       lane.legs = relayLegs(result, i);
     });
   }
 
-  /** Your critter, or all of the family, hears you: a happy hop, not at every tap. */
-  perk(): void {
-    if (!this.result || this.clock - this.perkedAt < PERK_EVERY) return;
-    // At home it is busy with its own party.
+  /**
+   * Your critter, that of one player, or all of the family hears you: a happy
+   * hop, not at every tap.
+   */
+  perk(only?: number): void {
+    if (!this.result) return;
     const { result, time } = this;
-    const glad = this.ours.filter(
-      (l) => l !== this.star || time < racerFor(result, l).finishTime,
+    const glad = (only === undefined ? this.ours : [only]).filter(
+      (l) =>
+        this.clock - (this.perkedAt.get(l) ?? -PERK_EVERY) >= PERK_EVERY &&
+        // At home it is busy with its own party.
+        (l !== this.star || time < racerFor(result, l).finishTime),
     );
     if (!glad.length) return;
-    this.perkedAt = this.clock;
+    for (const lane of glad) this.perkedAt.set(lane, this.clock);
     this.gleeUntil = Math.max(this.gleeUntil, this.clock + TAP_GLEE);
     for (const lane of glad) {
       const active = this.lanes[lane]?.active;
@@ -527,8 +558,6 @@ export class RacePlayer {
     const ease = this.frozenAt === null ? 1 - Math.exp(-dt / 0.18) : 1;
     this.arrow += (Number(shown) - this.arrow) * ease;
 
-    const puffed = this.clock < this.bigUntil ? 1 : 0;
-    this.big += (puffed - this.big) * (1 - Math.exp(-dt / 0.12));
     const left = result ? result.trackLength - this.focus.dist : 1e9;
     this.pusher.update(dt, racing && left < LAST_METRES);
   }
@@ -674,7 +703,12 @@ export class RacePlayer {
       const hop = arriving(age);
       model.root.visible = true;
       model.root.position.set(0, hop.up, 0);
-      const puff = i === this.mine ? 1 + PUFFED_UP * this.big : 1;
+      const look = this.dashLooks.get(i);
+      if (look) {
+        const puffed = this.clock < look.bigUntil ? look.size : 0;
+        look.big += (puffed - look.big) * (1 - Math.exp(-dt / 0.12));
+      }
+      const puff = 1 + PUFFED_UP * (look?.big ?? 0);
       model.root.scale.setScalar(hop.scale * puff * small(ON_WALL.critter));
       this.wear(i, model);
       const kit = this.kits[i];
@@ -685,18 +719,16 @@ export class RacePlayer {
         kit.gadget.object.scale.setScalar(small(ON_WALL.gadget));
         kit.lines.update(dt, works && !climbing);
       }
-      if (i === this.mine) {
-        const lines = this.dashLines;
-        if (this.dashTrail.parent !== model.stage)
-          model.stage.add(this.dashTrail);
+      if (look) {
+        if (look.trail.parent !== model.stage) model.stage.add(look.trail);
         const dashing = segment?.cheering ?? false;
-        lines.update(dt, dashing);
+        look.lines.update(dt, dashing);
         if (dashing && !this.hold) {
           const at = lane.root.position;
           this.effects?.trail(
-            this.perfect || this.final ? "perfect" : "dash",
+            look.golden ? "perfect" : "dash",
             { x: at.x, y: at.y + 0.8, z: at.z + 0.8 },
-            this.final ? dt * FINAL_BIG : dt,
+            dt * look.size * (this.marks.length ? FAMILY_TRAIL : 1),
           );
         }
       }
@@ -840,8 +872,7 @@ export class RacePlayer {
       const old = this.frozenAt !== null && this.time - e.time > FROZEN_QUIRK;
       if (old) continue;
       if (e.type === "quirk") this.quirk(e.lane, e.quirkId);
-      else if (e.type === "cheer")
-        this.dash(e.lane, e.perfect, e.use === CHEER_MAX);
+      else if (e.type === "cheer") this.dash(e);
       else this.boost(e.lane);
     }
   }
@@ -850,7 +881,8 @@ export class RacePlayer {
     this.lanes[lane]?.active.quirks.play(id);
     if (lane !== this.mine || this.marks.length) return;
     this.pusher.start("quirk");
-    this.bigUntil = this.clock + 1.2;
+    const look = this.dashLooks.get(lane);
+    if (look) Object.assign(look, { bigUntil: this.clock + 1.2, size: 1 });
   }
 
   /** A burst in the colour of the gadget's tier. */
@@ -874,22 +906,29 @@ export class RacePlayer {
   /**
    * Off it goes: a leap, a burst of pink and gold, a jolt of the camera. The
    * crowd jumps, and rivals nearby look round. The Final Dash has fireworks,
-   * and the crowd stays up until the line.
+   * and the crowd stays up until the line. In a family race, with many dashes,
+   * the camera keeps still.
    */
-  private dash(lane: number, perfect: boolean, final: boolean): void {
+  private dash({ lane, perfect, use, sparks, seconds }: CheerEvent): void {
     const l = this.lanes[lane];
     if (!l) return;
-    if (lane === this.mine) {
+    const final = use === CHEER_MAX;
+    const size = final ? FINAL_BIG + SPARK_BIG * sparks : 1;
+    const look = this.dashLooks.get(lane);
+    if (look) {
+      look.golden = perfect || final;
+      look.size = size;
+      look.bigUntil = this.clock + seconds;
+      const glee = this.clock + (final ? 3 * GLEE : GLEE);
+      this.gleeUntil = Math.max(this.gleeUntil, glee);
+    }
+    if (lane === this.mine && !this.marks.length) {
       this.sinceBoost = 0;
       const kind = final ? "final" : perfect ? "perfect" : "dash";
-      this.boostPower = KICK_POWER[kind];
+      this.boostPower = KICK_POWER[kind] + (final ? SPARK_BIG * sparks : 0);
       this.pusher.start(kind);
-      this.perfect = perfect;
-      this.final = final;
-      this.bigUntil = this.clock + dashSeconds(perfect);
-      this.gleeUntil = this.clock + (final ? 3 * GLEE : GLEE);
     }
-    this.perkedAt = this.clock;
+    this.perkedAt.set(lane, this.clock);
     if (!l.active.quirks.playing)
       l.active.model.react("leap", DASH_LEAP * (final ? 1.25 : 1));
     this.lanes.forEach((other, i) => {
@@ -903,7 +942,9 @@ export class RacePlayer {
     this.effects?.burst("sparkle", at, 22, DASH_COLOUR);
     this.effects?.burst(perfect ? "perfect" : "sparkle", at);
     if (!final) return;
-    this.effects?.burst("firework", { ...at, y: at.y + 1.5 }, 60);
+    const rockets = Math.round((this.marks.length ? 14 : 40) * size);
+    this.effects?.burst("firework", { ...at, y: at.y + 1.5 }, rockets);
+    if (this.marks.length) return;
     for (const s of [-1, 1])
       this.effects?.burst("confetti", { x: s * 5.4, y: at.y + 2, z: at.z }, 40);
   }

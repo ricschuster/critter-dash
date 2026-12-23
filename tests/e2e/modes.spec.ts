@@ -386,13 +386,14 @@ test("a family race pays everyone in it", async ({ page }) => {
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await button(page, "Go!").click();
-  // Nobody is "you": the faces of both are there instead of a rank and a gap.
+  // Nobody is "you": each has a button instead of a rank and a gap.
   // Looked at in one go, as the race is over in a moment.
   await page.waitForFunction(() => {
     const all = (css: string) => [...document.querySelectorAll(css)];
-    const names = all(".family-row .family-name").map((e) => e.textContent);
+    const names = all(".fam-btn .fam-name").map((e) => e.textContent);
     return (
       names.sort().join() === "Ben,Mia" &&
+      all(".fam-btn .fam-place").length === 2 &&
       all(".hud .place, .gap-chip, .cheer-meter").length === 0
     );
   });
@@ -422,6 +423,70 @@ test("a family race pays everyone in it", async ({ page }) => {
   await expect(button(page, "Ada")).toHaveAttribute("aria-pressed", "false");
   await page.goBack();
   await onScreen(page, "races");
+});
+
+test.describe("with fingers", () => {
+  test.use({ hasTouch: true });
+
+  test("two players cheer at the same time, and both get a dash", async ({
+    page,
+  }) => {
+    await page.setViewportSize(SMALL);
+    // Slowly, as a test machine takes long for a tap and the meter drains.
+    const players = [mia(), ben(), createProfile("Ada", "beaver", "ada")];
+    await start(page, players, 0.5);
+    await button(page, "Race").click();
+    await button(page, "Family Race").click();
+    await button(page, "Go!").click();
+    await page.waitForFunction(() => window.__critterDash?.phase === "racing");
+    const of = (name: string) => button(page, `Cheer for ${name}`);
+    const middle = async (name: string, id: number) => {
+      const box = await of(name).boundingBox();
+      if (!box) throw new Error(`No button for ${name}`);
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(48);
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2, id };
+    };
+    const [one, two] = [await middle("Mia", 1), await middle("Ben", 2)];
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (
+      type: "touchStart" | "touchEnd",
+      touchPoints: { x: number; y: number; id: number }[],
+    ) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+    const tapBoth = async (n: number) => {
+      for (let i = 0; i < n; i++) {
+        await touch("touchStart", [one, two]);
+        await touch("touchEnd", []);
+      }
+    };
+
+    // The question stops all buttons.
+    await button(page, "Leave the race").click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await of("Mia").dispatchEvent("pointerdown");
+    await expect(page.locator(".fam-pop")).toHaveCount(0);
+    await button(page, "Keep racing").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    for (const name of ["Mia", "Ben", "Ada"])
+      await expect(of(name)).toHaveAttribute("data-left", "3");
+    await tapBoth(9);
+    await expect(of("Mia")).toHaveAttribute("data-left", "2");
+    await expect(of("Ben")).toHaveAttribute("data-left", "2");
+    await page.screenshot({ path: "review-out/family-cheer.png" });
+
+    // A tap elsewhere is for show, and nobody else has got anything.
+    const hearts = await page.evaluate(async () => {
+      const layer = document.querySelector(".cheer") as HTMLElement;
+      for (let i = 0; i < 12; i++)
+        layer.dispatchEvent(
+          new PointerEvent("pointerdown", { clientX: 180, clientY: 250 }),
+        );
+      await new Promise((done) => requestAnimationFrame(done));
+      return document.querySelectorAll(".cheer-pop").length;
+    });
+    expect(hearts).toBeGreaterThan(5);
+    await expect(of("Ada")).toHaveAttribute("data-left", "3");
+  });
 });
 
 test("the visitor of the day has a present for the first race", async ({

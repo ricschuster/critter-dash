@@ -7,6 +7,12 @@ import { type Camera, Vector3, type WebGLRenderer } from "three";
  */
 export const overhead = { x: 0.5, y: 0.4, shown: false };
 
+/**
+ * Where each critter of the family is, by lane, in the same shares; beyond 0 to
+ * 1 when it is outside the picture.
+ */
+export const whereabouts = new Map<number, { x: number; y: number }>();
+
 const spot = new Vector3();
 
 export function trackOverhead(over: Vector3, camera: Camera): void {
@@ -14,6 +20,17 @@ export function trackOverhead(over: Vector3, camera: Camera): void {
   overhead.x = (spot.x + 1) / 2;
   overhead.y = (1 - spot.y) / 2;
   overhead.shown = Math.abs(spot.x) < 1 && Math.abs(spot.y) < 1 && spot.z < 1;
+}
+
+export function trackFamily(lane: number, at: Vector3, camera: Camera): void {
+  spot.copy(at).applyMatrix4(camera.matrixWorldInverse);
+  const { elements } = camera.projectionMatrix;
+  // Beside or behind the camera is far out, on the side where it is.
+  const depth = Math.max(0.5, -spot.z);
+  whereabouts.set(lane, {
+    x: (1 + (spot.x * (elements[0] as number)) / depth) / 2,
+    y: (1 - (spot.y * (elements[5] as number)) / depth) / 2,
+  });
 }
 
 /**

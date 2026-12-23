@@ -4,8 +4,6 @@ import { isSilent, toggleSilence } from "../audio/mixer";
 import type { RaceResult, SectionKind } from "../core/types";
 import { isCalm } from "../view/calm";
 import {
-  type FamilyFace,
-  familyRow,
   type HudGadget,
   type HudPlayer,
   type HudQuirk,
@@ -28,8 +26,8 @@ export interface HudProps {
   result: RaceResult;
   mine: number;
   /**
-   * Family race: a row of their faces takes the place of your own rank, gap and
-   * gadget. `mine` is then the one whose finish it is, the best of them.
+   * Family race: nobody has a rank, gap or gadget here, as each has a button that
+   * says so. `mine` is then the one whose finish it is, the best of them.
    */
   players?: readonly HudPlayer[] | undefined;
   /** The race clock in seconds. */
@@ -231,55 +229,6 @@ function GapChip({ rival, racer }: { rival: HudRival; racer: HudRacer }) {
   );
 }
 
-/** The family in race order: faces trade places as they overtake. */
-function FamilyRow({ row, racers }: { row: FamilyFace[]; racers: HudRacer[] }) {
-  return (
-    <div class="family-row" style={{ "--n": row.length }}>
-      {/* Always the same order here, so that each face can glide. */}
-      {[...row]
-        .sort((a, b) => a.lane - b.lane)
-        .map((f) => {
-          const racer = racers.find((r) => r.lane === f.lane);
-          return (
-            <div
-              key={f.lane}
-              class={`family-face${f.home ? " home" : ""}`}
-              data-lane={f.lane}
-              data-place={f.place}
-              style={{
-                "--i": row.indexOf(f),
-                "--ring": f.colour,
-                "--fur": racer?.colour,
-              }}
-            >
-              <span class="family-pic">
-                {racer && (
-                  <Face
-                    speciesId={racer.speciesId}
-                    colour={racer.colour}
-                    hat={racer.hat}
-                  />
-                )}
-                {f.home && (
-                  <span class="family-flag">
-                    <FinishFlag size={22} />
-                  </span>
-                )}
-              </span>
-              <b
-                class={`family-place${f.place <= 3 ? ` p${f.place}` : ""}`}
-                key={f.place}
-              >
-                {f.place}
-              </b>
-              <span class="family-name">{f.name}</span>
-            </div>
-          );
-        })}
-    </div>
-  );
-}
-
 /** Your relay team in terrain order, the friend who races now lit. */
 function TeamRow({ team }: { team: TeamSlot[] }) {
   return (
@@ -303,7 +252,6 @@ export function Hud({ result, mine, players, getTime, subscribe }: HudProps) {
   );
   const [muted, setMutedState] = useState(isSilent);
   const together = !!players?.length;
-  const [row, setRow] = useState<FamilyFace[]>([]);
   const sig = useRef(signature(state));
   const neck = useRef(false);
   const watch = useRef<PassWatch | null>(null);
@@ -315,18 +263,6 @@ export function Hud({ result, mine, players, getTime, subscribe }: HudProps) {
   useEffect(() => {
     const tick = () => {
       const time = getTime();
-      if (players?.length)
-        setRow((was) => {
-          const now = familyRow(result, players, time);
-          const same = now.every((f, i) => {
-            const old = was[i];
-            const { lane, place, home } = f;
-            return (
-              old?.lane === lane && old.place === place && old.home === home
-            );
-          });
-          return same ? was : now;
-        });
       const next = hudState(result, mine, time, players, neck.current);
       neck.current = next.rival?.neck ?? false;
       const news = players?.length
@@ -356,11 +292,19 @@ export function Hud({ result, mine, players, getTime, subscribe }: HudProps) {
   const passed = pass && state.racers.find((r) => r.lane === pass.lane);
   // The camera takes a close look now, so the rest makes room.
   const home = state.finished && !together;
+  /** The first of the family; its face is on top on the strip. */
+  const first = together
+    ? state.racers
+        .filter((r) => r.ring)
+        .reduce((a, b) => (b.frac > a.frac ? b : a))
+    : null;
   const placeClass = state.place <= 3 ? `p${state.place}` : "p0";
   const [, number, suffix] = ordinal(state.place).match(/^(\d+)(.*)$/) ?? [];
   return (
-    <div class={`hud${home ? " home" : ""}`}>
-      {together && <FamilyRow row={row} racers={state.racers} />}
+    <div
+      class={`hud${home ? " home" : ""}${together ? " together" : ""}`}
+      style={{ "--side": Math.ceil((players?.length ?? 0) / 2) }}
+    >
       <div class="hud-top">
         {!together && (
           <div
@@ -448,17 +392,11 @@ export function Hud({ result, mine, players, getTime, subscribe }: HudProps) {
             <SpotStar />
           </span>
         ))}
-        {!together && (
-          <span class="final-flag" style={{ left: `${final * 100}%` }}>
-            <FinishFlag />
-          </span>
-        )}
+        <span class="final-flag" style={{ left: `${final * 100}%` }}>
+          <FinishFlag />
+        </span>
         {state.racers.map((r) => (
-          <Runner
-            key={r.lane}
-            racer={r}
-            lead={together && r.lane === row[0]?.lane}
-          />
+          <Runner key={r.lane} racer={r} lead={r === first} />
         ))}
       </div>
       {/* Drawn early, so that no face has to be drawn at a swap. Last, so

@@ -1,0 +1,347 @@
+/* The cheer buttons of a family race (FamilyCheer.tsx), and faces at the edge. */
+.cd-race {
+  /* Width of a button with its gap: six fit the smallest phone. */
+  --fam-slot: min(104px, (100vw - 24px) / var(--fam-n, 6));
+}
+.fam {
+  position: absolute;
+  z-index: 3;
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  /* Above the strip, so clear of the system's own gestures too. */
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 50px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-evenly;
+  gap: 4px;
+  pointer-events: none;
+  font-family: var(--font, system-ui), sans-serif;
+  animation: hud-in 0.3s ease-out;
+}
+.fam-side {
+  display: contents;
+}
+.fam-btn {
+  position: relative;
+  flex: 0 1 var(--fam-slot);
+  min-width: 48px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px 4px 3px;
+  border: 0;
+  border-radius: 18px;
+  background: linear-gradient(#fff5, #fff0 40%), var(--ring);
+  box-shadow:
+    0 0 0 2.5px #fff,
+    0 5px 0 2px rgba(59, 47, 74, 0.55);
+  pointer-events: auto;
+  cursor: pointer;
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.fam-btn > *,
+.fam-dial > * {
+  pointer-events: none;
+}
+/* The meter runs round the face. */
+.fam-dial {
+  --load: #ff5f8f;
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--load) calc(var(--fill, 0) * 1turn),
+    #3b2f4a 0
+  );
+}
+.fam-pic {
+  position: absolute;
+  inset: 13%;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--fur) 30%, #fff);
+  box-shadow: 0 0 0 1.5px #fff;
+}
+.fam-btn.last .fam-dial,
+.fam-btn.golden .fam-dial,
+.fam-btn.dashing .fam-dial {
+  --load: #ffc21f;
+}
+.fam-btn.golden,
+.fam-btn.loaded {
+  box-shadow:
+    0 0 0 3px #ffd23f,
+    0 0 16px 7px #ffe680;
+}
+.fam-btn.dashing {
+  box-shadow:
+    0 0 0 4px #ffd23f,
+    0 0 22px 11px #ffe680;
+}
+.fam-btn.dashing .fam-pic {
+  animation: fam-shake 0.24s linear infinite;
+}
+.fam-btn.now {
+  animation: fam-now 0.35s ease-in-out infinite alternate;
+}
+@keyframes fam-shake {
+  25% {
+    transform: rotate(-9deg) translateY(-2px);
+  }
+  75% {
+    transform: rotate(9deg) translateY(-2px);
+  }
+}
+@keyframes fam-now {
+  to {
+    transform: translateY(-4px) scale(1.08);
+  }
+}
+.fam-flag {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  line-height: 0;
+  opacity: 0;
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);
+}
+.fam-btn.home .fam-flag {
+  opacity: 1;
+}
+.fam-place {
+  --face: #fff;
+  position: absolute;
+  top: -9px;
+  left: -2px;
+  font-size: 27px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--face);
+  text-shadow:
+    2px 0 0 #3b2f4a,
+    -2px 0 0 #3b2f4a,
+    0 2px 0 #3b2f4a,
+    0 -2px 0 #3b2f4a,
+    1.5px 1.5px 0 #3b2f4a,
+    -1.5px 1.5px 0 #3b2f4a,
+    1.5px -1.5px 0 #3b2f4a,
+    -1.5px -1.5px 0 #3b2f4a;
+  animation: bounce 0.4s ease-out;
+}
+.fam-place.p1 {
+  --face: #ffd23f;
+}
+.fam-place.p2 {
+  --face: #d9ecff;
+}
+.fam-place.p3 {
+  --face: #ffab6b;
+}
+.fam-btn.home .fam-place {
+  font-size: 38px;
+}
+
+/* Two hearts and a flag for the dashes left, or the sparks of the last one. */
+.fam-left {
+  position: relative;
+  display: block;
+  height: 16px;
+  margin: 3px 0 2px;
+  border-radius: 8px;
+  background: #3b2f4a;
+}
+.fam-left > * {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+}
+.fam-hearts > span {
+  line-height: 0;
+  color: rgba(255, 255, 255, 0.22);
+}
+.fam-hearts > :last-child {
+  opacity: 0.3;
+}
+.fam-hearts > .on {
+  color: #ff5f8f;
+  opacity: 1;
+}
+.fam-left .sparks,
+.fam-btn.loaded .fam-hearts {
+  visibility: hidden;
+}
+.fam-btn.loaded .sparks {
+  visibility: visible;
+}
+.fam-left .sparks svg {
+  width: 16px;
+  height: 16px;
+}
+.fam-name {
+  display: block;
+  overflow: hidden;
+  padding: 0 1px 1px;
+  border-radius: 7px;
+  background: #3b2f4a;
+  color: #fff;
+  /* Smaller for a long name, which is on the tag over the critter too. */
+  font-size: clamp(8px, calc(var(--fam-slot) * 1.35 / var(--letters)), 14px);
+  height: 15px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 15px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.fam-pop {
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  margin-left: -15px;
+  line-height: 0;
+  color: #ff5f8f;
+  filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff);
+  animation: fam-pop 0.6s ease-out both;
+}
+@keyframes fam-pop {
+  0% {
+    transform: scale(0.4);
+  }
+  30% {
+    transform: translate(calc(var(--lean) / 2), -16px) scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--lean), -46px) scale(0.8);
+    opacity: 0;
+  }
+}
+.fam-burst {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  translate: -50% 0;
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+  color: #ffd23f;
+  text-shadow:
+    2px 0 0 #3b2f4a,
+    -2px 0 0 #3b2f4a,
+    0 2px 0 #3b2f4a,
+    0 -2px 0 #3b2f4a,
+    1.5px 1.5px 0 #3b2f4a,
+    -1.5px 1.5px 0 #3b2f4a,
+    1.5px -1.5px 0 #3b2f4a,
+    -1.5px -1.5px 0 #3b2f4a;
+  animation: cheer-burst 1.1s ease-out both;
+}
+.fam-burst.final {
+  font-size: clamp(16px, calc(var(--fam-slot) * 0.3), 26px);
+  animation-duration: 1.4s;
+}
+html.calm .cd-app .fam .fam-burst,
+html.calm .cd-app .fam .fam-pop {
+  animation: cheer-fade 0.6s linear both !important;
+}
+
+/* A little hand taps on every button that nobody has found yet. */
+.fam-hand {
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  display: none;
+  line-height: 0;
+  filter: drop-shadow(0 2px 1px rgba(59, 47, 74, 0.5));
+  transform-origin: 40% 100%;
+  animation: cheer-tap 0.7s ease-in-out infinite;
+}
+.fam-btn.hint .fam-hand {
+  display: block;
+}
+
+/* The faces of those outside the picture; EdgeFaces.tsx puts them in place. */
+.edge {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+}
+.edge-face {
+  position: absolute;
+  left: 0;
+  top: 0;
+  --size: 40px;
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+}
+.edge-face > span {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border: 4px solid var(--ring);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--fur) 30%, #fff);
+  box-shadow:
+    0 0 0 2px #fff,
+    0 3px 5px 1px rgba(59, 47, 74, 0.45);
+  animation: hud-in 0.25s ease-out;
+}
+.edge-face > svg {
+  position: absolute;
+  inset: -35%;
+  width: 170%;
+  height: 170%;
+  transform: rotate(var(--turn, 0));
+}
+
+/* "Results": above the buttons, but out of reach of those who still tap. */
+.cd-app .cd-race .cd-skip.above {
+  bottom: calc(
+    max(14px, env(safe-area-inset-bottom)) +
+    116px +
+    var(--fam-slot)
+  );
+}
+.cd-app .cd-race .cd-skip.high {
+  top: max(14px, env(safe-area-inset-top));
+  bottom: auto;
+}
+
+/* On its side: half of the buttons in each corner, the strip between them. */
+@media (orientation: landscape) {
+  .cd-race {
+    --fam-slot: clamp(54px, 8.4vw, 84px);
+  }
+  .fam {
+    bottom: max(14px, env(safe-area-inset-bottom));
+    justify-content: space-between;
+  }
+  .fam-side {
+    display: flex;
+    align-items: flex-end;
+    gap: 5px;
+  }
+  .fam-btn {
+    flex: none;
+    width: calc(var(--fam-slot) - 5px);
+  }
+  .cd-app .cd-race .cd-skip.above {
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 48px);
+  }
+}
+/* Tablets: held further off, so larger. */
+@media (min-width: 700px) and (min-height: 600px) {
+  .fam {
+    zoom: 1.3;
+  }
+  .edge-face {
+    --size: 54px;
+  }
+}

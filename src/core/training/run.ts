@@ -2,7 +2,7 @@ import type { Terrain } from "../types";
 import { buildCourse, type Course, PICKUP_POINTS, type Pickup } from "./course";
 import type { CourseOptions } from "./growth";
 import { CRITTER_LIMIT, type ObstacleKind, obstacleDepth } from "./pieces";
-import { STAR_MARKS, type Stars, starsFor } from "./stars";
+import { STAR_MARKS, STEER_FOR_STARS, type Stars, starsFor } from "./stars";
 import {
   CONE_DEPTH,
   CONE_SPEED,
@@ -70,6 +70,8 @@ export interface RunState {
   x: number;
   /** Where the steering wants the critter; x follows at a capped speed. */
   targetX: number;
+  /** Metres steered while running, either way. */
+  steered: number;
   distance: number;
   /** Forward speed in m/s: halved while bumped, 0 once finished. */
   speed: number;
@@ -153,6 +155,7 @@ export function createRun(
     course,
     x: 0,
     targetX: 0,
+    steered: 0,
     distance: 0,
     speed: course.speed,
     points: 0,
@@ -225,7 +228,11 @@ function collect(state: RunState, pickup: Pickup, events: RunEvent[]): void {
 
 function score(state: RunState, points: number, events: RunEvent[]): void {
   const before = state.points;
-  state.points += points;
+  const most =
+    state.steered < STEER_FOR_STARS
+      ? STAR_MARKS[1] - 1
+      : Number.POSITIVE_INFINITY;
+  state.points = Math.min(before + points, Math.max(before, most));
   STAR_MARKS.forEach((mark, i) => {
     if (before < mark && state.points >= mark) {
       events.push({ type: "starReached", star: (i + 1) as Stars });
@@ -479,6 +486,7 @@ export function stepRun(
 ): RunEvent[] {
   const events: RunEvent[] = [];
   if (state.finished) return events;
+  state.steered += Math.abs(steer);
   aim(state, steer);
   advance(state, dt, () => tick(state, events));
   return events;

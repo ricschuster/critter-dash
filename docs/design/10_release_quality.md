@@ -139,3 +139,20 @@ The widest gap between terrains is 4.5 points; the unit test holds it under 8.
 
 Draw calls, average and most in one run, before and after: run
 60, 77 to 62, 79; swim 60, 74 to 61, 76; climb 35, 42 to 37, 49; fly 44, 49 to 46, 51.
+
+### E. Four more critters (2026-12-22)
+
+- **Core:** Tilda, Fred, Kiki and Bruno are in `SPECIES` with the leanings and quirks of
+  the table. How a player gets them belongs to package D.
+- **Rivals and balance unchanged:** made-up rivals come from `RIVAL_SPECIES`, the species
+  in the cups' cast, so the four can never be drawn. Plans of every cup, Wild Race, trail,
+  relay and family race, and 360 race results, were the same before and after. A unit
+  test guards it. Only the review view `?relay` can show them as rivals.
+- **Looks:** builders in `src/view/critters/newSpecies.ts`, shared joints in `common.ts`.
+  New rig parts: a wing skin (bat) and a folding shin (frog). From behind they read by
+  the plated shell, the eye bumps and folded legs, the pale round ears, and the tall ears
+  and pink wings. One mesh each, 7,200 to 8,400 triangles (the first ten: up to 6,900).
+- **Quirks:** each has its own prop: surfboard, spinning shell, lily pad, fly and tongue,
+  tree trunk with a heart, leaf sprig, sound rings, perch.
+- **Sounds:** each has its own short tune in the effects sprite, which grew from 445 KB
+  to 493 KB. Quirks use the existing sounds.

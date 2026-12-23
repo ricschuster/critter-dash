@@ -537,8 +537,7 @@ Aim: 8 or more in every area from a new reviewer who built none of it.
 - **No twins:** `withoutTwins` (`src/core/twins.ts`). Each cup has three spares, so that
   every world has all eight species of the cast, each with a name of its own. The one that
   steps in is the most alike that is not in the race, with the same power, and skills set
-  so that it is as fast on each terrain. Cups, wild, trail and family races use it; relay
-  teams and the Star Cups do not.
+  so that it is as fast on each terrain. Every mode uses it but the relay teams.
 - **On a trail** the one stepping in may not like the terrain: the cast has only three to
   five species that do.
 - **Balance** (`npm run tune`): cup finals moved by at most 0.9 points, wild races by 1.6.

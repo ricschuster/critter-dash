@@ -223,7 +223,7 @@ export function wildFactor(streak: number): number {
 const spreadAt = (i: number): number =>
   RIVAL_SPREAD[i % RIVAL_SPREAD.length] as number;
 
-/** For all modes with made-up rivals, except relays and the Star Cups. */
+/** For all modes with made-up rivals, except relays. */
 const noTwins = <R extends { critter: Critter }>(
   rivals: readonly R[],
   mine: readonly string[],
@@ -377,7 +377,11 @@ export function planRace(
       const cup = STAR_CUPS[ref.cup];
       const race = cup?.races[ref.race];
       if (!cup || !race) throw new Error(`No star race ${ref.cup}/${ref.race}`);
-      return plan(cup.name, race, race.rivals);
+      const me = activeOwned(p);
+      const rivals = noTwins(race.rivals, [me.speciesId], race.track, [
+        me.name,
+      ]);
+      return plan(cup.name, race, rivals);
     }
     case "wild": {
       const made = wildTrack(ref.seed, p.cup);

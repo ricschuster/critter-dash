@@ -1,5 +1,6 @@
 import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
 import { setMusicDip } from "../audio/music";
+import type { FestivalId } from "../core/season";
 import { racerFor } from "../core/simulation";
 import type { RaceInput, RaceResult } from "../core/types";
 import { isCalm } from "./calm";
@@ -10,6 +11,8 @@ import { CRITTER_MID, releaseCritterArt } from "./critterModels";
 import { createEffects } from "./effects";
 import { createEnvironment, setupRenderer } from "./environment";
 import { bestLane } from "./family";
+import { createFlakes } from "./festival/flakes";
+import { raceSnow } from "./festival/track";
 import { SWING_AFTER, swingPose } from "./finishSwing";
 import { releaseGadgetArt } from "./gadgetModels";
 import { photoSpan, playRate } from "./photoFinish";
@@ -97,6 +100,8 @@ export interface RaceSetup {
   mine?: number;
   /** Family race: these lanes get a marker with a name. */
   players?: { lane: number; name: string; colour: string }[];
+  /** The festival that runs: its arches, decor and snow. */
+  festival?: FestivalId | null;
 }
 
 export function createScene(
@@ -115,7 +120,8 @@ export function createScene(
   const usual = themeFor(track, window.location.search);
   const theme = rule === "rain" ? rainy(usual) : usual;
   const scene = new Scene();
-  const world = createTrackMeshes(path, track, theme, rule);
+  const festival = (setup ? setup.festival : opts.festival) ?? null;
+  const world = createTrackMeshes(path, track, theme, rule, festival);
   scene.add(world.group);
   const env = createEnvironment(scene, theme, {
     floorY: world.bottom - 15,
@@ -128,6 +134,9 @@ export function createScene(
   scene.add(effects.object);
   const weather = createWeather(rule, path);
   if (weather) scene.add(weather.object);
+  const snow = rule === "rain" ? null : raceSnow(festival, theme.id);
+  const flakes = snow && createFlakes(snow);
+  if (flakes) scene.add(flakes.object);
 
   const { entries } = setup?.input ?? buildRaceInput(opts, 0);
   const mine = setup?.mine ?? yourLane(opts);
@@ -281,6 +290,7 @@ export function createScene(
       effects.dispose();
       player.dispose();
       weather?.dispose();
+      flakes?.dispose();
       world.dispose();
       env.dispose();
       releaseCritterArt();
@@ -399,6 +409,8 @@ export function createScene(
         FEST[Math.floor(Math.random() * FEST.length)],
       );
     weather?.update(dt, f);
+    // Toward the camera, which looks down from behind.
+    flakes?.update(dt, { x: f.x + 2, y: f.y + 4.5, z: f.z - 1 }, isCalm());
     effects.update(dt);
     world.update(dt, isCalm() ? 0 : player.glee);
     // Water, clouds, and the sun's shadow box, which follows your critter.

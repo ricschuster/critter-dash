@@ -149,6 +149,7 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
           input: run.result.input,
           mine: PLAYER_LANE,
           ...(run.family && { players: run.family }),
+          festival: run.festival,
           speed,
         });
       } catch (error) {

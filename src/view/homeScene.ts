@@ -21,6 +21,7 @@ import { play } from "../audio/effects";
 import { critterSound } from "../audio/ids";
 import { emptyHabitat, type Habitat, type HabitatSpot } from "../core/habitat";
 import { lookKey } from "../core/look";
+import type { FestivalId } from "../core/season";
 import type { Critter } from "../core/types";
 import {
   CRITTER_MID,
@@ -30,13 +31,16 @@ import {
 } from "./critterModels";
 import { createEffects, friendTrail, twinkle } from "./effects";
 import { createEnvironment, setupRenderer } from "./environment";
+import { createHomeDecor, festiveMeadow, plantOf } from "./festival/home";
+import { snowOn } from "./festival/snow";
 import { createHabitatView } from "./habitat";
 import { groundY, MEADOW, PLACES, skyHeight } from "./habitat/layout";
 import { createStroller, distanceToWay, type Stroller } from "./habitat/stroll";
 import { Paint, SHAPES, sceneryRandom } from "./paint";
 import { createProp, type PropKind } from "./props";
 import { createQuality } from "./quality";
-import { THEMES, type Theme } from "./themes";
+import { createDrawReadout } from "./readout";
+import type { Theme } from "./themes";
 
 export interface HomeScene {
   setCritter(critter: Critter): void;
@@ -63,6 +67,8 @@ export interface HomeOptions {
   habitat?: Habitat;
   friends?: readonly Critter[];
   guest?: Critter | null;
+  /** The festival that runs; the scene is built again for another. */
+  festival?: FestivalId | null;
   /** The guest was tapped. */
   onGuest?: () => void;
   /** Every frame with a guest: the point over its head, in pixels. */
@@ -121,6 +127,8 @@ const PROPS: readonly PropSpot[] = [
 export function buildIsland(
   theme: Theme,
   props: readonly PropSpot[],
+  /** Snow lies on the ground and on the plants. */
+  snowy = false,
 ): { group: Group; dispose(): void } {
   const { a, b, rim, layers } = theme.ground;
   const lit = new Paint();
@@ -156,6 +164,7 @@ export function buildIsland(
   ].filter((p) => !p.paint.empty);
   const meshes = parts.map(({ paint, material }) => {
     const m = new Mesh(paint.build(), material);
+    if (snowy && paint === lit) snowOn(m.geometry);
     m.castShadow = true;
     m.receiveShadow = true;
     group.add(m);
@@ -201,16 +210,29 @@ export function createHomeScene(
   setupRenderer(renderer);
   container.appendChild(renderer.domElement);
   const scene = new Scene();
-  const env = createEnvironment(scene, THEMES.meadow, {
+  const festival = options.festival ?? null;
+  const theme = festiveMeadow(festival);
+  const snowy = festival === "winter";
+  const env = createEnvironment(scene, theme, {
     floorY: -9,
     cloudY: -3,
     zRange: [10, -120],
     shadowHalf: 9,
   });
-  const island = buildIsland(THEMES.meadow, PROPS);
+  const island = buildIsland(
+    theme,
+    PROPS.map(([kind, ...at]) => [plantOf(kind, festival), ...at] as const),
+    snowy,
+  );
   const effects = createEffects();
-  const habitat = createHabitatView(effects, options.habitat ?? emptyHabitat());
+  const habitat = createHabitatView(
+    effects,
+    options.habitat ?? emptyHabitat(),
+    snowy,
+  );
   scene.add(island.group, effects.object, habitat.object);
+  const decor = festival && createHomeDecor(festival);
+  if (decor) scene.add(decor.object);
   const camera = new PerspectiveCamera(32, 1, 0.1, 600);
 
   let model: CritterModel;
@@ -349,6 +371,7 @@ export function createHomeScene(
     shot.lift = goal.lift;
   };
   const quality = createQuality(renderer, env.sun, resize);
+  const draws = createDrawReadout(renderer);
   resize();
   window.addEventListener("resize", resize);
 
@@ -416,6 +439,7 @@ export function createHomeScene(
       }
     }
     habitat.update(time, dt);
+    decor?.update(time, dt);
     effects.update(dt);
     env.update(dt, focus);
 
@@ -434,7 +458,9 @@ export function createHomeScene(
     camera.lookAt(shot.at);
     camera.updateMatrixWorld();
     updateGuest(dt);
+    draws.begin();
     renderer.render(scene, camera);
+    draws.end(now);
     onDrawn?.();
     onDrawn = undefined;
   });
@@ -460,6 +486,7 @@ export function createHomeScene(
       renderer.setAnimationLoop(null);
       window.removeEventListener("resize", resize);
       habitat.dispose();
+      decor?.dispose();
       effects.dispose();
       island.dispose();
       env.dispose();

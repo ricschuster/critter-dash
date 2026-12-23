@@ -5,6 +5,7 @@
 import { render } from "preact";
 import { play, preloadEffects } from "../audio/effects";
 import { unlock } from "../audio/mixer";
+import { festivalOf } from "../core/season";
 import { simulateRace } from "../core/simulation";
 import type { RaceResult } from "../core/types";
 import { Overlay, type RacePhase } from "../ui/Overlay";
@@ -17,13 +18,17 @@ import {
 } from "../view/raceOptions";
 import { createScene } from "../view/scene";
 import { expose } from "./expose";
+import { today } from "./today";
 
 const app = document.getElementById("app");
 const ui = document.getElementById("ui");
 if (!app || !ui) throw new Error("missing mount points");
 
 const params = new URLSearchParams(location.search);
-const opts = parseRaceOptions(params);
+const opts = {
+  ...parseRaceOptions(params),
+  festival: festivalOf(today())?.id ?? null,
+};
 /** Review hook, with `auto` only: jump straight to the results screen. */
 const jumpToResults = opts.auto && params.has("results");
 const showFps = params.has("fps");

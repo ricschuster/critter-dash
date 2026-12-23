@@ -7,6 +7,7 @@ import type { HabitatSpot } from "../core/habitat";
 import { lookKey } from "../core/look";
 import { activeOwned, type Profile, toRaceCritter } from "../core/profile";
 import { selectCritter } from "../core/rewards";
+import { festivalOf } from "../core/season";
 import type { Critter } from "../core/types";
 import { MAX_SCENES, useContextLoss } from "../ui/useContextLoss";
 import {
@@ -17,6 +18,7 @@ import {
 } from "../view/homeScene";
 import { screenReady } from "./loading";
 import type { GameStore } from "./store";
+import { useToday } from "./today";
 
 /** The other critters out in the meadow: all get a turn as races go by. */
 export function friendsOf(p: Profile): Critter[] {
@@ -56,6 +58,8 @@ export function useCritterStage(
   const tapGuest = useRef(onGuest);
   tapGuest.current = onGuest;
 
+  /** One that starts or ends while the game is open builds the meadow anew. */
+  const festival = festivalOf(useToday())?.id ?? null;
   /** Counts the scenes built: another after each lost context. */
   const [round, setRound] = useState(0);
   const [no3d, setNo3d] = useState(false);
@@ -68,6 +72,7 @@ export function useCritterStage(
         habitat,
         friends,
         guest,
+        festival,
         onGuest: () => tapGuest.current?.(),
         overGuest: (x, y) => {
           const { style } = bubble.current ?? {};
@@ -89,7 +94,7 @@ export function useCritterStage(
       scene.current?.dispose();
       scene.current = null;
     };
-  }, [round]);
+  }, [round, festival]);
   useContextLoss(stage, () => {
     scene.current?.dispose();
     scene.current = null;

@@ -134,6 +134,55 @@ test("locked modes say what opens them", async ({ page }) => {
   await expect(button(page, "Wild Race")).not.toContainText("New");
 });
 
+test("the race menu is readable on a sideways phone", async ({ page }) => {
+  const trails = {
+    ...emptyModes().trails,
+    run: [3, 2, 1, 0, 0, 0] as (0 | 3)[],
+  };
+  await page.setViewportSize({ width: 640, height: 360 });
+  await start(page, [mia({ trails, bestStreak: 128, familyWins: 999 }), ben()]);
+  await button(page, "Race").click();
+  await onScreen(page, "races");
+  await expect(page.locator(".cd-modes .cd-new-mark").nth(3)).toBeVisible();
+  const bad = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll(".cd-mode")].flatMap((card) => {
+        const c = card.getBoundingClientRect();
+        const n = card.querySelector(".cd-new-mark")?.getBoundingClientRect();
+        const texts = card.querySelectorAll<HTMLElement>(
+          ".cd-mode-words > *, .cd-medal-count > span",
+        );
+        return [...texts].flatMap((e) => {
+          const r = e.getBoundingClientRect();
+          const covered =
+            n &&
+            r.left < n.right &&
+            r.right > n.left &&
+            r.top < n.bottom &&
+            r.bottom > n.top;
+          // An inline box has no client size to compare with.
+          const clipped =
+            e.clientWidth > 0 &&
+            (e.scrollWidth > e.clientWidth + 1 ||
+              e.scrollHeight > e.clientHeight + 1);
+          const out =
+            r.left < c.left ||
+            r.right > c.right ||
+            r.top < c.top ||
+            r.bottom > c.bottom;
+          return covered || clipped || out ? [e.textContent] : [];
+        });
+      }),
+    );
+  for (const size of [
+    { width: 640, height: 360 },
+    { width: 667, height: 375 },
+  ]) {
+    await page.setViewportSize(size);
+    await expect.poll(bad).toEqual([]);
+  }
+});
+
 test("a wild race: new tracks, a streak, and on", async ({ page }) => {
   const before = mia({ streak: 2, bestStreak: 2 });
   await start(page, [before]);

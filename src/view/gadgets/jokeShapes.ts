@@ -2,6 +2,7 @@
 import {
   type BufferGeometry,
   LatheGeometry,
+  SphereGeometry,
   TorusGeometry,
   TorusKnotGeometry,
   Vector2,
@@ -702,6 +703,149 @@ const SHAPES = {
     return fuse(
       note(hex(0x7a5cff), [-0.05, 0, 0], 1),
       note(hex(0xff5f9f), [0.2, 0.2, 0], 0.8),
+    );
+  },
+  /** A half peeled banana, standing up. */
+  banana: () => {
+    const peel = hex(0xffd23b);
+    return fuse(
+      sweep(
+        [
+          [0, -0.16, 0.02],
+          [0, -0.05, -0.02],
+          [0, 0.08, -0.01],
+          [0, 0.18, 0.05],
+        ],
+        (t) => {
+          const r = 0.05 * Math.sqrt(Math.max(0.1, 1 - (2 * t - 1) ** 4));
+          return [r, r];
+        },
+        (t) => (t > 0.5 ? hex(0xfff6d2) : peel),
+        { rings: 10, segments: 8, crisp: true },
+      ),
+      ...[0, 1, 2, 3].map((i) =>
+        place(
+          sweep(
+            [
+              [0, 0, 0.035],
+              [0, 0.035, 0.075],
+              [0, -0.01, 0.125],
+              [0, -0.08, 0.13],
+            ],
+            (t) => [0.036 * (1.1 - t), 0.009],
+            peel,
+            { rings: 5, segments: 6 },
+          ),
+          [0, 0, -0.015],
+          [0, (i * Math.PI) / 2 + 0.4, 0],
+        ),
+      ),
+      stick([0, -0.15, 0.02], [0, -0.21, 0.04], 0.018, 0.014, hex(0x8a5a2a), 6),
+    );
+  },
+  /** The empty peel, four flaps down. */
+  peel: () =>
+    fuse(
+      bead([0, 0.05, 0], [0.034, 0.05, 0.034], hex(0xffc928), 1),
+      stick([0, 0.08, 0], [0, 0.14, 0.01], 0.016, 0.013, hex(0x8a5a2a), 6),
+      ...[0, 1, 2, 3].map((i) =>
+        place(
+          sweep(
+            [
+              [0, 0.06, 0.01],
+              [0, 0.03, 0.08],
+              [0, -0.05, 0.13],
+              [0, -0.06, 0.2],
+            ],
+            (t) => [0.044 * (1.1 - t), 0.01],
+            i % 2 ? hex(0xffdf62) : hex(0xffcf33),
+            { rings: 5, segments: 6 },
+          ),
+          [0, 0, 0],
+          [0, (i * Math.PI) / 2, 0],
+        ),
+      ),
+    ),
+  /** One round wave lying across the lane, foam on top. */
+  crest: () =>
+    fuse(
+      bead([0, 0, 0], [0.36, 0.13, 0.13], hex(0x2fa9e8), 3),
+      ...[-2, -1, 0, 1, 2].map((i) =>
+        bead(
+          [i * 0.125, 0.125 - 0.022 * i * i, 0.01 * (i % 2)],
+          [0.08, 0.045, 0.06],
+          i % 2 ? hex(0xd4f6ff) : WHITE,
+          1,
+        ),
+      ),
+    ),
+  /** A beach ball. */
+  "beach-ball": () => {
+    const colours = [
+      0xff5470, 0xffffff, 0xffd23b, 0xffffff, 0x35b6ee, 0xffffff,
+    ];
+    return fuse(
+      ...colours.map((c, i) =>
+        tint(
+          new SphereGeometry(0.13, 4, 12, (i * Math.PI) / 3, Math.PI / 3),
+          hex(c),
+        ),
+      ),
+      bead([0, 0.127, 0], [0.034, 0.012, 0.034], hex(0xff5470), 1),
+      bead([0, -0.127, 0], [0.034, 0.012, 0.034], hex(0xff5470), 1),
+    );
+  },
+  /** A soft cloud of ink. */
+  ink: () =>
+    fuse(
+      skin(
+        blend(
+          0.05,
+          ball([0, 0, 0], [0.12, 0.1, 0.12]),
+          ...Array.from({ length: 6 }, (_, i) => {
+            const a = (i / 6) * Math.PI * 2;
+            return ball(
+              [Math.cos(a) * 0.12, 0.02 * (i % 2), Math.sin(a) * 0.12],
+              0.075,
+            );
+          }),
+        ),
+        6,
+        (q) => mix(hex(0x4b2f8f), hex(0x8f6be0), smooth(0, 0.11, q.y)),
+      ),
+      bead([0.21, 0.08, 0.03], 0.035, hex(0x8f6be0)),
+      bead([-0.16, 0.12, -0.12], 0.026, hex(0x6a48b8)),
+    ),
+  /** An open hand lying flat, fingers to the front, with rays of a clap. */
+  five: () => {
+    const glove = hex(0xffd93b);
+    return fuse(
+      bead([0, 0, 0.02], [0.06, 0.026, 0.06], glove, 2),
+      ...[-1.5, -0.5, 0.5, 1.5].map((i) =>
+        stick(
+          [i * 0.03, 0, -0.02],
+          [i * 0.044, 0, -0.115 + Math.abs(i) * 0.014],
+          0.02,
+          0.019,
+          glove,
+          6,
+        ),
+      ),
+      ...[-1.5, -0.5, 0.5, 1.5].map((i) =>
+        bead([i * 0.044, 0, -0.115 + Math.abs(i) * 0.014], 0.02, glove),
+      ),
+      stick([0.04, 0, 0.03], [0.095, 0, -0.01], 0.021, 0.019, glove, 6),
+      bead([0.095, 0, -0.01], 0.02, glove),
+      ...[-1, 0, 1].map((i) =>
+        stick(
+          [i * 0.085, 0, -0.165 + Math.abs(i) * 0.03],
+          [i * 0.125, 0, -0.215 + Math.abs(i) * 0.045],
+          0.012,
+          0.007,
+          WHITE,
+          5,
+        ),
+      ),
     );
   },
 } satisfies Record<string, () => BufferGeometry>;

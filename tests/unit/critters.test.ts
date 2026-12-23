@@ -33,6 +33,9 @@ const LATER = [
   "cougar",
   "lion",
   "penguin",
+  "monkey",
+  "seal",
+  "octopus",
 ];
 
 describe("species leanings", () => {
@@ -62,6 +65,9 @@ describe("the later species", () => {
       ["climb", "run", "swim"],
       ["run", "climb", "fly"],
       ["swim", "run", "fly"],
+      ["climb", "run", "swim"],
+      ["swim", "fly", "climb"],
+      ["swim", "climb", "fly"],
     ]);
   });
   it("never race as made-up rivals, so the balance stays as tuned", () => {
@@ -92,6 +98,9 @@ describe("all species", () => {
       "Cora",
       "Leo",
       "Pablo",
+      "Momo",
+      "Selma",
+      "Olga",
     ]);
     for (const s of SPECIES) {
       expect(s.colour).toMatch(/^#[0-9a-f]{6}$/);

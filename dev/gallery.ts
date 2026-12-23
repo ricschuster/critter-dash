@@ -75,6 +75,9 @@ const COLOURS: Record<string, string> = {
   cougar: "#e2aa6c",
   lion: "#f2b23e",
   penguin: "#25262d",
+  monkey: "#9a5a38",
+  seal: "#a4c0d8",
+  octopus: "#ff7a62",
 };
 const POSES: Pose[] = ["idle", "run", "swim", "climbUp", "lip", "glide"];
 const SHEETS = [

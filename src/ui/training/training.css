@@ -159,6 +159,77 @@
   font-family: var(--font);
   pointer-events: none;
 }
+/* Calls: a line of acorns, and what a ring was worth. */
+.tr-call {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  font-family: var(--font);
+  font-weight: 900;
+  color: var(--call);
+  -webkit-text-stroke: 9px #3b2f4a;
+  paint-order: stroke fill;
+  white-space: nowrap;
+}
+.tr-line {
+  --call: #ffe45c;
+  left: 0;
+  right: 0;
+  top: 17vh;
+  text-align: center;
+  font-size: 50px;
+  animation: tr-call 1.1s both;
+}
+.tr-line.l2 {
+  --call: #ffb02e;
+  font-size: 58px;
+}
+.tr-line.l3 {
+  --call: #ff7fb0;
+  font-size: 70px;
+}
+.tr-worth {
+  --call: #ffe14a;
+  margin: -84px 0 0 34px;
+  font-size: 34px;
+  -webkit-text-stroke-width: 7px;
+  animation: tr-call 0.8s both;
+}
+.tr-worth.l2 {
+  --call: #7fe9ff;
+  font-size: 38px;
+}
+.tr-worth.l3 {
+  --call: #cda6ff;
+  font-size: 43px;
+}
+.tr-worth.l4 {
+  --call: #ff7fb0;
+  font-size: 52px;
+}
+/* Calm calls stand still until they are taken away. */
+html.calm .cd-app .tr-call {
+  animation: none !important;
+}
+@keyframes tr-call {
+  0% {
+    transform: scale(0.3) rotate(-8deg);
+    opacity: 0;
+  }
+  22% {
+    transform: scale(1.18) rotate(3deg);
+    opacity: 1;
+  }
+  34%,
+  75% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-26px);
+    opacity: 0;
+  }
+}
 .tr-hand {
   position: absolute;
   z-index: 3;
@@ -296,6 +367,11 @@
   }
   .tr-hand {
     bottom: 10px;
+  }
+  /* Beside the course, not over what comes next. */
+  .tr-line {
+    right: 52%;
+    top: 26vh;
   }
   .tr-count {
     padding-top: 12vh;

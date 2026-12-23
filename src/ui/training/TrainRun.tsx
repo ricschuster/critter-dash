@@ -26,10 +26,38 @@ export interface TrainRunProps {
   /** Show the sliding hand until the player steers. */
   hint: boolean;
   onSteered: () => void;
+  /** The twist of this terrain is new: show it at its simplest, pointed out. */
+  lesson: boolean;
+  /** The player has met it. */
+  onTwist: () => void;
   /** Crossed the line: pays and saves the run, and says what it paid. */
   onFinish: (stars: Stars) => TrainingGain;
   onAgain: () => void;
   onLeave: () => void;
+}
+
+/** What pops up for an unbroken line of 10, 20 and 30 acorns. */
+const CALLS = ["Nice!", "Super!", "Wow!"];
+const CALL_MS = 1100;
+
+interface Call {
+  text: string;
+  class: string;
+  /** Where on the screen; a call for a line has its own place. */
+  at?: { left: string; top: string };
+}
+
+/** One short word or number at a time; a new one takes the last one's place. */
+function useCalls() {
+  const [call, setCall] = useState<(Call & { id: number }) | null>(null);
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const show = (next: Call) => {
+    clearTimeout(timer.current);
+    setCall((last) => ({ ...next, id: (last?.id ?? 0) + 1 }));
+    timer.current = window.setTimeout(() => setCall(null), CALL_MS);
+  };
+  return [call, show] as const;
 }
 
 function SoundButton() {
@@ -79,6 +107,8 @@ export function TrainRun(p: TrainRunProps) {
   const props = useRef(p);
   props.current = p;
 
+  const [line, showLine] = useCalls();
+  const [ring, showRing] = useCalls();
   const [failed, setFailed] = useState<unknown>(null);
   const scene = useRef<TrainingScene | null>(null);
   /** The stars of a run that is over the line, and so paid. */
@@ -87,7 +117,7 @@ export function TrainRun(p: TrainRunProps) {
   const [lost, setLost] = useState(false);
 
   useEffect(() => {
-    const { terrain, critter, seed, speed, bot } = props.current;
+    const { terrain, critter, seed, speed, bot, lesson } = props.current;
     const follow = () => scene.current?.setPaused(document.hidden);
     // Two frames on, so the curtain is on screen while the world is built.
     let wait = requestAnimationFrame(() => {
@@ -99,6 +129,7 @@ export function TrainRun(p: TrainRunProps) {
             critter,
             seed,
             speed,
+            lesson,
             ...(bot && { bot }),
             onEvent(e) {
               switch (e.type) {
@@ -112,6 +143,22 @@ export function TrainRun(p: TrainRunProps) {
                   break;
                 case "star":
                   setStars(e.star);
+                  break;
+                case "line":
+                  showLine({
+                    text: CALLS[e.level - 1] ?? "",
+                    class: `tr-line l${e.level}`,
+                  });
+                  break;
+                case "ring":
+                  showRing({
+                    text: `+${e.worth}`,
+                    class: `tr-worth l${e.chain}`,
+                    at: { left: `${e.x}px`, top: `${e.y}px` },
+                  });
+                  break;
+                case "twist":
+                  props.current.onTwist();
                   break;
                 case "steered":
                   setSteered(true);
@@ -176,6 +223,15 @@ export function TrainRun(p: TrainRunProps) {
             <HandIcon />
           </span>
         </div>
+      )}
+      {[line, ring].map(
+        (c) =>
+          c &&
+          ended === null && (
+            <div class={`tr-call ${c.class}`} style={c.at} key={c.class + c.id}>
+              {c.text}
+            </div>
+          ),
       )}
       {count !== null && (
         <div class="count tr-count" key={count}>

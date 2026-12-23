@@ -184,6 +184,23 @@
 .cd-foot.away {
   visibility: hidden;
 }
+/* The end of the race stands still, with nothing over it, until the podium is
+   drawn and fades in on top. */
+.cd-screen.cd-results.held {
+  animation: none;
+}
+.cd-held,
+.cd-held canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cd-results.held > .cd-stage:not(.shown) ~ .cd-top,
+.cd-results.held > .cd-stage:not(.shown) ~ .cd-foot {
+  visibility: hidden;
+}
 /* Large while the podium is alone, then the title says it. */
 .cd-results.alone:has(.cd-stage.shown) > .cd-top h1 {
   opacity: 0;

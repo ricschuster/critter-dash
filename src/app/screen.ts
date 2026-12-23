@@ -19,7 +19,11 @@ export type Screen =
   | { id: "setup"; ref: RaceRef }
   /** `gadgetId` is not used in a family race, where the ref has them all. */
   | { id: "race"; ref: RaceRef; gadgetId: string; seed: number }
-  | { id: "results"; settlement: Settlement }
+  | {
+      id: "results";
+      settlement: Settlement;
+      picture?: HTMLCanvasElement | undefined;
+    }
   /** The last cup is won. */
   | { id: "ending" }
   /** The collection: friends and stickers. What is new shows first. */

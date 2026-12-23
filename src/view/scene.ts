@@ -67,6 +67,8 @@ export interface SceneHandle {
   swapResult(result: RaceResult): void;
   /** Your critter reacts to a cheer. */
   perk(): void;
+  /** What is on screen now, to show until the next scene is there. */
+  picture(): HTMLCanvasElement;
   /** Everything stands still, or gently gets going again. */
   setPaused(paused: boolean): void;
   readonly stage: SceneStage;
@@ -178,6 +180,8 @@ export function createScene(
   let cdTime = 0;
   let blendTime = BLEND_SECONDS;
 
+  /** The camera of the last frame. */
+  let shot: CameraDirector["camera"] | null = null;
   let paused = false;
   /** Real seconds since the last pause. */
   let going = RESUME_SECONDS;
@@ -225,6 +229,16 @@ export function createScene(
       sounds.swap(result);
     },
     perk: () => player.perk(),
+    picture() {
+      const { domElement: from } = renderer;
+      const copy = document.createElement("canvas");
+      copy.width = from.width;
+      copy.height = from.height;
+      // Drawn again first: the browser empties the canvas after each frame.
+      if (shot) renderer.render(scene, shot);
+      copy.getContext("2d")?.drawImage(from, 0, 0);
+      return copy;
+    },
     setPaused(on) {
       if (on === paused) return;
       paused = on;
@@ -383,6 +397,7 @@ export function createScene(
     // Water, clouds, and the sun's shadow box, which follows your critter.
     env.update(dt, f);
     player.face(cam, renderer.domElement.clientHeight);
+    shot = cam;
     draws.begin();
     renderer.render(scene, cam);
     draws.end(now);

@@ -52,7 +52,12 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
   const [failed, setFailed] = useState<unknown>(null);
 
   const showResults = () =>
-    store.go({ id: "results", settlement: run.settle() });
+    store.go({
+      id: "results",
+      settlement: run.settle(),
+      // Stays until the podium is drawn.
+      picture: scene.current?.picture(),
+    });
   const last = useRef(showResults);
   last.current = showResults;
 

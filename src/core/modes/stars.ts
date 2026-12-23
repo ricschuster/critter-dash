@@ -200,7 +200,7 @@ const SPECS: readonly (readonly StarSpec[])[] = [
 /** Rivals' average skill as a share of the ceiling, by cup and race. */
 export const STAR_SHARE: readonly (readonly number[])[] = [
   [0.815, 0.8025, 0.775, 0.7825, 0.9375],
-  [0.785, 0.8125, 0.8075, 0.795, 0.9525],
+  [0.785, 0.8125, 0.8075, 0.795, 0.947],
   [0.8175, 0.795, 0.8125, 0.77, 0.9575],
   [0.8025, 0.73, 0.735, 0.7675, 0.945],
   [0.785, 0.7175, 0.7625, 0.8275, 0.9475],

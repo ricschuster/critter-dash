@@ -198,6 +198,9 @@ view and one results screen serve all modes.
 
 ## Balance results
 
+These are the first values. Later ones, with cheering and with the challenger, are in
+note 10 ("Balance of the race modes with cheering" and T2).
+
 From `npm run tune` (400 races per cell, 1,200 for relays and cups; the player
 has the best gadget of the best open tier). The numbers live in
 `src/core/modes/plan.ts`.

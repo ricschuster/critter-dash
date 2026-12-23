@@ -27,6 +27,7 @@ import {
 import { createNameTag, GOLD_PLATE, type NameTag, TAG_HEIGHT } from "./nameTag";
 import { createPassWatch, type Pass, type PassWatch } from "./passes";
 import { createQuirkPlayer, type QuirkPlayer } from "./quirks";
+import type { Rival } from "./raceCamera";
 import {
   arriving,
   friendKey,
@@ -184,7 +185,7 @@ export class RacePlayer {
   /** Where your critter is, or the first of the family: for camera and sun. */
   readonly focus: Focus = { x: 0, y: 0, z: 0, dist: 0 };
   /** The rival nearest to you, for the camera; null when there is none. */
-  rival: Focus | null = null;
+  rival: Rival | null = null;
   /** The family in race order, for the camera; empty without one. */
   family: Focus[] = [];
   /** Path phase under your critter, for sound triggers. */
@@ -752,7 +753,13 @@ export class RacePlayer {
     this.rivalLane = near?.lane ?? null;
     const p = near && this.lanes[near.lane]?.root.position;
     this.rival = p
-      ? { x: p.x, y: p.y, z: p.z, dist: this.focus.dist + near.metres }
+      ? {
+          x: p.x,
+          y: p.y,
+          z: p.z,
+          dist: this.focus.dist + near.metres,
+          seconds: near.seconds,
+        }
       : null;
   }
 

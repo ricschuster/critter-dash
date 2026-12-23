@@ -144,6 +144,10 @@
     width: 72px;
     height: 72px;
   }
+  .cd-challenger {
+    left: calc(50% + 18px);
+    scale: 1.3;
+  }
   .cd-rivals figcaption {
     font-size: 15px;
   }

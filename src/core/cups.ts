@@ -1,4 +1,5 @@
 /** The six cups, their tracks and rivals (docs/design/06_prototype.md, "Cups"). */
+import { withChallenger } from "./challenger";
 import { findSpecies, power, TERRAINS, validateCritter } from "./critters";
 import { GADGETS, gadgetAtLevel, TIER_INFO, type Tier } from "./gadgets";
 import { sectionType } from "./sections";
@@ -568,6 +569,15 @@ export const STAND_INS: readonly StandIn[] = (["spares", "rivals"] as const)
 /** The rivals' gadget tiers and levels in each cup, one per rival. */
 export const CUP_KITS: readonly CupSpec["kit"][] = SPECS.map((s) => s.kit);
 
+/**
+ * More lead over the challenger where a race should be kind: in the first two
+ * races of all, and a little in the first of every other cup.
+ */
+export function raceEase(cupIndex: number, raceIndex: number): number {
+  if (cupIndex === 0 && raceIndex < 2) return 0.03;
+  return raceIndex === 0 ? 0.01 : 0;
+}
+
 /** The rivals of a cup race for this critter: none is of its species. */
 export function cupRivals(
   cupIndex: number,
@@ -587,26 +597,37 @@ export function cupRivals(
   );
 }
 
-/** The player in PLAYER_LANE (stats clamped to the ceiling), rivals around. */
+/**
+ * The player in PLAYER_LANE (stats clamped to the ceiling), rivals around, one
+ * of them the challenger. `best` is the player's best gadget for this race.
+ */
 export function cupRaceInput(
   cupIndex: number,
   raceIndex: number,
   playerCritter: Critter,
   playerGadget: Gadget | null,
   seed: number,
+  best: Gadget | null = playerGadget,
 ): RaceInput {
   const cup = CUPS[cupIndex];
   const cupRace = cup?.races[raceIndex];
   if (!cup || !cupRace) throw new Error(`No race ${cupIndex}/${raceIndex}`);
   const stats = { ...playerCritter.stats };
   for (const t of TERRAINS) stats[t] = Math.min(stats[t], cup.ceiling);
-  const rivals = cupRivals(cupIndex, raceIndex, playerCritter);
+  const mine = { ...playerCritter, stats };
+  const { rivals } = withChallenger(
+    cupRivals(cupIndex, raceIndex, playerCritter),
+    { critter: mine, gadget: best },
+    cupRace.track,
+    cupRace.rule,
+    raceEase(cupIndex, raceIndex),
+  );
   const entries: Entry[] = rivals.map((r, i) => ({
     ...r,
     lane: i < PLAYER_LANE ? i : i + 1,
   }));
   entries.splice(PLAYER_LANE, 0, {
-    critter: { ...playerCritter, stats },
+    critter: mine,
     gadget: playerGadget,
     lane: PLAYER_LANE,
   });

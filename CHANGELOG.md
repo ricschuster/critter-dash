@@ -15,6 +15,7 @@ All notable changes to this project are documented here. The format is based on
   fancy pattern and a golden name.
 - Your best time on every cup, star and trail track, and "New record!" when you beat it.
 - The Final Dash: the third dash waits, golden, for the last stretch of the race.
+- In every race one rival has a little flame: the fastest here, who keeps up with you.
 - Family Race is filmed for the whole family, with a row of faces in race order.
 
 ### Changed
@@ -31,6 +32,9 @@ All notable changes to this project are documented here. The format is based on
 
 - Training is easier to read: yellow acorns, a red line round what to avoid, and a ring
   under your own critter.
+- Races stay close: a strong critter still wins most of them, but no longer alone. This also
+  goes for trails and relays after the ending. While you lead, the camera shows who is
+  chasing you.
 - Pools in races are calmer, and menus use the room of a tablet on its side.
 - The message for a new sticker no longer covers titles, prizes, faces or buttons.
 - No more brown spike in the picture at the end of a climb.

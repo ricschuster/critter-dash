@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { parentOf } from "../../src/app/history";
 import { headline, nextUp, resultsPulse } from "../../src/app/nextUp";
 import { dayOf } from "../../src/app/today";
+import { calmSeconds } from "../../src/core/challenger";
 import { findHat } from "../../src/core/cosmetics";
 import { SPECIES } from "../../src/core/critters";
 import { CUPS, PLAYER_LANE, STAND_INS } from "../../src/core/cups";
@@ -31,7 +32,7 @@ import {
   type SaveStorage,
 } from "../../src/core/save";
 import { exportSave, importSave } from "../../src/core/saveCopy";
-import { SIM_CONFIG, simulateRace } from "../../src/core/simulation";
+import { simulateRace } from "../../src/core/simulation";
 import { validateTrack } from "../../src/core/tracks";
 import {
   emptyVisitor,
@@ -126,7 +127,6 @@ describe("the race of the day", () => {
   });
 
   it("has the guest beside you, the strongest rival on paper", () => {
-    const calm = { ...SIM_CONFIG, wobble: 0, quirkChance: 0 };
     for (const [cup, skill] of [
       [1, 25],
       [3, 50],
@@ -144,12 +144,12 @@ describe("the race of the day", () => {
         expect(
           others.filter((e) => e.critter.speciesId === mine.speciesId),
         ).toHaveLength(1);
-        const { racers } = simulateRace(input, calm);
-        const rivals = racers.filter((r) => r.lane !== PLAYER_LANE);
-        const best = Math.min(...rivals.map((r) => r.finishTime));
-        expect(rivals.find((r) => r.finishTime === best)?.lane).toBe(
-          PLAYER_LANE - 1,
+        const plan = planRace(p, visit(day));
+        expect(plan.challenger).toBe(guest?.critter.id);
+        const seconds = plan.rivals.map((r) =>
+          calmSeconds(r, plan.track, plan.rule),
         );
+        expect(Math.min(...seconds)).toBe(seconds[PLAYER_LANE - 1]);
       }
   });
 

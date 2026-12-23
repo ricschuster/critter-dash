@@ -5,6 +5,7 @@ import { settle, settleFamily } from "../../src/core/modes";
 import { emptyModes, type ModesState } from "../../src/core/modes/state";
 import { newCritter, type Profile } from "../../src/core/profile";
 import { createProfile } from "../../src/core/save";
+import { goAndWin } from "./winning";
 
 const PHONE = { width: 390, height: 844 };
 const SMALL = { width: 360, height: 640 };
@@ -253,10 +254,13 @@ test("the sixth trail gold brings Hazel", async ({ page }) => {
   await page.getByRole("tab", { name: "Run" }).click();
   await button(page, /^Race 1:/).click();
   await checkFit(page);
+  // The rival to beat has a flame.
+  await expect(page.getByRole("img", { name: "The fastest" })).toHaveCount(1);
 
-  // All skills are far over this race's ceiling.
-  const { place } = await race(page);
   const ref = { mode: "trail", terrain: "run", step: 0 } as const;
+  await goAndWin(page, before, ref);
+  const { place } = await raceResults(page);
+  expect(place).toBe(1);
   const due = settle(before, ref, place);
   expect(due.newSpecies).toBe("hedgehog");
   await button(page, "Rename").click();

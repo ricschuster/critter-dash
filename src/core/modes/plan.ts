@@ -1,4 +1,5 @@
 /** What each race is: when it opens, its track, its rivals and its lanes. */
+import { type Racer, withChallenger } from "../challenger";
 import { TERRAINS } from "../critters";
 import {
   CUPS,
@@ -9,11 +10,13 @@ import {
   RACES_PER_CUP,
   RIVAL_SPREAD,
   RIVALS_PER_RACE,
+  raceEase,
   STAND_INS,
 } from "../cups";
 import { gadgetAtLevel } from "../gadgets";
 import {
   activeOwned,
+  bestOwnedGadget,
   cupWon,
   findOwned,
   isChampion,
@@ -25,6 +28,7 @@ import {
 import { createRng, hashSeed } from "../rng";
 import { sectionType } from "../sections";
 import { SIM_CONFIG, statFactor } from "../simulation";
+import { scaleStats } from "../skills";
 import { trackRefSeconds } from "../tracks";
 import { withoutTwins } from "../twins";
 import type {
@@ -50,7 +54,7 @@ import {
 } from "./rivals";
 import { STAR_CUPS } from "./stars";
 import { RELAY_STEPS, TRAIL_STEPS } from "./state";
-import { keptStats, scaleStats } from "./stats";
+import { keptStats } from "./stats";
 import { relayTeam } from "./team";
 import { visitTrack, withGuest } from "./visit";
 import { terrainSeconds, wildTrack } from "./wild";
@@ -80,6 +84,8 @@ export interface RacePlan {
   ceiling: number;
   /** In lane order, around the player or players. */
   rivals: Rival[];
+  /** The rival to beat, by critter id; none in a family race. */
+  challenger: string | null;
 }
 
 export const LANES = RIVALS_PER_RACE + 1;
@@ -93,12 +99,14 @@ export const WILD_PER_STREAK = 0.015;
 export const WILD_MOST = 1.2;
 /** Rivals' average skill as a share of the ceiling, by trail race. */
 export const TRAIL_SHARE: Record<Terrain, readonly number[]> = {
-  run: [0.6, 0.64, 0.57, 0.56, 0.585, 0.58],
+  run: [0.6, 0.64, 0.57, 0.55, 0.585, 0.58],
   swim: [0.595, 0.575, 0.595, 0.59, 0.62, 0.545],
   climb: [0.56, 0.58, 0.615, 0.58, 0.585, 0.59],
   fly: [0.555, 0.57, 0.6, 0.56, 0.51, 0.54],
 };
-export const RELAY_SHARE: readonly number[] = [0.52, 0.515, 0.515, 0.51, 0.505];
+export const RELAY_SHARE: readonly number[] = [0.52, 0.515, 0.52, 0.51, 0.505];
+/** The friends of a rival team all like their legs, so luck is on their side. */
+export const RELAY_EASE = 0.015;
 /** Average skill in a fair family race, as a share of the ceiling. */
 export const FAIR_SHARE = 0.6;
 /** Family race rivals' average skill against that of the players. */
@@ -360,6 +368,29 @@ export function familyLanes(
   );
 }
 
+/** The player's critter or team with the best gadget they own for a race. */
+function ownRacer(
+  p: Profile,
+  { mode }: RaceRef,
+  track: Track,
+  rule?: RuleId,
+): Racer {
+  const ceiling = track.cupCeiling;
+  const gadget = (team?: Team) => bestOwnedGadget(p, track, rule, team);
+  if (mode === "relay") {
+    const team = raceTeam(p, ceiling);
+    return { critter: team[firstTerrain(track)], team, gadget: gadget(team) };
+  }
+  const critter = clamped(toRaceCritter(p, activeOwned(p)), ceiling);
+  return { critter, gadget: gadget() };
+}
+
+/** More lead over the challenger than usual (see `withChallenger`). */
+function easeOf(ref: RaceRef): number {
+  if (ref.mode === "relay") return RELAY_EASE;
+  return ref.mode === "cup" ? raceEase(ref.cup, ref.race) : 0;
+}
+
 /** What the setup screen shows. A family race needs the save's profiles. */
 export function planRace(
   p: Profile,
@@ -369,9 +400,19 @@ export function planRace(
   const plan = (
     title: string,
     { track, rule }: { track: Track; rule?: RuleId },
-    rivals: Rival[],
+    cast: Rival[],
   ): RacePlan => {
-    const made = { ref, title, track, ceiling: track.cupCeiling, rivals };
+    const field =
+      ref.mode === "family"
+        ? { rivals: cast, challenger: null }
+        : withChallenger(
+            cast,
+            ownRacer(p, ref, track, rule),
+            track,
+            rule,
+            easeOf(ref),
+          );
+    const made = { ref, title, track, ceiling: track.cupCeiling, ...field };
     return rule ? { ...made, rule } : made;
   };
   switch (ref.mode) {
@@ -504,13 +545,15 @@ export function raceInput(
   seed: number,
   profiles: readonly Profile[] = [p],
 ): RaceInput {
-  if (ref.mode === "cup")
+  const race = ref.mode === "cup" && CUPS[ref.cup]?.races[ref.race];
+  if (ref.mode === "cup" && race)
     return cupRaceInput(
       ref.cup,
       ref.race,
       toRaceCritter(p, activeOwned(p)),
       gadget,
       seed,
+      ownRacer(p, ref, race.track, race.rule).gadget,
     );
   const { track, rule, ceiling, rivals } = planRace(p, ref, profiles);
   const mine: Entry[] = [];

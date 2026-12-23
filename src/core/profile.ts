@@ -18,7 +18,7 @@ import {
 import { emptyHabitat, type Habitat } from "./habitat";
 import { emptyModes, type ModesState } from "./modes/state";
 import type { Records } from "./records";
-import { racerFor, SIM_CONFIG, simulateRace } from "./simulation";
+import { CALM, racerFor, simulateRace } from "./simulation";
 import { type AlbumState, emptyAlbum } from "./tally";
 import type {
   Critter,
@@ -276,7 +276,6 @@ export function weakestSkill(p: Profile, speciesId: string): Terrain {
 }
 
 /** No wobble or quirks, so gadgets compare fairly. */
-const CALM = { ...SIM_CONFIG, wobble: 0, quirkChance: 0 };
 
 function secondsSaved(
   gadget: Gadget,

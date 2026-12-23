@@ -1,11 +1,12 @@
 /** The race of the day: its track, and the visitor among the rivals. */
+import { calmSeconds } from "../challenger";
 import { CUP_KITS, CUPS, RIVAL_SPREAD, rivalGadget } from "../cups";
 import { createRng, hashSeed } from "../rng";
-import { racerFor, SIM_CONFIG, simulateRace } from "../simulation";
+import { scaleStats } from "../skills";
 import type { Critter, RuleId, Track } from "../types";
 import { type Guest, guestCritter } from "../visitor";
 import type { Rival } from "./rivals";
-import { keptStats, scaleStats } from "./stats";
+import { keptStats } from "./stats";
 import { wildTrack } from "./wild";
 
 /** The guest's average skill against that of the other rivals. */
@@ -27,7 +28,7 @@ export function visitTrack(
 /**
  * The guest beside the player, and on paper the fastest of the rivals: whoever
  * would be faster is slowed down a little. `average` is the skill of a middling
- * rival. A rule that speeds up one rival should pick the guest.
+ * rival. That makes the guest the challenger.
  */
 export function withGuest(
   day: number,
@@ -49,12 +50,7 @@ export function withGuest(
   ] as (typeof kit)[number];
   const gadget = rivalGadget(track, tier, level, false, 0, []);
   const visitor: Rival = { critter: { ...look, stats }, gadget };
-  const calm = { ...SIM_CONFIG, wobble: 0, quirkChance: 0 };
-  const seconds = (r: Rival): number => {
-    const input = { track, seed: 1, entries: [{ ...r, lane: 0 }] };
-    return racerFor(simulateRace(rule ? { ...input, rule } : input, calm), 0)
-      .finishTime;
-  };
+  const seconds = (r: Rival): number => calmSeconds(r, track, rule);
   const best = seconds(visitor);
   const behind = others.map((r) => {
     let slower = r;

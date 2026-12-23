@@ -390,6 +390,24 @@ describe("after a race", () => {
     expect(again.label).toBe("Retry");
   });
 
+  it("says a family's best won only when no computer was ahead", () => {
+    const title = (place: number) =>
+      headline({
+        ...done({ mode: "wild", seed: 1 }, place, mia()),
+        ref: newFamily([mia(), ben()], mia(), 1),
+        result: {
+          racers: [{ lane: 2, place }],
+        } as unknown as Settlement["result"],
+        family: {
+          winner: "ben",
+          coins: {},
+          racers: [{ profileId: "ben", lane: 2, name: "Ben", colour: "" }],
+        },
+      });
+    expect(title(1)).toBe("Ben wins!");
+    expect(title(2)).toBe("Best of us: Ben!");
+  });
+
   it("rolls a new wild track and says when a streak is over", () => {
     const p = { ...mia(), modes: { ...emptyModes(), streak: 4 } };
     const s = done({ mode: "wild", seed: 1 }, 6, p);

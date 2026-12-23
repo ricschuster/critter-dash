@@ -930,3 +930,5 @@ on what only children and real devices can show.
 - **Race menu on a small phone on its side** (under 840 by 480): two cards a row, not three,
   with smaller pictures, so that "New" covers no name and no line, count or medal is cut off.
   The list scrolls if it must. Other screens are as before.
+- **Family Race title:** "<name> wins!" only when the best of the family came first. Behind a
+  computer critter it says "Best of us: <name>!". Confetti, close-up, win count and coins stay.

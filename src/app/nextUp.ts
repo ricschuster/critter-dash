@@ -149,7 +149,12 @@ export function headline(s: Settlement): string {
       const winner = s.family?.racers.find(
         (r) => r.profileId === s.family?.winner,
       );
-      return `${winner?.name ?? ""} wins!`;
+      const name = winner?.name ?? "";
+      // The best of the family may still be behind a computer critter.
+      const first = s.result.racers.some(
+        (r) => r.lane === winner?.lane && r.place === 1,
+      );
+      return first ? `${name} wins!` : `Best of us: ${name}!`;
     }
   }
 }

@@ -1,8 +1,14 @@
 /** Simulated players, used only by tests and tuning. */
 import { createRng, hashSeed } from "../rng";
 import type { Course, Pickup } from "./course";
-import { CRITTER_LIMIT, type Obstacle, obstacleDepth } from "./pieces";
+import {
+  CRITTER_LIMIT,
+  type Obstacle,
+  obstacleDepth,
+  type Point,
+} from "./pieces";
 import { FIXED_DT, type RunState } from "./run";
+import { CONE_WIDTH, LEAP_LENGTH } from "./twists";
 
 export type PlayerKind = "idle" | "loose" | "decent" | "best";
 
@@ -51,9 +57,7 @@ function casual(habit: Habit, seed: number, kind: string): Player {
     if (wait <= 0) {
       wait = habit.think;
       if (rng.next() >= habit.lapse) {
-        const next = state.course.pickups.find(
-          (p) => p.distance > state.distance + habit.ahead,
-        );
+        const next = nextGoal(state, habit.ahead);
         if (next) goal = next.x + (rng.next() * 2 - 1) * habit.wobble;
         if (habit.dodges) goal = dodge(state, goal);
       }
@@ -63,13 +67,49 @@ function casual(habit: Habit, seed: number, kind: string): Player {
   };
 }
 
-/** Moves a goal beside any obstacle close ahead. */
-function dodge(state: RunState, goal: number): number {
-  const o = state.course.obstacles.find(
-    (b) =>
-      b.distance + obstacleDepth(b) / 2 > state.distance &&
-      b.distance < state.distance + 6,
+/** The nearest thing worth going for; a pad comes just before its acorns. */
+function nextGoal(state: RunState, ahead: number): Point | undefined {
+  const { pickups, pads, rings } = state.course;
+  const from = state.distance + ahead;
+  let next: Point | undefined;
+  for (const list of [pads, rings, pickups] as const) {
+    const p = list.find((q) => q.distance > from);
+    if (p && (!next || p.distance < next.distance)) next = p;
+  }
+  return next;
+}
+
+/** What is in the way close ahead: an obstacle, or a pinecone on its way. */
+function inTheWay(state: RunState): { x: number; width: number } | undefined {
+  // In a leap, only what lies beyond the landing counts.
+  const from =
+    state.leapFrom === null ? state.distance : state.leapFrom + LEAP_LENGTH;
+  const coming = state.cones.findIndex(
+    (c, i) =>
+      (c.phase === "warning" || c.phase === "rolling") &&
+      !c.past &&
+      (state.course.cones[i] as Point).distance < state.distance + 14,
   );
+  if (coming >= 0) {
+    return { x: (state.course.cones[coming] as Point).x, width: CONE_WIDTH };
+  }
+  return state.course.obstacles.find(
+    (b) =>
+      b.distance + obstacleDepth(b) / 2 > from &&
+      b.distance < state.distance + 6 &&
+      // Leapt over, if all goes well.
+      !state.course.pads.some(
+        (p) =>
+          p.distance > state.distance &&
+          p.distance < b.distance &&
+          Math.abs(p.x - state.x) < 1,
+      ),
+  );
+}
+
+/** Moves a goal beside anything in the way. */
+function dodge(state: RunState, goal: number): number {
+  const o = inTheWay(state);
   if (!o) return goal;
   const clear = o.width / 2 + 0.6;
   if (Math.abs(goal - o.x) >= clear) return goal;
@@ -105,7 +145,20 @@ function bestRoute(course: Course): Float64Array {
   for (const p of course.pickups as Pickup[]) {
     paint(p.distance, p.x, 0.4, p.kind === "golden" ? 5 : 1);
   }
+  // Always over the pads, for the acorns in the air.
+  for (const p of course.pads) paint(p.distance, p.x, 0.6, 50);
+  for (const r of course.rings) paint(r.distance, r.x, 0.7, 4);
+  for (const c of course.cones) {
+    for (let d = c.distance - 2.5; d <= c.distance + 2.5; d += SLICE) {
+      paint(d, c.x, CONE_WIDTH / 2 + 0.4, -100);
+    }
+  }
+  const leapt = (o: Obstacle) =>
+    course.pads.some(
+      (p) => o.distance > p.distance && o.distance < p.distance + LEAP_LENGTH,
+    );
   for (const o of course.obstacles as Obstacle[]) {
+    if (leapt(o)) continue;
     const deep = obstacleDepth(o) / 2 + 0.25;
     for (let d = o.distance - deep; d <= o.distance + deep; d += SLICE) {
       paint(d, o.x, o.width / 2 + 0.4, -100);

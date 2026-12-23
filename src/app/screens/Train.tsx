@@ -67,6 +67,7 @@ export function Train({ store, screen, profile }: ScreenProps<"train">) {
 
   const { terrain } = run;
   const hint = `train-${terrain}`;
+  const twist = `twist-${terrain}`;
   /** Pays and saves the run; the scene calls it once, at the line. */
   const finish = (stars: Stars): TrainingGain => {
     const gain = { before: mine.stats[terrain], gained: 0, coins: 0, ceiling };
@@ -88,6 +89,8 @@ export function Train({ store, screen, profile }: ScreenProps<"train">) {
       bot={bot}
       hint={!profile.seenHints.includes(hint)}
       onSteered={() => store.update((p) => markHintSeen(p, hint))}
+      lesson={!profile.seenHints.includes(twist)}
+      onTwist={() => store.update((p) => markHintSeen(p, twist))}
       onFinish={finish}
       onAgain={() => setRun(newRun(terrain))}
       onLeave={() => setRun(null)}

@@ -18,6 +18,9 @@ import { setMusicDip } from "../audio/music";
 import {
   createRun,
   FIXED_DT,
+  heightAt,
+  LEAP_LENGTH,
+  LINE_MARKS,
   MAGNET_SECONDS,
   type RunEvent,
   type RunState,
@@ -38,6 +41,7 @@ import { createMagnetRing } from "./training/magnetRing";
 import { createObstacles } from "./training/obstacles";
 import { createPickups } from "./training/pickups";
 import { createSetting } from "./training/settings";
+import { createTwists } from "./training/twists";
 
 /** Seconds each of "3", "2", "1" and "Go!" shows. */
 const COUNT_STEP = 0.5;
@@ -47,6 +51,11 @@ const ACORN_GAIN = 0.55;
 const COAST = 9;
 const COAST_SECONDS = 1.6;
 const DONE_SECONDS = 2.1;
+/** Seconds of squash after a leap. */
+const LAND_SECONDS = 0.32;
+/** The four rings of a row climb a chord; the calls for a line do too. */
+const RING_NOTES = [0, 4, 7, 12];
+const LINE_NOTES = [0, 4, 7];
 /** Seconds for the critter to turn to the camera. */
 const TURN_SECONDS = 0.45;
 
@@ -58,6 +67,15 @@ export type TrainingEvent =
   | { type: "collect"; worth: number; points: number; x: number; y: number }
   | { type: "star"; star: Stars }
   | { type: "steered" }
+  /** An unbroken line of acorns: 1, 2 or 3 for 10, 20 or 30 of them. */
+  | { type: "line"; level: number }
+  /** A ring at a place on the screen, in pixels; `chain` is its place in a row. */
+  | { type: "ring"; chain: number; worth: number; x: number; y: number }
+  /** Used the twist of this terrain, or saw a pinecone go by. */
+  | { type: "twist" }
+  /** For whoever wants to make them felt: a soft bump, a golden acorn. */
+  | { type: "bump" }
+  | { type: "golden" }
   /** Crossed the line: the run counts from here. */
   | { type: "finish"; stars: Stars };
 
@@ -70,6 +88,8 @@ export interface TrainingOptions {
   onDone(stars: Stars): void;
   /** Runs the clock this many times as fast; 1 is normal. */
   speed?: number;
+  /** The twist of this terrain is new to the player: show it at its simplest. */
+  lesson?: boolean;
   /** A simulated player steers, for tests and review. */
   bot?: PlayerKind;
 }
@@ -96,7 +116,7 @@ export function createTrainingScene(
   setupRenderer(renderer);
   container.appendChild(renderer.domElement);
 
-  const run = createRun(opts.seed);
+  const run = createRun(opts.seed, opts.terrain, opts.lesson);
   const { length } = run.course;
   const bot = opts.bot ? createPlayer(opts.bot, opts.seed) : null;
   const setting = createSetting(opts.terrain, run.course);
@@ -113,6 +133,7 @@ export function createTrainingScene(
     setting.obstacles,
     run.course.obstacles,
   );
+  const twists = createTwists(work, run.course, opts.lesson ?? false);
   const pickups = createPickups(work.group, path, setting.pickup, run);
   const crowd = createCrowd(work, length);
   const footfall = createStepper(theme.id);
@@ -158,6 +179,10 @@ export function createTrainingScene(
   let x = 0;
   let sideways = 0;
   let cheered = false;
+  /** Metres off the ground in a leap, and seconds since the last landing. */
+  let high = 0;
+  let landed = LAND_SECONDS;
+  let met = false;
   const focus = { x: 0, d: 0, time: 0 };
   const at = new Vector3();
   const feet = new Vector3();
@@ -177,11 +202,18 @@ export function createTrainingScene(
 
   /** Where a place on the course is on the screen, in pixels. */
   const toScreen = (px: number, d: number) => {
-    path.place(at, px, d, setting.pickup.h).project(cam.camera);
+    path.place(at, px, d, setting.pickup.h + high).project(cam.camera);
     return { x: ((at.x + 1) / 2) * width, y: ((1 - at.y) / 2) * height };
   };
 
+  const meetTwist = () => {
+    if (met) return;
+    met = true;
+    onEvent({ type: "twist" });
+  };
+
   const play = (e: RunEvent) => {
+    twists.play(e);
     switch (e.type) {
       case "acorn":
       case "golden": {
@@ -192,7 +224,7 @@ export function createTrainingScene(
             semitones: acornSemitones(e.streak),
             gain: ACORN_GAIN,
           });
-        path.place(at, x, focus.d - 0.3, setting.pickup.h);
+        path.place(at, x, focus.d - 0.3, setting.pickup.h + high);
         effects.burst("sparkle", at, golden ? 26 : 5);
         onEvent({
           type: "collect",
@@ -200,8 +232,68 @@ export function createTrainingScene(
           points: run.points,
           ...toScreen(x, focus.d),
         });
+        if (golden) onEvent({ type: "golden" });
         break;
       }
+      case "line": {
+        const level = LINE_MARKS.findIndex((mark) => mark === e.count) + 1;
+        sound("lead", { semitones: LINE_NOTES[level - 1] ?? 0, gain: 0.8 });
+        onEvent({ type: "line", level });
+        break;
+      }
+      case "leap":
+        sound("whoosh", { semitones: 3 });
+        path.place(at, x, focus.d, 0.3);
+        effects.burst("dust", at, 14, 0xffffff);
+        meetTwist();
+        break;
+      case "land":
+        landed = 0;
+        sound("step-soft", { gain: 1.6 });
+        path.place(at, x, focus.d, 0.2);
+        effects.burst("dust", at, 16);
+        break;
+      case "current":
+        sound("splash", { gain: 0.8 });
+        sound("whoosh");
+        model.react("slide");
+        path.place(at, x, focus.d, 0.2);
+        effects.burst("splash", at, 18);
+        meetTwist();
+        break;
+      case "coneWarning":
+        sound("box-shake");
+        break;
+      case "coneRolls":
+        break;
+      case "conePast":
+        meetTwist();
+        break;
+      case "ring":
+        sound("golden", {
+          semitones: RING_NOTES[e.chain - 1] ?? 0,
+          gain: 0.55,
+        });
+        if (e.full) {
+          sound("whoosh", { semitones: 2 });
+          model.react("barrel");
+        }
+        path.place(at, e.x, e.distance, setting.pickup.h);
+        effects.burst("sparkle", at, 8 + e.chain * 4);
+        onEvent({
+          type: "collect",
+          worth: e.worth,
+          points: run.points,
+          ...toScreen(e.x, e.distance),
+        });
+        onEvent({
+          type: "ring",
+          chain: e.chain,
+          worth: e.worth,
+          ...toScreen(e.x, e.distance),
+        });
+        meetTwist();
+        break;
       case "magnetStart":
         sound("magnet");
         path.place(at, x, focus.d, setting.pickup.h);
@@ -214,9 +306,11 @@ export function createTrainingScene(
         if (opts.terrain === "swim") sound("splash");
         model.react("stumble");
         obstacles.bump(e.distance, e.x);
-        const { puff } = setting.obstacles[e.kind];
+        // A pinecone sheds the same leaves as a branch.
+        const { puff } = setting.obstacles[e.kind === "cone" ? "log" : e.kind];
         path.place(at, e.x, e.distance, 0.8);
         effects.burst(puff.kind, at, undefined, puff.colour);
+        onEvent({ type: "bump" });
         break;
       }
       case "starReached":
@@ -292,27 +386,37 @@ export function createTrainingScene(
     focus.x = x;
     focus.d = d;
     focus.time = time;
-    path.place(body.position, x, d, 0);
+    high = heightAt(run, d);
+    path.place(body.position, x, d, high);
     path.turn(body.quaternion, d);
     const s = Math.min(1, Math.max(-1, sideways / 11));
     body.quaternion
       .multiply(lean.setFromAxisAngle(AXIS.y, -s * 0.42 + turned * Math.PI))
       .multiply(lean.setFromAxisAngle(AXIS.z, -s * 0.34));
     const waiting = stage === "count" && run.distance === 0;
-    const phase = setting.phase(d, waiting);
+    const leaping =
+      run.leapFrom === null ? 0 : (d - run.leapFrom) / LEAP_LENGTH;
+    // Up in the air it spreads its limbs, long and thin, and lands in a squash.
+    const long = 1 + 0.16 * Math.sin(Math.PI * leaping);
+    landed = Math.min(LAND_SECONDS, landed + dt);
+    const flat = 1 - 0.3 * Math.sin((Math.PI * landed) / LAND_SECONDS);
+    body.scale.set(1 / Math.sqrt(flat * long), flat, long / Math.sqrt(flat));
+    const phase = high > 0 ? "glide" : setting.phase(d, waiting);
     // A climber waiting for "Go!" holds on almost still.
     const pace = stage === "count" && phase === "climbUp" ? 0.2 : 1;
-    model.update(dt * pace, phase, 0, speed);
-    if (stage === "run") footfall(real, phase, speed);
+    model.update(dt * pace, phase, high > 0 ? 0.55 - 1.1 * leaping : 0, speed);
+    if (stage === "run" && high === 0) footfall(real, phase, speed);
 
-    if (speed > 1) {
+    if (speed > 1 && high === 0) {
       path.place(feet, x, d - 0.75, 0.2);
       setting.trail(effects, feet, dt);
       if (phase === "run" && Math.abs(sideways) > 5)
         effects.trail("dust", feet, dt * 2);
+      if (run.current >= 0) effects.trail("splash", feet, dt * 1.6);
     }
     pickups.update(run, time);
     obstacles.update(dt, time);
+    twists.update(run, dt, time, cam.camera.quaternion);
     setting.update(dt, focus);
     crowd.update(time, over > 0);
     ring.update(run.magnetLeft / MAGNET_SECONDS, time);
@@ -328,7 +432,7 @@ export function createTrainingScene(
       nearFog,
       Math.min(1, Math.max(0, (d - length + 25) / 25)),
     );
-    cam.update(dt, x, d, speed, over);
+    cam.update(dt, x, d, speed, over, high);
     renderer.render(scene, cam.camera);
     drawCalls = renderer.info.render.calls;
   };

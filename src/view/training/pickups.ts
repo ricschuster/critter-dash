@@ -16,7 +16,7 @@ import {
   TorusGeometry,
   Vector3,
 } from "three";
-import type { Pickup, RunState } from "../../core/training";
+import { heightAt, type Pickup, type RunState } from "../../core/training";
 import { mix, Paint, SHAPES } from "../paint";
 import type { TrainingPath } from "./path";
 
@@ -168,7 +168,13 @@ export function createPickups(
     const d = pulled?.distance ?? p.distance;
     if (d < run.distance - BEHIND || d > run.distance + AHEAD) return false;
     const bob = Math.sin(time * 2.6 + p.id * 0.9) * look.bob;
-    path.place(at, pulled?.x ?? p.x, d, look.h + bob);
+    let h = p.h ?? 0;
+    // On its way to the critter it comes to the critter's height.
+    if (pulled) {
+      const own = heightAt(run, run.distance);
+      h = own + (h - own) * Math.min(1, Math.abs(d - run.distance) / 4);
+    }
+    path.place(at, pulled?.x ?? p.x, d, look.h + bob + h);
     path.turn(q, d);
     return true;
   };

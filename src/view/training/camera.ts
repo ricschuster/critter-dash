@@ -15,6 +15,8 @@ const SIDE_FOLLOW = 0.5;
 /** How fast it closes in on the critter, forward and sideways. */
 const FORWARD_RATE = 7;
 const SIDE_RATE = 9;
+/** Share of a leap's height it rises along. */
+const LEAP_FOLLOW = 0.45;
 /** Seconds to swing to the finish shot. */
 const SWING = 1.3;
 
@@ -23,13 +25,17 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export interface TrainingCamera {
   readonly camera: PerspectiveCamera;
   resize(width: number, height: number): void;
-  /** `speed` is the critter's; `finished` counts seconds since the line. */
+  /**
+   * `speed` is the critter's, `finished` counts seconds since the line and
+   * `leap` is its height in a leap.
+   */
   update(
     dt: number,
     x: number,
     d: number,
     speed: number,
     finished: number,
+    leap: number,
   ): void;
 }
 
@@ -52,8 +58,8 @@ export function createTrainingCamera(
   const X = new Vector3(1, 0, 0);
   const Y = new Vector3(0, 1, 0);
 
-  const aim = (d: number) => {
-    path.place(chase.position, camX, d, up);
+  const aim = (d: number, leap: number) => {
+    path.place(chase.position, camX, d, up + leap * LEAP_FOLLOW);
     // Back along the frame at the critter, so bends turn round the critter.
     path.turn(chase.quaternion, d);
     chase.position.add(
@@ -77,12 +83,12 @@ export function createTrainingCamera(
       const half = Math.tan((camera.fov * Math.PI) / 360);
       down = Math.atan2(up - CRITTER_MID, back) - Math.atan(CRITTER_LOW * half);
     },
-    update(dt, x, d, speed, finished) {
+    update(dt, x, d, speed, finished, leap) {
       camX += (x * SIDE_FOLLOW - camX) * (1 - Math.exp(-dt * SIDE_RATE));
       // Aiming ahead by the lag puts the critter in its place at full speed.
       const goal = Math.min(length, d) + speed / FORWARD_RATE;
       camD += (goal - camD) * (1 - Math.exp(-dt * FORWARD_RATE));
-      aim(camD);
+      aim(camD, leap);
       if (finished <= 0) {
         camera.position.copy(chase.position);
         camera.quaternion.copy(chase.quaternion);

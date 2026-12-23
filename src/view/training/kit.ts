@@ -1,15 +1,20 @@
 /** Building helpers shared by the four training settings. */
 import {
   type BufferGeometry,
+  DataTexture,
   Euler,
   Group,
   InstancedMesh,
+  LinearFilter,
+  LinearMipmapLinearFilter,
   type Material,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
   Quaternion,
+  RepeatWrapping,
+  SRGBColorSpace,
   Vector3,
 } from "three";
 import { mix, type Paint, SHAPES, type Tint, type V3 } from "../paint";
@@ -155,6 +160,47 @@ export function spotMatrix(m: Matrix4, path: TrainingPath, s: Spot): Matrix4 {
   const [lx, lz] = s.lean ?? [0, 0];
   quat.multiply(own.setFromEuler(eul.set(lx, s.turn ?? 0, lz)));
   return m.compose(pos, quat, size.setScalar(s.size));
+}
+
+/**
+ * One white arrow on a see-through band with white edges, to repeat along the
+ * course; it points to larger v. `edge` and `arrow` are how solid they are.
+ */
+export function arrowTexture(look: {
+  back: readonly [number, number, number, number];
+  edge: number;
+  arrow: number;
+}): DataTexture {
+  const w = 64;
+  const h = 64;
+  const [r, g, b, a] = look.back;
+  const data = new Uint8Array(w * h * 4);
+  const soft = (v: number) => Math.min(1, Math.max(0, v));
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      const x = Math.abs((i + 0.5) / w - 0.5) * 2;
+      const y = (j + 0.5) / h;
+      // A chevron: its middle line falls away from the point to the sides.
+      const off = Math.abs(y - (0.72 - x * 0.62));
+      const arrow = soft((0.13 - off) * 22) * soft((0.62 - x) * 16);
+      const edge = soft((x - 0.9) * 24);
+      const white = Math.max(arrow, edge);
+      const solid = Math.max(arrow * look.arrow, edge * look.edge);
+      const k = (j * w + i) * 4;
+      data[k] = r + (255 - r) * white;
+      data[k + 1] = g + (255 - g) * white;
+      data[k + 2] = b + (255 - b) * white;
+      data[k + 3] = Math.max(a, solid);
+    }
+  const t = new DataTexture(data, w, h);
+  t.wrapT = RepeatWrapping;
+  t.colorSpace = SRGBColorSpace;
+  t.magFilter = LinearFilter;
+  t.minFilter = LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 4;
+  t.needsUpdate = true;
+  return t;
 }
 
 export interface ArchLook {

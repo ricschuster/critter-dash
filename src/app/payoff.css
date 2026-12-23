@@ -302,7 +302,8 @@
     padding: 7px 10px 11px;
   }
 }
-@media (orientation: portrait) and (min-height: 701px) {
+@media (orientation: portrait) and (min-height: 701px),
+  (orientation: landscape) and (min-height: 560px) {
   .cd-app .cd-setup-body .few .cd-gadget {
     grid-template-columns: 1fr;
     grid-template-rows: minmax(54px, 1fr) auto auto;

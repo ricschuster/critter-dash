@@ -41,12 +41,12 @@ const TALL: readonly Spot[] = [
   [68, 15],
 ];
 const WIDE: readonly Spot[] = [
-  [9, 70],
-  [25, 38],
-  [41, 72],
-  [57, 38],
-  [73, 70],
-  [89, 34],
+  [10, 72],
+  [25, 32],
+  [41, 74],
+  [57, 32],
+  [73, 72],
+  [89, 30],
 ];
 
 /** A smooth line through all spots. */

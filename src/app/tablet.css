@@ -80,3 +80,122 @@
     max-height: none;
   }
 }
+
+/* On its side with room to spare: pictures grow into what a phone leaves out. */
+@media (orientation: landscape) and (min-height: 560px) {
+  .cd-app .cd-node button {
+    width: 84px;
+    height: 86px;
+    font-size: 35px;
+  }
+  .cd-node {
+    transform: translate(-50%, -43px);
+  }
+  .cd-node .cd-icon {
+    scale: 1.2;
+  }
+  .cd-node-me {
+    width: 80px;
+    height: 80px;
+  }
+  .cd-app .cd-node-name {
+    font-size: 15px;
+  }
+  .cd-prize-ring {
+    width: 124px;
+    height: 124px;
+  }
+  .cd-map-path .edge {
+    stroke-width: 44px;
+  }
+  .cd-map-path .mid {
+    stroke-width: 34px;
+  }
+
+  /* The track fills its half; what races on it stands below. */
+  .cd-setup .cd-track,
+  .cd-setup .cd-track-pic {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .cd-app .cd-setup:not(.relay) .cd-track {
+    flex: 1 1 0;
+    max-height: 340px;
+  }
+  .cd-setup:not(.relay) .cd-track-pic {
+    flex: 1;
+    justify-content: flex-end;
+    background: linear-gradient(to bottom, var(--sky-top), var(--sky-low));
+  }
+  .cd-setup:not(.relay) .cd-track-pic .cd-strip {
+    background: none;
+  }
+  .cd-setup-race {
+    gap: 16px;
+  }
+  .cd-rivals span {
+    width: 72px;
+    height: 72px;
+  }
+  .cd-rivals figcaption {
+    font-size: 15px;
+  }
+  .cd-app .cd-family-who,
+  .cd-app .cd-family-gadget {
+    min-height: 82px;
+  }
+  .cd-family-face {
+    width: 62px;
+    height: 62px;
+  }
+  .cd-app .cd-family-gadget {
+    width: 92px;
+  }
+
+  /* The prize friend and your racer, large in their column. */
+  .cd-medals-side > * {
+    flex-direction: column;
+    text-align: center;
+  }
+  .cd-medals-side .cd-prize-face,
+  .cd-medals-side .cd-who-face {
+    width: 118px;
+    height: 118px;
+  }
+  .cd-medals-side .cd-prize-words,
+  .cd-medals-side .cd-who-words {
+    align-items: center;
+    max-width: 100%;
+    font-size: 18px;
+  }
+  .cd-app .cd-who-races {
+    position: relative;
+  }
+  .cd-app .cd-who-races > .cd-icon {
+    position: absolute;
+    top: 52px;
+    right: 14px;
+  }
+  .cd-app .cd-album-halves button {
+    flex-direction: column;
+    justify-content: center;
+    min-height: 112px;
+    font-size: 19px;
+  }
+  .cd-album-halves .cd-icon {
+    scale: 1.5;
+    margin-bottom: 8px;
+  }
+  .cd-album-halves b {
+    margin: 0;
+  }
+  .cd-settings > .cd-top,
+  .cd-settings-body {
+    max-width: 960px;
+  }
+  .cd-settings-body {
+    font-size: 18px;
+  }
+}

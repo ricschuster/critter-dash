@@ -53,6 +53,11 @@ export interface Species {
 /** What a critter may wear once you are good friends (friendship.ts). */
 export type LookId = "trail" | "pattern" | "plate";
 
+/** The four places to wear something; the hat has a field of its own. */
+export type Slot = "hat" | "neck" | "face" | "back";
+/** Ids of the wearables in the places beside the hat. */
+export type Worn = Partial<Record<Exclude<Slot, "hat">, string>>;
+
 export interface Critter {
   id: string;
   name: string;
@@ -62,6 +67,8 @@ export interface Critter {
   stats: Record<Terrain, number>;
   /** Cosmetic only, used by the view. */
   hat?: string;
+  /** Cosmetic too; left out when there is nothing in it. */
+  wear?: Worn;
   /** Cosmetic too. */
   looks?: readonly LookId[];
 }

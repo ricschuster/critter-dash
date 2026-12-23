@@ -1,6 +1,8 @@
 /** What a finished race pays and unlocks, in every mode. */
 
+import { addWon, sumSpecial, type WonSpecial } from "../boxKinds";
 import { CUPS, RACES_PER_CUP } from "../cups";
+import { earnTokens, type FestivalGain, raceTokens } from "../festival";
 import { findOwned, type Profile } from "../profile";
 import {
   addFriend,
@@ -11,6 +13,7 @@ import {
   PLACE_COINS,
   PRACTICE_RUNS,
   type RaceOutcome,
+  WIN_SPECIAL,
 } from "../rewards";
 import { hashSeed } from "../rng";
 import type { Terrain } from "../types";
@@ -41,11 +44,14 @@ export const FAMILY_WIN_COINS = 20;
 export const PRESENT_COINS = 45;
 /** One present in this many has a box as well. */
 export const PRESENT_BOX_EVERY = 5;
+/** Of the presents with a box, one in this many has a Cute Box. */
+export const PRESENT_CUTE_EVERY = 2;
 
 /** What the visitor of a day brings; a part of the race's coins and boxes. */
 export interface Present {
   coins: number;
   boxes: number;
+  special: WonSpecial;
 }
 
 export interface ModeOutcome extends RaceOutcome {
@@ -61,6 +67,8 @@ export interface ModeOutcome extends RaceOutcome {
   streakEnded: boolean;
   /** This race won a star for the first time. */
   star: boolean;
+  /** Tokens and presents; their coins and boxes are in those of the race. */
+  festival: FestivalGain | null;
 }
 
 export function medalFor(place: number): Medal {
@@ -79,14 +87,42 @@ const medalCoins = (medal: Medal, cupIndex: number): number =>
 
 /**
  * Pays out a finished race; a locked race or a bad place changes nothing.
- * Family races use `settleFamily`.
+ * Family races use `settleFamily`. With the day the race also counts for the
+ * festival that runs on it.
  */
-export function settle(p: Profile, ref: RaceRef, place: number): ModeOutcome {
+export function settle(
+  p: Profile,
+  ref: RaceRef,
+  place: number,
+  day?: number,
+): ModeOutcome {
+  const out = payRace(p, ref, place);
+  if (out.profile === p) return out;
+  const { profile, gain } = earnTokens(out.profile, raceTokens(place), day);
+  return gain ? withFestival({ ...out, profile }, gain) : out;
+}
+
+/** The outcome of a race with what its tokens brought. */
+export function withFestival(
+  out: ModeOutcome,
+  festival: FestivalGain,
+): ModeOutcome {
+  return {
+    ...out,
+    festival,
+    coins: out.coins + festival.coins,
+    boxes: out.boxes + festival.boxes,
+    special: sumSpecial(out.special, festival.special),
+  };
+}
+
+function payRace(p: Profile, ref: RaceRef, place: number): ModeOutcome {
   const { streak } = p.modes;
   const none: ModeOutcome = {
     profile: p,
     coins: 0,
     boxes: 0,
+    special: {},
     advanced: false,
     cupWon: false,
     newSpecies: null,
@@ -96,6 +132,7 @@ export function settle(p: Profile, ref: RaceRef, place: number): ModeOutcome {
     streakEnded: false,
     star: false,
     present: null,
+    festival: null,
   };
   if (ref.mode === "cup")
     return { ...none, ...applyRace(p, ref.cup, ref.race, place) };
@@ -103,10 +140,14 @@ export function settle(p: Profile, ref: RaceRef, place: number): ModeOutcome {
   if (!Number.isInteger(place) || place < 1 || place > LANES) return none;
 
   const medal = medalFor(place);
-  const pay = (coins: number, boxes: number, modes: ModesState): Profile => ({
-    ...p,
+  const pay = (
+    coins: number,
+    boxes: number,
+    modes: ModesState,
+    special: WonSpecial = {},
+  ): Profile => ({
+    ...addWon(p, boxes, special),
     coins: p.coins + coins,
-    boxes: p.boxes + boxes,
     racesRun: p.racesRun + 1,
     warmUps: 0,
     practice: 0,
@@ -129,18 +170,22 @@ export function settle(p: Profile, ref: RaceRef, place: number): ModeOutcome {
   }
 
   if (ref.mode === "visit") {
-    const box = hashSeed(ref.day, 0, "present") % PRESENT_BOX_EVERY === 0;
+    const roll = hashSeed(ref.day, 0, "present");
+    const box = roll % PRESENT_BOX_EVERY === 0;
+    const cute = box && roll % (PRESENT_BOX_EVERY * PRESENT_CUTE_EVERY) === 0;
     const present = presentWaits(p, ref.day)
       ? {
           coins: Math.round(PRESENT_COINS * cupScale(p.cup)),
           boxes: box ? 1 : 0,
+          special: cute ? { cute: 1 } : {},
         }
       : null;
     const coins = placeCoins(place, p.cup) + (present?.coins ?? 0);
     const boxes = present?.boxes ?? 0;
+    const special = present?.special ?? {};
     const visitor = meetGuest(p.visitor, ref.day);
-    const profile = { ...pay(coins, boxes, p.modes), visitor };
-    return { ...none, profile, coins, boxes, present };
+    const profile = { ...pay(coins, boxes, p.modes, special), visitor };
+    return { ...none, profile, coins, boxes, special, present };
   }
 
   if (ref.mode === "star") {
@@ -150,15 +195,16 @@ export function settle(p: Profile, ref: RaceRef, place: number): ModeOutcome {
     const star = advanced && final;
     const coins = placeCoins(place, CUPS.length - 1) + (star ? STAR_COINS : 0);
     const boxes = star ? BOXES_PER_CUP_WIN : advanced ? BOXES_PER_STEP : 0;
+    const special = star ? WIN_SPECIAL : {};
     const stars = p.modes.stars.map((n, i) =>
       advanced && i === ref.cup ? n + 1 : n,
     );
     const missed = !advanced && ref.race === done;
     const profile = {
-      ...pay(coins, boxes, { ...p.modes, stars }),
+      ...pay(coins, boxes, { ...p.modes, stars }, special),
       practice: missed ? PRACTICE_RUNS : 0,
     };
-    return { ...none, profile, coins, boxes, advanced, star };
+    return { ...none, profile, coins, boxes, special, advanced, star };
   }
 
   const { step } = ref;
@@ -191,37 +237,49 @@ export function settle(p: Profile, ref: RaceRef, place: number): ModeOutcome {
 
 /**
  * Pays everyone who took part; `places` is by profile id. If a player or a
- * place is missing nothing changes and `winner` is "".
+ * place is missing nothing changes and `winner` is "". `coins` are those of the
+ * race; what the festival of the day brought each player is in `festival`.
  */
 export function settleFamily(
   profiles: Profile[],
   ref: FamilyRef,
   places: Readonly<Record<string, number>>,
-): { profiles: Profile[]; coins: Record<string, number>; winner: string } {
+  day?: number,
+): {
+  profiles: Profile[];
+  coins: Record<string, number>;
+  winner: string;
+  festival: Record<string, FestivalGain>;
+} {
   const ids = ref.players.map((x) => x.profileId);
   const place = (id: string) => places[id] ?? 0;
   const ok =
     ids.length > 0 &&
     ids.every((id) => place(id) >= 1 && profiles.some((p) => p.id === id));
-  if (!ok) return { profiles, coins: {}, winner: "" };
+  if (!ok) return { profiles, coins: {}, winner: "", festival: {} };
   const winner = ids.reduce((a, b) => (place(b) < place(a) ? b : a));
   const coins = Object.fromEntries(
     ids.map((id) => [id, id === winner ? FAMILY_WIN_COINS : FAMILY_COINS]),
   );
+  const festival: Record<string, FestivalGain> = {};
   return {
     coins,
     winner,
+    festival,
     profiles: profiles.map((p) => {
       const won = coins[p.id];
       if (won === undefined) return p;
       const familyWins = p.modes.familyWins + (p.id === winner ? 1 : 0);
-      return {
+      const paid = {
         ...p,
         coins: p.coins + won,
         racesRun: p.racesRun + 1,
         warmUps: 0,
         modes: { ...p.modes, familyWins },
       };
+      const { profile, gain } = earnTokens(paid, raceTokens(place(p.id)), day);
+      if (gain) festival[p.id] = gain;
+      return profile;
     }),
   };
 }

@@ -13,6 +13,7 @@ import {
   MOST_WARM_UPS,
   markHintSeen,
   newProfile,
+  nextBox,
   nextRace,
   nextSkill,
   openBox,
@@ -139,7 +140,8 @@ describe("a new player who follows the pulses", () => {
     let p: Profile = { ...fresh(face), id: `p${seed}` };
     for (let step = 1; step < 40; step++) {
       const { go } = homeHint(p);
-      if (go === "box") p = openBox(p, seed * 100 + step).profile;
+      if (go === "box")
+        p = openBox(p, seed * 100 + step, nextBox(p) ?? undefined).profile;
       else if (go === "gadgets")
         p = markGadgetsSeen(markHintSeen(p, UPGRADE_HINT));
       else if (go === "train") {

@@ -4,6 +4,7 @@
  * and never change stats. Actions that are not allowed return the same profile.
  */
 import type { Profile } from "./profile";
+import type { FestivalId } from "./season";
 
 export type HabitatSpot = "house" | "water" | "tree" | "play" | "path" | "sky";
 
@@ -24,6 +25,11 @@ export interface HabitatItem {
   name: string;
   spot: HabitatSpot;
   price: number;
+}
+
+/** From the present track or a Festival Box; never for sale. */
+export interface FestivalItem extends HabitatItem {
+  festival: FestivalId;
 }
 
 const item = (
@@ -55,8 +61,20 @@ export const HABITAT_ITEMS: readonly HabitatItem[] = [
   item("sky", "rainbow", "Pocket Rainbow", 700),
 ];
 
+/** Apart from the others, as the shop and "own all" are about those. */
+export const FESTIVAL_ITEMS: readonly FestivalItem[] = [
+  {
+    ...item("tree", "christmas-tree", "Christmas Tree", 0),
+    festival: "winter",
+  },
+  { ...item("play", "egg-nest", "Egg Nest", 0), festival: "spring" },
+  { ...item("play", "sand-castle", "Sand Castle", 0), festival: "summer" },
+  { ...item("path", "jack-lantern", "Jack Lantern", 0), festival: "lantern" },
+];
+
+/** Of the shop or of a festival. */
 export function findHabitatItem(id: string): HabitatItem | undefined {
-  return HABITAT_ITEMS.find((i) => i.id === id);
+  return [...HABITAT_ITEMS, ...FESTIVAL_ITEMS].find((i) => i.id === id);
 }
 
 export function emptyHabitat(): Habitat {
@@ -70,9 +88,9 @@ export function emptyHabitat(): Habitat {
   };
 }
 
-/** Pays for an item not yet owned. It is placed with `placeHabitatItem`. */
+/** Pays for an item of the shop not yet owned. It is placed with `placeHabitatItem`. */
 export function buyHabitatItem(p: Profile, id: string): Profile {
-  const found = findHabitatItem(id);
+  const found = HABITAT_ITEMS.find((i) => i.id === id);
   if (!found || p.coins < found.price || p.habitatOwned.includes(id)) return p;
   return {
     ...p,

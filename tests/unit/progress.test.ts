@@ -177,7 +177,7 @@ describe("boxes", () => {
   });
   it("keep the odds and the pity promises", () => {
     let p = boxed({ cup: 1 });
-    const kinds = { gadget: 0, coins: 0, cosmetic: 0 };
+    const kinds = { gadget: 0, coins: 0, cosmetic: 0, item: 0 };
     let noSplash = 0;
     let noSparkle = 0;
     for (let seed = 0; seed < 4000; seed++) {
@@ -199,6 +199,7 @@ describe("boxes", () => {
     }
     expect(kinds.gadget / 4000).toBeCloseTo(0.6, 1);
     expect(kinds.cosmetic).toBeGreaterThan(0);
+    expect(kinds.item).toBe(0);
   });
   it("are never empty with everything collected", () => {
     const full = boxed({
@@ -276,7 +277,7 @@ describe("the shop", () => {
     expect(price("golden")).toBe(600);
     expect(price("natural")).toBeNull();
     expect(price("nope")).toBeNull();
-    expect(HATS).toHaveLength(8);
+    expect(HATS).toHaveLength(16);
     expect(COLOURS).toHaveLength(7);
     for (const s of SPECIES) {
       const hexes = COLOURS.map((c) => c.hex[s.id]);

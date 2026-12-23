@@ -149,6 +149,16 @@ describe("new friends", () => {
         ["stickers", 28, "frog"],
         ["stars", 3, "koala"],
         ["stars", 6, "bat"],
+        ["boxes", 10, "pig"],
+        ["wear", 8, "monkey"],
+        ["events", 1, "penguin"],
+        ["visitors", 5, "seal"],
+        ["gadgets", 12, "octopus"],
+        ["streak", 6, "cougar"],
+        ["events", 3, "lion"],
+        ["festival", 15, "reindeer"],
+        ["festival", 15, "easter-bunny"],
+        ["festival", 15, "spider"],
       ],
     );
   });

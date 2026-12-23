@@ -21,6 +21,7 @@ import {
   devices,
   type Page,
 } from "playwright";
+import { awardAlbum } from "../src/core/album";
 import { cosmeticPrice } from "../src/core/cosmetics";
 import { CUPS } from "../src/core/cups";
 import { GADGETS, TIER_INFO, tierOpenFrom } from "../src/core/gadgets";
@@ -56,6 +57,16 @@ function check(ok: boolean, text: string): void {
 }
 const same = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * What the core rules owe, with the stickers that come on top. Only the album's
+ * counts (dashes, passes and so on) are taken from the save, as the page alone
+ * knows how the race went; every coin, friend and sticker is worked out here.
+ */
+const withStickers = (due: Profile, saved: Profile | undefined): Profile =>
+  saved
+    ? awardAlbum({ ...due, album: { ...due.album, tally: saved.album.tally } })
+    : due;
 
 /** Counts live WebGL contexts and what each still holds. */
 function countWebGl(): void {
@@ -261,7 +272,10 @@ class Player {
     const due = applyTraining(before, skill, stars);
     const after = await this.save();
     check(
-      same(due.profile, { ...after, seenHints: before.seenHints }),
+      same(withStickers(due.profile, after), {
+        ...after,
+        seenHints: before.seenHints,
+      }),
       `training ${skill} with ${stars} stars was not paid exactly once`,
     );
     const shown = await page.locator(".tr-plus").innerText();
@@ -326,7 +340,10 @@ class Player {
     const due = settle(before, ref, place, await this.lostSkill());
     const after = await this.save();
     check(
-      same(due.profile, { ...after, lastGadget: before.lastGadget }),
+      same(withStickers(due.profile, after), {
+        ...after,
+        lastGadget: before.lastGadget,
+      }),
       `race ${title}, place ${place}, was not paid exactly once`,
     );
     const gain = await page.locator(".cd-gain").first().innerText();
@@ -844,9 +861,13 @@ async function modes(browser: Browser): Promise<void> {
         },
         places,
       );
+      const saved = await me.saves();
       check(due.winner !== "", `${name}: family places are incomplete`);
       check(
-        same(due.profiles, await me.saves()),
+        same(
+          due.profiles.map((p, n) => withStickers(p, saved[n])),
+          saved,
+        ),
         `${name}: family race ${i + 1} was not paid exactly once`,
       );
       log(`family race: ${JSON.stringify(places)}, winner ${due.winner}`);

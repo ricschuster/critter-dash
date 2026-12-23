@@ -48,6 +48,12 @@
 .cd-heart-fill {
   display: flex;
 }
+.cd-heart-step {
+  min-width: 0;
+}
+.cd-heart-step .cd-icon {
+  max-width: 100%;
+}
 .cd-heart-fill {
   position: relative;
   color: #ecd9d6;
@@ -62,6 +68,7 @@
 .cd-app .cd-heart-look {
   position: relative;
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   width: 48px;

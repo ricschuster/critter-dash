@@ -224,6 +224,7 @@ Pig, cougar, lion and penguin (2026-12-23), in this order after the bat in `SPEC
 - **Voices:** none yet. `critterSound` gives `undefined` for a species without one, and screens
   then stay silent or play "select".
 - **Rivals:** unchanged, as `RIVAL_SPECIES` comes from the cast of the cups.
-- **The guest as the strongest rival:** on some days another rival is faster on paper by a little, with
-  the old guests too. The test had only met days without it; it now allows 0.5%,
-  and 4% beside a champion, where the guest is at the ceiling. The rule is unchanged.
+- **Open, the guest as the strongest rival:** beside a champion (all skills 100) the guest is at the
+  ceiling, and on some days another rival is brought up past it and is the challenger. It happens with
+  the old guests too; the 28 days of the old test had none. The rule is unchanged. The test now checks
+  this only below the ceiling, and lets a rival be level with the guest within 0.5%.

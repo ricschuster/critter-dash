@@ -16,6 +16,8 @@ export type Screen =
   /** The trail of the active critter's best skill when left out. */
   | { id: "trails"; terrain?: Terrain }
   | { id: "relays" }
+  /** The event of the week, whichever week it is. */
+  | { id: "event" }
   | { id: "setup"; ref: RaceRef }
   /** `gadgetId` is not used in a family race, where the ref has them all. */
   | { id: "race"; ref: RaceRef; gadgetId: string; seed: number }

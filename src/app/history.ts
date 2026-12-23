@@ -25,6 +25,8 @@ function modeScreen(ref: RaceRef): Screen {
       return { id: "trails", terrain: ref.terrain };
     case "relay":
       return { id: "relays" };
+    case "event":
+      return { id: "event" };
     // Their setup is their only screen.
     case "wild":
     case "visit":
@@ -49,6 +51,7 @@ export function parentOf(
       return { id: profile && hubOpen(profile) ? "races" : "home" };
     case "trails":
     case "relays":
+    case "event":
       return { id: "races" };
     case "setup": {
       // The visitor stands at home, not in the hub.

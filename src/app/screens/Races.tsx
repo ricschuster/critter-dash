@@ -1,8 +1,10 @@
 /** The race hub: "Where to race?", one big card a mode. */
 import type { ComponentChildren } from "preact";
+import { useRef } from "preact/hooks";
 import { TERRAINS } from "../../core/critters";
 import { CUPS, RACES_PER_CUP } from "../../core/cups";
 import {
+  eventOf,
   modeOpen,
   relayMedals,
   relayTeam,
@@ -10,6 +12,7 @@ import {
   trailMedals,
 } from "../../core/modes";
 import { activeOwned, isChampion } from "../../core/profile";
+import { weekOf } from "../../core/season";
 import {
   CritterFace,
   Icon,
@@ -20,13 +23,23 @@ import {
   TopBar,
 } from "../../ui/kit";
 import { randomSeed } from "../../view/raceOptions";
+import { DaysLeft, EventPic } from "../eventParts";
 import { newFamily } from "../family";
 import { Hills } from "../Hills";
 import { homeHint } from "../hints";
-import { type HubMode, isNewMode, markModeSeen, modesFor } from "../modeHints";
+import { MoreBelow } from "../MoreBelow";
+import {
+  type HubMode,
+  isNewEvent,
+  isNewMode,
+  markEventSeen,
+  markModeSeen,
+  modesFor,
+} from "../modeHints";
 import { MedalCount } from "../modeParts";
 import type { Screen } from "../screen";
 import { themeVars } from "../themeColours";
+import { useToday } from "../today";
 import type { ScreenProps } from "./index";
 
 interface ModeCard {
@@ -39,6 +52,10 @@ interface ModeCard {
 
 export function Races({ store, profile }: ScreenProps<"races">) {
   const { profiles } = store;
+  const list = useRef<HTMLDivElement>(null);
+  const day = useToday();
+  const week = weekOf(day);
+  const event = eventOf(week);
   const cup = CUPS[profile.cup];
   const { modes } = profile;
   const team = relayTeam(profile);
@@ -63,6 +80,12 @@ export function Races({ store, profile }: ScreenProps<"races">) {
       words: "Win six stars",
       picture: <Star on size={68} />,
       count: <StarRow stars={starCount(profile)} of={CUPS.length} size={24} />,
+    },
+    event: {
+      name: "Special event",
+      words: event.name,
+      picture: <EventPic event={event} />,
+      count: <DaysLeft week={week} day={day} />,
     },
     wild: {
       name: "Wild Race",
@@ -112,6 +135,7 @@ export function Races({ store, profile }: ScreenProps<"races">) {
     const to: Record<HubMode, () => Screen> = {
       cup: () => ({ id: "cups" }),
       star: () => ({ id: "cups", star: true }),
+      event: () => ({ id: "event" }),
       wild: () => ({ id: "setup", ref: { mode: "wild", seed: randomSeed() } }),
       trail: () => ({ id: "trails" }),
       relay: () => ({ id: "relays" }),
@@ -120,7 +144,8 @@ export function Races({ store, profile }: ScreenProps<"races">) {
         ref: newFamily(profiles, profile, randomSeed()),
       }),
     };
-    if (mode !== "cup") store.update((p) => markModeSeen(p, mode));
+    if (mode === "event") store.update((p) => markEventSeen(p, week));
+    else if (mode !== "cup") store.update((p) => markModeSeen(p, mode));
     store.go(to[mode]());
   };
   const cupNext = homeHint(profile).go === "race" && !isChampion(profile);
@@ -132,7 +157,7 @@ export function Races({ store, profile }: ScreenProps<"races">) {
         coins={profile.coins}
         onBack={() => store.back()}
       />
-      <div class="cd-modes">
+      <div class="cd-modes" ref={list}>
         {modesFor(profile).map((mode) => {
           const card = cards[mode];
           const { open: isOpen, need } = modeOpen(
@@ -159,13 +184,16 @@ export function Races({ store, profile }: ScreenProps<"races">) {
                 <span class="cd-mode-line">{isOpen ? card.words : need}</span>
                 {isOpen && card.count}
               </span>
-              {isNewMode(profile, mode, profiles.length) && (
+              {(mode === "event"
+                ? isNewEvent(profile, week)
+                : isNewMode(profile, mode, profiles.length)) && (
                 <span class="cd-new-mark">New</span>
               )}
             </button>
           );
         })}
       </div>
+      <MoreBelow of={list} />
     </div>
   );
 }

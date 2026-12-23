@@ -12,6 +12,7 @@ const MUSIC: Record<ScreenId, MusicId | null> = {
   cups: "paddock",
   trails: "paddock",
   relays: "paddock",
+  event: "paddock",
   setup: "paddock",
   gadgets: "shop",
   shop: "shop",

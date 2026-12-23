@@ -10,6 +10,8 @@ import { playStinger } from "../../audio/music";
 import { boxCount } from "../../core/boxKinds";
 import { CUPS, PLAYER_LANE, RACES_PER_CUP } from "../../core/cups";
 import { levelUps } from "../../core/friendship";
+import { eventOf } from "../../core/modes";
+import { EVENT_ROUNDS, eventDone } from "../../core/profile";
 import { isRecord } from "../../core/records";
 import { selectCritter } from "../../core/rewards";
 import { racerFor } from "../../core/simulation";
@@ -38,6 +40,7 @@ import { podiumCast, podiumWords } from "../../view/podium";
 import { randomSeed } from "../../view/raceOptions";
 import { podiumOrder } from "../../view/resultsState";
 import { themeFor } from "../../view/themes";
+import { BoxBadge } from "../eventParts";
 import { fly, flyersFor } from "../flight";
 import { Hills } from "../Hills";
 import { MoreBelow } from "../MoreBelow";
@@ -83,7 +86,10 @@ export function ResultsView({
   const body = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const [party, setParty] = useState(
-    outcome.cupWon || outcome.star || outcome.newSpecies !== null,
+    outcome.cupWon ||
+      outcome.star ||
+      outcome.eventWon ||
+      outcome.newSpecies !== null,
   );
   const [seed] = useState(randomSeed);
 
@@ -404,6 +410,17 @@ function Gains({ settlement: s }: { settlement: Settlement }) {
         />
       </Card>
     );
+  if (race.mode === "event")
+    return (
+      <Card class="cd-gains">
+        {won}
+        <StepDots
+          done={eventDone(profile, race.week)}
+          of={EVENT_ROUNDS}
+          fresh={outcome.advanced}
+        />
+      </Card>
+    );
   if (race.mode === "visit") return <VisitGains settlement={s} />;
   if (race.mode === "wild")
     return (
@@ -489,7 +506,7 @@ function TrainButton({
   );
 }
 
-/** The trophy first, if a cup was won, then the new friend if there is one. */
+/** The trophy first, if a cup or the event was won, then the new friend if there is one. */
 function Party(p: {
   store: GameStore;
   settlement: Settlement;
@@ -497,8 +514,11 @@ function Party(p: {
 }) {
   const { ref: race, outcome } = p.settlement;
   const cup = race.mode === "cup" || race.mode === "star" ? race.cup : null;
-  const [page, setPage] = useState<"cup" | "friend">(
-    cup === null ? "friend" : "cup",
+  const event =
+    race.mode === "event" && outcome.eventWon ? eventOf(race.week) : null;
+  const prize = cup !== null || event !== null;
+  const [page, setPage] = useState<"prize" | "friend">(
+    prize ? "prize" : "friend",
   );
   const friend = outcome.profile.critters.find(
     (c) => c.speciesId === outcome.newSpecies,
@@ -506,7 +526,7 @@ function Party(p: {
   const showFriend = page === "friend" && friend !== undefined;
   const hooray = () => (friend ? setPage("friend") : p.onDone());
   useEffect(() => {
-    if (cup !== null) playStinger("st-cup");
+    if (prize) playStinger("st-cup");
   }, []);
   // The friend's window answers back itself, as it holds the name.
   useBack(p.store, showFriend ? null : hooray);
@@ -515,10 +535,12 @@ function Party(p: {
       {showFriend ? (
         <NewFriend store={p.store} friend={friend} onDone={p.onDone} />
       ) : (
-        <Modal label="Cup won" quiet>
+        <Modal label={event ? "Event won" : "Cup won"} quiet>
           <div class="cd-party">
             <span class="cd-party-pic">
-              {outcome.star ? (
+              {event ? (
+                <BoxBadge kind="legendary" size={120} />
+              ) : outcome.star ? (
                 <Star on size={160} />
               ) : (
                 <Icon
@@ -527,8 +549,14 @@ function Party(p: {
                 />
               )}
             </span>
-            <h2>{CUPS[cup ?? 0]?.name}</h2>
-            <p>{outcome.star ? "You won the star!" : "You won the cup!"}</p>
+            <h2>{event?.name ?? CUPS[cup ?? 0]?.name}</h2>
+            <p>
+              {event
+                ? "Event won!"
+                : outcome.star
+                  ? "You won the star!"
+                  : "You won the cup!"}
+            </p>
             <Button tone="green" size="big" hint onClick={hooray}>
               Hooray!
             </Button>

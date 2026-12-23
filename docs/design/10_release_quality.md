@@ -337,6 +337,24 @@ builds, so timings vary). Not a real phone or tablet.
 - **Memory:** 14 more race rounds after the first: app 138 to 141 MB, renderer 152 to
   156 MB, page elements and listeners unchanged. A lost 3D context recovers.
 - **Open:** a finger resting on the screen keeps a second finger from pressing a
-  button (usual in web pages). The "no 3D" toast on home covers the Album button. On
+  button (usual in web pages). On
   WebView below 140 a sky-blue strip stays beside the camera cutout, and Capacitor
   logs a harmless "safe area CSS" error at each start.
+
+### R3. Collection (2026-12-22)
+
+- **One place, the Album**, with two halves: Friends (5/14) and Stickers (4/40). It opens
+  on the stickers when there are new ones, else on the friends. "Who comes next?" shows
+  the missing friend that is closest, from `src/core/friends.ts`.
+- **A new friend** is one moment for every way to win one (`NewFriend.tsx`,
+  `friendScene.ts`): a bush with two eyes rustles 1.7 s, the friend leaps out, plays its
+  quirk, then its name. About 4.5 s; a tap goes to the end, calm effects start there. The
+  otter plays its shell trick, as its water slide looks wrong on grass.
+- **Stickers** fill a page of 3 by 3 round the prize, as large as the screen allows, with
+  words and coins in a window on a tap. New ones are peeled and stuck one by one.
+- **Tablets:** `tablet.css` zooms the menus 1.3 times (1.6 on the largest upright, 1.12 on
+  low ones), not the race or the training run, which have sizes of their own.
+- **Hats:** `Fit.hats` in `parts.ts` places a hat for one species where the shared place
+  does not suit; used by the goat, frog, koala and bat.
+- **Memory:** `playui memory` now also visits the album and greets ten new friends: 2
+  contexts, 80 buffers and 18 textures from the first round to the last.

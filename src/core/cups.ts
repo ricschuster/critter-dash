@@ -96,7 +96,7 @@ const SPECS: readonly CupSpec[] = [
     ceiling: 20,
     theme: "meadow",
     prizeSpecies: "otter",
-    share: [0.26, 0.4, 0.445, 0.61, 0.71],
+    share: [0.26, 0.37, 0.445, 0.61, 0.71],
     kit: [
       ["sprout", 1],
       ["sprout", 1],

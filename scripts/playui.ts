@@ -302,14 +302,6 @@ class Player {
     await this.screen("cups");
   }
 
-  /** The skill that the results say lost the most time. */
-  async lostSkill(): Promise<Terrain | undefined> {
-    const row = this.page.locator(".cd-why .why-row:has(.train)");
-    return (await row.count())
-      ? ((await row.getAttribute("data-terrain")) as Terrain)
-      : undefined;
-  }
-
   async race(cup: number, race: number, picture = "") {
     return this.raceOf({ mode: "cup", cup, race }, picture);
   }
@@ -338,7 +330,7 @@ class Player {
     await this.screen("results");
     const text = await page.locator(".cd-places li.mine > b").innerText();
     const place = Number(text);
-    const due = settle(before, ref, place, await this.lostSkill());
+    const due = settle(before, ref, place);
     const after = await this.save();
     check(
       same(withStickers(due.profile, after), {

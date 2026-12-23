@@ -5,6 +5,7 @@
 export * from "./album";
 export * from "./boxes";
 export * from "./habitat";
+export * from "./nextRace";
 export * from "./profile";
 export * from "./rewards";
 export * from "./shop";

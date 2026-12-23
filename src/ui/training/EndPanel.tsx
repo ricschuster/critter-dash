@@ -41,8 +41,8 @@ export function EndPanel(p: {
   terrain: Terrain;
   stars: Stars;
   gain: TrainingGain;
-  /** The first run ever: the way on pulses. */
-  first?: boolean;
+  /** The button that pulses: the same skill once more, or on. */
+  next: "again" | "done";
   onAgain: () => void;
   onDone: () => void;
 }) {
@@ -110,6 +110,7 @@ export function EndPanel(p: {
           class="grow"
           sound={ready ? undefined : "none"}
           disabled={!ready}
+          hint={ready && p.next === "again"}
           onClick={p.onAgain}
         >
           Again
@@ -121,7 +122,7 @@ export function EndPanel(p: {
           class="grow"
           sound={ready ? undefined : "none"}
           disabled={!ready}
-          hint={ready && p.first === true}
+          hint={ready && p.next === "done"}
           onClick={p.onDone}
         >
           Done

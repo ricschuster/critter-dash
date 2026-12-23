@@ -35,8 +35,8 @@ const run0: RaceRef = { mode: "trail", terrain: "run", step: 0 };
 describe("settle", () => {
   it("wraps applyRace for cups", () => {
     const p = at(1);
-    const out = settle(p, { mode: "cup", cup: 0, race: 1 }, 5, "swim");
-    expect(out).toMatchObject(applyRace(p, 0, 1, 5, "swim"));
+    const out = settle(p, { mode: "cup", cup: 0, race: 1 }, 5);
+    expect(out).toMatchObject(applyRace(p, 0, 1, 5));
     expect(out).toMatchObject({ medal: 0, better: false, streakEnded: false });
   });
 
@@ -52,7 +52,7 @@ describe("settle", () => {
   it("keeps a wild streak, with a box every third race", () => {
     let p = at(1);
     const outs: ModeOutcome[] = [1, 3, 2, 1, 4, 6].map((place) => {
-      const out = settle(p, { mode: "wild", seed: 1 }, place, "climb");
+      const out = settle(p, { mode: "wild", seed: 1 }, place);
       p = out.profile;
       return out;
     });
@@ -69,7 +69,7 @@ describe("settle", () => {
     ]);
     expect(p.modes).toMatchObject({ streak: 0, bestStreak: 4 });
     expect(p).toMatchObject({ coins: 105, boxes: 1, racesRun: 6 });
-    expect(p.practice).toEqual({ terrain: "climb", runs: 2 });
+    expect(p.practice).toBe(0);
   });
 
   it("pays only the difference for a better medal", () => {
@@ -97,8 +97,8 @@ describe("settle", () => {
     const first = settle(p, ref, 3);
     const second = settle(first.profile, ref, 1);
     expect(first.coins - 34 + second.coins - 68).toBe(135);
-    // The relay asks no practice of a critter that may not have raced.
-    expect(settle(p, ref, 6, "fly").profile.practice).toBe(p.practice);
+    // Only the next race asks for practice.
+    expect(settle(p, ref, 6).profile.practice).toBe(0);
   });
 
   it("wins the two friends with golds, once", () => {

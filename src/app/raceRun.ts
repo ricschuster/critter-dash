@@ -15,7 +15,6 @@ import type { Profile } from "../core/profile";
 import { racerFor, simulateRace } from "../core/simulation";
 import { countRace } from "../core/tally";
 import type { RaceResult } from "../core/types";
-import { biggestLoss, raceWhy } from "../core/why";
 import { FAMILY_COLOURS } from "../view/family";
 import type { ScreenOf } from "./screen";
 import type { GameStore } from "./store";
@@ -144,9 +143,8 @@ export function createRaceRun(
       if (settled) return settled;
       const before = store.profile ?? profile;
       const { place } = racerFor(result, PLAYER_LANE);
-      const lost = biggestLoss(raceWhy(result, PLAYER_LANE));
       // For a family race this pays nothing, and only fills in the rest.
-      let outcome = settle(before, ref, place, lost);
+      let outcome = settle(before, ref, place);
       let shared: Settlement["family"] = null;
       if (ref.mode === "family" && family) {
         const places = Object.fromEntries(

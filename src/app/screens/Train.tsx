@@ -1,12 +1,13 @@
-import { useState } from "preact/hooks";
+import { useMemo, useState } from "preact/hooks";
 import { TERRAINS } from "../../core/critters";
+import { planRace } from "../../core/modes";
+import { nextRace, nextSkill, trainingDue } from "../../core/nextRace";
 import {
   activeOwned,
   ceilingFor,
   findOwned,
   type Profile,
   toRaceCritter,
-  weakestSkill,
 } from "../../core/profile";
 import { applyTraining, catchesUp, markHintSeen } from "../../core/rewards";
 import type { Lesson, Stars } from "../../core/training";
@@ -78,8 +79,21 @@ export function Train({ store, screen, profile }: ScreenProps<"train">) {
   const critter = toRaceCritter(profile, mine);
   const ceiling = ceilingFor(profile);
 
+  /** What the results asked for, until a run is done. */
+  const [tip, setTip] = useState(screen.terrain);
+  const guide = useMemo(() => {
+    const ref = nextRace(profile);
+    return {
+      ref,
+      track: ref && planRace(profile, ref).track,
+      skill: nextSkill(profile),
+      due: trainingDue(profile),
+    };
+  }, [profile]);
+
   if (!run) {
-    const weakest = weakestSkill(profile, mine.speciesId);
+    const { ref, track, skill, due } = guide;
+    const asked = tip && mine.stats[tip] < ceiling ? tip : null;
     return (
       <TrainMenu
         name={mine.name}
@@ -89,8 +103,10 @@ export function Train({ store, screen, profile }: ScreenProps<"train">) {
         stats={mine.stats}
         ceiling={ceiling}
         coins={profile.coins}
-        weakest={weakest}
-        suggested={screen.terrain ?? weakest}
+        track={track}
+        needed={skill}
+        suggested={asked ?? (due ? skill : null)}
+        onRace={() => ref && store.go({ id: "setup", ref })}
         doubled={TERRAINS.filter(
           (t) => mine.stats[t] < ceiling && catchesUp(profile, t),
         )}
@@ -131,6 +147,7 @@ export function Train({ store, screen, profile }: ScreenProps<"train">) {
       gain.doubled = out.doubled;
       return out.profile;
     });
+    setTip(undefined);
     return gain;
   };
   return (
@@ -150,7 +167,11 @@ export function Train({ store, screen, profile }: ScreenProps<"train">) {
         store.update((p) => markHintSeen(p, twistHint(terrain, twist)))
       }
       onFinish={finish}
-      first={profile.racesRun === 0}
+      next={
+        profile.racesRun > 0 && guide.due && guide.skill === terrain
+          ? "again"
+          : "done"
+      }
       onAgain={() => setRun(newRun(terrain))}
       // Before the first race one run is enough: home shows the way to it.
       onDone={() =>

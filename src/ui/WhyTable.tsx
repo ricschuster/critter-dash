@@ -1,6 +1,7 @@
 /** Seconds won and lost against one rival, by terrain, by the gadget and by cheering. */
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
+import type { Terrain } from "../core/types";
 import type { Why } from "../core/why";
 import { barFraction, barScale, secondsLabel } from "../view/resultsState";
 import { Heart, TerrainIcon } from "./icons";
@@ -10,12 +11,15 @@ export function WhyTable({
   why,
   rival,
   gadget = <span class="bubble" />,
+  train = why.rows.find((r) => r.trainThis)?.terrain,
 }: {
   why: Why;
   /** The face of the racer compared with. */
   rival: ComponentChildren;
   /** A picture for the gadget row. */
   gadget?: ComponentChildren;
+  /** The skill to mark; when left out the one that lost the most time. */
+  train?: Terrain | undefined;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const toggle = (key: string) => setOpen(open === key ? null : key);
@@ -61,7 +65,9 @@ export function WhyTable({
                 {open === key ? (
                   <span class="secs">{secondsLabel(row.delta)}</span>
                 ) : (
-                  row.trainThis && <span class="train">{"\u25B2"} train</span>
+                  row.terrain === train && (
+                    <span class="train">{"\u25B2"} train</span>
+                  )
                 )}
               </span>
             </button>

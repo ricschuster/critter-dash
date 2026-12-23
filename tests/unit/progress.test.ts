@@ -72,16 +72,19 @@ describe("a new profile", () => {
 });
 
 describe("training", () => {
-  it("adds more than the stars, the most in the last cup", () => {
+  it("pays effort: more for more stars, the most in the last cup", () => {
+    const gains = ([1, 2, 3] as const).map(
+      (stars) => applyTraining(withStat(fresh(), 5), "run", stars).gained,
+    );
+    expect(gains).toEqual([2, 3, 5]);
     const first = applyTraining(withStat(fresh(), 5), "run", 3);
-    expect(first.gained).toBe(4);
-    expect(activeOwned(first.profile).stats.run).toBe(9);
+    expect(activeOwned(first.profile).stats.run).toBe(10);
     const night = { ...atFinal(5) };
-    expect(applyTraining(withStat(night, 10), "run", 1).gained).toBe(4);
+    expect(applyTraining(withStat(night, 10), "run", 1).gained).toBe(3);
   });
   it("halves, rounding up, from 75% and stops at the ceiling", () => {
-    expect(applyTraining(withStat(fresh(), 14), "run", 3).gained).toBe(4);
-    expect(applyTraining(withStat(fresh(), 15), "run", 3).gained).toBe(2);
+    expect(applyTraining(withStat(fresh(), 14), "run", 3).gained).toBe(5);
+    expect(applyTraining(withStat(fresh(), 15), "run", 3).gained).toBe(3);
     expect(applyTraining(withStat(fresh(), 15), "run", 2).gained).toBe(2);
     expect(applyTraining(withStat(fresh(), 19), "run", 3).gained).toBe(1);
   });

@@ -21,7 +21,12 @@ npm run android:install
 ```
 
 The app is installed on every connected device and starts. Several devices can
-be connected at once.
+be connected at once. To touch one device only, for example an emulator while a
+tablet with saves is plugged in, give its serial (as `adb devices` shows it):
+
+```bash
+npm run android:install -- emulator-5554
+```
 
 Without a cable (Android 11 and later): in Developer options open "Wireless
 debugging", "Pair device with pairing code", then once:

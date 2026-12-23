@@ -38,7 +38,8 @@ export function TrackStrip({ track }: { track: Track }) {
   return (
     <svg class="cd-strip" viewBox={`0 0 ${W} ${H}`} role="img">
       <title>{track.name}</title>
-      <path d={`${line}V${H}H0z`} class="earth" />
+      {/* Deeper than the picture, for a card that is higher than it. */}
+      <path d={`${line}V${H * 5}H0z`} class="earth" />
       <path d={line} class="turf" />
       {parts.map((p) => {
         const key = p.x0;

@@ -46,6 +46,7 @@ import { createFriend } from "./training/friend";
 import { createSteering } from "./training/input";
 import { createMagnetRing } from "./training/magnetRing";
 import { createObstacles } from "./training/obstacles";
+import { createOwnRing } from "./training/ownRing";
 import { createPickups } from "./training/pickups";
 import { createSetting } from "./training/settings";
 import { createTwists } from "./training/twists";
@@ -156,7 +157,8 @@ export function createTrainingScene(
   const footfall = createStepper(theme.id);
   const effects = createEffects({ dust: theme.dust });
   const ring = createMagnetRing();
-  scene.add(effects.object, ring.object);
+  const own = createOwnRing();
+  scene.add(effects.object, ring.object, own.object);
 
   const model = createCritterModel(opts.critter);
   const body = new Group();
@@ -489,9 +491,12 @@ export function createTrainingScene(
     setting.update(dt, focus);
     crowd.update(time, over > 0);
     ring.update(over > 0 ? 0 : run.magnetLeft / magnet, time);
-    if (ring.object.visible) {
-      path.place(ring.object.position, x, d, 0.25);
-      path.turn(ring.object.quaternion, d);
+    // The magnet's ring takes the place of its own.
+    own.update(ring.object.visible ? 0 : Math.max(0, 1 - over * 2));
+    for (const { object } of [ring, own]) {
+      if (!object.visible) continue;
+      path.place(object.position, x, d, 0.25);
+      path.turn(object.quaternion, d);
     }
     effects.update(dt);
     env.update(dt, body.position);
@@ -548,6 +553,7 @@ export function createTrainingScene(
       steering.dispose();
       pickups.dispose();
       ring.dispose();
+      own.dispose();
       effects.dispose();
       work.dispose();
       env.dispose();

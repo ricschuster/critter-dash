@@ -845,8 +845,15 @@
   .cd-medal-grid {
     grid-template-columns: repeat(3, 1fr);
   }
-  .cd-medal-grid.n5 > :last-child {
-    grid-column: auto;
+  /* Three over two, all as wide as the grid. */
+  .cd-medal-grid.n5 {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .cd-medal-grid.n5 > * {
+    grid-column: span 2;
+  }
+  .cd-medal-grid.n5 > :nth-child(n + 4) {
+    grid-column: span 3;
   }
   .cd-app .cd-trail-tabs button {
     flex-direction: row;

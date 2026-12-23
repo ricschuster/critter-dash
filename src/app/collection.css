@@ -831,8 +831,7 @@
     to bottom,
     var(--sky-top),
     var(--sky-mid) 45%,
-    var(--sky-low) 70%,
-    var(--earth-a) 70%
+    var(--sky-low) 80%
   );
 }
 .cd-medal-track .cd-strip {

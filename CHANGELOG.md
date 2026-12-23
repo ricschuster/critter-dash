@@ -23,6 +23,14 @@ All notable changes to this project are documented here. The format is based on
   its terrains are on top, and home points at training until your critter is ready.
 - More stars are worth more: +2, +3 and +5. A run without steering earns one star.
 
+### Changed
+
+- Training is easier to read: yellow acorns, a red line round what to avoid, and a ring
+  under your own critter.
+- Pools in races are calmer, and menus use the room of a tablet on its side.
+- The message for a new sticker no longer covers titles, prizes, faces or buttons.
+- No more brown spike in the picture at the end of a climb.
+
 ## [0.9.0-beta.4] - 2026-12-22
 
 ### Added

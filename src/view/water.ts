@@ -110,7 +110,7 @@ export interface TimedMaterial<M> {
   time: { value: number };
 }
 
-/** Rings where raindrops fall: one in most cells of two grids. */
+/** Faint rings where raindrops fall: one in some cells of two grids. */
 const RAIN_RINGS = `
 for (int i = 0; i < 2; i++) {
   vec2 g = vPool.xy * (i == 0 ? 0.95 : 1.3) + float(i) * 3.7;
@@ -119,7 +119,7 @@ for (int i = 0; i < 2; i++) {
   vec3 r = fract(sin(vec3(dot(cell, vec2(12.9, 78.2)), dot(cell, vec2(39.3, 11.1)), dot(cell, vec2(73.1, 52.2))) + floor(beat)) * 4375.5);
   float t = fract(beat);
   float off = abs(length(fract(g) - 0.4 - r.xy * 0.2) - t * 0.4);
-  col = mix(col, uFoam, smoothstep(0.075, 0.02, off) * (1.0 - t) * step(r.z, 0.7) * 0.85);
+  col = mix(col, uFoam, smoothstep(0.075, 0.02, off) * (1.0 - t) * step(r.z, 0.35) * 0.4);
 }
 `;
 

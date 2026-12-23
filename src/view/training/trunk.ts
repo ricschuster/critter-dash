@@ -15,6 +15,11 @@ const COLUMNS = 10;
 /** Metres past the line where the trunk's top starts, and its curve. */
 const LIP = 1.5;
 const CURVE = 3.6;
+/**
+ * Metres before the line where the last bark scale ends and leaves begin: the
+ * camera comes down here after the finish, and a scale would fill the picture.
+ */
+const BARE = 5;
 
 export function createTrunk(length: number, look: WorldLook): Setting {
   const { theme } = look;
@@ -33,7 +38,8 @@ export function createTrunk(length: number, look: WorldLook): Setting {
     mix(mix(BARK.dark, BARK.low, k), mix(BARK.low, BARK.high, k), rise(d));
 
   // The round trunk behind the bark plates, then a leafy deck on top.
-  const deck = (d: number) => Math.min(1, Math.max(0, (d - length - 1) / 2));
+  const deck = (d: number) =>
+    Math.min(1, Math.max(0, (d - length + BARE) / BARE));
   const leaf = (x: number, d: number) =>
     mix(
       mix(...look.leaf, 0.2),
@@ -78,12 +84,14 @@ export function createTrunk(length: number, look: WorldLook): Setting {
         const mid =
           k * LONG - 34 + (c % 2 ? LONG / 2 : 0) + (rnd() - 0.5) * 0.7;
         const half = LONG * (0.44 + rnd() * 0.05);
+        const tint = rnd();
+        if (mid + half > length - BARE) continue;
         // The face is straight, so plain axes will do: up is y, out is z.
         const v = (dx: number, dy: number, lift: number): V3 => {
           const px = Math.min(FACE, Math.max(-FACE, x + dx * w));
           return [px, mid + dy * half, round(px) + 0.03 + lift];
         };
-        const tone = bark(mid, 0.5 + rnd() * 0.5);
+        const tone = bark(mid, 0.5 + tint * 0.5);
         const lo = mix(tone, 0x000000, 0.16);
         const hi = mix(tone, 0xffe0a8, 0.16);
         const ends = [v(0, -1, 0), v(0, 1, 0)] as const;
@@ -214,9 +222,9 @@ export function createTrunk(length: number, look: WorldLook): Setting {
   });
   work.stand(arch, length);
 
-  // A thick stub lying across, pale as birch so it stands off the bark.
+  // A thick stub lying across, pale and cool so it stands off the bark.
   const stub = new Paint();
-  paintLog(stub, 0xe9d3a8, 0xfff4da, 0xffc98a, 0.46);
+  paintLog(stub, 0xaaa0cc, 0xeae6ff, 0xbfa8b8, 0.46);
   for (const [x, z, a] of [
     [0.7, -0.3, 0.5],
     [-0.75, -0.25, -0.5],
@@ -236,14 +244,8 @@ export function createTrunk(length: number, look: WorldLook): Setting {
   }
   // A shelf mushroom: half a cap growing out of the bark.
   const shelf = new Paint();
-  shelf.add(SHAPES.ball, [0, 0.3, -0.14], [0.9, 0.5, 0.42], 0xfff0d2, 0xffe0b0);
-  shelf.add(
-    SHAPES.ball,
-    [0, 0.45, 0.12],
-    [0.84, 0.68, 0.42],
-    0xd22f4a,
-    0xff6a5e,
-  );
+  shelf.add(SHAPES.ball, [0, 0.3, -0.14], [0.9, 0.5, 0.42], 0xfff0f8, 0xf0e0f0);
+  shelf.add(SHAPES.ball, [0, 0.45, 0.12], [0.84, 0.68, 0.42], ...look.tower);
   for (const [x, y, r] of [
     [0, 1.02, 0.15],
     [0.42, 0.86, 0.11],

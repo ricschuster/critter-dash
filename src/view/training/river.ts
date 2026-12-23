@@ -267,9 +267,11 @@ export function createRiver(length: number, look: WorldLook): Setting {
     0.44,
   );
   paintTopper(log, look, 0.8);
-  log.add(SHAPES.dome, [0, 0.33, 0], [1.6, 0.04, 0.72], 0xe9fdff);
+  const logFoam = new Paint();
+  logFoam.add(SHAPES.dome, [0, 0.33, 0], [1.6, 0.04, 0.72], 0xe9fdff);
+  const rockFoam = new Paint();
+  rockFoam.add(SHAPES.dome, [0, 0.04, 0], [1, 0.04, 0.98], 0xf2feff);
   const rock = new Paint();
-  rock.add(SHAPES.dome, [0, 0.04, 0], [1, 0.04, 0.98], 0xf2feff);
   rock.add(SHAPES.ball, [0, 0.2, 0], [0.76, 0.86, 0.74], ...look.rock);
   rock.add(
     SHAPES.ball,
@@ -300,11 +302,18 @@ export function createRiver(length: number, look: WorldLook): Setting {
     obstacles: {
       log: {
         shape: log,
+        trim: logFoam,
         h: -0.36,
         bob: 0.07,
         puff: { kind: "splash" },
       },
-      bush: { shape: rock, h: 0, bob: 0, puff: { kind: "splash" } },
+      bush: {
+        shape: rock,
+        trim: rockFoam,
+        h: 0,
+        bob: 0,
+        puff: { kind: "splash" },
+      },
     },
     pickup: { h: 0.5, bob: 0.13 },
     cameraHeight: 1,

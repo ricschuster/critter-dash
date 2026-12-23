@@ -21,6 +21,8 @@ const LEAP_FOLLOW = 0.45;
 const WIDER = 12;
 /** Seconds to swing to the finish shot. */
 const SWING = 1.3;
+/** Metres it rises on the way, over the garland of the finish; upright, sideways. */
+const OVER_ARCH = [5.2, 6.2] as const;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -59,6 +61,8 @@ export function createTrainingCamera(
   let camD = 0;
   const q = new Quaternion();
   const tip = new Quaternion();
+  const lift = new Vector3();
+  const ahead = new Vector3();
   const X = new Vector3(1, 0, 0);
   const Y = new Vector3(0, 1, 0);
 
@@ -119,6 +123,16 @@ export function createTrainingCamera(
           ),
         );
       blendCameras(camera, chase, portrait, finished / SWING);
+      // Highest a little after halfway, where it passes the garland.
+      const rising = Math.sin(Math.PI * Math.min(1, finished / SWING) ** 1.5);
+      const high = rising * OVER_ARCH[wide ? 1 : 0];
+      ahead.set(0, 1, 0).applyQuaternion(q);
+      path.turn(q, length);
+      lift.set(0, 1, 0).applyQuaternion(q);
+      // Looks down as far as it rose, but not past the edge of a treetop.
+      const down = Math.max(0, lift.dot(ahead)) * Math.atan(high / back);
+      camera.position.addScaledVector(lift, high);
+      camera.quaternion.multiply(tip.setFromAxisAngle(X, -down * 0.8));
     },
   };
 }

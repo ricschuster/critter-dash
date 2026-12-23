@@ -9,13 +9,13 @@ export function AcornIcon({ gold = false }: { gold?: boolean }) {
       <title>Acorn</title>
       <path
         d="M4.5 9c0 7 4 11 7.5 13.5C15.5 20 19.5 16 19.5 9z"
-        fill={gold ? "#ffcf2e" : "#f08a2c"}
+        fill={gold ? "#ffcf2e" : "#ffd633"}
         stroke="#fffbe6"
         stroke-width="1.6"
       />
       <path
         d="M2.8 9.5C2.8 5 7 3.6 12 3.6s9.2 1.4 9.2 5.9c-5 1.6-13.4 1.6-18.4 0z"
-        fill={gold ? "#e88a00" : "#8a4a22"}
+        fill={gold ? "#e88a00" : "#a8601a"}
         stroke="#fffbe6"
         stroke-width="1.6"
       />
@@ -288,13 +288,13 @@ function Acorn(p: { x: number; y: number; s: number; gold?: boolean }) {
     <g transform={`translate(${p.x} ${p.y}) scale(${p.s}) translate(-12 -12)`}>
       <path
         d="M4.5 9c0 7 4 11 7.5 13.5C15.5 20 19.5 16 19.5 9z"
-        fill={p.gold ? "#ffcf2e" : "#f08a2c"}
+        fill={p.gold ? "#ffcf2e" : "#ffd633"}
         stroke="#fffbe6"
         stroke-width="1.6"
       />
       <path
         d="M2.8 9.5C2.8 5 7 3.6 12 3.6s9.2 1.4 9.2 5.9c-5 1.6-13.4 1.6-18.4 0z"
-        fill={p.gold ? "#e88a00" : "#8a4a22"}
+        fill={p.gold ? "#e88a00" : "#a8601a"}
         stroke="#fffbe6"
         stroke-width="1.6"
       />

@@ -38,11 +38,18 @@ public class MainActivity extends BridgeActivity {
     if (hasFocus) hideSystemBars();
   }
 
-  /** One history entry back; on the first screen, to the background. */
+  /** One screen back, as the game says; on the first screen, to the background. */
   private void goBack() {
     WebView web = getBridge() == null ? null : getBridge().getWebView();
-    if (web != null && web.canGoBack()) web.goBack();
-    else moveTaskToBack(true);
+    if (web == null) {
+      moveTaskToBack(true);
+      return;
+    }
+    web.evaluateJavascript(
+        "!!(window.critterDashBack && window.critterDashBack())",
+        handled -> {
+          if (!"true".equals(handled)) moveTaskToBack(true);
+        });
   }
 
   private void drawIntoCutout() {

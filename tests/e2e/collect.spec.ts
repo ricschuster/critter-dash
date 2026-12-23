@@ -168,9 +168,9 @@ test("upgrades, buys, wears and opens boxes, and keeps it all", async ({
   await expect(page.getByText("New!")).toBeVisible();
   expect(Object.keys((await mia(page)).gadgets)).toHaveLength(6);
   await button(page, "Close").click();
-  await page.getByRole("tab", { name: "Hats" }).click();
+  await page.getByRole("tab", { name: "Wear" }).click();
   await button(page, "Beanie").click();
-  await shots(page, "shop-hats");
+  await shots(page, "shop-wear");
   await button(page, /^Buy/).click();
   await expect(button(page, "Beanie, worn")).toBeVisible();
   await button(page, "Take off").click();
@@ -292,6 +292,127 @@ test("each kind of prize has its own card", async ({ page }) => {
     await button(page, /^Next box/).click();
   }
   expect(seen.size).toBeGreaterThanOrEqual(3);
+});
+
+test("wears a thing in every place, and each on its own", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  const p = collector();
+  await start(page, [
+    { ...p, cosmetics: [...p.cosmetics, "rainbow-cape", "phoenix-crown"] },
+  ]);
+  await onScreen(page, "home");
+  await button(page, /^Shop/).click();
+  await page.getByRole("tab", { name: "Wear" }).click();
+  const place = (name: string) =>
+    page.getByRole("tab", { name: new RegExp(`^${name}, `) });
+  const fox = async () =>
+    (await mia(page)).critters.find((c) => c.speciesId === "fox");
+
+  // Won things are there, those not won are not.
+  await expect(place("Head")).toHaveAccessibleName("Head, 2 of 29");
+  await expect(button(page, "Phoenix Crown, yours")).toBeVisible();
+  await expect(button(page, /^Kitten Ears/)).toHaveCount(0);
+  await button(page, "Party Hat, yours").click();
+  await button(page, "Wear").click();
+
+  await place("Neck").click();
+  await button(page, "Red Scarf").click();
+  await button(page, /^Buy/).click();
+  await expect(button(page, "Red Scarf, worn")).toBeVisible();
+  await expect(place("Neck")).toHaveAccessibleName("Neck, 1 of 12");
+  expect(coinsOf(await mia(page))).toBe(820);
+
+  await place("Back").click();
+  await button(page, "Rainbow Cape, yours").click();
+  await button(page, "Wear").click();
+  await shots(page, "shop-back");
+  expect(await fox()).toMatchObject({
+    hat: "party-hat",
+    wear: { neck: "red-scarf", back: "rainbow-cape" },
+  });
+
+  await place("Neck").click();
+  await button(page, "Red Scarf, worn").click();
+  await button(page, "Take off").click();
+  await expect(button(page, "Red Scarf, yours")).toBeVisible();
+  const after = await fox();
+  expect(after?.hat).toBe("party-hat");
+  expect(after?.wear).toEqual({ back: "rainbow-cape" });
+  expect(errors).toEqual([]);
+});
+
+test("picks a box of each kind and opens it", async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await start(page, [
+    {
+      ...collector(),
+      boxes: 1,
+      specialBoxes: { cute: 1, legendary: 2, festival: 1 },
+    },
+  ]);
+  await page.goto("/?date=2027-10-20");
+  await onScreen(page, "home");
+  await button(page, /^Boxes/).click();
+  await onScreen(page, "box");
+  await page.waitForTimeout(1200);
+  await shots(page, "box-kinds");
+
+  const card = page.locator(".cd-prize-card");
+  const open = async (name: string, last = false) => {
+    if (!last) await button(page, new RegExp(`^${name}, `)).click();
+    await button(page, "Open the box").click();
+    await expect(card).toBeVisible();
+    await page.waitForTimeout(900);
+  };
+  const next = () => button(page, /^Next box/).click();
+
+  await open("Legendary Box");
+  expect((await mia(page)).specialBoxes.legendary).toBe(1);
+  await expect(card).toHaveClass(/legend/);
+  await shots(page, "prize-legendary");
+  await next();
+  // The same kind comes next while there is one.
+  await expect(button(page, "Legendary Box, 1")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+
+  const had = await mia(page);
+  await open("Festival Box");
+  const has = await mia(page);
+  const won = [...has.cosmetics, ...has.habitatOwned].filter(
+    (id) => ![...had.cosmetics, ...had.habitatOwned].includes(id),
+  );
+  expect(["witch-hat", "pumpkin-hat", "bat-cape", "jack-lantern"]).toContain(
+    won[0],
+  );
+  await shots(page, "prize-festival");
+  await button(page, /^(Wear|Place at home)$/).click();
+  await expect(button(page, /^(Wearing|At home)$/)).toBeDisabled();
+  await next();
+
+  await open("Cute Box");
+  await shots(page, "prize-cute");
+  await next();
+  await open("Surprise Box");
+  await next();
+  // One kind is left: nothing to pick from.
+  await expect(page.locator(".cd-box-kinds")).toHaveCount(0);
+  await open("Legendary Box", true);
+  await button(page, "Done").click();
+  await onScreen(page, "home");
+  const { boxes, specialBoxes } = await mia(page);
+  expect({ boxes, ...specialBoxes }).toEqual({
+    boxes: 0,
+    cute: 0,
+    legendary: 0,
+    festival: 0,
+  });
+  expect(errors).toEqual([]);
 });
 
 test("back asks in a race, and players can be renamed and deleted", async ({
@@ -489,7 +610,11 @@ test("the friends page: who is here, who is missing, and one friend large", asyn
   await page
     .locator(".cd-friend canvas")
     .click({ position: { x: 200, y: 260 } });
-  await button(page, /Crown$/).click();
+  await button(page, "Head: nothing").click();
+  await button(page, "Crown").click();
+  await expect(button(page, "Head: Crown")).toBeVisible();
+  await shots(page, "friend-dress");
+  await button(page, "Done").click();
   await button(page, "Choose").click();
   await expect(button(page, "Your racer")).toBeDisabled();
   await shots(page, "friend");

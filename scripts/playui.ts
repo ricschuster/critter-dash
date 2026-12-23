@@ -539,7 +539,7 @@ async function play(browser: Browser): Promise<void> {
     const before = await me.save();
     await me.tap(/^Shop/);
     await me.screen("shop");
-    await page.getByRole("tab", { name: "Hats" }).tap();
+    await page.getByRole("tab", { name: "Wear" }).tap();
     // A box may have given one already, so take one that has a price.
     await page.locator(".cd-shop-items .cd-item:has(.cd-price)").first().tap();
     await me.shot("shop-hats");

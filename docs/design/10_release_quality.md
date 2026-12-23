@@ -217,3 +217,20 @@ critter, trails and relays by 0.005 to 0.035 of the ceiling, Star Cup finals by 
 0.035. The aims of note 07 hold again, with one changed on purpose: a critter with every
 skill at the ceiling may make the top 3 in up to 85% (was 75%) at streak 6, since its
 rivals cannot go above the ceiling. Measured: 66 to 82%.
+
+### E. Four more critters (2026-12-22)
+
+- **Core:** Tilda, Fred, Kiki and Bruno are in `SPECIES` with the leanings and quirks of
+  the table. How a player gets them belongs to package D.
+- **Rivals and balance unchanged:** made-up rivals come from `RIVAL_SPECIES`, the species
+  in the cups' cast, so the four can never be drawn. Plans of every cup, Wild Race, trail,
+  relay and family race, and 360 race results, were the same before and after. A unit
+  test guards it. Only the review view `?relay` can show them as rivals.
+- **Looks:** builders in `src/view/critters/newSpecies.ts`, shared joints in `common.ts`.
+  New rig parts: a wing skin (bat) and a folding shin (frog). From behind they read by
+  the plated shell, the eye bumps and folded legs, the pale round ears, and the tall ears
+  and pink wings. One mesh each, 7,200 to 8,400 triangles (the first ten: up to 6,900).
+- **Quirks:** each has its own prop: surfboard, spinning shell, lily pad, fly and tongue,
+  tree trunk with a heart, leaf sprig, sound rings, perch.
+- **Sounds:** each has its own short tune in the effects sprite, which grew from 445 KB
+  to 493 KB. Quirks use the existing sounds.

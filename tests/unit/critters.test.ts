@@ -8,6 +8,7 @@ import {
   startingStats,
   validateCritter,
 } from "../../src/core/critters";
+import { RIVAL_SPECIES } from "../../src/core/modes/rivals";
 import type { Critter, Species, Terrain } from "../../src/core/types";
 import { SPECIES_IDS } from "../../src/view/critters/species";
 import { QUIRK_IDS } from "../../src/view/quirks";
@@ -34,7 +35,28 @@ describe("species leanings", () => {
   });
 });
 
-describe("the ten species", () => {
+describe("the four later species", () => {
+  it("lean as the design note says", () => {
+    const leanings = ["turtle", "frog", "koala", "bat"].map((id) => {
+      const s = sp(id);
+      return [s.strong, s.second, s.weak];
+    });
+    expect(leanings).toEqual([
+      ["swim", "climb", "run"],
+      ["run", "swim", "fly"],
+      ["climb", "swim", "fly"],
+      ["fly", "climb", "run"],
+    ]);
+  });
+  it("never race as made-up rivals, so the balance stays as tuned", () => {
+    const pool = RIVAL_SPECIES.map((s) => s.id);
+    expect(pool).toHaveLength(8);
+    for (const id of ["turtle", "frog", "koala", "bat"])
+      expect(pool).not.toContain(id);
+  });
+});
+
+describe("the fourteen species", () => {
   it("have names, colours and one helpful and one silly quirk", () => {
     expect(SPECIES.map((s) => s.name)).toEqual([
       "Bodo",
@@ -47,6 +69,10 @@ describe("the ten species", () => {
       "Pip",
       "Hazel",
       "Otto",
+      "Tilda",
+      "Fred",
+      "Kiki",
+      "Bruno",
     ]);
     for (const s of SPECIES) {
       expect(s.colour).toMatch(/^#[0-9a-f]{6}$/);
@@ -54,7 +80,7 @@ describe("the ten species", () => {
       expect(s.quirks.map((q) => q.helpful)).toEqual([true, false]);
     }
     const quirks = SPECIES.flatMap((s) => s.quirks.map((q) => q.id));
-    expect(new Set(quirks).size).toBe(20);
+    expect(new Set(quirks).size).toBe(28);
     // Every quirk has its joke in the race view, and no joke is left over.
     expect([...QUIRK_IDS].sort()).toEqual([...quirks].sort());
     expect([...SPECIES_IDS].sort()).toEqual(SPECIES.map((s) => s.id).sort());

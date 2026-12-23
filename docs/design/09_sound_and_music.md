@@ -83,10 +83,11 @@ pitch.
 - **Movement, your critter only, quiet:** `step-soft` x4, `step-hard` x4, `paddle` x3,
   `flap` x3, `climb` x4.
 - **Boxes:** `box-shake`, `box-open`, `reveal`, `reveal-rare`.
-- **Critters:** `critter-<species id>` for all ten species, under 1.2 s each: fox
+- **Critters:** `critter-<species id>` for all fourteen species, under 1.2 s each: fox
   clarinet, beaver bassoon, otter marimba roll, hare xylophone hops, goat oboe,
   red panda kalimba, puffin muted trumpet, hedgehog small ocarina, barn owl alto
-  recorder "hoo-hoo", flying squirrel flute swoop.
+  recorder "hoo-hoo", flying squirrel flute swoop, turtle low marimba steps, frog
+  woodblock croaks, koala clarinet yawn, bat marimba echoes.
 - **Ambience loops, very quiet, only if they sound natural:** none planned for the beta.
 
 ## Mix

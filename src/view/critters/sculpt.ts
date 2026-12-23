@@ -397,6 +397,58 @@ export function sweep(
   return build(p2, n2, c2, index);
 }
 
+/**
+ * A thin soft-edged skin hanging in the plane x = 0, for wings. `outline` holds
+ * [y, z] points round `centre`, which must see them all; `bow` bends it in x.
+ */
+export function sheet(
+  outline: [number, number][],
+  centre: [number, number],
+  thick: number,
+  paint: Paint,
+  bow: (y: number, z: number) => number = () => 0,
+): BufferGeometry {
+  const pos: Vector3[] = [];
+  const nor: Vector3[] = [];
+  const index: number[] = [];
+  const n = outline.length;
+  const rows = [0.45, 0.85, 1];
+  for (const side of [-1, 1]) {
+    const base = pos.length;
+    const add = (y: number, z: number, r: number) => {
+      const half = (thick / 2) * Math.sqrt(Math.max(0, 1 - r ** 6));
+      pos.push(new Vector3(bow(y, z) + side * half, y, z));
+      nor.push(new Vector3(side, 0, 0));
+    };
+    add(centre[0], centre[1], 0);
+    rows.forEach((r, i) => {
+      const row = base + 1 + i * n;
+      outline.forEach(([y, z], j) => {
+        add(
+          centre[0] + (y - centre[0]) * r,
+          centre[1] + (z - centre[1]) * r,
+          r,
+        );
+        const k = (j + 1) % n;
+        if (i === 0) index.push(base, row + j, row + k);
+        else
+          index.push(
+            ...[row - n + j, row + j, row + k],
+            ...[row - n + j, row + k, row - n + k],
+          );
+      });
+    });
+  }
+  const g = build(
+    pos,
+    nor,
+    pos.map((p) => paintAt(paint, p)),
+    index,
+  );
+  g.computeVertexNormals();
+  return g;
+}
+
 /** A thin round line drawn on a shape through the given directions. */
 export function stroke(
   shape: Shape,

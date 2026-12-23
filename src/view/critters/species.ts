@@ -1,10 +1,23 @@
 /**
- * The ten species. Units: before CRITTER_SCALE, y = 0 at the feet, facing
+ * The ten species of the beta; the four after them are in newSpecies.ts, and
+ * partsFor below knows them all. Units: before CRITTER_SCALE, y = 0 at the feet, facing
  * -z. Heads are modelled about their own centre, torsos about theirs, limbs
  * and tails about their joint. Only right-hand (+x) ears and limbs are built.
  */
-import type { Color } from "three";
-import { hex, mix, type Palette, paletteFor } from "./palette";
+import {
+  type Builder,
+  FIT,
+  FRONT,
+  furry,
+  HEAD,
+  HIND,
+  TAIL,
+  TORSO,
+  torsoShape,
+  tucked,
+} from "./common";
+import { bat, frog, koala, turtle } from "./newSpecies";
+import { hex, mix, paletteFor } from "./palette";
 import { type CritterParts, cheek, ear, eyes, leg, nose, smile } from "./parts";
 import {
   ball,
@@ -24,43 +37,6 @@ import {
   sweep,
   type V3,
 } from "./sculpt";
-
-type Builder = (p: Palette) => CritterParts;
-
-/** Usual joints for the four-legged species. */
-const HEAD: V3 = [0, 0.5, -0.17];
-const TORSO: V3 = [0, 0.27, 0.1];
-const FRONT: V3 = [0.12, 0.18, -0.09];
-const HIND: V3 = [0.135, 0.18, 0.25];
-const TAIL: V3 = [0, 0.29, 0.33];
-const FIT = {
-  back: { at: [0, 0.185, 0.04] as V3, tilt: 0, scale: 1 },
-  hand: { at: [0, -0.14, -0.02] as V3, scale: 1 },
-  foot: { at: [0, -0.14, -0.02] as V3, scale: 1 },
-};
-
-/** Torso and head paint: a lighter top light and a darker lower edge. */
-const furry =
-  (p: Palette, y = 0.2) =>
-  (q: { y: number }): Color =>
-    mix(p.main, p.light, smooth(0, y, q.y) * 0.55);
-
-/** The tail's first bone is a touch slimmer, so the second covers the joint. */
-const tucked =
-  (r: (t: number) => [number, number]) =>
-  (t: number): [number, number] => {
-    const [a, b] = r(t);
-    const k = 1 - 0.06 * smooth(0.2, 0.4, t);
-    return [a * k, b * k];
-  };
-
-const torsoShape = (w: number, h: number, l: number) =>
-  blend(
-    0.12,
-    ball([0, 0, 0.03], [w, h, l]),
-    ball([0, 0.07, -0.15], [w * 0.72, h * 0.8, 0.14]),
-    ball([0, -0.01, 0.13], [w * 1.04, h * 0.98, l * 0.62]),
-  );
 
 const beaver: Builder = (p) => {
   const body = torsoShape(0.215, 0.195, 0.27);
@@ -1269,6 +1245,10 @@ const BUILDERS: Record<string, Builder> = {
   puffin,
   hedgehog,
   "barn-owl": barnOwl,
+  turtle,
+  frog,
+  koala,
+  bat,
 };
 
 export const SPECIES_IDS: readonly string[] = Object.keys(BUILDERS);

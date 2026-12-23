@@ -169,9 +169,7 @@ export function createScene(
     race ??
     (opts.cam === "side" ? createSideCamera(path) : createStartCamera());
 
-  const fly = race
-    ? createStartFlyover(at(path.points, path.points.length - 1).z)
-    : null;
+  const fly = race ? createStartFlyover(path.points) : null;
   const blendCam = new PerspectiveCamera(RACE_VFOV, 1, 0.1, 600);
   let stage: SceneStage = "waiting";
   /** Seconds since the tap; runs on past "Go!" until "Go!" has shown. */

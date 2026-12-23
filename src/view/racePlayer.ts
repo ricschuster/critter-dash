@@ -69,6 +69,13 @@ const ARROW_UNTIL = 3;
 /** It is back while a rival is this near, and until it is that far (metres). */
 const ARROW_IN = 1.9;
 const ARROW_OUT = 2.7;
+/**
+ * On a wall, where all are close together, a rival, its gadget and its jokes
+ * are this much smaller, so that yours stands out.
+ */
+const ON_WALL = { critter: 0.14, gadget: 0.22, joke: 0.35 };
+/** Seconds to shrink and to grow back. */
+const WALL_TAU = 0.25;
 /** Yours is this much larger in a quirk or a dash. */
 const PUFFED_UP = 0.18;
 /** Seconds from one cheer at the finish to the next. */
@@ -117,6 +124,8 @@ interface Lane {
   members: Member[];
   active: Member;
   legs: Leg[];
+  /** 1 on a wall, eased; always 0 for you and the family. */
+  wall: number;
 }
 
 /** A family player, with the arrow and name over their critter. */
@@ -240,7 +249,13 @@ export class RacePlayer {
             greeted: false,
           };
         });
-        return { root, members, active: members[0] as Member, legs: [] };
+        return {
+          root,
+          members,
+          active: members[0] as Member,
+          legs: [],
+          wall: 0,
+        };
       });
     const own = players.find((p) => p.lane === mine);
     this.marker = createMarker(own?.colour);
@@ -566,18 +581,24 @@ export class RacePlayer {
       for (const m of lane.members) m.model.root.visible = false;
 
       const { model } = lane.active;
+      const climbing = p.phase === "climbUp" && !this.isOurs(i);
+      const ease = this.frozenAt === null ? 1 - Math.exp(-dt / WALL_TAU) : 1;
+      lane.wall += (Number(climbing) - lane.wall) * ease;
+      const small = (share: number) => 1 - share * lane.wall;
+
       const hop = arriving(age);
       model.root.visible = true;
       model.root.position.set(0, hop.up, 0);
       const puff = i === this.mine ? 1 + PUFFED_UP * this.big : 1;
-      model.root.scale.setScalar(hop.scale * puff);
+      model.root.scale.setScalar(hop.scale * puff * small(ON_WALL.critter));
       this.wear(i, model);
       const kit = this.kits[i];
       if (kit) {
         const works = segment?.gadgetActive ?? false;
         kit.gadget.setActive(works);
         kit.gadget.update(dt);
-        kit.lines.update(dt, works);
+        kit.gadget.object.scale.setScalar(small(ON_WALL.gadget));
+        kit.lines.update(dt, works && !climbing);
       }
       if (i === this.mine) {
         const lines = this.dashLines;
@@ -600,6 +621,7 @@ export class RacePlayer {
         on ? 0 : p.pitch,
         runs ? RUN_ON_SPEED : speed,
       );
+      lane.active.quirks.resize(small(ON_WALL.joke));
       lane.active.quirks.update(dt);
       this.leavers(lane, at, i, dt);
       this.cheerers(lane, i, dt);
@@ -620,6 +642,11 @@ export class RacePlayer {
 
   private runsOut(lane: number): boolean {
     if (this.frozenAt !== null || isCalm()) return false;
+    return this.isOurs(lane);
+  }
+
+  /** You, or one of the family. */
+  private isOurs(lane: number): boolean {
     return lane === this.mine || this.marks.some((m) => m.lane === lane);
   }
 
@@ -728,6 +755,7 @@ export class RacePlayer {
     const root = this.lanes[lane]?.root.position;
     const kit = this.kits[lane];
     if (!root || !kit) return;
+    const climbs = this.phases[lane] === "climbUp";
     if (lane === this.mine) {
       this.sinceBoost = 0;
       this.boostPower = KICK_POWER.gadget;
@@ -735,7 +763,7 @@ export class RacePlayer {
     this.effects?.burst(
       "sparkle",
       { x: root.x, y: root.y + 0.9, z: root.z + 0.3 },
-      lane === this.mine ? 24 : 12,
+      lane === this.mine ? 24 : climbs ? 4 : 12,
       kit.colour,
     );
   }

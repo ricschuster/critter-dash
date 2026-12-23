@@ -789,6 +789,8 @@
 }
 @media (orientation: portrait) and (max-height: 700px) {
   .cd-modes {
+    /* All six cards on a small phone, none cut off above and below. */
+    grid-auto-rows: minmax(74px, 176px);
     gap: 9px;
   }
   .cd-mode-pic {

@@ -23,6 +23,7 @@ import "./app.css";
 import "./collect.css";
 import "./modes.css";
 import "./shell.css";
+import "./payoff.css";
 
 const showFps = new URLSearchParams(location.search).has("fps");
 
@@ -39,8 +40,8 @@ export function App({ store }: { store: GameStore }) {
       : ({ id: "players" } as const);
   useEffect(() => playMusic(musicFor(screen)), [screen.id]);
   useEffect(() => {
-    // Home says so itself, once its 3D scene has been drawn.
-    if (screen.id !== "home") screenReady();
+    // These two say so themselves, once their 3D scene has been drawn.
+    if (screen.id !== "home" && screen.id !== "players") screenReady();
     // The race reports its own phases; the results are the end of them.
     if (screen.id === "race") expose({ ready: true, screen: screen.id });
     else

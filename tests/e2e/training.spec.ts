@@ -50,7 +50,7 @@ for (const skill of SKILLS)
     expect(errors).toEqual([]);
   });
 
-test("a finger steers, the first one only, and leaving costs nothing", async ({
+test("the finger that moved last steers, and leaving costs nothing", async ({
   page,
 }) => {
   await page.goto("/");
@@ -80,10 +80,11 @@ test("a finger steers, the first one only, and leaving costs nothing", async ({
   await touch("pointermove", 1, 239);
   // 39 of 390 pixels is a quarter of the way across 8 m.
   await expect.poll(x).toBeCloseTo(2, 1);
+  // The first finger rests now, and trembles; a second one steers back.
   await touch("pointerdown", 2, 100);
-  await touch("pointermove", 2, 20);
-  await page.waitForTimeout(100);
-  expect(await x()).toBeCloseTo(2, 1);
+  await touch("pointermove", 1, 242);
+  await touch("pointermove", 2, 61);
+  await expect.poll(x).toBeCloseTo(0, 1);
   await expect(page.locator(".tr-hand")).toHaveCount(0);
 
   // The phone's back button leaves a run for the tiles.

@@ -303,11 +303,16 @@ html.calm .cd-app .fam .fam-pop {
 
 /* "Results": above the buttons, but out of reach of those who still tap. */
 .cd-app .cd-race .cd-skip.above {
-  bottom: calc(
-    max(14px, env(safe-area-inset-bottom)) +
-    116px +
-    var(--fam-slot)
-  );
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 62px + var(--fam-slot));
+}
+/* All are home: the strip goes and the buttons, now a list of places, go down. */
+.cd-race.over .together .strip {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.cd-race.over .fam {
+  transform: translateY(46px);
+  transition: transform 0.3s;
 }
 .cd-app .cd-race .cd-skip.high {
   top: max(14px, env(safe-area-inset-top));
@@ -332,8 +337,11 @@ html.calm .cd-app .fam .fam-pop {
     flex: none;
     width: calc(var(--fam-slot) - 5px);
   }
+  .cd-race.over .fam {
+    transform: none;
+  }
   .cd-app .cd-race .cd-skip.above {
-    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 48px);
+    bottom: max(14px, env(safe-area-inset-bottom));
   }
 }
 /* Tablets: held further off, so larger. */

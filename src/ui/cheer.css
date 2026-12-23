@@ -164,6 +164,17 @@ html.calm .cd-app .cheer .cheer-pop {
     transform: scale(1.9) rotate(30deg);
   }
 }
+.cheer-track .sparks i {
+  padding: 1px;
+  border-radius: 50%;
+  background: #3b2f4a;
+  opacity: 1;
+}
+.cheer-track .sparks svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
 .cheer-track .sparks {
   position: absolute;
   inset: 0 26px 0 6px;

@@ -531,7 +531,7 @@ export class RacePlayer {
   /** Overtakes, the arrow, and how near the camera comes. */
   private follow(dt: number): void {
     const { result, time } = this;
-    // The family sees who passes whom in its row of faces.
+    // The family sees who passes whom on its buttons.
     if (this.marks.length) return;
     const racing =
       result !== null && time < racerFor(result, this.mine).finishTime;

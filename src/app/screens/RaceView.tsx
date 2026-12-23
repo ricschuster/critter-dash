@@ -223,7 +223,7 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
   useBack(store, () => (home ? showResults() : setLeaving(!leaving)));
   return (
     <div
-      class="cd-screen cd-race"
+      class={`cd-screen cd-race${over ? " over" : ""}`}
       style={{
         ...themeVars(track.theme),
         ...(run.family && { "--fam-n": run.family.length }),
@@ -284,6 +284,7 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
         <Button
           tone="green"
           size="big"
+          anyFinger
           class={`cd-skip${!run.family ? " low" : over ? " above" : " high"}`}
           hint
           onClick={showResults}
@@ -294,6 +295,7 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
       {!home && (
         <Button
           size="round"
+          anyFinger
           class="cd-leave"
           icon="close"
           label="Leave the race"
@@ -305,10 +307,15 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
           <h2>Leave the race?</h2>
           {costsStreak && <p>Your streak will end.</p>}
           <div class="cd-row">
-            <Button tone="coral" onClick={leave}>
+            <Button tone="coral" anyFinger onClick={leave}>
               Leave
             </Button>
-            <Button tone="green" class="grow" onClick={() => setLeaving(false)}>
+            <Button
+              tone="green"
+              class="grow"
+              anyFinger
+              onClick={() => setLeaving(false)}
+            >
               Keep racing
             </Button>
           </div>

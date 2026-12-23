@@ -39,6 +39,8 @@ export interface ButtonProps {
   class?: string;
   /** What a tap sounds like, where it is not the usual one (clicks.ts). */
   sound?: EffectId | "none" | undefined;
+  /** Works while other fingers are on the screen, too. */
+  anyFinger?: boolean;
   onClick: () => void;
   children?: ComponentChildren;
 }
@@ -56,6 +58,10 @@ export function Button(p: ButtonProps) {
       }
       disabled={p.disabled}
       onClick={p.onClick}
+      onPointerUp={(e) => {
+        // A finger that is not the first on the screen makes no click.
+        if (p.anyFinger && !e.isPrimary && !p.disabled) p.onClick();
+      }}
     >
       {p.icon && <Icon name={p.icon} size={iconSize} />}
       {p.children !== undefined && (

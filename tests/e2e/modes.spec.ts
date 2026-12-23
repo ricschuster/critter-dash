@@ -459,8 +459,14 @@ test.describe("with fingers", () => {
       }
     };
 
-    // The question stops all buttons.
-    await button(page, "Leave the race").click();
+    // A parent gets out while a child taps; the question stops all buttons.
+    const box = await button(page, "Leave the race").boundingBox();
+    if (!box) throw new Error("No way out");
+    const finger = { x: 180, y: 250, id: 1 };
+    const parent = { x: box.x + 26, y: box.y + 26, id: 2 };
+    await touch("touchStart", [finger]);
+    await touch("touchStart", [finger, parent]);
+    await touch("touchEnd", []);
     await expect(page.getByRole("dialog")).toBeVisible();
     await of("Mia").dispatchEvent("pointerdown");
     await expect(page.locator(".fam-pop")).toHaveCount(0);

@@ -1,19 +1,27 @@
 /** Tokens, presents and the friends that come with them (11, D and E). */
 import { describe, expect, it } from "vitest";
 import { awardAlbum, GOALS } from "../../src/core/album";
-import { boxCount } from "../../src/core/boxKinds";
+import { boxCount, wonKinds } from "../../src/core/boxKinds";
 import { CUPS } from "../../src/core/cups";
 import {
   earnTokens,
   type FestivalGain,
   festivalState,
+  giftFor,
+  markPresentsSeen,
+  newPresents,
   nextPresent,
 } from "../../src/core/festival";
 import { friendGoal, friendGoals } from "../../src/core/friends";
 import { FESTIVAL_ITEMS, HABITAT_ITEMS } from "../../src/core/habitat";
-import { type FamilyRef, settle, settleFamily } from "../../src/core/modes";
+import {
+  type FamilyRef,
+  presentBox,
+  settle,
+  settleFamily,
+} from "../../src/core/modes";
 import { findOwned, newProfile, type Profile } from "../../src/core/profile";
-import { applyTraining } from "../../src/core/rewards";
+import { applyTraining, clearBoxes } from "../../src/core/rewards";
 import {
   createProfile,
   loadSave,
@@ -203,6 +211,79 @@ describe("the present track", () => {
     expect(q.festival).toMatchObject({ id: "summer", tokens: 1, given: 0 });
     expect(q.cosmetics).toEqual(["bunny-ears"]);
     expect(findOwned(q, "easter-bunny")).toBeDefined();
+  });
+});
+
+describe("what the screens show", () => {
+  it("counts the presents not looked at yet", () => {
+    const p = earn(fresh(), 8, dayIn("winter")).profile;
+    const seenBy = (q: Profile) =>
+      newPresents(festivalState(q, { id: "winter", year: 2027 }));
+    expect(seenBy(p)).toBe(2);
+    const looked = markPresentsSeen(p);
+    expect(seenBy(looked)).toBe(0);
+    expect(markPresentsSeen(looked)).toBe(looked);
+    expect(load(looked).festival?.seen).toBe(2);
+    expect(seenBy(earn(looked, 7, dayIn("winter")).profile)).toBe(1);
+    // Another festival has presents of its own.
+    const next = earn(looked, 3, dayIn("lantern", 2028)).profile;
+    expect(newPresents(next.festival as never)).toBe(1);
+    expect(markPresentsSeen(fresh())).toMatchObject({ festival: null });
+  });
+
+  it("repairs a bad count of them", () => {
+    const state = { id: "winter", year: 2027, tokens: 20, given: 3 };
+    const back = (seen: unknown) =>
+      load({ ...fresh(), festival: { ...state, seen } }).festival;
+    expect(back(99)?.seen).toBe(3);
+    for (const bad of [undefined, -1, "2", 1.5])
+      expect(back(bad)).toEqual(state);
+  });
+
+  it("names the coins that a double pays, as they are paid", () => {
+    const hat = { kind: "wear", id: "santa-hat" } as const;
+    expect(giftFor(fresh(), hat)).toBe(hat);
+    const owner = fresh({ cup: 2, cosmetics: ["santa-hat"] });
+    const shown = giftFor(owner, hat);
+    expect(shown).toEqual({ kind: "coins", coins: 150 });
+    const [paid] = earn(owner, 3, dayIn("winter")).gain.presents;
+    expect(paid).toMatchObject({ got: "double", coins: 150 });
+    expect(giftFor(owner, { kind: "coins", coins: 60 })).toEqual({
+      kind: "coins",
+      coins: 90,
+    });
+  });
+
+  it("knows the boxes of a race before it is run", () => {
+    const p = fresh({ cup: 5, steps: CUPS.map(() => 5) });
+    for (let race = 0; race < 5; race++) {
+      const steps = [race, 0, 0, 0, 0, 0];
+      const cup = settle(fresh({ steps }), { mode: "cup", cup: 0, race }, 1);
+      expect(cup).toMatchObject(clearBoxes(race));
+      const star = settle(
+        { ...p, modes: { ...p.modes, stars: steps } },
+        { mode: "star", cup: 0, race },
+        1,
+      );
+      expect(star).toMatchObject(clearBoxes(race, true));
+    }
+    const kinds = new Set<string | null>();
+    for (let day = 20_000; day < 20_060; day++) {
+      const { boxes, special } = settle(p, { mode: "visit", day }, 1);
+      const kind = presentBox(day);
+      expect(wonKinds(boxes, special)).toEqual(kind ? [{ kind, n: 1 }] : []);
+      kinds.add(kind);
+    }
+    expect(kinds.size).toBe(3);
+  });
+
+  it("splits won boxes by kind", () => {
+    expect(wonKinds(4, { legendary: 1, festival: 2 })).toEqual([
+      { kind: "surprise", n: 1 },
+      { kind: "festival", n: 2 },
+      { kind: "legendary", n: 1 },
+    ]);
+    expect(wonKinds(0)).toEqual([]);
   });
 });
 

@@ -70,6 +70,18 @@ export function addWon<P extends Holder>(
   return plain > 0 ? addBoxes(next, "surprise", plain) : next;
 }
 
+/** The same boxes kind by kind, only those there are; surprise boxes first. */
+export function wonKinds(
+  total: number,
+  special: WonSpecial = {},
+): { kind: BoxKind; n: number }[] {
+  const counts = SPECIAL_KINDS.map((kind) => ({ kind, n: special[kind] ?? 0 }));
+  const plain = total - counts.reduce((sum, { n }) => sum + n, 0);
+  return [{ kind: "surprise" as BoxKind, n: plain }, ...counts].filter(
+    ({ n }) => n > 0,
+  );
+}
+
 export function sumSpecial(a: WonSpecial, b: WonSpecial): WonSpecial {
   const sum: WonSpecial = {};
   for (const kind of SPECIAL_KINDS) {

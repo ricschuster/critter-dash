@@ -52,6 +52,20 @@ export const WIN_SPECIAL: WonSpecial = { legendary: 1 };
 /** This race of a cup (from 0) brings a Cute Box for its surprise box. */
 export const CUTE_RACE = 2;
 
+/**
+ * The boxes for clearing a race of a cup, or of a Star Cup, for the first time;
+ * races from 0.
+ */
+export function clearBoxes(
+  raceIndex: number,
+  star = false,
+): { boxes: number; special: WonSpecial } {
+  if (raceIndex === RACES_PER_CUP - 1)
+    return { boxes: BOXES_PER_CUP_WIN, special: WIN_SPECIAL };
+  const cute = !star && raceIndex === CUTE_RACE;
+  return { boxes: BOXES_PER_STEP, special: cute ? { cute: 1 } : {} };
+}
+
 /** Race and box coins grow by a quarter per cup. */
 export function cupScale(cupIndex: number): number {
   return 1 + 0.25 * cupIndex;
@@ -222,12 +236,9 @@ export function applyRace(
   ] as number;
   let coins = Math.round(byPlace * cupScale(cupIndex));
   if (cupWon) coins += CUP_WIN_COINS * (cupIndex + 1);
-  const boxes = cupWon ? BOXES_PER_CUP_WIN : advanced ? BOXES_PER_STEP : 0;
-  const special: WonSpecial = cupWon
-    ? WIN_SPECIAL
-    : advanced && raceIndex === CUTE_RACE
-      ? { cute: 1 }
-      : {};
+  const { boxes, special } = advanced
+    ? clearBoxes(raceIndex)
+    : { boxes: 0, special: {} };
   let next: Profile = {
     ...addWon(p, boxes, special),
     coins: p.coins + coins,

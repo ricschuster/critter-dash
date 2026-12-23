@@ -25,7 +25,7 @@ export interface TrackStep {
 export interface Festival {
   id: FestivalId;
   name: string;
-  /** After "Comes": "in December". */
+  /** After "Comes": "in December", "at Easter". */
   when: string;
   token: { id: string; name: string; many: string };
   /** Ids of its things to wear; the first is on the track. */
@@ -59,6 +59,8 @@ export interface FestivalState {
   tokens: number;
   /** Presents of the track handed out. */
   given: number;
+  /** How many of them the player has looked at; none when left out. */
+  seen?: number;
 }
 
 /** Tokens for the friend, or for a second box where there is none. */
@@ -104,7 +106,7 @@ export const FESTIVALS: readonly Festival[] = [
   festival(
     "spring",
     "Spring Festival",
-    "in spring",
+    "at Easter",
     { id: "painted-egg", name: "Painted Egg", many: "painted eggs" },
     ["bunny-ears", "egg-hat", "carrot-tie"],
     "egg-nest",
@@ -260,3 +262,13 @@ export function lastFestival(day: number): FestivalRun {
 /** Whose things a Festival Box has: of the one that runs, or the last one. */
 export const boxFestival = (day: number): FestivalId =>
   (festivalOf(day) ?? lastFestival(day)).id;
+
+/** What to say at home on a few days of the year; null on all others. */
+export function greetingOf(day: number): string | null {
+  const { year, month, date } = dateFrom(day);
+  if (month === 12 && date >= 24 && date <= 26) return "Merry Christmas!";
+  if (month === 1 && date === 1) return "Happy New Year!";
+  if (month === 10 && date === 31) return "Happy Halloween!";
+  const sinceEaster = day - easterOf(year);
+  return sinceEaster === 0 || sinceEaster === 1 ? "Happy Easter!" : null;
+}

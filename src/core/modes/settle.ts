@@ -7,13 +7,11 @@ import { EVENT_ROUNDS, eventDone, findOwned, type Profile } from "../profile";
 import {
   addFriend,
   applyRace,
-  BOXES_PER_CUP_WIN,
-  BOXES_PER_STEP,
+  clearBoxes,
   cupScale,
   PLACE_COINS,
   PRACTICE_RUNS,
   type RaceOutcome,
-  WIN_SPECIAL,
 } from "../rewards";
 import { hashSeed } from "../rng";
 import { weekOf } from "../season";
@@ -130,6 +128,14 @@ export function withFestival(
   };
 }
 
+/** The box in the present of a day, the same for everybody; most have none. */
+export function presentBox(day: number): "surprise" | "cute" | null {
+  const roll = hashSeed(day, 0, "present");
+  if (roll % PRESENT_BOX_EVERY !== 0) return null;
+  const cute = roll % (PRESENT_BOX_EVERY * PRESENT_CUTE_EVERY) === 0;
+  return cute ? "cute" : "surprise";
+}
+
 function payRace(
   p: Profile,
   ref: RaceRef,
@@ -190,14 +196,12 @@ function payRace(
   }
 
   if (ref.mode === "visit") {
-    const roll = hashSeed(ref.day, 0, "present");
-    const box = roll % PRESENT_BOX_EVERY === 0;
-    const cute = box && roll % (PRESENT_BOX_EVERY * PRESENT_CUTE_EVERY) === 0;
+    const kind = presentBox(ref.day);
     const present = presentWaits(p, ref.day)
       ? {
           coins: Math.round(PRESENT_COINS * cupScale(p.cup)),
-          boxes: box ? 1 : 0,
-          special: cute ? { cute: 1 } : {},
+          boxes: kind ? 1 : 0,
+          special: kind === "cute" ? { cute: 1 } : {},
         }
       : null;
     const coins = placeCoins(place, p.cup) + (present?.coins ?? 0);
@@ -235,8 +239,9 @@ function payRace(
     const advanced = ref.race === done && place <= (final ? 1 : 3);
     const star = advanced && final;
     const coins = placeCoins(place, CUPS.length - 1) + (star ? STAR_COINS : 0);
-    const boxes = star ? BOXES_PER_CUP_WIN : advanced ? BOXES_PER_STEP : 0;
-    const special = star ? WIN_SPECIAL : {};
+    const { boxes, special } = advanced
+      ? clearBoxes(ref.race, true)
+      : { boxes: 0, special: {} };
     const stars = p.modes.stars.map((n, i) =>
       advanced && i === ref.cup ? n + 1 : n,
     );

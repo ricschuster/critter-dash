@@ -98,22 +98,48 @@ export const GADGETS: readonly Gadget[] = [
   gadget("acorn-skates", "Acorn Skates", "sprout", ["run"]),
   gadget("sticky-mitts", "Sticky Mitts", "sprout", ["climb"]),
   gadget("leaf-kite", "Leaf Kite", "sprout", ["fly"], { boost: 0.22 }),
-  gadget("bubble-snorkel", "Bubble Snorkel", "splash", ["swim"]),
+  // Seven in a tier are close; these steps give each at least three cup tracks.
+  gadget("bubble-snorkel", "Bubble Snorkel", "splash", ["swim"], {
+    boost: 0.275,
+  }),
   gadget("snail-turbo", "Snail Turbo", "splash", ["run"]),
   gadget("frog-springs", "Frog Springs", "splash", ["run", "climb"]),
   // Fly sections are short, so the two air gadgets need help to be picked.
   gadget("dandelion-puff", "Dandelion Puff", "splash", ["climb", "fly"], {
-    boost: 0.23,
+    boost: 0.267,
+  }),
+  gadget("banana-slide", "Banana Slide", "splash", ["run", "swim"], {
+    boost: 0.208,
+  }),
+  gadget("paper-plane", "Paper Plane", "splash", ["fly"], { boost: 0.305 }),
+  gadget("yoyo-rope", "Yo-Yo Rope", "splash", ["climb"], {
+    boost: 0.267,
+    chargeSeconds: 3,
   }),
   gadget("gecko-gloves", "Gecko Gloves", "sparkle", ["climb"]),
   gadget("beetle-wings", "Beetle Wings", "sparkle", ["fly"], {
     boost: 0.4,
     chargeSeconds: 0,
   }),
-  gadget("firefly-boots", "Firefly Boots", "sparkle", ["run"]),
+  gadget("firefly-boots", "Firefly Boots", "sparkle", ["run"], {
+    boost: 0.385,
+  }),
   gadget("duck-boat", "Duck Boat", "sparkle", ["swim", "run"]),
+  gadget("jelly-jet", "Jelly Jet", "sparkle", ["swim"], {
+    boost: 0.335,
+    chargeSeconds: 0,
+  }),
+  gadget("pogo-mushroom", "Pogo Mushroom", "sparkle", ["climb", "run"]),
+  gadget("bee-balloon", "Bee Balloon", "sparkle", ["fly", "climb"], {
+    boost: 0.297,
+  }),
   gadget("cloud-whale", "Cloud Whale", "sunburst", ["swim", "climb"]),
   gadget("comet-carrot", "Comet Carrot", "sunburst", ["run", "fly"]),
+  gadget("teapot-rocket", "Teapot Rocket", "sunburst", ["run", "climb"]),
+  gadget("moon-bubble", "Moon Bubble", "sunburst", ["swim", "fly"], {
+    boost: 0.325,
+  }),
+  gadget("disco-wheels", "Disco Wheels", "sunburst", ["run", "swim"]),
 ];
 
 export function findGadget(id: string): Gadget | undefined {

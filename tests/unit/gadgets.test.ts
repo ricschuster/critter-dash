@@ -43,13 +43,32 @@ describe("Puff Floaties", () => {
 });
 
 describe("the gadget list", () => {
-  it("has 14 valid gadgets with unique ids, four of them sprout", () => {
-    expect(GADGETS).toHaveLength(14);
-    expect(new Set(GADGETS.map((g) => g.id)).size).toBe(14);
+  it("has 23 valid gadgets with unique ids, four of them sprout", () => {
+    expect(GADGETS).toHaveLength(23);
+    expect(new Set(GADGETS.map((g) => g.id)).size).toBe(23);
     for (const g of GADGETS) expect(validateGadget(g)).toEqual([]);
     expect(GADGETS.filter((g) => g.tier === "sprout")).toHaveLength(4);
     expect(findGadget("duck-boat")?.terrains).toEqual(["swim", "run"]);
     expect(findGadget("nope")).toBeUndefined();
+  });
+  it("has the nine of the playtest wishes with their tiers and terrains", () => {
+    const wanted = {
+      "banana-slide": ["splash", "run", "swim"],
+      "paper-plane": ["splash", "fly"],
+      "yoyo-rope": ["splash", "climb"],
+      "jelly-jet": ["sparkle", "swim"],
+      "pogo-mushroom": ["sparkle", "climb", "run"],
+      "bee-balloon": ["sparkle", "fly", "climb"],
+      "teapot-rocket": ["sunburst", "run", "climb"],
+      "moon-bubble": ["sunburst", "swim", "fly"],
+      "disco-wheels": ["sunburst", "run", "swim"],
+    };
+    for (const [id, [tier, ...terrains]] of Object.entries(wanted)) {
+      const g = findGadget(id);
+      expect(g?.tier, id).toBe(tier);
+      expect(g?.terrains, id).toEqual(terrains);
+      expect(gadgetAtLevel(id, 99).boost, id).toBeGreaterThan(g?.boost ?? 1);
+    }
   });
   it("gives multi-terrain gadgets 0.7 times the boost", () => {
     expect(findGadget("frog-springs")?.boost).toBeCloseTo(0.196, 9);

@@ -8,6 +8,7 @@ import { kickAt } from "./cameraKick";
 import { releaseCritterArt } from "./critterModels";
 import { createEffects } from "./effects";
 import { createEnvironment, setupRenderer } from "./environment";
+import { bestLane } from "./family";
 import { SWING_AFTER, swingPose } from "./finishSwing";
 import { releaseGadgetArt } from "./gadgetModels";
 import { photoSpan, playRate } from "./photoFinish";
@@ -117,14 +118,10 @@ export function createScene(
 
   const { entries } = setup?.input ?? buildRaceInput(opts, 0);
   const mine = setup?.mine ?? yourLane(opts);
-  const player = new RacePlayer(
-    path,
-    entries,
-    mine,
-    opts.at,
-    effects,
-    setup ? setup.players : reviewPlayers(opts),
-  );
+  const players = setup ? setup.players : reviewPlayers(opts);
+  /** The lanes of a family race; empty without one. */
+  const family = players?.map((p) => p.lane) ?? [];
+  const player = new RacePlayer(path, entries, mine, opts.at, effects, players);
   player.equip(entries);
   scene.add(player.group);
 
@@ -135,28 +132,28 @@ export function createScene(
           () => player.focus,
           () => player.rival,
           () => (isCalm() ? 0 : player.pusher.value),
+          family.length ? () => player.family : null,
         )
       : null;
-  const sounds = createRaceSounds(
-    mine,
-    theme.id,
-    setup?.players?.map((p) => p.lane),
-  );
+  const sounds = createRaceSounds(mine, theme.id, family);
   let playing: RaceResult | null = null;
   /** The look at your critter after the line: since when, whom, and from where. */
   let swing: { t: number; lane: number; from: CameraPose } | null = null;
   /** In a family race it waits for all of the family, and goes to the best. */
-  const family = setup?.players?.map((p) => p.lane) ?? [];
+  /** Whose finish it is: yours, or that of the best of the family. */
+  const starOf = (result: RaceResult) =>
+    family.length ? bestLane(result, family) : mine;
   const swingTo = (): number | null => {
     if (!playing || opts.at !== null || isCalm()) return null;
     const result = playing;
-    const ours = (family.length ? family : [mine]).map((l) =>
-      racerFor(result, l),
+    const star = starOf(result);
+    const last = Math.max(
+      ...(family.length ? family : [mine]).map(
+        (l) => racerFor(result, l).finishTime,
+      ),
     );
-    const last = Math.max(...ours.map((r) => r.finishTime));
-    const from = Math.max(last + SWING_AFTER, photoSpan(result, mine)?.to ?? 0);
-    if (player.time < from) return null;
-    return ours.reduce((a, b) => (b.place < a.place ? b : a)).lane;
+    const from = Math.max(last + SWING_AFTER, photoSpan(result, star)?.to ?? 0);
+    return player.time < from ? null : star;
   };
   const newRace = (result: RaceResult | null) => {
     playing = result;
@@ -285,7 +282,7 @@ export function createScene(
     const real = last < 0 ? 0 : Math.min((now - last) / 1000, 0.1);
     const slow =
       playing && stage === "racing" && opts.at === null && !isCalm()
-        ? playRate(playing, mine, player.time)
+        ? playRate(playing, starOf(playing), player.time)
         : 1;
     const dt = real * (setup?.speed ?? 1) * slow;
     last = now;

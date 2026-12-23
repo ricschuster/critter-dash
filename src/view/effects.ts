@@ -27,6 +27,8 @@ export type ParticleKind =
   | "snow"
   | "mud"
   | "firework"
+  /** The family hears a cheer. */
+  | "hearts"
   /** The trails of a cheer dash. */
   | "dash"
   | "perfect"
@@ -83,6 +85,7 @@ const STAR = 3;
 const RING = 4;
 const FLOWER = 5;
 const FLAKE = 6;
+const HEART = 7;
 
 interface Recipe {
   shape: number;
@@ -265,6 +268,21 @@ const RECIPES: Record<ParticleKind, Recipe> = {
     alpha: 1,
     ball: true,
   },
+  hearts: {
+    shape: HEART,
+    colours: [0xff5f8f, 0xff7fb0, 0xffd23f],
+    burst: 4,
+    rate: 8,
+    life: 1,
+    size: 0.62,
+    grow: 0.7,
+    out: 0.9,
+    up: 2.4,
+    spread: 0.45,
+    gravity: 0,
+    drag: 1.2,
+    alpha: 1,
+  },
   dash: {
     shape: STAR,
     colours: [0xff7fb0, 0xffd23f, 0xffffff],
@@ -369,12 +387,15 @@ void main() {
     vec2 q = sqrt(abs(p));
     a = 1.0 - smoothstep(0.85, 1.0, q.x + q.y);
   } else if (vLook.x < 4.5) a = smoothstep(0.2, 0.1, abs(length(p) - 0.78));
-  else {
+  else if (vLook.x < 6.5) {
     // Five petals, or six thin arms.
     bool petals = vLook.x < 5.5;
     float k = 0.5 + 0.5 * cos(atan(p.y, p.x) * (petals ? 5.0 : 6.0));
     float r = petals ? 0.5 + 0.42 * k : 0.2 + 0.75 * k * k * k;
     a = 1.0 - smoothstep(r - 0.08, r + 0.04, length(p));
+  } else {
+    vec2 q = vec2(abs(p.x), 0.15 - p.y);
+    a = 1.0 - smoothstep(0.74, 0.82, length(vec2(q.x, q.y * 1.1 - 0.62 * sqrt(q.x))));
   }
   if (a * vColor.a < 0.02) discard;
   gl_FragColor = vec4(vColor.rgb, a * vColor.a);
@@ -402,7 +423,8 @@ void main() {
     age[i] = 0;
     life[i] = r.life * (0.7 + Math.random() * 0.6);
     base[i] = r.size * (0.65 + Math.random() * 0.7);
-    spin[i] = r.shape === DISC || r.shape === STAR ? 0 : spread(6);
+    spin[i] =
+      r.shape === DISC || r.shape === STAR || r.shape === HEART ? 0 : spread(6);
     kinds[i] = kind;
     pos[i * 3] = p.x + spread(r.spread);
     pos[i * 3 + 1] = p.y + spread(r.spread * 0.3);
@@ -426,7 +448,8 @@ void main() {
     col[i * 4 + 1] = c.g;
     col[i * 4 + 2] = c.b;
     look[i * 3 + 1] = r.shape;
-    look[i * 3 + 2] = Math.random() * 6.28;
+    // Hearts stay upright.
+    look[i * 3 + 2] = r.shape === HEART ? spread(0.35) : Math.random() * 6.28;
   };
 
   return {

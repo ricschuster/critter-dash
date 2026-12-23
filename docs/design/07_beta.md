@@ -117,7 +117,7 @@ No daily events, timers or limits in any mode.
 - The track is made like a Wild Race track and can be rolled again. The ceiling is
   that of the lowest player's highest cup when fair, the highest when not.
 - Each player has a marker in their own colour, and their name on it. The camera
-  follows the player who opened the race.
+  follows the first of the family (note 10, S4).
 - Everyone taking part gets 10 coins, the best placed player 20. Nobody loses
   anything. Family wins are counted per player.
 

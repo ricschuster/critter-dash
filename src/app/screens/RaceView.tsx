@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { play } from "../../audio/effects";
-import { perfectSpots, spotAt } from "../../core/cheers";
+import { finalFrom, perfectSpots, spotAt } from "../../core/cheers";
 import { PLAYER_LANE } from "../../core/cups";
 import { positionAt, racerFor } from "../../core/simulation";
 import { Cheer } from "../../ui/Cheer";
@@ -10,6 +10,7 @@ import { Button, Modal } from "../../ui/kit";
 import { drawAhead } from "../../ui/kit/portraits";
 import type { RacePhase } from "../../ui/Overlay";
 import { useContextLoss } from "../../ui/useContextLoss";
+import { bestLane } from "../../view/family";
 import { parseRaceOptions } from "../../view/raceOptions";
 import { gadgetUseTimes } from "../../view/raceSounds";
 import { allFaces } from "../../view/relay";
@@ -85,9 +86,12 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
         buzz("go");
       }
       if (now === "racing") {
-        const used = gadgetUseTimes(run.result, PLAYER_LANE).filter(
-          (t) => s.raceTime >= t,
-        ).length;
+        // One device for all: it only buzzes for a gadget of your own.
+        const used = run.family
+          ? 0
+          : gadgetUseTimes(run.result, PLAYER_LANE).filter(
+              (t) => s.raceTime >= t,
+            ).length;
         if (used > gadgets) buzz("gadget");
         gadgets = used;
       }
@@ -153,7 +157,18 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
   }, [run, rebuilt]);
 
   const over = phase === "finished";
+  /** Whose finish it is: yours, or that of the best of the family. */
+  const star = run.family
+    ? bestLane(
+        result,
+        run.family.map((r) => r.lane),
+      )
+    : PLAYER_LANE;
   const spots = useMemo(() => perfectSpots(track), [track]);
+  const stretch = useMemo(() => finalFrom(track), [track]);
+  /** Where your critter is now (metres). */
+  const myDist = () =>
+    positionAt(run.result, PLAYER_LANE, scene.current?.raceTime ?? 0);
   const perfect = result.events.reduce(
     (was, e) =>
       e.type === "cheer" && e.lane === PLAYER_LANE ? e.perfect : was,
@@ -197,10 +212,10 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
           dashes={run.dashes}
           perfect={perfect}
           inSpot={() => {
-            const time = scene.current?.raceTime ?? 0;
-            const dist = positionAt(run.result, PLAYER_LANE, time);
-            return time > 0 && spotAt(spots, dist) !== null;
+            const dist = myDist();
+            return dist > 0 && spotAt(spots, dist) !== null;
           }}
+          inStretch={() => myDist() >= stretch}
           forShow={over || !!run.family}
           hint={firstRace}
           paused={leaving && !over}
@@ -211,7 +226,7 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
       {(phase === "racing" || over) && (
         <Hud
           result={result}
-          mine={PLAYER_LANE}
+          mine={star}
           players={run.family}
           getTime={() => scene.current?.raceTime ?? 0}
           subscribe={(cb) => {

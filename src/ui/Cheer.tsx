@@ -1,20 +1,23 @@
 /**
  * Cheering: taps anywhere on the race pop a heart or a note at the finger and
  * fill the meter above the track strip; a full one is a cheer dash. In a golden
- * spot of the track it glows: a dash that starts there is a perfect one.
+ * spot of the track it glows: a dash that starts there is a perfect one. The
+ * third is the Final Dash: full and golden, it waits for the last stretch.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { acornSemitones, play } from "../audio/effects";
-import { CHEER_MAX, canCheer, dashSeconds } from "../core/cheers";
+import { CHEER_MAX, canCheer, dashSeconds, isFinalNext } from "../core/cheers";
 import {
   CHEER_TAPS,
   dashLeft,
   EMPTY_METER,
   fillAt,
+  isLoaded,
+  STILL_TAPPING,
   tapMeter,
 } from "../view/cheerMeter";
 import { overhead } from "../view/readout";
-import { Heart, SpotStar } from "./icons";
+import { FinishFlag, Heart, SpotStar } from "./icons";
 import "./cheer.css";
 
 export interface CheerProps {
@@ -26,6 +29,8 @@ export interface CheerProps {
   perfect: boolean;
   /** Your critter is where a dash is perfect. */
   inSpot: () => boolean;
+  /** Your critter is where the Final Dash may start. */
+  inStretch: () => boolean;
   /** Hearts only: a family race, or your critter is home. */
   forShow: boolean;
   /** Shows a hand until the player has got the idea. */
@@ -63,7 +68,8 @@ export function Cheer(p: CheerProps) {
   now.current = p;
 
   const cheer = (x: number, y: number) => {
-    const { getTime, dashes, perfect, forShow, onTap, onDash } = now.current;
+    const { getTime, dashes, perfect, forShow, inStretch, onTap, onDash } =
+      now.current;
     const id = count.current++;
     setTaps(count.current);
     setPops((all) => [
@@ -75,7 +81,7 @@ export function Cheer(p: CheerProps) {
     if (!forShow) {
       const time = getTime();
       const lasts = dashSeconds(perfect);
-      const next = tapMeter(meter.current, dashes, time, lasts);
+      const next = tapMeter(meter.current, dashes, time, lasts, inStretch());
       meter.current = next.meter;
       if (next.dash && onDash(time)) return;
       step = Math.round(next.meter.fill * CHEER_TAPS);
@@ -85,6 +91,15 @@ export function Cheer(p: CheerProps) {
   };
   const latest = useRef(cheer);
   latest.current = cheer;
+
+  // The last stretch begins under fingers that still tap: off it goes.
+  useFrames(() => {
+    const { getTime, dashes, forShow, inStretch, onDash } = now.current;
+    if (forShow || !isLoaded(meter.current, dashes) || !inStretch()) return;
+    const time = getTime();
+    if (time - meter.current.at > STILL_TAPPING) return;
+    if (onDash(time)) meter.current = EMPTY_METER;
+  });
 
   // The race starts again after a lost picture: from an empty meter.
   useEffect(() => {
@@ -128,6 +143,7 @@ export function Cheer(p: CheerProps) {
           dashes={p.dashes}
           perfect={p.perfect}
           inSpot={p.inSpot}
+          inStretch={p.inStretch}
           meter={meter}
         />
       )}
@@ -183,12 +199,13 @@ function useFrames(draw: () => void): void {
   }, []);
 }
 
-/** Hearts for the dashes left, a wide bar, and "Dash!" when one starts. */
+/** Two hearts and a flag for the dashes left, a wide bar, and "Dash!" when one starts. */
 function Meter(p: {
   getTime: () => number;
   dashes: readonly number[];
   perfect: boolean;
   inSpot: () => boolean;
+  inStretch: () => boolean;
   meter: { current: typeof EMPTY_METER };
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -204,16 +221,30 @@ function Meter(p: {
     classList.toggle("dashing", left > 0);
     classList.toggle("spent", !left && p.dashes.length >= CHEER_MAX);
     // It never calls for what is not to be had yet.
-    classList.toggle("golden", canCheer(p.dashes, time) && p.inSpot());
+    const near = p.inStretch();
+    classList.toggle("golden", canCheer(p.dashes, time, near) && p.inSpot());
+    const loaded = isLoaded(p.meter.current, p.dashes);
+    classList.toggle("loaded", loaded);
+    classList.toggle("now", loaded && near);
   });
   const left = CHEER_MAX - p.dashes.length;
+  const last = isFinalNext(p.dashes);
+  const final = left === 0;
   return (
     <>
-      <div class="cheer-meter" ref={box} data-left={left}>
+      <div
+        class={`cheer-meter${last ? " last" : ""}`}
+        ref={box}
+        data-left={left}
+      >
         <span class="cheer-left">
           {Array.from({ length: CHEER_MAX }, (_, i) => (
-            <span key={i} class={i < left ? "on" : ""}>
-              <Heart size={24} />
+            <span key={i} class={i >= CHEER_MAX - left ? "on" : ""}>
+              {i === CHEER_MAX - 1 ? (
+                <FinishFlag size={24} />
+              ) : (
+                <Heart size={24} />
+              )}
             </span>
           ))}
         </span>
@@ -222,14 +253,22 @@ function Meter(p: {
           <span class="cheer-star">
             <SpotStar size={30} />
           </span>
+          {last && (
+            <span class="cheer-flag">
+              <FinishFlag size={38} />
+            </span>
+          )}
         </span>
       </div>
       {p.dashes.length > 0 && (
         <div
-          class={`cheer-burst${p.perfect ? " perfect" : ""}`}
+          class={`cheer-burst${p.perfect ? " perfect" : ""}${final ? " final" : ""}`}
           key={p.dashes.length}
         >
-          <span>{p.perfect ? "Perfect!" : "Dash!"}</span>
+          {final && <i class="cheer-glow" />}
+          <span>
+            {final ? "Final Dash!" : p.perfect ? "Perfect!" : "Dash!"}
+          </span>
         </div>
       )}
     </>

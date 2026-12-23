@@ -134,7 +134,7 @@ export type RaceEvent =
       helpful: boolean;
       sectionIndex: number;
     }
-  /** A cheer dash starts; `use` counts from 1. A perfect one lasts longer. */
+  /** A cheer dash starts; `use` counts from 1, CHEER_MAX is the Final Dash. A perfect one lasts longer. */
   | { type: "cheer"; time: number; lane: number; use: number; perfect: boolean }
   | { type: "leadChange"; time: number; lane: number }
   | { type: "finish"; time: number; lane: number; place: number };

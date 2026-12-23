@@ -90,6 +90,10 @@ async function checkFit(page: Page) {
 /** Races from the setup; gives the places by lane. */
 async function race(page: Page) {
   await button(page, "Go!").click();
+  return raceResults(page);
+}
+
+async function raceResults(page: Page) {
   await onScreen(page, "results");
   const places = await page.locator(".cd-places li").evaluateAll((rows) =>
     rows.map((li) => ({
@@ -377,7 +381,18 @@ test("a family race pays everyone in it", async ({ page }) => {
   await page.getByRole("button", { name: /Leaf Kite/ }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  const { places } = await race(page);
+  await button(page, "Go!").click();
+  // Nobody is "you": the faces of both are there instead of a rank and a gap.
+  // Looked at in one go, as the race is over in a moment.
+  await page.waitForFunction(() => {
+    const all = (css: string) => [...document.querySelectorAll(css)];
+    const names = all(".family-row .family-name").map((e) => e.textContent);
+    return (
+      names.sort().join() === "Ben,Mia" &&
+      all(".hud .place, .gap-chip, .cheer-meter").length === 0
+    );
+  });
+  const { places } = await raceResults(page);
   const placeOf = (name: string) =>
     places.find((p) => p.name === name)?.place ?? 0;
   const due = settleFamily(

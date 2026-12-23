@@ -1,9 +1,10 @@
 import {
   CHEER_BOOST,
+  canCheer,
   dashSeconds,
+  finalFrom,
   perfectSpots,
   spotAt,
-  validCheers,
 } from "./cheers";
 import { findSpecies, leaningFactor } from "./critters";
 import { createRng, hashSeed } from "./rng";
@@ -145,12 +146,17 @@ function simulateRacer(
   let gadgetSaved = 0;
   let quirkSaved = 0;
   let cheerSaved = 0;
-  const dashes = validCheers(entry.cheers);
-  /** The dash that runs or comes next. */
-  let dash = 0;
+  /** Dashes asked for, and how many of them are done with. */
+  const asked = (entry.cheers ?? [])
+    .filter(Number.isFinite)
+    .sort((a, b) => a - b);
+  let ask = 0;
+  /** Those that counted. What counts never depends on what is asked for later. */
+  const dashes: number[] = [];
+  const stretch = finalFrom(track);
   let dashing = false;
   let dashEnd = 0;
-  const spots = dashes.length ? perfectSpots(track) : [];
+  const spots = asked.length ? perfectSpots(track) : [];
   const endUse = (cutShort: boolean) => {
     ownEvents.push({
       type: "gadgetEnd",
@@ -250,9 +256,22 @@ function simulateRacer(
       // Cut in time where a dash starts or ends. Gadgets and sections go by
       // metres, so a dash runs on over their edges and moves none of them.
       for (;;) {
-        const next = dashes[dash];
+        let next = asked[ask];
+        // Passes over what the rules refuse, without a cut in the segment.
+        while (
+          !dashing &&
+          next !== undefined &&
+          !(next > time + (endDist - curDist) / speed) &&
+          !canCheer(
+            dashes,
+            next,
+            curDist + Math.max(0, next - time) * speed >= stretch - 1e-6,
+          )
+        )
+          next = asked[++ask];
         if (!dashing && next !== undefined && time >= next) {
           dashing = true;
+          dashes.push(next);
           // Where it starts says how long it lasts: only the past counts.
           const perfect = spotAt(spots, curDist) !== null;
           dashEnd = next + dashSeconds(perfect);
@@ -260,7 +279,7 @@ function simulateRacer(
             type: "cheer",
             time,
             lane: entry.lane,
-            use: dash + 1,
+            use: dashes.length,
             perfect,
           });
         }
@@ -298,7 +317,7 @@ function simulateRacer(
         time = endTime;
         if (endTime === cut && dashing) {
           dashing = false;
-          dash++;
+          ask++;
         }
         if (done) break;
       }

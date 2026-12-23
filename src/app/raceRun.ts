@@ -1,5 +1,5 @@
 /** One race of any mode: its simulation, and its rewards paid once. */
-import { canCheer } from "../core/cheers";
+import { canCheer, finalFrom } from "../core/cheers";
 import { PLAYER_LANE } from "../core/cups";
 import { gadgetAtLevel } from "../core/gadgets";
 import {
@@ -13,7 +13,7 @@ import {
 } from "../core/modes";
 import type { Profile } from "../core/profile";
 import { recordTime } from "../core/records";
-import { racerFor, simulateRace } from "../core/simulation";
+import { positionAt, racerFor, simulateRace } from "../core/simulation";
 import { countRace } from "../core/tally";
 import type { RaceResult } from "../core/types";
 import { FAMILY_COLOURS } from "../view/family";
@@ -48,7 +48,7 @@ export interface RaceRun {
   readonly result: RaceResult;
   /** Start times of your cheer dashes. */
   readonly dashes: readonly number[];
-  /** Seconds at which the player's critter crosses the line. */
+  /** Seconds at which your critter, or the best of the family, is home. */
   readonly finishTime: number;
   /** Only in a family race. */
   readonly family: FamilyRacer[] | undefined;
@@ -105,6 +105,7 @@ export function createRaceRun(
   const level = profile.gadgets[gadgetId];
   const gadget = level === undefined ? null : gadgetAtLevel(gadgetId, level);
   const input = raceInput(profile, ref, gadget, seed, profiles);
+  const stretch = finalFrom(input.track);
   let dashes: readonly number[] = [];
   let result = simulateRace(input);
   const runWith = (cheers: readonly number[]) => {
@@ -127,12 +128,15 @@ export function createRaceRun(
       return dashes;
     },
     get finishTime() {
-      return racerFor(result, PLAYER_LANE).finishTime;
+      const lanes = family?.map((r) => r.lane) ?? [PLAYER_LANE];
+      return Math.min(...lanes.map((l) => racerFor(result, l).finishTime));
     },
     family,
     cheer(time) {
       // In a family race everyone shares one screen, so cheers are for show.
-      if (settled || family || !canCheer(dashes, time)) return false;
+      if (settled || family) return false;
+      const near = positionAt(result, PLAYER_LANE, time) >= stretch;
+      if (!canCheer(dashes, time, near)) return false;
       if (time >= racerFor(result, PLAYER_LANE).finishTime) return false;
       runWith([...dashes, time]);
       return true;

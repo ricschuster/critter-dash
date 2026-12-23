@@ -12,9 +12,13 @@ All notable changes to this project are documented here. The format is based on
   pay coins, and three of them bring a look that only this critter has: a sparkle trail, a
   fancy pattern and a golden name.
 - Your best time on every cup, star and trail track, and "New record!" when you beat it.
+- The Final Dash: the third dash waits, golden, for the last stretch of the race.
+- Family Race is filmed for the whole family, with a row of faces in race order.
 
 ### Changed
 
+- Clear finish close-ups, walls that stand up, no rival of your own species, and a first
+  look along the track.
 - Training follows the next race: the skill that helps most there has a flag, the race and
   its terrains are on top, and home points at training until your critter is ready.
 - More stars are worth more: +2, +3 and +5. A run without steering earns one star.

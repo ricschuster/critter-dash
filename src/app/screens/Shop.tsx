@@ -18,11 +18,7 @@ import {
   HABITAT_ITEMS,
   placeHabitatItem,
 } from "../../core/habitat";
-import {
-  activeOwned,
-  type Profile,
-  toRaceCritter,
-} from "../../core/profile";
+import { activeOwned, type Profile, toRaceCritter } from "../../core/profile";
 import { buyCosmetic, price, shopGadgets, wear } from "../../core/shop";
 import {
   Button,

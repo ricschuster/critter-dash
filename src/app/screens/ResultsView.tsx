@@ -46,6 +46,7 @@ import {
 import { raceSpeed } from "../options";
 import { usePodiumStage } from "../podiumStage";
 import type { Settlement } from "../raceRun";
+import { StickerNote, takeGoals } from "../StickerToast";
 import type { GameStore } from "../store";
 import { themeVars } from "../themeColours";
 import { useBack } from "../useBack";
@@ -70,9 +71,11 @@ export function ResultsView({
   const { track, entries } = result.input;
   // Kept: a new name given here is no new level.
   const [ups] = useState(() => levelUps(before, profile));
+  const [stickers] = useState(() => takeGoals(store));
   const record =
     !family &&
     isRecord(before, track.id, racerFor(result, PLAYER_LANE).finishTime);
+  const extras = record || ups.length > 0 || stickers.length > 0;
   const critterOf = (r: RacerResult) =>
     entries.find((e) => e.lane === r.lane)?.critter as Critter;
   const memberOf = (r: RacerResult) =>
@@ -113,7 +116,7 @@ export function ResultsView({
     let stop = () => {};
     // Once the card is up.
     const id = setTimeout(() => {
-      if (record || ups.length > 0) play("golden");
+      if (extras) play("golden");
       const stopCoins = fly(
         find(".cd-gain"),
         find(".cd-coins"),
@@ -223,9 +226,9 @@ export function ResultsView({
                   ))}
                 </div>
               )}
-              {moment && <b class="cd-moment">{moment}</b>}
-              {(record || ups.length > 0) && (
+              {(moment || extras) && (
                 <div class="cd-extras">
+                  {moment && <b class="cd-moment">{moment}</b>}
                   {record && (
                     <b class="cd-record">
                       <Icon name="clock" size={20} />
@@ -235,6 +238,9 @@ export function ResultsView({
                   {ups.map((up) => (
                     <LevelNote key={up.speciesId} up={up} />
                   ))}
+                  {stickers.length > 0 && (
+                    <StickerNote goals={stickers} profile={profile} />
+                  )}
                 </div>
               )}
               {!family && <Gains settlement={s} />}

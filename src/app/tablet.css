@@ -83,6 +83,10 @@
 
 /* On its side with room to spare: pictures grow into what a phone leaves out. */
 @media (orientation: landscape) and (min-height: 560px) {
+  .cd-mode .cd-stars svg {
+    width: 20px;
+    height: 20px;
+  }
   .cd-app .cd-node button {
     width: 84px;
     height: 86px;

@@ -579,7 +579,7 @@ Aim: 8 or more in every area from a new reviewer who built none of it.
   avoid has a red line round it and plum or rose colours, and your own critter stands in
   a white ring. No obstacle is orange any more: straw became a barrel, the pumpkin a
   striped squash. The acorn in the menus is yellow too.
-- **Measured** in seven frames, as the smallest colour difference (OKLab, times 100): acorn to
+- **Measured** in seven frames (before the climb logs went paler still), as the smallest colour difference (OKLab, times 100): acorn to
   a red fox 5 before, 16 after; fox to obstacle 1 and 17; acorn to ground 1 and 17. For a
   red-green colour-blind player 3 and 12, 0 and 14, 1 and 14. Acorn to obstacle hardly moved
   (7 and 7, colour-blind 6 and 7): there the line and the shape tell them apart.

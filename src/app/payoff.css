@@ -12,6 +12,13 @@
   min-height: 0;
   pointer-events: none;
 }
+/* White words over pale trees and sky. */
+.cd-players-side > h2 {
+  align-self: center;
+  padding: 3px 16px 5px;
+  background: rgba(40, 25, 60, 0.55);
+  border-radius: 99px;
+}
 /* What the critters run through; it takes all the room that is left. */
 .cd-players-free {
   flex: 1;

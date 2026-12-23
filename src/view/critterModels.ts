@@ -1,5 +1,5 @@
 /**
- * Critter models: ten species of smooth, chunky toy animals built from code
+ * Critter models: fourteen species of smooth, chunky toy animals built from code
  * (src/view/critters/). A critter faces -z with its feet at y = 0 on the path
  * point, about 0.55 wide and 0.8 tall in unit metres, scaled by CRITTER_SCALE.
  *
@@ -41,7 +41,7 @@ import type { Critter } from "../core/types";
 import { createAnimator, type Reaction } from "./critters/animate";
 import { hatGeometry } from "./critters/hats";
 import type { Part } from "./critters/parts";
-import { mirror } from "./critters/sculpt";
+import { clamp01, mirror } from "./critters/sculpt";
 import {
   createSkin,
   type Finish,
@@ -169,6 +169,12 @@ export function createCritterModel(critter: Critter): CritterModel {
     bone(inner, parts.hind, -1),
     bone(inner, parts.hind),
   ] as const;
+  const sails = parts.sail
+    ? [bone(legs[0], parts.sail, -1), bone(legs[1], parts.sail)]
+    : [];
+  const shins = parts.shin
+    ? [bone(legs[2], parts.shin, -1), bone(legs[3], parts.shin)]
+    : [];
   const tail = bone(inner, parts.tail);
   const tip = parts.tip ? bone(tail, parts.tip) : null;
   const flaps = parts.flap
@@ -185,8 +191,8 @@ export function createCritterModel(critter: Critter): CritterModel {
   const paws = {
     handL: anchor(legs[0], fit.hand, -1),
     handR: anchor(legs[1], fit.hand),
-    footL: anchor(legs[2], fit.foot, -1),
-    footR: anchor(legs[3], fit.foot),
+    footL: anchor(shins[0] ?? legs[2], fit.foot, -1),
+    footR: anchor(shins[1] ?? legs[3], fit.foot),
   };
   const spots: Record<
     AttachSlot,
@@ -313,7 +319,13 @@ export function createCritterModel(critter: Critter): CritterModel {
         parts.head.at[1] + (mid + 0.07 - parts.head.at[1]) * f.curl,
         parts.head.at[2] + (-0.06 - parts.head.at[2]) * f.curl,
       );
-      for (const leg of legs) leg.scale.setScalar(1 - 0.6 * f.curl);
+      for (const leg of legs)
+        leg.scale.setScalar(1 - 0.6 * f.curl - 0.97 * f.tuck);
+      // Pulled into the shell: the head shrinks away behind its front edge.
+      head.position.y += (mid + 0.02 - head.position.y) * f.tuck;
+      head.position.z += (-0.04 - head.position.z) * f.tuck;
+      head.scale.setScalar(1 - 0.62 * f.tuck);
+      tail.scale.setScalar(1 - 0.97 * f.tuck);
       ears.forEach((e, i) => {
         e.rotation.x = f.ear[i as 0 | 1];
       });
@@ -326,11 +338,28 @@ export function createCritterModel(critter: Critter): CritterModel {
           // Wings hang at the sides, beat when moving and open wide to fly.
           const open =
             0.16 + p.frontOut * 1.05 + f.arms * 1.2 + Math.abs(f.flutter) * 0.5;
+          // Wing skins turn flat to the air, however far the body leans.
+          const flat = sails.length > 0 ? 0.95 * p.flap * (1 - f.wrap) : 0;
+          leg.position.y = parts.front.at[1] - 0.11 * f.wrap;
+          leg.position.z = parts.front.at[2] - (0.2 + 0.012 * side) * f.wrap;
           leg.rotation.set(
-            p.frontOut > 1 ? 0 : p.frontSwing * 0.25 * f.flutter,
-            0,
-            side * (open + f.flutter * 0.5 * p.frontOut),
+            p.frontOut > 1 ? flat : p.frontSwing * 0.25 * f.flutter,
+            -side * 1.65 * f.wrap,
+            side *
+              ((open + f.flutter * 0.5 * p.frontOut) * (1 - f.wrap) -
+                0.1 * f.wrap),
           );
+          return;
+        }
+        const shin = front ? undefined : shins[i - 2];
+        if (shin) {
+          const kick = clamp01(f.kick[(i - 2) as 0 | 1]);
+          leg.rotation.set(
+            0.3 * Math.max(0, f.legs[i as 2 | 3]) * (1 - kick) - 2 * kick,
+            -side * p.frontTurn * 0.6,
+            side * p.hindOut * 0.5,
+          );
+          shin.rotation.x = 1.75 * kick;
           return;
         }
         leg.rotation.set(
@@ -339,6 +368,10 @@ export function createCritterModel(critter: Critter): CritterModel {
           side * (front ? p.frontOut + f.arms * 0.2 : p.hindOut),
         );
       });
+
+      const wide = Math.max(f.sail, clamp01(f.arms * 0.6)) * (1 - f.wrap);
+      for (const s of sails)
+        s.scale.set(1, 0.8 + 0.2 * wide, 0.6 + 0.4 * Math.max(wide, f.wrap));
 
       tail.rotation.set(f.tail.x - (traits.tailRest ?? 0), f.tail.y, 0);
       tip?.rotation.set(f.tip.x, f.tip.y, 0);

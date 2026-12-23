@@ -19,6 +19,7 @@ import { TrainMenu } from "../../ui/training/TrainMenu";
 import { TrainRun } from "../../ui/training/TrainRun";
 import { randomSeed } from "../../view/raceOptions";
 import { raceSpeed, trainingBot, trainingOptions } from "../options";
+import { today } from "../today";
 import { useBack } from "../useBack";
 import type { ScreenProps } from "./index";
 
@@ -142,7 +143,7 @@ export function Train({ store, screen, profile }: ScreenProps<"train">) {
       friend: null,
     };
     store.update((p) => {
-      const out = applyTraining(p, terrain, stars, run.plan.special);
+      const out = applyTraining(p, terrain, stars, run.plan.special, today());
       gain.gained = out.gained;
       gain.coins = out.coins;
       gain.bonus = out.bonus;

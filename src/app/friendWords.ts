@@ -1,6 +1,7 @@
 /** The words, the picture and the way to a friend not won yet. */
 import { CUPS } from "../core/cups";
 import type { FriendGoal } from "../core/friends";
+import { findFestival } from "../core/season";
 import type { IconName } from "../ui/kit/icons";
 import type { Screen } from "./screen";
 
@@ -14,7 +15,8 @@ export interface FriendWords {
   go: { label: string; icon: IconName; screen: Screen };
 }
 
-export function friendWords({ source, cup, need }: FriendGoal): FriendWords {
+export function friendWords(goal: FriendGoal): FriendWords {
+  const { source, cup, need, festival, open } = goal;
   switch (source) {
     case "start":
     case "cup": {
@@ -62,5 +64,64 @@ export function friendWords({ source, cup, need }: FriendGoal): FriendWords {
           screen: { id: "cups", star: true },
         },
       };
+    case "boxes":
+      return {
+        icon: "box",
+        short: `${need} boxes`,
+        long: `Open ${need} boxes`,
+        go: { label: "Boxes", icon: "box", screen: { id: "box" } },
+      };
+    case "wear":
+      return {
+        icon: "hat",
+        short: `${need} to wear`,
+        long: `Own ${need} things to wear`,
+        go: {
+          label: "Shop",
+          icon: "shop",
+          screen: { id: "shop", tab: "hats" },
+        },
+      };
+    case "events": {
+      const events = need === 1 ? "event" : "events";
+      return {
+        icon: "trophy",
+        short: `${need} ${events}`,
+        long: `Win ${need} special ${events}`,
+        go: { label: "Race", icon: "flag", screen: { id: "races" } },
+      };
+    }
+    case "visitors":
+      return {
+        icon: "heart",
+        short: `${need} visitors`,
+        long: `Race with ${need} visitors`,
+        go: { label: "Home", icon: "home", screen: { id: "home" } },
+      };
+    case "gadgets":
+      return {
+        icon: "gadgets",
+        short: `${need} gadgets`,
+        long: `Own ${need} gadgets`,
+        go: { label: "Gadgets", icon: "gadgets", screen: { id: "gadgets" } },
+      };
+    case "streak":
+      return {
+        icon: "flame",
+        short: `Streak of ${need}`,
+        long: `Get a wild streak of ${need}`,
+        go: { label: "Race", icon: "flag", screen: { id: "races" } },
+      };
+    case "festival": {
+      const { name, when, token } = findFestival(festival ?? "winter");
+      return {
+        icon: "star",
+        short: `${when[0]?.toUpperCase()}${when.slice(1)}`,
+        long: open
+          ? `Win ${need} ${token.many} in the ${name}`
+          : `Comes ${when}`,
+        go: { label: "Race", icon: "flag", screen: { id: "races" } },
+      };
+    }
   }
 }

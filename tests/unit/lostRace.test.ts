@@ -22,6 +22,7 @@ import {
 import {
   applyTraining,
   newProfile,
+  nextBox,
   nextSkill,
   openBox,
   type Profile,
@@ -118,7 +119,7 @@ describe("a child who only presses what pulses", () => {
     while (p.cup < 2 && races < 120) {
       if (go === "home") go = homeHint(p).go;
       else if (go === "box") {
-        p = openBox(p, next()).profile;
+        p = openBox(p, next(), nextBox(p) ?? undefined).profile;
         go = "home";
       } else if (go === "gadgets") {
         const id = usefulUpgrade(p);

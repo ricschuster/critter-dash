@@ -228,3 +228,54 @@ Pig, cougar, lion and penguin (2026-12-23), in this order after the bat in `SPEC
   ceiling, and on some days another rival is brought up past it and is the challenger. It happens with
   the old guests too; the 28 days of the old test had none. The rule is unchanged. The test now checks
   this only below the ceiling, and lets a rival be level with the guest within 0.5%.
+
+### A, B, D, E. Rules
+
+Built in `src/core/`. A day is always the number from `today()` in `src/app/today.ts`, which
+`?date=YYYY-MM-DD` sets. The core gets it as a last, optional argument; without it no festival runs.
+
+**Boxes** (`boxKinds.ts`, `boxes.ts`)
+
+- `BoxKind`, `BOX_KINDS`, `BOX_NAMES`, `boxesOf(p, kind)`, `boxCount(p)` (all kinds),
+  `nextBox(p)` (the kind to open first), `addBoxes(p, kind, n)`, `addWon(p, total, special)`.
+- `openBox(p, seed, kind, day)`. `Prize` also has `{ kind: "item", id, duplicate, coins }`.
+- `RaceOutcome.boxes` is the total of all kinds, `special` says which of them are special:
+  `{ cute?, legendary?, festival? }`. An event pays with `addWon` and fills in both.
+- A colour or wearable from a box is always a new one; with nothing left there are coins.
+- A Cute Box picks its sort first: cute set 25, shop wearable 40, home thing 25, colour 10. A
+  Legendary Box draws sparkle to sunburst 14 to 4, and leaves the promises of the surprise box alone.
+- Of the days whose present has a box, about half have a Cute Box, the same days for everybody.
+
+**Wearables** (`cosmetics.ts`, `shop.ts`)
+
+- `WEARABLES`, `findWearable(id)`, `wearablesFor(slot, from?)`, `wearablesFrom(from)`, `SLOTS`.
+  `HATS` are the 16 hats of the shop; `findHat` finds any hat and nothing else.
+- `wear(p, species, id)` for any place or a colour, `takeOff(p, species, slot)`,
+  `wornIn(critter, slot)`, `isWorn(critter, id)`, `dressed(critter, id)` for trying on.
+- `Critter.wear` and `OwnedCritter.wear` are left out when empty. Views that cache by look must
+  add it to their key.
+
+**Festivals** (`season.ts` for the calendar and data, `festival.ts` for the player)
+
+- `festivalOf(day)`, `nextFestival(day)`, `lastFestival(day)`, `daysLeft(run, day)` (1 on the last day),
+  `daysUntil(run, day)`, `findFestival(id)`, `trackStep(id, index)`, `weekOf(day)`,
+  `weekStart(week)`, `dateFrom(day)`, `dayFrom(year, month, date)`, `easterOf(year)`.
+- `earnTokens(p, tokens, day)` gives `{ profile, gain }`. `FestivalGain` has `tokens`, `total` and
+  `presents`, each with its `gift`, `got` ("new", "double", "later") and `coins`. "later" is a friend whose
+  species is not in the game yet; `awardAlbum` brings it once it is.
+- `settle(..., day)` has it as `outcome.festival`, with its coins and boxes inside those of the race.
+  `settleFamily(..., day)` has `festival` by profile id, and its `coins` are those of the race only.
+  `applyTraining(..., day)` has `festival`; its coins are not in `coins`, which the end panel shows.
+- For the festival page: `festivalState(p, run)`, `nextPresent(state)`, `ownsGift(p, gift)`.
+- Home things: `FESTIVAL_ITEMS`, apart from `HABITAT_ITEMS`; `findHabitatItem` finds both. Until they have a
+  model the plain default of their spot is drawn.
+
+**Friends** (`album.ts`, `friends.ts`)
+
+- `friendGoals(p, day)`; a festival friend's goal has `festival`, and `open` says whether it runs.
+- The event mode writes `profile.event` (`{ week, done }`) and `profile.eventsWon`; the friends follow.
+
+**Pace.** `npm run playthrough`, 50 seeds, outside festivals, mean of the nine kinds of player: races and
+training runs per cup stay the same. Coins earned are 7 to 11% lower per cup, as a cosmetic is never a
+double and a cup has two surprise boxes fewer. A player has 0.4 gadgets fewer after the first cup and
+0.5 to 0.8 more from the second on, and 24 wearables and colours at the end instead of 12.

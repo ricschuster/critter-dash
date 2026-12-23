@@ -2,6 +2,7 @@
 import { canCheer, finalFrom } from "../core/cheers";
 import { PLAYER_LANE } from "../core/cups";
 import { familyFur } from "../core/familyLooks";
+import type { FestivalGain } from "../core/festival";
 import { gadgetAtLevel } from "../core/gadgets";
 import {
   type FamilyRef,
@@ -11,6 +12,7 @@ import {
   raceInput,
   settle,
   settleFamily,
+  withFestival,
 } from "../core/modes";
 import { activeOwned, type Profile } from "../core/profile";
 import { recordTime } from "../core/records";
@@ -20,6 +22,7 @@ import type { RaceInput, RaceResult } from "../core/types";
 import { FAMILY_COLOURS } from "../view/family";
 import type { ScreenOf } from "./screen";
 import type { GameStore } from "./store";
+import { today } from "./today";
 
 /** Someone of the family in the race; the colour marks them on screen. */
 export interface FamilyRacer {
@@ -36,11 +39,13 @@ export interface Settlement {
   place: number;
   before: Profile;
   outcome: ModeOutcome;
-  /** Only after a family race: who won, and coins by profile id. */
+  /** Only after a family race: who won, and by profile id what they got. */
   family: {
     racers: FamilyRacer[];
     coins: Record<string, number>;
     winner: string;
+    /** Empty when no festival runs. */
+    festival: Record<string, FestivalGain>;
   } | null;
 }
 
@@ -197,20 +202,23 @@ export function createRaceRun(
       const before = store.profile ?? profile;
       const { place } = racerFor(result, PLAYER_LANE);
       // For a family race this pays nothing, and only fills in the rest.
-      let outcome = settle(before, ref, place);
+      const day = today();
+      let outcome = settle(before, ref, place, day);
       let shared: Settlement["family"] = null;
       if (ref.mode === "family" && family) {
         const places = Object.fromEntries(
           family.map((r) => [r.profileId, racerFor(result, r.lane).place]),
         );
-        const paid = settleFamily([...store.profiles], ref, places);
-        const { coins, winner } = paid;
-        shared = { racers: family, coins, winner };
+        const paid = settleFamily([...store.profiles], ref, places, day);
+        const { coins, winner, festival } = paid;
+        shared = { racers: family, coins, winner, festival };
         outcome = {
           ...outcome,
           profile: paid.profiles.find((p) => p.id === before.id) ?? before,
           coins: coins[before.id] ?? 0,
         };
+        const gain = festival[before.id];
+        if (gain) outcome = withFestival(outcome, gain);
         settled = { ref, result, place, before, outcome, family: shared };
         const laneOf = (id: string) =>
           family.find((r) => r.profileId === id)?.lane;

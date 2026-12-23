@@ -80,7 +80,7 @@ describe("save", () => {
       activeCritter: "dragon",
       gadgets: { "leaf-kite": 99, "laser-cannon": 2, "comet-carrot": 0 },
       lastGadget: "laser-cannon",
-      cosmetics: ["sunny", "sunny", "moustache"],
+      cosmetics: ["sunny", "sunny", "monocle"],
       trophies: ["meadow", "moon"],
       practice: { terrain: "swim", runs: 50 },
       seenHints: [1, "train"],

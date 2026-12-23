@@ -37,6 +37,7 @@ import {
   levelCoins,
   levelOf,
   newProfile,
+  nextBox,
   openBox,
   type Profile,
   price,
@@ -326,8 +327,8 @@ function play(seed: number, { odds, swaps, mixes, perDay }: Sim) {
       tally.retries++;
       tally.worst = Math.max(tally.worst, tries);
     }
-    while (p.boxes > 0) {
-      const box = openBox(p, Math.floor(rng.next() * 2 ** 31));
+    for (let kind = nextBox(p); kind; kind = nextBox(p)) {
+      const box = openBox(p, Math.floor(rng.next() * 2 ** 31), kind);
       p = box.profile;
       tally.earned += box.prize?.coins ?? 0;
     }
@@ -392,8 +393,8 @@ function playStars(
     p = spend(p, track);
     p = sideRace(p, ref, rng).profile;
     races++;
-    while (p.boxes > 0)
-      p = openBox(p, Math.floor(rng.next() * 2 ** 31)).profile;
+    for (let kind = nextBox(p); kind; kind = nextBox(p))
+      p = openBox(p, Math.floor(rng.next() * 2 ** 31), kind).profile;
     p = awardAlbum(p);
     if (starCount(p) > cup)
       at.push({

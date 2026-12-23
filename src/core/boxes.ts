@@ -1,9 +1,20 @@
-/** Surprise boxes (docs/design/06_prototype.md, "Rewards and economy"). */
-import { COSMETIC_IDS } from "./cosmetics";
+/**
+ * What is in the boxes: the surprise box (docs/design/06_prototype.md, "Rewards
+ * and economy") and three special ones (docs/design/11_playtest_wishes.md, A).
+ */
+import { addBoxes, type BoxKind, boxesOf } from "./boxKinds";
+import { COLOURS, COSMETIC_IDS, NATURAL, wearablesFrom } from "./cosmetics";
 import { GADGETS, TIER_INFO, type Tier, tierOpenFrom } from "./gadgets";
+import { FESTIVAL_ITEMS, HABITAT_ITEMS } from "./habitat";
 import type { Profile } from "./profile";
 import { cupScale } from "./rewards";
 import { createRng, hashSeed, type Rng } from "./rng";
+import {
+  type FestivalId,
+  festivalOf,
+  findFestival,
+  lastFestival,
+} from "./season";
 import { countBox } from "./tally";
 import type { Gadget } from "./types";
 
@@ -28,7 +39,17 @@ export const DUPLICATE_COINS: Record<Tier, number> = {
   sparkle: 60,
   sunburst: 100,
 };
-export const DUPLICATE_COSMETIC_COINS = 20;
+
+/** The part of the Legendary Boxes with a gadget; the others have a thing. */
+export const LEGENDARY_GADGET = 0.5;
+/** A Legendary Box may hold a sunburst this many cups before the others. */
+export const LEGENDARY_EARLY = 1;
+/** In a Legendary Box once there is nothing new for it. */
+export const LEGENDARY_COINS = 300;
+/** The same for a Festival Box, before the cup scale. */
+export const FESTIVAL_COINS = 100;
+/** How often a Cute Box holds each sort of thing, while some are missing. */
+export const CUTE_ODDS = { cute: 25, wear: 40, colour: 10, item: 25 } as const;
 
 const TIERS: readonly Tier[] = ["sprout", "splash", "sparkle", "sunburst"];
 
@@ -42,6 +63,8 @@ export type Prize =
       coins: number;
     }
   | { kind: "cosmetic"; id: string; duplicate: boolean; coins: number }
+  /** Something for home. */
+  | { kind: "item"; id: string; duplicate: boolean; coins: number }
   | { kind: "coins"; coins: number };
 
 export interface BoxOutcome {
@@ -125,29 +148,142 @@ function gadgetPrize(p: Profile, rng: Rng): BoxOutcome {
   };
 }
 
+/** Fixed coins, for a box with nothing new to give. */
+const paid = (p: Profile, coins: number): BoxOutcome => ({
+  profile: { ...p, coins: p.coins + coins },
+  prize: { kind: "coins", coins },
+});
+
+const newCosmetic = (p: Profile, id: string): BoxOutcome => ({
+  profile: { ...p, cosmetics: [...p.cosmetics, id] },
+  prize: { kind: "cosmetic", id, duplicate: false, coins: 0 },
+});
+
+const newItem = (p: Profile, id: string): BoxOutcome => ({
+  profile: { ...p, habitatOwned: [...p.habitatOwned, id] },
+  prize: { kind: "item", id, duplicate: false, coins: 0 },
+});
+
+const missing = (
+  owned: readonly string[],
+  things: readonly { id: string }[],
+): string[] => things.map((t) => t.id).filter((id) => !owned.includes(id));
+
+/** Always something new; with everything collected there are coins instead. */
 function cosmeticPrize(p: Profile, rng: Rng): BoxOutcome {
-  // With everything collected the box holds coins instead.
-  if (COSMETIC_IDS.every((c) => p.cosmetics.includes(c)))
-    return coinPrize(p, rng);
-  const id = pick(rng, COSMETIC_IDS);
-  const duplicate = p.cosmetics.includes(id);
-  const coins = duplicate ? DUPLICATE_COSMETIC_COINS : 0;
+  const fresh = COSMETIC_IDS.filter((c) => !p.cosmetics.includes(c));
+  return fresh.length > 0
+    ? newCosmetic(p, pick(rng, fresh))
+    : coinPrize(p, rng);
+}
+
+function surpriseBox(p: Profile, rng: Rng): BoxOutcome {
+  const roll = rng.next();
+  if (roll < BOX_GADGET) return gadgetPrize(p, rng);
+  if (roll < BOX_GADGET + BOX_COINS) return coinPrize(p, rng);
+  return cosmeticPrize(p, rng);
+}
+
+function cuteBox(p: Profile, rng: Rng): BoxOutcome {
+  const things: Record<keyof typeof CUTE_ODDS, string[]> = {
+    cute: missing(p.cosmetics, wearablesFrom("cute")),
+    wear: missing(p.cosmetics, wearablesFrom("shop")),
+    colour: missing(
+      p.cosmetics,
+      COLOURS.filter((c) => c.id !== NATURAL),
+    ),
+    item: missing(p.habitatOwned, HABITAT_ITEMS),
+  };
+  const sorts = (Object.keys(things) as (keyof typeof things)[]).filter(
+    (s) => things[s].length > 0,
+  );
+  let at = rng.next() * sorts.reduce((sum, s) => sum + CUTE_ODDS[s], 0);
+  for (const sort of sorts) {
+    at -= CUTE_ODDS[sort];
+    if (at >= 0) continue;
+    const id = pick(rng, things[sort]);
+    return sort === "item" ? newItem(p, id) : newCosmetic(p, id);
+  }
+  return coinPrize(p, rng);
+}
+
+/** The gadgets a Legendary Box can still bring. */
+function legendaryGadgets(p: Profile): Gadget[] {
+  return GADGETS.filter(
+    ({ id, tier }) =>
+      p.gadgets[id] === undefined &&
+      (tier === "sparkle" ||
+        (tier === "sunburst" &&
+          tierOpenFrom.sunburst - LEGENDARY_EARLY <= p.cup)),
+  );
+}
+
+function legendaryBox(p: Profile, rng: Rng): BoxOutcome {
+  const gadgets = legendaryGadgets(p);
+  const things = missing(p.cosmetics, wearablesFrom("legendary"));
+  if (gadgets.length === 0 && things.length === 0)
+    return paid(p, LEGENDARY_COINS);
+  const gadget = rng.next() < LEGENDARY_GADGET;
+  if (things.length > 0 && (gadgets.length === 0 || !gadget))
+    return newCosmetic(p, pick(rng, things));
+  // A sunburst is as much rarer than a sparkle as in the surprise box.
+  const tiers = (["sparkle", "sunburst"] as const).filter((t) =>
+    gadgets.some((g) => g.tier === t),
+  );
+  const roll = rng.next() * tiers.reduce((sum, t) => sum + TIER_ODDS[t], 0);
+  const [first, second] = tiers;
+  const tier =
+    second && roll >= TIER_ODDS.sparkle ? second : (first as "sparkle");
+  const { id } = pick(
+    rng,
+    gadgets.filter((g) => g.tier === tier),
+  );
+  // The promises of the surprise box are not touched.
   return {
-    profile: {
-      ...p,
-      coins: p.coins + coins,
-      cosmetics: duplicate ? p.cosmetics : [...p.cosmetics, id],
-    },
-    prize: { kind: "cosmetic", id, duplicate, coins },
+    profile: { ...p, gadgets: { ...p.gadgets, [id]: 1 } },
+    prize: { kind: "gadget", id, tier, duplicate: false, coins: 0 },
   };
 }
 
-export function openBox(p: Profile, seed: number): BoxOutcome {
-  if (p.boxes < 1) return { profile: p, prize: null };
-  const rng = createRng(hashSeed(seed, 0, "box"));
-  const opened = { ...countBox(p), boxes: p.boxes - 1 };
-  const roll = rng.next();
-  if (roll < BOX_GADGET) return gadgetPrize(opened, rng);
-  if (roll < BOX_GADGET + BOX_COINS) return coinPrize(opened, rng);
-  return cosmeticPrize(opened, rng);
+function festivalBox(p: Profile, rng: Rng, id: FestivalId): BoxOutcome {
+  const { wearables } = findFestival(id);
+  const wear = wearables.filter((w) => !p.cosmetics.includes(w));
+  const items = missing(
+    p.habitatOwned,
+    FESTIVAL_ITEMS.filter((i) => i.festival === id),
+  );
+  const all = [...wear, ...items];
+  if (all.length === 0)
+    return paid(p, Math.round(FESTIVAL_COINS * cupScale(p.cup)));
+  const won = pick(rng, all);
+  return items.includes(won) ? newItem(p, won) : newCosmetic(p, won);
+}
+
+/** Whose things a Festival Box has: of the one that runs, or the last one. */
+function festivalFor(p: Profile, day: number | undefined): FestivalId {
+  if (day === undefined) return p.festival?.id ?? "winter";
+  return (festivalOf(day) ?? lastFestival(day)).id;
+}
+
+/** Opens a box of a kind. The day is needed for Festival Boxes only. */
+export function openBox(
+  p: Profile,
+  seed: number,
+  kind: BoxKind = "surprise",
+  day?: number,
+): BoxOutcome {
+  if (boxesOf(p, kind) < 1) return { profile: p, prize: null };
+  const opened = addBoxes(countBox(p), kind, -1);
+  const surprise = kind === "surprise";
+  const rng = createRng(hashSeed(seed, 0, surprise ? "box" : `${kind}-box`));
+  switch (kind) {
+    case "surprise":
+      return surpriseBox(opened, rng);
+    case "cute":
+      return cuteBox(opened, rng);
+    case "legendary":
+      return legendaryBox(opened, rng);
+    case "festival":
+      return festivalBox(opened, rng, festivalFor(p, day));
+  }
 }

@@ -2,18 +2,19 @@ import { useEffect, useState } from "preact/hooks";
 import { play } from "../../audio/effects";
 import {
   ALBUM_COLOURS,
-  ALBUM_HATS,
   COLOURS,
   colourHex,
   cosmeticPrice,
   findHat,
   HATS,
   NATURAL,
+  wearablesFor,
 } from "../../core/cosmetics";
 import { findGadget, GADGETS } from "../../core/gadgets";
 import {
   buyHabitatItem,
   clearHabitatSpot,
+  FESTIVAL_ITEMS,
   findHabitatItem,
   HABITAT_ITEMS,
   placeHabitatItem,
@@ -78,9 +79,9 @@ export function Shop({ store, screen, profile }: ScreenProps<"shop">) {
     tried: item ?? null,
   });
 
-  /** What the album gives is only here to wear. */
-  const mineFrom = <T extends { id: string }>(album: readonly T[]) =>
-    album.filter((c) => profile.cosmetics.includes(c.id));
+  /** What is not for sale is only here once it is theirs. */
+  const mineFrom = <T extends { id: string }>(special: readonly T[]) =>
+    special.filter((c) => owns(c.id));
   const owns = (id: string) =>
     id === NATURAL ||
     profile.cosmetics.includes(id) ||
@@ -220,9 +221,10 @@ export function Shop({ store, screen, profile }: ScreenProps<"shop">) {
               );
             })}
           {tab === "hats" &&
-            [...HATS, ...mineFrom(ALBUM_HATS)].map((h) =>
-              card(h.id, h.name, <HatPic id={h.id} />),
-            )}
+            [
+              ...HATS,
+              ...mineFrom(wearablesFor("hat").filter((h) => h.from !== "shop")),
+            ].map((h) => card(h.id, h.name, <HatPic id={h.id} />))}
           {tab === "colours" &&
             [...COLOURS, ...mineFrom(ALBUM_COLOURS)].map((c) =>
               card(
@@ -235,7 +237,9 @@ export function Shop({ store, screen, profile }: ScreenProps<"shop">) {
               ),
             )}
           {tab === "home" &&
-            HABITAT_ITEMS.map((i) => card(i.id, i.name, <ItemPic id={i.id} />))}
+            [...HABITAT_ITEMS, ...mineFrom(FESTIVAL_ITEMS)].map((i) =>
+              card(i.id, i.name, <ItemPic id={i.id} />),
+            )}
         </div>
         {tab === "gadgets" ? (
           offers.length > 0 && (

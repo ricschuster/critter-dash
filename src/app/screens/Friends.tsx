@@ -9,6 +9,7 @@ import { friendWords } from "../friendWords";
 import { MoreBelow } from "../MoreBelow";
 import type { Screen } from "../screen";
 import type { GameStore } from "../store";
+import { useToday } from "../today";
 import { useBack } from "../useBack";
 
 /** How far a friend is; a filled bar with the count on it. */
@@ -63,10 +64,11 @@ export function FriendGrid(p: {
 }) {
   const list = useRef<HTMLDivElement>(null);
   const racer = activeOwned(p.profile).speciesId;
+  const day = useToday();
   return (
     <div class="cd-friends-list">
       <div class="cd-friends cd-scroll" ref={list}>
-        {friendGoals(p.profile).map((goal) => {
+        {friendGoals(p.profile, day).map((goal) => {
           const { speciesId } = goal;
           const mine = findOwned(p.profile, speciesId);
           const words = friendWords(goal);

@@ -22,7 +22,9 @@ import {
   devices,
   type Page,
 } from "playwright";
+import { dayOf } from "../src/app/today";
 import { awardAlbum } from "../src/core/album";
+import { boxCount } from "../src/core/boxKinds";
 import { cosmeticPrice } from "../src/core/cosmetics";
 import { CUPS } from "../src/core/cups";
 import {
@@ -297,7 +299,13 @@ class Player {
       .getAttribute("aria-label");
     const stars = Number.parseInt(label ?? "", 10) as Stars;
     if (picture) await this.shot(`${picture}-end`);
-    const due = applyTraining(before, skill, stars);
+    const due = applyTraining(
+      before,
+      skill,
+      stars,
+      undefined,
+      dayOf(new Date()),
+    );
     const after = await this.save();
     check(
       same(withStickers(due.profile, after), {
@@ -357,7 +365,7 @@ class Player {
     await this.screen("results");
     const text = await page.locator(".cd-places li.mine > b").innerText();
     const place = Number(text);
-    const due = settle(before, ref, place);
+    const due = settle(before, ref, place, dayOf(new Date()));
     const after = await this.save();
     check(
       same(withRace(due.profile, after, ref.mode === "relay"), {
@@ -401,11 +409,14 @@ class Player {
       await this.tap("Open the box");
       await this.page.locator(".cd-prize-card").waitFor({ timeout: 20_000 });
       const after = await this.save();
-      check(after.boxes === before.boxes - 1, "a box was not taken once");
+      check(
+        boxCount(after) === boxCount(before) - 1,
+        "a box was not taken once",
+      );
       const prize = await this.page.locator(".cd-prize-card h2").innerText();
       log(`box: ${prize}, ${before.coins} to ${after.coins} coins`);
       if (picture) await this.shot(`${picture}-prize`, 1200);
-      if (after.boxes === 0) break;
+      if (boxCount(after) === 0) break;
       await this.tap(/Next box/);
     }
     await this.tap("Done");
@@ -948,6 +959,7 @@ async function modes(browser: Browser): Promise<void> {
           players: ids.map((profileId) => ({ profileId, gadgetId: null })),
         },
         places,
+        dayOf(new Date()),
       );
       const saved = await me.saves();
       check(due.winner !== "", `${name}: family places are incomplete`);

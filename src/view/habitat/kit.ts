@@ -14,6 +14,7 @@ import {
   RepeatWrapping,
   SRGBColorSpace,
 } from "three";
+import { isCalm } from "../calm";
 import type { ParticleKind } from "../effects";
 import type { Spot } from "../environment";
 import { THEMES } from "../themes";
@@ -59,13 +60,27 @@ function createFallTexture(): DataTexture {
   return t;
 }
 
+/** Light of its own: steady, a candle, or one of two strings that take turns. */
+export type Glow = "steady" | "candle" | "blinkA" | "blinkB";
+
+/** How bright each is at a time, 0 to 1. They all rest with calm effects. */
+export function brightness(glow: Glow, time: number, calm: boolean): number {
+  if (calm || glow === "steady") return 1;
+  if (glow === "candle")
+    return 0.9 + 0.06 * Math.sin(time * 7.3) + 0.04 * Math.sin(time * 12.1 + 1);
+  const wave = Math.sin(time * 2.6 + (glow === "blinkA" ? 0 : Math.PI));
+  return 0.7 + 0.3 * Math.max(-1, Math.min(1, wave * 2.2));
+}
+
 /** Materials shared by all items of one scene. */
 export function createHabitatArt() {
   const ripple = createRippleTexture();
   const pool = createPoolMaterial(THEMES.meadow, ripple);
   const falling = createFallTexture();
   const lit = new MeshLambertMaterial({ vertexColors: true });
-  const glow = new MeshBasicMaterial({ vertexColors: true });
+  const glow = {} as Record<Glow, MeshBasicMaterial>;
+  for (const kind of ["steady", "candle", "blinkA", "blinkB"] as const)
+    glow[kind] = new MeshBasicMaterial({ vertexColors: true });
   const fall = new MeshLambertMaterial({ map: falling, side: 2 });
   return {
     lit,
@@ -75,10 +90,13 @@ export function createHabitatArt() {
     update(time: number) {
       pool.time.value = time;
       falling.offset.y = time * 0.9;
+      const calm = isCalm();
+      for (const kind of ["candle", "blinkA", "blinkB"] as const)
+        glow[kind].color.setScalar(brightness(kind, time, calm));
     },
     dispose() {
-      for (const x of [ripple, falling, lit, glow, fall, pool.material])
-        x.dispose();
+      for (const x of [ripple, falling, lit, fall, pool.material]) x.dispose();
+      for (const m of Object.values(glow)) m.dispose();
     },
   };
 }
@@ -87,7 +105,8 @@ export type HabitatArt = ReturnType<typeof createHabitatArt>;
 export interface PartOptions {
   /** False for small or flying things: saves a draw call. */
   shadow?: boolean;
-  glow?: boolean;
+  /** Shines by itself; true is steady. */
+  glow?: boolean | Glow;
   parent?: Object3D;
 }
 
@@ -98,6 +117,10 @@ export class Kit {
   readonly still = new Clay();
   /** Still things that shine by themselves. */
   readonly shine = new Clay();
+  /** Still things lit by a candle, and two strings of lights that take turns. */
+  readonly candle = new Clay();
+  readonly blinkA = new Clay();
+  readonly blinkB = new Clay();
   private readonly shapes: BufferGeometry[] = [];
 
   /** `picture` is true for a small picture: no long strings or far ends. */
@@ -108,7 +131,9 @@ export class Kit {
 
   /** A moving part of its own; turn, move or scale the answer. */
   part(clay: Clay, at: V3, opt: PartOptions = {}): Mesh {
-    const m = new Mesh(clay.build(), opt.glow ? this.art.glow : this.art.lit);
+    const { lit, glow } = this.art;
+    const shine = opt.glow === true ? "steady" : opt.glow;
+    const m = new Mesh(clay.build(), shine ? glow[shine] : lit);
     m.position.set(...at);
     m.castShadow = opt.shadow !== false && !opt.glow;
     m.receiveShadow = !opt.glow;
@@ -164,9 +189,15 @@ export class Kit {
    * height of the ground, for items that lie over a stretch of it.
    */
   finish(ground?: (x: number, z: number) => number): void {
-    for (const clay of [this.still, this.shine]) {
+    for (const [clay, glow] of [
+      [this.still, false],
+      [this.shine, "steady"],
+      [this.candle, "candle"],
+      [this.blinkA, "blinkA"],
+      [this.blinkB, "blinkB"],
+    ] as const) {
       if (clay.empty) continue;
-      const m = this.part(clay, [0, 0, 0], { glow: clay === this.shine });
+      const m = this.part(clay, [0, 0, 0], { glow });
       if (!ground) continue;
       const p = m.geometry.getAttribute("position");
       for (let i = 0; i < p.count; i++)

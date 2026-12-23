@@ -6,10 +6,12 @@
 import { findWearable } from "../core/cosmetics";
 import { findSpecies, M1_CRITTERS, SPECIES, TERRAINS } from "../core/critters";
 import { CUPS, PLAYER_LANE } from "../core/cups";
+import { dressRivals } from "../core/festivalHats";
 import { findGadget, PUFF_FLOATIES } from "../core/gadgets";
 import { EVENTS, raceInput } from "../core/modes";
 import { STAR_CUPS } from "../core/modes/stars";
 import { newCritter, newProfile } from "../core/profile";
+import type { FestivalId } from "../core/season";
 import { sectionType } from "../core/sections";
 import { TRACKS } from "../core/tracks";
 import type { Critter, Entry, RaceInput, Team, Track } from "../core/types";
@@ -40,6 +42,8 @@ export interface RaceOptions {
   wear?: readonly (readonly string[])[];
   /** `?event=<id>&round=<1 to 3>`: a race of an event, by a player of cup 3. */
   event?: { week: number; round: number };
+  /** The festival of the day; the caller looks at the calendar. */
+  festival?: FestivalId | null;
 }
 
 /** What `?track=<id>` finds: the test tracks and those of all cups. */
@@ -220,18 +224,14 @@ export function buildRaceInput(opts: RaceOptions, seed: number): RaceInput {
   const track = trackFor(opts);
   const first = sectionType(at(track.sections, 0).kind).terrain;
   const players = new Set([mine, ...reviewPlayers(opts).map((p) => p.lane)]);
-  return {
-    track,
-    seed,
-    entries: laneOrder(opts.critterId).map((plain, lane): Entry => {
-      const sets = opts.wear;
-      const critter = sets
-        ? wearing(plain, at(sets, lane % sets.length))
-        : plain;
-      const carried = opts.gadget && players.has(lane) ? gadget : null;
-      if (!opts.relay) return { critter, lane, gadget: carried };
-      const team = reviewTeam(critter, lane, lane === mine);
-      return { critter: team[first], team, lane, gadget: carried };
-    }),
-  };
+  const entries = laneOrder(opts.critterId).map((plain, lane): Entry => {
+    const sets = opts.wear;
+    const critter = sets ? wearing(plain, at(sets, lane % sets.length)) : plain;
+    const carried = opts.gadget && players.has(lane) ? gadget : null;
+    if (!opts.relay) return { critter, lane, gadget: carried };
+    const team = reviewTeam(critter, lane, lane === mine);
+    return { critter: team[first], team, lane, gadget: carried };
+  });
+  const dressed = dressRivals(entries, opts.festival ?? null, [...players]);
+  return { track, seed, entries: dressed };
 }

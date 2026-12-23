@@ -3,10 +3,12 @@ import { play } from "../../audio/effects";
 import { critterSound } from "../../audio/ids";
 import { STARTER_SPECIES } from "../../core/critters";
 import { CUPS } from "../../core/cups";
+import { festiveHat } from "../../core/festivalHats";
 import { randomName } from "../../core/names";
 import { activeOwned, type Profile, toRaceCritter } from "../../core/profile";
 import { createRng } from "../../core/rng";
 import { MAX_NAME, MAX_PROFILES } from "../../core/save";
+import { festivalOf } from "../../core/season";
 import type { Critter } from "../../core/types";
 import { Button, Card, CritterFace, Icon, Modal } from "../../ui/kit";
 import { MAX_SCENES, useContextLoss } from "../../ui/useContextLoss";
@@ -20,6 +22,7 @@ import { Hills } from "../Hills";
 import { Logo } from "../Logo";
 import { screenReady } from "../loading";
 import { themeVars } from "../themeColours";
+import { today } from "../today";
 import { useBack } from "../useBack";
 import type { ScreenProps } from "./index";
 
@@ -30,7 +33,10 @@ const LOW = 130;
 function runnersOf(profiles: readonly Profile[]): Critter[] {
   const own = profiles.map((p) => toRaceCritter(p, activeOwned(p)));
   const rest = (CUPS[0]?.races[0]?.rivals ?? []).map((r) => r.critter);
-  return [...own, ...rest].slice(0, MAX_RUNNERS);
+  const festival = festivalOf(today())?.id ?? null;
+  return [...own, ...rest]
+    .slice(0, MAX_RUNNERS)
+    .map((c, i) => festiveHat(c, festival, i));
 }
 
 /** The 3D meadow behind it all; `free` is the part that nothing covers. */

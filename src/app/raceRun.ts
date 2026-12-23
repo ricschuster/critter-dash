@@ -3,6 +3,7 @@ import { canCheer, finalFrom } from "../core/cheers";
 import { PLAYER_LANE } from "../core/cups";
 import { familyFur } from "../core/familyLooks";
 import type { FestivalGain } from "../core/festival";
+import { dressRivals } from "../core/festivalHats";
 import { gadgetAtLevel } from "../core/gadgets";
 import {
   type FamilyRef,
@@ -16,6 +17,7 @@ import {
 } from "../core/modes";
 import { activeOwned, type Profile } from "../core/profile";
 import { recordTime } from "../core/records";
+import { type FestivalId, festivalOf } from "../core/season";
 import { positionAt, racerFor, simulateRace } from "../core/simulation";
 import { countRace } from "../core/tally";
 import type { RaceInput, RaceResult } from "../core/types";
@@ -58,6 +60,8 @@ export interface RaceRun {
   readonly lastHome: number;
   /** Only in a family race. */
   readonly family: FamilyRacer[] | undefined;
+  /** The one that runs at the start; it goes on until the race is over. */
+  readonly festival: FestivalId | null;
   /** Start times of the cheer dashes in a lane: yours, or that of a player. */
   dashes(lane?: number): readonly number[];
   /**
@@ -152,8 +156,17 @@ export function createRaceRun(
   const level = profile.gadgets[gadgetId];
   const gadget = level === undefined ? null : gadgetAtLevel(gadgetId, level);
   const made = raceInput(profile, ref, gadget, seed, profiles);
-  const input =
+  const known =
     ref.mode === "family" ? withFurs(made, ref, profile.id, profiles) : made;
+  const festival = festivalOf(today())?.id ?? null;
+  const players =
+    ref.mode === "family"
+      ? Object.values(familyLanes(ref, profile.id))
+      : [PLAYER_LANE];
+  const input = {
+    ...known,
+    entries: dressRivals(known.entries, festival, players),
+  };
   const stretch = finalFrom(input.track);
   /** The dashes by lane. */
   let cheers: ReadonlyMap<number, { cheers: number[]; sparks: number }> =
@@ -184,6 +197,7 @@ export function createRaceRun(
       return Math.max(...homeTimes());
     },
     family,
+    festival,
     dashes,
     cheer(time, sparks = 0, lane = PLAYER_LANE) {
       if (settled || !lanes.includes(lane)) return false;

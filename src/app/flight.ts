@@ -5,6 +5,8 @@ const FLIGHT_MS = 520;
 /** Between one and the next. */
 const STEP_MS = 60;
 const MOST = 8;
+/** A larger picture sends off small copies (pixels). */
+const LARGEST = 56;
 
 /** How many pictures stand for a prize: more for more, but never a flood. */
 export function flyersFor(amount: number): number {
@@ -36,6 +38,7 @@ export function fly(
   }
   const a = middle(picture);
   const b = middle(goal);
+  const start = Math.min(1, LARGEST / Math.max(1, a.size));
   const flyers = Array.from({ length: count }, (_, i) => {
     const el = document.createElement("span");
     el.className = "cd-flyer";
@@ -49,12 +52,12 @@ export function fly(
       `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) scale(${s})`;
     const move = el.animate(
       [
-        { transform: at(a.x, a.y, 1), opacity: 1 },
+        { transform: at(a.x, a.y, start), opacity: 1 },
         {
           transform: at(
             a.x + Math.cos(angle) * out,
             a.y + Math.sin(angle) * out - 16,
-            1.25,
+            1.25 * start,
           ),
           opacity: 1,
           offset: 0.32,

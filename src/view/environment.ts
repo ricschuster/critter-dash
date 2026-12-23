@@ -69,6 +69,9 @@ export function setupRenderer(renderer: WebGLRenderer): void {
   renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
+  // Asking a shader whether it built waits for the graphics driver: hundreds of
+  // milliseconds at the start of a scene. Only worth it while developing.
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
 }
 
 function createSky(theme: Theme): Mesh<SphereGeometry, ShaderMaterial> {

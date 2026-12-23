@@ -15,7 +15,7 @@ import {
   weakestSkill,
 } from "./profile";
 import { trainingGain } from "./rewards";
-import { racerFor, SIM_CONFIG, simulateRace } from "./simulation";
+import { CALM, racerFor, simulateRace } from "./simulation";
 import type { Critter, Terrain } from "./types";
 
 export type NextRef = Extract<RaceRef, { mode: "cup" | "star" }>;
@@ -24,9 +24,6 @@ export type NextRef = Extract<RaceRef, { mode: "cup" | "star" }>;
 export const MOST_WARM_UPS = 3;
 /** Ready: on paper this share faster than the best rival, as luck evens it out. */
 export const READY_LEAD = 0.025;
-
-/** No luck: only skills, leanings and gadgets count. */
-const CALM = { ...SIM_CONFIG, wobble: 0, quirkChance: 0 };
 
 /** The next open cup race, after the cups a Star Cup race; null when all are won. */
 export function nextRace(p: Profile): NextRef | null {

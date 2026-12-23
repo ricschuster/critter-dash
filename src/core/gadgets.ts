@@ -129,6 +129,12 @@ export function gadgetAtLevel(id: string, level: number): Gadget {
   return { ...base, boost: round(base.boost + LEVEL_BOOST * (n - 1)) };
 }
 
+/** The level a gadget from gadgetAtLevel was made for. */
+export function levelOfGadget(g: Gadget): number {
+  const base = findGadget(g.id)?.boost ?? g.boost;
+  return 1 + Math.round((g.boost - base) / LEVEL_BOOST);
+}
+
 /** Coins to go from a level to the next. */
 export function levelCost(tier: Tier, level: number): number {
   return TIER_INFO[tier].costStep * level;

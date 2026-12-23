@@ -31,6 +31,7 @@ import {
 } from "./modes";
 import { newCritter, newProfile, type Profile } from "./profile";
 import {
+  CALM,
   positionAt,
   racerFor,
   SIM_CONFIG,
@@ -248,8 +249,6 @@ export function leaningSwing(
 /* Balance targets (docs/design/06_prototype.md, "Balance targets"). */
 
 const TIERS: readonly Tier[] = ["sprout", "splash", "sparkle", "sunburst"];
-/** No luck: used to compare gadgets. */
-const CALM: SimConfig = { ...SIM_CONFIG, wobble: 0, quirkChance: 0 };
 
 export function bestOpenTier(cupIndex: number): Tier {
   return [...TIERS].reverse().find((t) => tierOpenFrom[t] <= cupIndex) as Tier;
@@ -306,7 +305,7 @@ export const DASH_TIMES: readonly number[] = [6, 14];
 /** Still tapping, for the Final Dash: the first that is allowed counts. */
 const TAPS_ON = Array.from({ length: 400 }, (_, i) => 19 + i / 5);
 /** A steady player's first `dashes` dashes. */
-const steadyCheers = (dashes: number): number[] => [
+export const steadyCheers = (dashes: number): number[] => [
   ...DASH_TIMES.slice(0, dashes),
   ...(dashes > DASH_TIMES.length ? TAPS_ON : []),
 ];
@@ -357,16 +356,10 @@ export function playerRate(
   const cheers = steadyCheers(dashes);
   let good = 0;
   for (const { critter, gadget } of starterRacers(race, stats, tier, level)) {
+    const input = cupRaceInput(cupIndex, raceIndex, critter, gadget, seed);
+    racerEntry(input, PLAYER_LANE).cheers = cheers;
     for (let i = 0; i < races; i++) {
-      const input = cupRaceInput(
-        cupIndex,
-        raceIndex,
-        critter,
-        gadget,
-        seed + i,
-      );
-      racerEntry(input, PLAYER_LANE).cheers = cheers;
-      const result = simulateRace(input, config);
+      const result = simulateRace({ ...input, seed: seed + i }, config);
       if (racerFor(result, PLAYER_LANE).place <= top) good++;
     }
   }
@@ -455,9 +448,10 @@ export function finalPerfect(
     bestOpenTier(cupIndex),
     cupIndex === 0 ? 1 : 2,
   );
-  for (const { critter, gadget } of racers)
+  for (const { critter, gadget } of racers) {
+    const plan = cupRaceInput(cupIndex, last, critter, gadget, seed);
     for (let i = 0; i < races; i++) {
-      const input = cupRaceInput(cupIndex, last, critter, gadget, seed + i);
+      const input = { ...plan, seed: seed + i };
       const cheers = perfectDashes(input, PLAYER_LANE);
       racerEntry(input, PLAYER_LANE).cheers = cheers;
       const result = simulateRace(input);
@@ -466,6 +460,7 @@ export function finalPerfect(
       ).length;
       if (racerFor(result, PLAYER_LANE).place === 1) wins++;
     }
+  }
   const n = races * racers.length;
   return { wins: wins / n, dashes: dashes / n };
 }
@@ -503,6 +498,67 @@ export function nearShare(result: RaceResult): number {
   return near / Math.max(1, all);
 }
 
+/** A rival this near (seconds) is company; a win by more than the other is lonely. */
+export const COMPANY_SECONDS = 1;
+export const CLEAR_WIN_SECONDS = 2;
+
+export interface RaceShape {
+  won: boolean;
+  /** Seconds from the player to the next one in; only for a win. */
+  lead: number;
+  /** Share of the player's race with no rival within COMPANY_SECONDS. */
+  alone: number;
+}
+
+/** Whether the player had company, and by how much a win was won. */
+export function raceShape(result: RaceResult): RaceShape {
+  const { finishTime, place } = racerFor(result, PLAYER_LANE);
+  const rivals = result.racers.filter((r) => r.lane !== PLAYER_LANE);
+  let alone = 0;
+  let all = 0;
+  for (let t = 0.25; t < finishTime; t += 0.25) {
+    const mine = positionAt(result, PLAYER_LANE, t);
+    all++;
+    const company = rivals.some(({ lane }) => {
+      const there = positionAt(result, lane, t);
+      const passed =
+        there > mine
+          ? timeAt(result, lane, mine)
+          : timeAt(result, PLAYER_LANE, there);
+      return t - passed <= COMPANY_SECONDS;
+    });
+    if (!company) alone++;
+  }
+  const lead = Math.min(...rivals.map((r) => r.finishTime)) - finishTime;
+  return { won: place === 1, lead, alone: alone / Math.max(1, all) };
+}
+
+/** Of many races: wins, and how many of them were lonely or clear. */
+export interface WinShape {
+  races: number;
+  wins: number;
+  lonely: number;
+  clear: number;
+  /** Median seconds a win was won by. */
+  lead: number;
+}
+
+export function winShape(shapes: readonly RaceShape[]): WinShape {
+  const won = shapes.filter((s) => s.won);
+  const share = (n: number, of: number) => n / Math.max(1, of);
+  const leads = won.map((s) => s.lead).sort((a, b) => a - b);
+  return {
+    races: shapes.length,
+    wins: share(won.length, shapes.length),
+    lonely: share(won.filter((s) => s.alone > 0.5).length, won.length),
+    clear: share(
+      won.filter((s) => s.lead > CLEAR_WIN_SECONDS).length,
+      won.length,
+    ),
+    lead: leads[Math.floor(leads.length / 2)] ?? 0,
+  };
+}
+
 /** How close a cup race is for a player with skills at a share of the ceiling. */
 export function closeness(
   cupIndex: number,
@@ -526,16 +582,10 @@ export function closeness(
     bestOpenTier(cupIndex),
     level,
   )) {
+    const input = cupRaceInput(cupIndex, raceIndex, critter, gadget, seed);
+    racerEntry(input, PLAYER_LANE).cheers = steadyCheers(dashes);
     for (let i = 0; i < races; i++) {
-      const input = cupRaceInput(
-        cupIndex,
-        raceIndex,
-        critter,
-        gadget,
-        seed + i,
-      );
-      racerEntry(input, PLAYER_LANE).cheers = steadyCheers(dashes);
-      const result = simulateRace(input);
+      const result = simulateRace({ ...input, seed: seed + i });
       const [first, second] = result.racers
         .map((r) => r.finishTime)
         .sort((a, b) => a - b) as [number, number];
@@ -610,17 +660,27 @@ export function balance(
 
 /* Race modes (docs/design/07_beta.md, aims under "Race modes"). */
 
-/** A player in a cup with every cup friend so far, all with these skills. */
+/** The gadget level that the targets of a cup are for. */
+const levelIn = (cupIndex: number): number => (cupIndex === 0 ? 1 : 2);
+
+/**
+ * A player in a cup with every cup friend so far, all with these skills, and
+ * with all gadgets of the best tier.
+ */
 function modePlayer(
   cupIndex: number,
   speciesId: string,
   stats: Record<Terrain, number>,
   id = "player",
+  level = levelIn(cupIndex),
 ): Profile {
   const p = newProfile(id, "Player", speciesId);
+  const tier = bestOpenTier(cupIndex);
+  const gadgets = GADGETS.filter((g) => g.tier === tier);
   const friends = CUPS.slice(0, cupIndex).flatMap((c) => c.prizeSpecies ?? []);
   return {
     ...p,
+    gadgets: Object.fromEntries(gadgets.map((g) => [g.id, level])),
     cup: cupIndex,
     steps: CUPS.map((_, i) => (i < cupIndex ? 5 : i === cupIndex ? 2 : 0)),
     critters: [...STARTER_SPECIES, ...friends].map((s) => ({
@@ -634,12 +694,11 @@ function modePlayer(
 /** The best gadget of the best tier, as in the cup targets. */
 function modeGadget(cupIndex: number, input: RaceInput, lane: number): Gadget {
   const entry = racerEntry(input, lane);
-  const level = cupIndex === 0 ? 1 : 2;
   return bestGadget(
     input.track,
     entry.critter,
     bestOpenTier(cupIndex),
-    level,
+    levelIn(cupIndex),
     input.rule,
     entry.team,
   );
@@ -760,7 +819,8 @@ export function starRate(
 ): number {
   let good = 0;
   for (const id of STARTER_SPECIES) {
-    const p = modePlayer(CUPS.length - 1, id, flatStats(skill));
+    const last = CUPS.length - 1;
+    const p = modePlayer(last, id, flatStats(skill), "player", level);
     const input = raceInput(p, { mode: "star", cup, race }, null, seed);
     const mine = racerEntry(input, PLAYER_LANE);
     const { track, rule } = input;

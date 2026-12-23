@@ -20,7 +20,6 @@ import {
   raceInput,
   refOpen,
   relayTeam,
-  scaleStats,
   setRelayTeam,
   swapTeam,
   TRAIL_STEPS,
@@ -38,6 +37,7 @@ import {
   type Profile,
 } from "../../src/core/profile";
 import { racerFor, simulateRace } from "../../src/core/simulation";
+import { scaleStats } from "../../src/core/skills";
 import { trackRefSeconds, validateTrack } from "../../src/core/tracks";
 import type { Critter, Species, Team, Track } from "../../src/core/types";
 import { raceWhy } from "../../src/core/why";

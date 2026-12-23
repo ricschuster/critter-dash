@@ -44,6 +44,17 @@ export const SIM_CONFIG: SimConfig = {
   quirkChance: 0.25,
 };
 
+/**
+ * No luck: only skills, leanings, gadgets and the rule count. For comparing
+ * times, so it hardly looks for lead changes.
+ */
+export const CALM: SimConfig = {
+  ...SIM_CONFIG,
+  wobble: 0,
+  quirkChance: 0,
+  leadSampleHz: 0.01,
+};
+
 /** Speed multiplier on a section with a helpful or a silly quirk. */
 export const QUIRK_HELPFUL = 1.12;
 export const QUIRK_SILLY = 0.94;

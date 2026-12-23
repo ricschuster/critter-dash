@@ -174,6 +174,16 @@ export function Shop({ store, profile }: ScreenProps<"shop">) {
           ))}
         </div>
         <div class={`cd-shop-items cd-scroll ${tab}`} key={tab}>
+          {tab === "gadgets" && offers.length === 0 && (
+            <div class="cd-shop-empty">
+              <Icon name="gadgets" size={84} />
+              <p>
+                You have them all!
+                <br />
+                More come with later cups.
+              </p>
+            </div>
+          )}
           {tab === "gadgets" &&
             offers.map((id) => {
               const g = findGadget(id);
@@ -218,9 +228,7 @@ export function Shop({ store, profile }: ScreenProps<"shop">) {
         </div>
         {tab === "gadgets" ? (
           <p class="cd-shop-note">
-            {offers.length > 0
-              ? "New gadgets come in after each race"
-              : "You have them all! More come with later cups."}
+            {offers.length > 0 ? "New gadgets come in after each race" : ""}
           </p>
         ) : (
           <div class="cd-shop-act">

@@ -26,7 +26,7 @@ describe("mode balance", () => {
     (_, i) => {
       within(wildRate(i, 0, "specialist", 100, 1).medal, 0.64, 0.95);
       within(wildRate(i, 6, "specialist", 100, 1).medal, 0.3, 0.68);
-      within(wildRate(i, 6, 1, 100, 1).medal, 0.3, 0.77);
+      within(wildRate(i, 6, 1, 100, 1).medal, 0.3, 0.87);
     },
   );
 

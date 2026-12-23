@@ -81,17 +81,17 @@ export const FAMILY_MIN = 2;
 /* Tuning (docs/design/07_beta.md, "Balance results"). */
 
 /** Wild rivals' average skill against the player's, and its growth. */
-export const WILD_START = 0.95;
+export const WILD_START = 0.975;
 export const WILD_PER_STREAK = 0.015;
 export const WILD_MOST = 1.2;
 /** Rivals' average skill as a share of the ceiling, by trail race. */
 export const TRAIL_SHARE: Record<Terrain, readonly number[]> = {
-  run: [0.575, 0.615, 0.55, 0.54, 0.565, 0.56],
-  swim: [0.565, 0.56, 0.575, 0.565, 0.6, 0.525],
-  climb: [0.55, 0.575, 0.595, 0.565, 0.565, 0.57],
-  fly: [0.525, 0.555, 0.585, 0.53, 0.495, 0.52],
+  run: [0.6, 0.64, 0.57, 0.56, 0.585, 0.58],
+  swim: [0.595, 0.575, 0.595, 0.59, 0.62, 0.545],
+  climb: [0.56, 0.58, 0.615, 0.58, 0.585, 0.59],
+  fly: [0.555, 0.57, 0.6, 0.56, 0.51, 0.54],
 };
-export const RELAY_SHARE: readonly number[] = [0.5, 0.5, 0.51, 0.495, 0.485];
+export const RELAY_SHARE: readonly number[] = [0.52, 0.515, 0.515, 0.51, 0.505];
 /** Average skill in a fair family race, as a share of the ceiling. */
 export const FAIR_SHARE = 0.6;
 /** Family race rivals' average skill against that of the players. */

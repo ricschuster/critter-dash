@@ -293,6 +293,8 @@ function flatStats(value: number): Record<Terrain, number> {
 
 /** When a player who cheers steadily gets their dashes (seconds). */
 export const DASH_TIMES: readonly number[] = [6, 14, 22];
+/** The race modes are measured for a player who gets two of them. */
+const MODE_CHEERS = DASH_TIMES.slice(0, 2);
 
 /** The three starters, or `stats` in all of them, with the best gadget. */
 function starterRacers(
@@ -555,11 +557,9 @@ function medalRate(
   for (const p of players) {
     for (let i = 0; i < races; i++) {
       const input = raceInput(p, refFor(i), null, seed + i);
-      racerEntry(input, PLAYER_LANE).gadget = modeGadget(
-        cupIndex,
-        input,
-        PLAYER_LANE,
-      );
+      const mine = racerEntry(input, PLAYER_LANE);
+      mine.gadget = modeGadget(cupIndex, input, PLAYER_LANE);
+      mine.cheers = MODE_CHEERS;
       const { place } = racerFor(simulateRace(input), PLAYER_LANE);
       if (place === 1) gold++;
       if (place <= 3) medal++;
@@ -653,6 +653,7 @@ export function starRate(
     const mine = racerEntry(input, PLAYER_LANE);
     const { track, rule } = input;
     mine.gadget = bestGadget(track, mine.critter, "sunburst", level, rule);
+    mine.cheers = MODE_CHEERS;
     for (let i = 0; i < races; i++) {
       const result = simulateRace({ ...input, seed: seed + i });
       if (racerFor(result, PLAYER_LANE).place <= top) good++;

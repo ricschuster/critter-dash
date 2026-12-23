@@ -130,10 +130,10 @@ const medals = (r: MedalRate, gold: number[], medal: number) => {
 };
 
 console.log(
-  "\nWild Race, top 3 by streak (targets: balanced 60% 75-90 at streak 0 and 35-60 at 6;",
+  "\nAll modes below with two cheer dashes.\nWild Race, top 3 by streak (targets: balanced 60% 75-90 at streak 0 and 35-60 at 6;",
 );
 console.log(
-  "  specialist, best of 8 rolls, within 10 of balanced; all 100% at most 75 at 6; ! misses)",
+  "  specialist, best of 8 rolls, within 10 of balanced; all 100% at most 85 at 6; ! misses)",
 );
 console.log(
   `  ${"cup".padEnd(14)} balanced 0/3/6      specialist 0/6   all 100% 0/6`,
@@ -151,7 +151,7 @@ CUPS.forEach((_, i) => {
     c <= 0.6 &&
     Math.abs(d - a) <= 0.1 &&
     Math.abs(e - c) <= 0.1 &&
-    g <= 0.75;
+    g <= 0.85;
   console.log(
     `  ${cupName(i)} ${pct(a)} ${pct(b)} ${pct(c)}    ${pct(d)} ${pct(e)}    ${pct(f)} ${pct(g)} ${hit ? "" : "!"}`,
   );

@@ -207,3 +207,13 @@ Draw calls, average and most in one run, before and after: run
   know is passed over and handed out at the first load or award once it is built. Its
   place in the album shows a question mark until then. Home welcomes them.
 - The race hub has a sixth card; on its side it is now three by two.
+
+### Balance of the race modes with cheering
+
+The modes of note 07 and the Star Cups were balanced without cheering, and two dashes
+made nearly all of them too easy (trail golds 48 to 66%). They are now measured with two
+dashes, as the cups are, and the rivals went up: Wild Race starts at 0.975 of your
+critter, trails and relays by 0.005 to 0.035 of the ceiling, Star Cup finals by 0.02 to
+0.035. The aims of note 07 hold again, with one changed on purpose: a critter with every
+skill at the ceiling may make the top 3 in up to 85% (was 75%) at streak 6, since its
+rivals cannot go above the ceiling. Measured: 66 to 82%.

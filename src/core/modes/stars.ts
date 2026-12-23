@@ -24,12 +24,12 @@ export const STAR_RULES: readonly (readonly RuleId[])[] = [
 
 /** Rivals' average skill as a share of the ceiling, by cup and race. */
 export const STAR_SHARE: readonly (readonly number[])[] = [
-  [0.74, 0.715, 0.815, 0.745, 0.9],
-  [0.745, 0.67, 0.81, 0.785, 0.905],
-  [0.765, 0.735, 0.805, 0.735, 0.95],
-  [0.765, 0.655, 0.69, 0.785, 0.9375],
-  [0.765, 0.745, 0.745, 0.755, 0.94],
-  [0.785, 0.745, 0.77, 0.87, 0.925],
+  [0.74, 0.715, 0.815, 0.745, 0.9225],
+  [0.745, 0.67, 0.81, 0.785, 0.93],
+  [0.765, 0.735, 0.805, 0.735, 0.975],
+  [0.765, 0.655, 0.69, 0.785, 0.96],
+  [0.765, 0.745, 0.745, 0.755, 0.975],
+  [0.785, 0.745, 0.77, 0.87, 0.95],
 ];
 /** Rival gadgets: tier and level, one per rival. */
 const STAR_KIT: readonly (readonly [Tier, number])[] = [

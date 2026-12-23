@@ -1,6 +1,7 @@
 /** One race of any mode: its simulation, and its rewards paid once. */
 import { canCheer, finalFrom } from "../core/cheers";
 import { PLAYER_LANE } from "../core/cups";
+import { familyFur } from "../core/familyLooks";
 import { gadgetAtLevel } from "../core/gadgets";
 import {
   type FamilyRef,
@@ -11,11 +12,11 @@ import {
   settle,
   settleFamily,
 } from "../core/modes";
-import type { Profile } from "../core/profile";
+import { activeOwned, type Profile } from "../core/profile";
 import { recordTime } from "../core/records";
 import { positionAt, racerFor, simulateRace } from "../core/simulation";
 import { countRace } from "../core/tally";
-import type { RaceResult } from "../core/types";
+import type { RaceInput, RaceResult } from "../core/types";
 import { FAMILY_COLOURS } from "../view/family";
 import type { ScreenOf } from "./screen";
 import type { GameStore } from "./store";
@@ -82,6 +83,44 @@ export function familyColour(
   return FAMILY_COLOURS[Math.max(0, i) % FAMILY_COLOURS.length] as string;
 }
 
+/** The fur of everybody in a family race by profile id; no two look alike. */
+export function familyFurs(
+  ref: FamilyRef,
+  profiles: readonly Profile[],
+): Record<string, string> {
+  const ids = ref.players.map((x) => x.profileId);
+  const playing = profiles.filter((p) => ids.includes(p.id));
+  const fur = familyFur(
+    playing.map((p) => {
+      const { speciesId, colour } = activeOwned(p);
+      const player = familyColour(profiles, p.id);
+      return { speciesId, colourId: colour, player };
+    }),
+  );
+  return Object.fromEntries(playing.map((p, i) => [p.id, fur[i] as string]));
+}
+
+/** The race as it is, with the family told apart by their fur. */
+function withFurs(
+  input: RaceInput,
+  ref: FamilyRef,
+  openerId: string,
+  profiles: readonly Profile[],
+): RaceInput {
+  const furs = familyFurs(ref, profiles);
+  const lanes = familyLanes(ref, openerId);
+  const byLane = new Map(
+    Object.entries(furs).map(([id, colour]) => [lanes[id], colour]),
+  );
+  return {
+    ...input,
+    entries: input.entries.map((e) => {
+      const colour = byLane.get(e.lane);
+      return colour ? { ...e, critter: { ...e.critter, colour } } : e;
+    }),
+  };
+}
+
 function familyRacers(
   ref: FamilyRef,
   openerId: string,
@@ -104,7 +143,9 @@ export function createRaceRun(
   if (!profile) throw new Error("No player for a race");
   const level = profile.gadgets[gadgetId];
   const gadget = level === undefined ? null : gadgetAtLevel(gadgetId, level);
-  const input = raceInput(profile, ref, gadget, seed, profiles);
+  const made = raceInput(profile, ref, gadget, seed, profiles);
+  const input =
+    ref.mode === "family" ? withFurs(made, ref, profile.id, profiles) : made;
   const stretch = finalFrom(input.track);
   let dashes: readonly number[] = [];
   let result = simulateRace(input);

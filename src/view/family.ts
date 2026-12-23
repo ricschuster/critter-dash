@@ -7,16 +7,17 @@ import { positionAt, racerFor } from "../core/simulation";
 import type { RaceResult } from "../core/types";
 
 /**
- * One colour for each of up to six players, from the Okabe and Ito set, which
- * stays apart for colour-blind eyes too.
+ * One colour for each of up to six players, chosen to stay apart for
+ * colour-blind eyes too, in hue and in how light they are: any two differ by 30
+ * or more in Lab, however one sees.
  */
 export const FAMILY_COLOURS: readonly string[] = [
-  "#e69f00", // orange
-  "#56b4e9", // sky blue
-  "#009e73", // green
-  "#f0e442", // yellow
-  "#0072b2", // blue
-  "#cc79a7", // pink
+  "#e45512", // orange
+  "#44b1f8", // sky blue
+  "#1f7d59", // green
+  "#feed3a", // yellow
+  "#2b2c88", // dark blue
+  "#f0aecb", // pink
 ];
 
 /** Of these lanes the one that ends up best. */

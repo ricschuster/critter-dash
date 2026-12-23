@@ -16,7 +16,7 @@ import { gadgetCards } from "../gadgetChoice";
 import { Hills } from "../Hills";
 import { MoreBelow } from "../MoreBelow";
 import { GadgetList } from "../modeParts";
-import { familyColour } from "../raceRun";
+import { familyColour, familyFurs } from "../raceRun";
 import type { GameStore } from "../store";
 import { themeVars } from "../themeColours";
 import { useBack } from "../useBack";
@@ -33,6 +33,7 @@ export function FamilySetup(p: {
     () => planRace(profile, race, profiles),
     [profile, race, profiles],
   );
+  const furs = familyFurs(race, profiles);
   const [choosing, setChoosing] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const change = (to: FamilyRef) => store.go({ id: "setup", ref: to });
@@ -104,7 +105,7 @@ export function FamilySetup(p: {
                     <span class="cd-family-face">
                       <CritterFace
                         speciesId={c.speciesId}
-                        colour={c.colour}
+                        colour={furs[player.id] ?? c.colour}
                         hat={c.hat}
                       />
                     </span>

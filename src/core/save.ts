@@ -250,6 +250,7 @@ function cleanProfile(raw: Raw, id: string): Profile {
       0,
       PRACTICE_RUNS,
     ),
+    gadgetsAt: whole(raw.gadgetsAt, 0, MAX_COINS),
     trophies: unique(raw.trophies, (t) => CUPS.some((c) => c.id === t)),
     seenHints: unique(raw.seenHints, (h) => h.length <= 40).slice(0, 100),
     modes,

@@ -3,7 +3,6 @@ import { play } from "../../audio/effects";
 import { playStinger } from "../../audio/music";
 import { CUPS, PLAYER_LANE, RACES_PER_CUP } from "../../core/cups";
 import { levelUps } from "../../core/friendship";
-import { trainingDue } from "../../core/nextRace";
 import { isRecord } from "../../core/records";
 import { selectCritter } from "../../core/rewards";
 import { racerFor } from "../../core/simulation";
@@ -38,9 +37,11 @@ import { MedalPic, StreakRow } from "../modeParts";
 import { NewFriend } from "../NewFriend";
 import {
   headline,
+  lostRace,
   MEDAL_NAMES,
   momentOf,
   nextUp,
+  resultsPulse,
   type TrainTip,
   trainTip,
 } from "../nextUp";
@@ -169,10 +170,9 @@ export function ResultsView({
   const { profiles } = store;
   const next = useMemo(() => nextUp(s, seed, profiles), [s, seed, profiles]);
   const moment = momentOf(s);
-  // On the first day one button pulses: the box if there is one, training
-  // while the critter is not ready, or onward.
-  const early = outcome.profile.racesRun <= 2 && !family;
-  const due = useMemo(() => trainingDue(outcome.profile), [outcome]);
+  const pulse = useMemo(() => resultsPulse(s, tip), [s]);
+  // After a lost race training may be the way on: then it is the big button.
+  const train = pulse === "train" && lostRace(s);
   const hasTrack = race.mode === "trail" || race.mode === "relay";
   return (
     <div
@@ -303,22 +303,22 @@ export function ResultsView({
           label="Home"
           class="cd-home-btn"
           badge={boxes}
-          hint={early && paid.boxes && boxes > 0}
+          hint={pulse === "home" && paid.boxes}
           onClick={() => store.go({ id: "home" })}
         />
         {tip && (
           <TrainButton
             store={store}
             tip={tip}
-            hint={early && open && outcome.profile.boxes === 0 && due}
+            big={train}
+            hint={pulse === "train" && open}
           />
         )}
         <Button
           tone="green"
-          size="big"
-          class="grow"
+          {...(train ? { class: "cd-foot-side" } : BIG)}
           icon={next.icon}
-          hint={early && open && outcome.profile.boxes === 0 && !due}
+          hint={pulse === "next" && open}
           onClick={() => store.go(next.screen)}
         >
           {next.label}
@@ -338,6 +338,9 @@ export function ResultsView({
     </div>
   );
 }
+
+/** The one button that leads on. */
+const BIG = { size: "big", class: "grow" } as const;
 
 /** Until the card has slid up (ms). */
 const CARD_MS = 380;
@@ -407,32 +410,40 @@ function Gains({ settlement: s }: { settlement: Settlement }) {
 function TrainButton({
   store,
   tip: { terrain, friend },
+  big,
   hint,
 }: {
   store: GameStore;
   tip: TrainTip;
+  /** After a lost race it is the way on. */
+  big: boolean;
   hint: boolean;
 }) {
   const go = () => {
     if (friend) store.update((p) => selectCritter(p, friend.speciesId));
     store.go({ id: "train", terrain });
   };
+  const size = big ? BIG : { class: "" };
   if (!friend)
     return (
       <Button
         tone="coral"
         icon="train"
-        class="cd-train-btn"
+        {...size}
+        class={`cd-train-btn ${size.class}`}
+        label={`Train: ${SKILL_NAMES[terrain]}`}
         hint={hint}
         onClick={go}
       >
-        {SKILL_NAMES[terrain]}
+        {big ? "Train" : SKILL_NAMES[terrain]}
+        {big && <TerrainBadge terrain={terrain} size={30} />}
       </Button>
     );
   return (
     <Button
       tone="coral"
-      class="cd-train-btn cd-train-friend"
+      {...size}
+      class={`cd-train-btn cd-train-friend ${size.class}`}
       hint={hint}
       label={`Train ${friend.name}: ${SKILL_NAMES[terrain]}`}
       onClick={go}

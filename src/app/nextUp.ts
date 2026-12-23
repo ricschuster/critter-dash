@@ -4,7 +4,7 @@ import { TERRAINS } from "../core/critters";
 import { CUPS, RACES_PER_CUP } from "../core/cups";
 import { GOLD, type Medal, type RaceRef, refOpen } from "../core/modes";
 import { relayTeam } from "../core/modes/team";
-import { nextSkill } from "../core/nextRace";
+import { nextSkill, readyFor, trainingDue } from "../core/nextRace";
 import {
   activeOwned,
   ceilingFor,
@@ -198,4 +198,47 @@ export function trainTip(
       ? lost
       : TERRAINS.reduce((low, t) => (skill(t) < skill(low) ? t : low));
   return { terrain, friend: leg(terrain) };
+}
+
+/** Too low a place to go on, so that the big button says Retry. */
+export function lostRace({ ref, outcome }: Settlement): boolean {
+  if (ref.mode === "trail" || ref.mode === "relay") return outcome.medal === 0;
+  if (ref.mode === "family") return false;
+  // Only a lost next race asks for practice.
+  return outcome.profile.practice > 0;
+}
+
+/**
+ * After a lost race: whether training is the way on, rather than another try.
+ * It is unless a critter that is ready only just missed, and always when the
+ * race before was lost as well, without a run in between.
+ */
+export function trainFirst(s: Settlement, tip: TrainTip | null): boolean {
+  const { ref, place, before, outcome } = s;
+  if (!tip || ref.mode === "family" || !lostRace(s)) return false;
+  const { profile } = outcome;
+  const pupil = tip.friend ?? activeOwned(profile);
+  if (pupil.stats[tip.terrain] >= ceilingFor(profile)) return false;
+  if (before.practice > 0 && before.warmUps === 0) return true;
+  const final = "race" in ref && ref.race === RACES_PER_CUP - 1;
+  const near = place <= (final ? 1 : 3) + 1;
+  return !near || !readyFor(profile, ref);
+}
+
+/**
+ * The button that pulses. After a lost race it is the way on. Else, in the cups
+ * and on the first day: home for the box if there is one, training while the
+ * critter is not ready, or onward.
+ */
+export function resultsPulse(
+  s: Settlement,
+  tip: TrainTip | null,
+): "home" | "train" | "next" | null {
+  const { mode } = s.ref;
+  const { profile } = s.outcome;
+  if (mode === "family") return null;
+  if (lostRace(s)) return trainFirst(s, tip) ? "train" : "next";
+  if (mode !== "cup" && mode !== "star" && profile.racesRun > 2) return null;
+  if (profile.boxes > 0) return "home";
+  return trainingDue(profile) ? "train" : "next";
 }

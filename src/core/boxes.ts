@@ -1,10 +1,11 @@
 /** Surprise boxes (docs/design/06_prototype.md, "Rewards and economy"). */
 import { COSMETIC_IDS } from "./cosmetics";
-import { GADGETS, type Tier, tierOpenFrom } from "./gadgets";
+import { GADGETS, TIER_INFO, type Tier, tierOpenFrom } from "./gadgets";
 import type { Profile } from "./profile";
 import { cupScale } from "./rewards";
 import { createRng, hashSeed, type Rng } from "./rng";
 import { countBox } from "./tally";
+import type { Gadget } from "./types";
 
 /** Chances of a gadget, then coins; a cosmetic takes the rest. */
 export const BOX_GADGET = 0.6;
@@ -77,12 +78,30 @@ function coinPrize(p: Profile, rng: Rng): BoxOutcome {
   };
 }
 
+/**
+ * What a tier can give. While something new waits there or in the next tier,
+ * never what everybody starts with or a gadget at its top level: a sprout then
+ * turns into a new splash gadget.
+ */
+function drawable(p: Profile, tier: Tier): readonly Gadget[] {
+  const all = GADGETS.filter((g) => g.tier === tier);
+  const isNew = (g: Gadget) => p.gadgets[g.id] === undefined;
+  const good = all.filter((g) => tier !== "sprout" && !isTop(p, g));
+  if (good.some(isNew)) return good;
+  const next = TIERS[TIERS.indexOf(tier) + 1];
+  const better =
+    next && tierOpenFrom[next] <= p.cup
+      ? GADGETS.filter((g) => g.tier === next && isNew(g))
+      : [];
+  if (better.length === 0) return all;
+  return good.length > 0 ? good : better;
+}
+
+const isTop = (p: Profile, { id, tier }: Gadget): boolean =>
+  (p.gadgets[id] ?? 0) >= TIER_INFO[tier].topLevel;
+
 function gadgetPrize(p: Profile, rng: Rng): BoxOutcome {
-  const tier = drawTier(p, rng);
-  const { id } = pick(
-    rng,
-    GADGETS.filter((g) => g.tier === tier),
-  );
+  const { id, tier } = pick(rng, drawable(p, drawTier(p, rng)));
   const rank = TIERS.indexOf(tier);
   const pity = {
     splash: rank >= 1 ? 0 : p.pity.splash + 1,

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { markReachSeen, newInReach, shopReady } from "../../src/app/collect";
 import { firstChoice, gadgetCards } from "../../src/app/gadgetChoice";
-import { homeHint, UPGRADE_HINT } from "../../src/app/hints";
+import { homeHint, markGadgetsSeen, UPGRADE_HINT } from "../../src/app/hints";
 import { raceSpeed, trainingBot, wantsTestPage } from "../../src/app/options";
 import { createRaceRun } from "../../src/app/raceRun";
 import { GameStore } from "../../src/app/store";
@@ -165,9 +165,8 @@ describe("first steps and gadget cards", () => {
     const opened = { ...rich, boxes: 0 };
     expect(homeHint(opened)).toEqual({ go: "gadgets" });
     expect(homeHint({ ...opened, coins: 39 })).toEqual({ go: "race" });
-    expect(homeHint(markHintSeen(opened, UPGRADE_HINT))).toEqual({
-      go: "race",
-    });
+    const looked = markGadgetsSeen(markHintSeen(opened, UPGRADE_HINT));
+    expect(homeHint(looked)).toEqual({ go: "race" });
   });
 
   it("puts the shop badge up once for each thing in reach", () => {

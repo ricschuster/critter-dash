@@ -1,7 +1,7 @@
 /** The next race leads the training (docs/design/10_release_quality.md, S1). */
 import { describe, expect, it } from "vitest";
 import { firstChoice, gadgetCards } from "../../src/app/gadgetChoice";
-import { homeHint, UPGRADE_HINT } from "../../src/app/hints";
+import { homeHint, markGadgetsSeen, UPGRADE_HINT } from "../../src/app/hints";
 import { STARTER_SPECIES, TERRAINS } from "../../src/core/critters";
 import { CUPS, PLAYER_LANE } from "../../src/core/cups";
 import { gadgetAtLevel } from "../../src/core/gadgets";
@@ -140,7 +140,7 @@ describe("a new player who follows the pulses", () => {
     for (let step = 1; step < 40; step++) {
       const { go } = homeHint(p);
       if (go === "box") p = openBox(p, seed * 100 + step).profile;
-      else if (go === "gadgets") p = markHintSeen(p, UPGRADE_HINT);
+      else if (go === "gadgets") p = markGadgetsSeen(markHintSeen(p, UPGRADE_HINT));
       else if (go === "train") {
         const terrain = nextSkill(p);
         const run = createRun(seed * 100 + step, terrain, planRun(p));

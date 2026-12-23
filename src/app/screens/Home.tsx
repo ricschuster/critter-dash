@@ -1,8 +1,10 @@
 import { useState } from "preact/hooks";
+import { markWelcomed } from "../../core/album";
 import { power, TERRAINS } from "../../core/critters";
 import {
   activeOwned,
   ceilingFor,
+  findOwned,
   isChampion,
   toRaceCritter,
 } from "../../core/profile";
@@ -11,6 +13,7 @@ import {
   Button,
   Card,
   CoinPill,
+  Confetti,
   CritterFace,
   Icon,
   StatBar,
@@ -20,6 +23,7 @@ import { shopReady, upgradesReady } from "../collect";
 import { useCritterStage } from "../critterStage";
 import { homeHint, TRAIN_HINT } from "../hints";
 import { hubOpen } from "../history";
+import { NewFriend } from "../NewFriend";
 import { RenameCritter } from "../RenameCritter";
 import type { ScreenProps } from "./index";
 
@@ -29,6 +33,8 @@ export function Home({ store, profile }: ScreenProps<"home">) {
   const { stage, shown, no3d } = useCritterStage(profile, critter);
   const hint = homeHint(profile);
   const [renaming, setRenaming] = useState(false);
+  const { earned, fresh, welcome } = profile.album;
+  const friend = findOwned(profile, welcome[0] ?? "");
   return (
     <div class="cd-screen cd-home">
       <div class={`cd-stage${shown ? " shown" : ""}`} ref={stage} />
@@ -55,7 +61,32 @@ export function Home({ store, profile }: ScreenProps<"home">) {
         />
         <CoinPill coins={profile.coins} />
       </header>
+      {/* It comes with the first sticker, so a new player has one step less. */}
+      {earned.length > 0 && (
+        <Button
+          size="tile"
+          icon="album"
+          class="cd-album-btn"
+          badge={fresh.length}
+          onClick={() => store.go({ id: "album" })}
+        >
+          Album
+        </Button>
+      )}
       <CritterArrows store={store} />
+      {friend && (
+        <>
+          <NewFriend
+            key={friend.speciesId}
+            store={store}
+            friend={friend}
+            onDone={() =>
+              store.update((p) => markWelcomed(p, friend.speciesId))
+            }
+          />
+          <Confetti />
+        </>
+      )}
       {no3d && (
         <Card class="cd-no3d">
           This device cannot draw 3D right now, so there are no pictures or

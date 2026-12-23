@@ -30,7 +30,13 @@ export type IconName =
   | "colour"
   | "settings"
   | "dice"
-  | "flame";
+  | "flame"
+  | "album"
+  | "star"
+  | "medal"
+  | "heart"
+  | "laugh"
+  | "rain";
 
 /** Chunky one-colour shapes in the text colour, except the trophies and box. */
 const SHAPES: Record<IconName, ComponentChildren> = {
@@ -177,6 +183,50 @@ const SHAPES: Record<IconName, ComponentChildren> = {
         d="M12.3 11.5c.4 2.3 3.2 3.3 3.2 6.3a3.5 3.5 0 0 1-7 0c0-2.6 2.3-3.8 3.8-6.3z"
         fill="var(--flame-heart, #ffd84a)"
       />
+    </>
+  ),
+  album: (
+    <>
+      <path
+        fill-rule="evenodd"
+        d="M6 1.5h12.5A2.5 2.5 0 0 1 21 4v16a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 20V4A2.5 2.5 0 0 1 6 1.5zM6 4.2v15.6h1.4V4.2z"
+      />
+      <path
+        d="m14.1 6.6 1.5 3.2 3.4.5-2.5 2.4.6 3.5-3-1.7-3 1.7.6-3.5-2.5-2.4 3.4-.5z"
+        fill="#ffc933"
+      />
+    </>
+  ),
+  star: (
+    <path
+      d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z"
+      stroke="currentColor"
+      stroke-width="1.6"
+      stroke-linejoin="round"
+    />
+  ),
+  medal: (
+    <>
+      <path d="M5.5 1h5l3 7.5h-5zM18.5 1h-5l-3 7.5h5z" opacity=".75" />
+      <path
+        fill-rule="evenodd"
+        d="M12 7a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 3.4 1.4 2.9 3.2.4-2.3 2.2.6 3.2-2.9-1.6-2.9 1.6.6-3.2-2.3-2.2 3.2-.4z"
+      />
+    </>
+  ),
+  heart: (
+    <path d="M12 21.5C5 16 1.8 12.6 1.8 8.300a5.4 5.4 0 0 1 10.2-2.5 5.4 5.4 0 0 1 10.2 2.500c0 4.3-3.2 7.7-10.2 13.200z" />
+  ),
+  laugh: (
+    <path
+      fill-rule="evenodd"
+      d="M12 1.500a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21zM5.6 12.500h12.800a6.4 6.6 0 0 1-12.8 0zM8.3 6.300a1.9 2 0 1 0 0 4 1.9 2 0 0 0 0-4zM15.7 6.300a1.9 2 0 1 0 0 4 1.9 2 0 0 0 0-4z"
+    />
+  ),
+  rain: (
+    <>
+      <path d="M7 14.500a5 5 0 0 1-.6-9.9 6.3 6.3 0 0 1 11.8 1.3 4.4 4.4 0 0 1-.4 8.600z" />
+      <path d="m8 17-1.3 4M12.7 17l-1.3 4M17.4 17l-1.3 4" class="line thin" />
     </>
   ),
   acorn: (

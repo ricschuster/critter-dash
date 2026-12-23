@@ -12,6 +12,7 @@ import {
 } from "../core/modes";
 import type { Profile } from "../core/profile";
 import { racerFor, simulateRace } from "../core/simulation";
+import { countRace } from "../core/tally";
 import type { RaceResult } from "../core/types";
 import { biggestLoss, raceWhy } from "../core/why";
 import { FAMILY_COLOURS } from "../view/family";
@@ -121,11 +122,18 @@ export function createRaceRun(
           coins: coins[before.id] ?? 0,
         };
         settled = { ref, result, place, before, outcome, family: shared };
-        store.updateAll(() => paid.profiles);
+        const laneOf = (id: string) =>
+          family.find((r) => r.profileId === id)?.lane;
+        store.updateAll(() =>
+          paid.profiles.map((p) => {
+            const lane = laneOf(p.id);
+            return lane === undefined ? p : countRace(p, result, lane);
+          }),
+        );
         return settled;
       }
       settled = { ref, result, place, before, outcome, family: shared };
-      store.update(() => outcome.profile);
+      store.update(() => countRace(outcome.profile, result, PLAYER_LANE));
       return settled;
     },
     forfeit() {

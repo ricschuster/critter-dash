@@ -1,11 +1,17 @@
 import { useState } from "preact/hooks";
 import { CUPS, RACES_PER_CUP } from "../../core/cups";
 import {
+  modeOpen,
+  type RaceRef,
+  refOpen,
+  STAR_CUPS,
+  starWon,
+} from "../../core/modes";
+import {
   activeOwned,
   cupUnlocked,
   cupWon,
   type Profile,
-  raceUnlocked,
   toRaceCritter,
 } from "../../core/profile";
 import {
@@ -13,6 +19,7 @@ import {
   Card,
   CritterFace,
   Icon,
+  Star,
   TerrainBadge,
   TopBar,
 } from "../../ui/kit";
@@ -57,18 +64,29 @@ function pathThrough(spots: readonly Spot[]): string {
 }
 
 export function CupMap({ store, screen, profile }: ScreenProps<"cups">) {
-  const [index, setIndex] = useState(screen.cup ?? profile.cup);
+  /** The Star Cups: the same map, with a star to win at its end. */
+  const star = screen.star === true;
+  const [index, setIndex] = useState(
+    () => screen.cup ?? (star ? firstWithoutStar(profile) : profile.cup),
+  );
   const wide = useWide();
-  const cup = CUPS[index];
+  const cup = (star ? STAR_CUPS : CUPS)[index];
   if (!cup) return null;
-  const open = cupUnlocked(profile, index);
-  const done = profile.steps[index] ?? 0;
+  const open = star
+    ? modeOpen(profile, "star", 1).open
+    : cupUnlocked(profile, index);
+  const done = (star ? profile.modes.stars : profile.steps)[index] ?? 0;
+  const refAt = (race: number): RaceRef => ({
+    mode: star ? "star" : "cup",
+    cup: index,
+    race,
+  });
   const spots = wide ? WIDE : TALL;
   const me = toRaceCritter(profile, activeOwned(profile));
   const place = ([x, y]: Spot) => ({ left: `${x}%`, top: `${y}%` });
   return (
     <div
-      class={`cd-screen cd-map${open ? "" : " shut"}`}
+      class={`cd-screen cd-map${star ? " star" : ""}${open ? "" : " shut"}`}
       style={themeVars(cup.theme)}
       data-theme={cup.theme}
     >
@@ -82,13 +100,20 @@ export function CupMap({ store, screen, profile }: ScreenProps<"cups">) {
           onClick={() => setIndex(index - 1)}
         />
         <Card class="cd-cup-name">
-          <h1>{cup.name}</h1>
+          <h1>
+            {star && <Star on size={26} />}
+            {cup.name}
+          </h1>
           <span>
             {!open
               ? "Win the cup before"
-              : done === RACES_PER_CUP
-                ? "Won! Race again"
-                : `Skills up to ${cup.ceiling}`}
+              : star
+                ? done === RACES_PER_CUP
+                  ? "The star is yours!"
+                  : "Last race wins the star"
+                : done === RACES_PER_CUP
+                  ? "Won! Race again"
+                  : `Skills up to ${cup.ceiling}`}
           </span>
           <TrophyRow profile={profile} at={index} />
         </Card>
@@ -135,13 +160,8 @@ export function CupMap({ store, screen, profile }: ScreenProps<"cups">) {
                 type="button"
                 aria-label={`Race ${i + 1}: ${race.track.name}`}
                 data-sound="select"
-                disabled={!raceUnlocked(profile, index, i)}
-                onClick={() =>
-                  store.go({
-                    id: "setup",
-                    ref: { mode: "cup", cup: index, race: i },
-                  })
-                }
+                disabled={!refOpen(profile, refAt(i))}
+                onClick={() => store.go({ id: "setup", ref: refAt(i) })}
               >
                 {won ? (
                   <Icon name="tick" size={32} />
@@ -162,7 +182,9 @@ export function CupMap({ store, screen, profile }: ScreenProps<"cups">) {
         })}
         <div class="cd-prize" style={place(spots[RACES_PER_CUP] as Spot)}>
           <span class="cd-prize-ring">
-            {cup.prizeSpecies ? (
+            {star ? (
+              <Star on={done === RACES_PER_CUP} size={72} />
+            ) : cup.prizeSpecies ? (
               <CritterFace speciesId={cup.prizeSpecies} />
             ) : (
               <Icon name="acorn" size={64} />
@@ -179,7 +201,18 @@ export function CupMap({ store, screen, profile }: ScreenProps<"cups">) {
   );
 }
 
-/** One trophy for each cup: gold when won, a shadow until then. */
+/** The Star Cup to open the map at. */
+function firstWithoutStar(p: Profile): number {
+  return Math.max(
+    0,
+    CUPS.findIndex((_, i) => !starWon(p, i)),
+  );
+}
+
+/**
+ * One trophy for each cup: gold when won, a shadow until then. A Star Cup puts
+ * a star on it.
+ */
 function TrophyRow({ profile, at }: { profile: Profile; at: number }) {
   const won = CUPS.filter((_, i) => cupWon(profile, i)).length;
   return (
@@ -190,6 +223,11 @@ function TrophyRow({ profile, at }: { profile: Profile; at: number }) {
           class={`${cupWon(profile, i) ? "won" : ""}${i === at ? " on" : ""}`}
         >
           <Icon name={c.prizeSpecies ? "trophy" : "acorn"} size={20} />
+          {starWon(profile, i) && (
+            <span class="cd-trophy-star">
+              <Star on size={15} />
+            </span>
+          )}
         </i>
       ))}
     </div>

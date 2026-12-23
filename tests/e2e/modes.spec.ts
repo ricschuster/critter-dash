@@ -142,7 +142,10 @@ test("the race menu is readable on a sideways phone", async ({ page }) => {
     run: [3, 2, 1, 0, 0, 0] as (0 | 3)[],
   };
   await page.setViewportSize({ width: 640, height: 360 });
-  await start(page, [mia({ trails, bestStreak: 128, familyWins: 999 }), ben()]);
+  const p = mia({ trails, bestStreak: 128, familyWins: 999 });
+  // Such a streak has long brought the cougar.
+  p.critters.push(newCritter("cougar", 30));
+  await start(page, [p, ben()]);
   await button(page, "Race").click();
   await onScreen(page, "races");
   await expect(page.locator(".cd-modes .cd-new-mark").nth(3)).toBeVisible();

@@ -17,6 +17,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { isCalm } from "./calm";
+import { isCovered } from "./covered";
 import {
   type CritterModel,
   createCritterModel,
@@ -306,6 +307,11 @@ export function createPodiumScene(
   let nextConfetti = 0;
   let onDrawn = options.onDrawn;
   renderer.setAnimationLoop((now: number) => {
+    // A new friend has the screen: no need to draw behind it.
+    if (isCovered() && !onDrawn) {
+      last = now;
+      return;
+    }
     quality.frame(now);
     const dt = last < 0 ? 0 : Math.min((now - last) / 1000, 0.1);
     last = now;

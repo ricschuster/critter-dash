@@ -13,7 +13,6 @@ import {
   Button,
   Card,
   CoinPill,
-  Confetti,
   CritterFace,
   Icon,
   StatBar,
@@ -27,15 +26,31 @@ import { NewFriend } from "../NewFriend";
 import { RenameCritter } from "../RenameCritter";
 import type { ScreenProps } from "./index";
 
-export function Home({ store, profile }: ScreenProps<"home">) {
+/** Home, or first the friend who has come and was not welcomed yet. */
+export function Home(p: ScreenProps<"home">) {
+  const { store, profile } = p;
+  const friend = findOwned(profile, profile.album.welcome[0] ?? "");
+  if (!friend) return <HomeMenu {...p} />;
+  return (
+    <div class="cd-screen">
+      <NewFriend
+        key={friend.speciesId}
+        store={store}
+        friend={friend}
+        onDone={() => store.update((q) => markWelcomed(q, friend.speciesId))}
+      />
+    </div>
+  );
+}
+
+function HomeMenu({ store, profile }: ScreenProps<"home">) {
   const owned = activeOwned(profile);
   const critter = toRaceCritter(profile, owned);
   const { stage, shown, no3d } = useCritterStage(profile, critter);
   const hint = homeHint(profile);
   const tiles = homeTiles(profile);
   const [renaming, setRenaming] = useState(false);
-  const { earned, fresh, welcome } = profile.album;
-  const friend = findOwned(profile, welcome[0] ?? "");
+  const { earned, fresh } = profile.album;
   return (
     <div class="cd-screen cd-home">
       <div class={`cd-stage${shown ? " shown" : ""}`} ref={stage} />
@@ -75,19 +90,6 @@ export function Home({ store, profile }: ScreenProps<"home">) {
         </Button>
       )}
       <CritterArrows store={store} />
-      {friend && (
-        <>
-          <NewFriend
-            key={friend.speciesId}
-            store={store}
-            friend={friend}
-            onDone={() =>
-              store.update((p) => markWelcomed(p, friend.speciesId))
-            }
-          />
-          <Confetti />
-        </>
-      )}
       {no3d && (
         <Card class="cd-no3d">
           This device cannot draw 3D right now, so there are no pictures or

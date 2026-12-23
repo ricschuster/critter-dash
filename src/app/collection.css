@@ -1,0 +1,1026 @@
+/* The collection: the friends page, one friend large, the moment a friend is
+   won, and the sticker book. */
+
+.cd-album {
+  --sky-top: #7a5bd0;
+  --sky-mid: #a98be8;
+  --sky-low: #e4d8fb;
+}
+.cd-app .cd-album.friends {
+  --sky-top: #f2689f;
+  --sky-mid: #ff9dbf;
+  --sky-low: #ffe3ec;
+}
+.cd-album-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 100%;
+  max-width: 700px;
+  margin: 0 auto;
+}
+.cd-album-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 9px;
+}
+.cd-album-halves {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.cd-app .cd-album-halves button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 3px 6px 6px;
+  border-radius: 18px;
+  background: rgba(255, 250, 240, 0.45);
+  color: #fff;
+  font-weight: 900;
+  font-size: 17px;
+  text-shadow: 0 1px 2px rgba(60, 25, 70, 0.55);
+}
+.cd-app .cd-album-halves button.on {
+  background: var(--cream);
+  box-shadow:
+    inset 0 -4px 0 var(--edge),
+    0 3px 6px rgba(40, 25, 60, 0.2);
+  color: var(--ink);
+  text-shadow: none;
+}
+.cd-album-halves .on .cd-icon {
+  color: #f2568f;
+}
+.stickers .cd-album-halves .on .cd-icon {
+  color: var(--purple-edge);
+}
+
+/* A shadow of someone to win: dark, on their own colour. */
+.cd-shadow {
+  border-radius: 50%;
+  background: radial-gradient(
+    #fffbe9 25%,
+    color-mix(in srgb, var(--fur) 55%, #fff) 72%
+  );
+}
+.cd-shadow .cd-pic img {
+  filter: brightness(0) invert(17%) sepia(28%) saturate(1500%)
+    hue-rotate(222deg);
+  opacity: 0.82;
+}
+.cd-shadow .cd-pic {
+  position: relative;
+}
+.cd-shadow .cd-pic::after {
+  content: "?";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 8%;
+  color: #ffe45c;
+  font-weight: 900;
+  font-size: var(--ask, 30px);
+}
+.cd-friend-bar {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 17px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #e0d2b6;
+}
+.cd-friend-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 9px;
+  background: linear-gradient(to bottom, #8ee07c, #55c45b);
+}
+.cd-friend-bar small {
+  position: absolute;
+  inset: 0;
+  font-weight: 900;
+  font-size: 13px;
+  line-height: 17px;
+  text-align: center;
+}
+
+/* Who comes next */
+.cd-app .cd-next-friend {
+  --ask: 26px;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 11px;
+  min-height: 68px;
+  padding: 6px 12px 10px 8px;
+  border-radius: 24px;
+  background: linear-gradient(to bottom, #fffdf0, #ffeaa0);
+  box-shadow:
+    inset 0 -5px 0 #f0bf3d,
+    0 3px 8px rgba(60, 25, 70, 0.22);
+  text-align: left;
+}
+.cd-app .cd-next-friend:active {
+  transform: translateY(2px);
+}
+.cd-next-friend > .cd-shadow {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  padding: 3px;
+}
+.cd-next-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 18px;
+}
+.cd-next-way {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.cd-next-way > .cd-icon {
+  color: var(--purple-edge);
+}
+.cd-next-way .cd-friend-bar {
+  flex: 1;
+}
+
+/* The page of friends */
+.cd-friends-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cd-friends {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(111px, 1fr);
+  gap: 9px;
+  margin: 0 -5px;
+  padding: 4px 5px 8px;
+}
+.cd-app .cd-friend-tile {
+  --ask: 36px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 0;
+  padding: 5px 6px 9px;
+  border-radius: 22px;
+  background: rgba(255, 250, 240, 0.62);
+  font-size: 13px;
+}
+.cd-app .cd-friend-tile.won {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--fur) 38%, #fff),
+    #fffaf0 78%
+  );
+  box-shadow:
+    inset 0 -5px 0 color-mix(in srgb, var(--fur) 55%, #fff),
+    0 3px 7px rgba(60, 25, 70, 0.22);
+}
+.cd-app .cd-friend-tile:active {
+  transform: translateY(2px) scale(0.98);
+}
+.cd-friend-face {
+  container-type: size;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  max-height: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cd-friend-face > span {
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+}
+.cd-friend-tile > b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 18px;
+}
+.cd-friend-way {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.cd-friend-way .cd-icon {
+  color: var(--purple-edge);
+}
+.cd-friend-tile > .cd-icon {
+  color: var(--ink-soft);
+}
+.cd-friend-tile > .cd-friend-bar {
+  width: 86%;
+}
+.cd-friend-racer {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: flex;
+  padding: 5px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--green);
+  color: #fff;
+}
+.cd-missing-pic {
+  --ask: 84px;
+  width: 186px;
+  height: 186px;
+  padding: 12px;
+}
+.cd-missing > p {
+  margin: 0;
+  font-size: 19px;
+}
+.cd-missing .cd-friend-bar,
+.cd-prize-sheet .cd-slot-bar {
+  flex: none;
+  width: 80%;
+  height: 26px;
+  border-radius: 13px;
+}
+.cd-missing .cd-friend-bar i {
+  border-radius: 13px;
+}
+.cd-missing .cd-friend-bar small,
+.cd-prize-sheet .cd-slot-bar small {
+  font-size: 18px;
+  line-height: 26px;
+}
+.cd-app .cd-missing-later {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+  color: var(--ink-soft);
+}
+
+/* One friend */
+.cd-friend > .cd-arrows {
+  top: 27%;
+}
+.cd-friend-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 520px;
+  margin: auto auto 0;
+}
+.cd-friend-card .cd-critter-head {
+  margin-bottom: -2px;
+}
+.cd-friend-hats {
+  display: flex;
+  gap: 8px;
+  margin: 0 -14px;
+  padding: 4px 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.cd-app .cd-hat {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 54px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--cream-low);
+  color: var(--ink-soft);
+}
+.cd-app .cd-hat.on {
+  background: #fff0b8;
+  box-shadow: 0 0 0 3px var(--yellow);
+}
+.cd-app .cd-more-hats {
+  flex: none;
+  min-height: 54px;
+  padding-inline: 14px;
+}
+.cd-more-hats .cd-btn-text {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.cd-friend-flat {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  width: 34vh;
+  height: 34vh;
+  translate: -50% 0;
+}
+
+/* A new friend */
+.cd-modal.cd-win {
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: var(--safe-t) var(--safe-r) calc(var(--safe-b) + 6px) var(--safe-l);
+  overflow: hidden;
+  background: linear-gradient(to bottom, #2f9bf0, #7fd0fb 45%, #8edb55 60%);
+}
+.cd-win .cd-win-title {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--safe-t) + 4vh);
+  left: 0;
+  right: 0;
+  margin: 0;
+  color: #fff;
+  font-size: clamp(36px, 11vw, 76px);
+  text-align: center;
+  -webkit-text-stroke: 9px #3b2f4a;
+  paint-order: stroke fill;
+  text-shadow: 0 5px 0 rgba(45, 30, 70, 0.55);
+  pointer-events: none;
+  animation: cd-headline 0.6s backwards;
+}
+.cd-app .cd-win-skip {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 0;
+  background: none;
+}
+.cd-win-flat {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  width: 40vh;
+  height: 40vh;
+  max-width: 80vw;
+  max-height: 80vw;
+  translate: -50% 0;
+}
+.cd-win > .cd-modal-card {
+  z-index: 3;
+  width: min(400px, 100%);
+  padding: 13px 18px 18px;
+  animation: cd-win-up 0.45s cubic-bezier(0.25, 1.4, 0.5, 1);
+}
+.cd-win:not(.named) > .cd-modal-card {
+  visibility: hidden;
+  animation: none;
+}
+@keyframes cd-win-up {
+  from {
+    transform: translateY(60vh);
+  }
+}
+.cd-win-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.cd-win-card form {
+  width: 100%;
+}
+.cd-win-card input {
+  width: 100%;
+  height: 56px;
+  padding: 0 16px;
+  border: 3px solid var(--yellow);
+  border-radius: 18px;
+  outline: 0;
+  background: #fff;
+  font: 800 24px var(--font);
+  color: var(--ink);
+  text-align: center;
+}
+.cd-win-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  min-height: 56px;
+}
+.cd-win-card .cd-win-name h2 {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 40px;
+}
+.cd-modal-card .cd-win-card > p {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: -6px 0 4px;
+  font-size: 19px;
+}
+.cd-win-strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.cd-win-strong > .cd-icon {
+  color: #f5a800;
+}
+.cd-app .cd-win-card > .cd-btn {
+  width: 100%;
+}
+
+/* The sticker book */
+.cd-app .p-racing {
+  --page: var(--coral);
+}
+.cd-app .p-training {
+  --page: var(--blue);
+}
+.cd-app .p-collecting {
+  --page: var(--purple);
+}
+.cd-app .p-friends {
+  --page: #f2689f;
+}
+.cd-app .p-silly {
+  --page: #f39a12;
+}
+.cd-album-book {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cd-album-tabs {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  margin: 0 10px;
+}
+.cd-app .cd-album-tabs button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 48px;
+  padding: 4px 2px 6px;
+  border-radius: 16px 16px 0 0;
+  background: rgba(255, 250, 240, 0.8);
+  color: var(--page);
+  font-weight: 900;
+  font-size: 17px;
+}
+.cd-album-tabs button > span:not(.cd-badge) {
+  color: var(--ink);
+}
+.cd-app .cd-album-tabs button.on {
+  background: var(--page);
+  color: #fff;
+}
+.cd-album-tabs button.on > span:not(.cd-badge) {
+  color: #fff;
+}
+.cd-album-page {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 6px;
+  border-radius: 24px;
+  background: var(--page);
+}
+.cd-album-slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 5px;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cd-slot {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 18px;
+  background: #fffaf0;
+}
+.cd-slot.have {
+  background: #fff3cf;
+}
+.cd-app .cd-slot > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 2px 3px 5px;
+  border-radius: 18px;
+  background: none;
+}
+.cd-app .cd-slot > button:active .cd-slot-pic {
+  transform: scale(0.94);
+}
+/* As large as its place allows, whatever the shape of the screen. */
+.cd-slot-pic {
+  position: relative;
+  container-type: size;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cd-slot-pic .cd-sticker {
+  --sticker: min(100cqw, 100cqh);
+}
+.cd-slot-pic > .cd-sticker {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+.cd-peel {
+  position: relative;
+  display: block;
+}
+.cd-slot-bar {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 88%;
+  height: 17px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #e9dcc4;
+}
+.cd-slot-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #8fdc8f;
+}
+.cd-slot-bar small {
+  position: absolute;
+  inset: 0;
+  font-weight: 900;
+  font-size: 13px;
+  line-height: 17px;
+  text-align: center;
+}
+.cd-slot .cd-new-mark {
+  top: -3px;
+  right: -2px;
+  padding: 1px 8px 2px;
+  border-width: 2px;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+/* A new sticker comes half off its sheet, is laid down and pressed. */
+.cd-slot.stuck {
+  z-index: 2;
+}
+.cd-slot.stuck .cd-new-mark {
+  animation: cd-pop 0.4s 0.85s backwards;
+}
+.cd-slot.stuck .cd-peel {
+  animation: cd-lay 0.95s both;
+}
+.cd-slot.stuck .cd-peel .cd-sticker {
+  animation: cd-unroll 0.95s both;
+}
+.cd-slot.stuck .cd-peel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 5px solid #fff;
+  border-radius: 50%;
+  animation: cd-pressed 0.45s 0.62s both;
+}
+@keyframes cd-lay {
+  0% {
+    opacity: 0;
+    transform: translate(-6%, 90%) scale(1.75) rotate(-20deg);
+  }
+  28% {
+    opacity: 1;
+    transform: translate(-5%, -16%) scale(1.5) rotate(-9deg);
+    animation-timing-function: ease-in-out;
+  }
+  44% {
+    transform: translate(-3%, -12%) scale(1.36) rotate(-6deg);
+  }
+  67% {
+    transform: scale(1.04);
+  }
+  75% {
+    transform: scale(0.88);
+  }
+  88% {
+    transform: scale(1.06);
+  }
+}
+@keyframes cd-unroll {
+  0%,
+  38% {
+    clip-path: inset(-12% 42% -12% -12%);
+  }
+  67%,
+  100% {
+    clip-path: inset(-12% -12% -12% -12%);
+  }
+}
+/* The white back of the part still rolled up. */
+.cd-curl {
+  position: absolute;
+  top: 1%;
+  left: 47%;
+  width: 24%;
+  height: 98%;
+  border-radius: 50%;
+  background: linear-gradient(90deg, #b9b0cc, #fff 35%, #f4f0fa 60%, #cfc6de);
+  box-shadow: 3px 4px 6px rgba(40, 25, 60, 0.35);
+  opacity: 0;
+  animation: cd-curl 0.95s both;
+}
+@keyframes cd-curl {
+  0%,
+  38% {
+    left: 47%;
+    opacity: 1;
+    transform: scale(1);
+  }
+  62% {
+    left: 86%;
+    opacity: 1;
+    transform: scale(0.45, 0.42);
+  }
+  67%,
+  100% {
+    left: 95%;
+    opacity: 0;
+    transform: scale(0.1, 0.2);
+  }
+}
+@keyframes cd-pressed {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+
+/* The prize in the middle of the page */
+.cd-app .cd-slot.prize {
+  background: repeating-conic-gradient(
+    from 0deg,
+    #ffe48a 0 15deg,
+    #ffd659 15deg 30deg
+  );
+  box-shadow:
+    inset 0 0 0 4px #fff,
+    0 2px 6px rgba(60, 25, 70, 0.25);
+}
+.cd-slot.prize .cd-slot-pic > .cd-pic {
+  width: min(88cqw, 88cqh);
+  height: min(88cqw, 88cqh);
+  filter: drop-shadow(0 3px 2px rgba(90, 50, 0, 0.35));
+}
+.cd-slot.prize:not(.won) .cd-slot-pic > .cd-pic {
+  opacity: 0.78;
+}
+.cd-prize-count {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 3px;
+  padding: 1px 10px 2px;
+  border-radius: 11px;
+  background: #fff;
+  font-weight: 900;
+  font-size: 15px;
+}
+.won .cd-prize-count {
+  background: var(--green);
+  color: #fff;
+}
+.cd-slot.prize.party {
+  z-index: 3;
+  animation: cd-prize-won 1.1s 0.1s both;
+}
+@keyframes cd-prize-won {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.5) rotate(-7deg);
+  }
+  50% {
+    transform: scale(1.4) rotate(7deg);
+  }
+  70% {
+    transform: scale(1.45) rotate(-3deg);
+  }
+}
+.cd-full-page {
+  position: absolute;
+  z-index: 4;
+  top: 9%;
+  left: 0;
+  right: 0;
+  color: #ffe45c;
+  font-size: clamp(40px, 12vw, 70px);
+  text-align: center;
+  -webkit-text-stroke: 10px #3b2f4a;
+  paint-order: stroke fill;
+  pointer-events: none;
+  animation: cd-headline 0.6s backwards;
+}
+.cd-sticker-sheet {
+  --sticker: 204px;
+}
+.cd-sticker-sheet .cd-slot-way {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+}
+.cd-sticker-sheet .cd-slot-bar {
+  width: 56%;
+  height: 26px;
+  border-radius: 13px;
+}
+.cd-sticker-sheet .cd-slot-bar small {
+  font-size: 18px;
+  line-height: 26px;
+}
+.cd-slot-coins {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 900;
+  font-size: 22px;
+}
+.cd-slot-done {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--green-edge);
+  font-weight: 900;
+  font-size: 22px;
+}
+.cd-prize-sheet {
+  --tier: var(--yellow);
+}
+.cd-prize-sheet > p {
+  margin: 0;
+}
+
+/* Skill trails and relays: the track in its world, and the medal on it. */
+.cd-medal-track {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 16px 16px 10px 10px;
+  background: linear-gradient(
+    to bottom,
+    var(--sky-top),
+    var(--sky-mid) 45%,
+    var(--sky-low) 70%,
+    var(--earth-a) 70%
+  );
+}
+.cd-medal-track .cd-strip {
+  height: 100%;
+  border-radius: 0;
+  background: none;
+}
+.cd-medal-shut {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cd-medal-name {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 44px 0 5px;
+  font-size: 15px;
+  line-height: 1.1;
+  text-align: left;
+}
+.shut .cd-medal-name {
+  min-height: 24px;
+  padding-right: 5px;
+  text-align: center;
+}
+.cd-medal-name small {
+  color: var(--ink-soft);
+}
+.cd-medal-name .cd-medal-spot {
+  position: absolute;
+  right: 0;
+  bottom: -3px;
+}
+.cd-medal-race .cd-medal-name .cd-medal {
+  width: 46px;
+  height: 46px;
+}
+.cd-app .cd-medal-race {
+  justify-content: stretch;
+  padding: 5px 5px 9px;
+  background: #fffaf0;
+}
+.cd-medal-race.shut .cd-medal-track {
+  filter: grayscale(0.75);
+  opacity: 0.55;
+}
+
+/* A skill at the very top */
+.cd-stat.top .cd-stat-fill {
+  background: linear-gradient(to bottom, #ffe57a, #ffb81f);
+}
+.cd-stat.top b {
+  color: #c77700;
+}
+
+/* Beside and under the Album button, never on it. */
+.cd-home > .cd-no3d {
+  margin-top: 74px;
+}
+
+@media (orientation: portrait) and (max-height: 700px) {
+  .cd-app .cd-next-friend {
+    min-height: 60px;
+    padding-block: 3px 8px;
+  }
+  .cd-next-friend > .cd-shadow {
+    width: 48px;
+    height: 48px;
+  }
+  .cd-friends {
+    grid-auto-rows: minmax(116px, 1fr);
+  }
+  .cd-friend-card {
+    gap: 7px;
+    padding-block: 10px 13px;
+  }
+  .cd-app .cd-choose {
+    min-height: 56px;
+  }
+}
+@media (orientation: landscape) {
+  .cd-album-body {
+    flex-direction: row;
+    max-width: 1100px;
+    gap: 12px;
+  }
+  .cd-album-side {
+    width: 188px;
+  }
+  .cd-album-halves {
+    grid-template-columns: 1fr;
+  }
+  .cd-app .cd-album-halves button {
+    justify-content: flex-start;
+    padding-inline: 14px;
+  }
+  .cd-album-halves b {
+    margin-left: auto;
+  }
+  .cd-app .cd-next-friend {
+    --ask: 40px;
+    flex-direction: column;
+    gap: 5px;
+    padding: 8px 12px 12px;
+    text-align: center;
+  }
+  .cd-next-friend > .cd-shadow {
+    width: 84px;
+    height: 84px;
+  }
+  .cd-next-words {
+    flex: none;
+    width: 100%;
+  }
+  .cd-next-friend > .cd-icon {
+    display: none;
+  }
+  .cd-friends {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .cd-album-slots {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .cd-slot.prize {
+    grid-area: 1 / 5 / span 2 / span 1;
+  }
+  .cd-friend > .cd-arrows {
+    top: 56%;
+    right: calc(47% + 20px);
+  }
+  .cd-friend-card {
+    width: 47%;
+    max-width: 480px;
+    margin: auto 0 0 auto;
+  }
+  .cd-friend-flat,
+  .cd-win-flat {
+    top: 24%;
+    left: 28%;
+    width: 54vh;
+    height: 54vh;
+  }
+  .cd-modal.cd-win {
+    align-items: flex-end;
+    justify-content: center;
+    padding-right: max(4vw, var(--safe-r));
+  }
+  .cd-win .cd-win-title {
+    top: calc(var(--safe-t) + 1vh);
+    font-size: clamp(34px, 11vh, 72px);
+  }
+  .cd-win > .cd-modal-card {
+    width: min(360px, 42vw);
+    margin-top: 40px;
+  }
+  .cd-home > .cd-no3d {
+    align-self: flex-start;
+    max-width: 38%;
+    margin: 0 0 0 80px;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .cd-next-friend > .cd-shadow {
+    width: 62px;
+    height: 62px;
+  }
+  .cd-friends {
+    grid-auto-rows: minmax(118px, 1fr);
+  }
+  .cd-friend-card {
+    gap: 7px;
+    padding-block: 9px 12px;
+  }
+  .cd-modal-card:has(.cd-missing, .cd-sticker-sheet, .cd-prize-sheet) {
+    width: min(560px, 100%);
+  }
+  .cd-sheet.cd-missing > .cd-missing-pic {
+    grid-area: 1 / 1 / span 4;
+    width: 170px;
+    height: 170px;
+  }
+  .cd-sheet.cd-sticker-sheet > .cd-sticker {
+    grid-area: 1 / 1 / span 2;
+  }
+  .cd-sheet.cd-prize-sheet > .cd-sheet-pic {
+    grid-area: 1 / 1 / span 3;
+  }
+}
+/* Laid without moving */
+html.calm .cd-app .cd-curl,
+html.calm .cd-app .cd-peel::after {
+  display: none;
+}

@@ -51,7 +51,7 @@ export const TOP_EXTRA = 1.5;
 /** Metres of path ahead the height and zoom plan looks at. */
 export const LOOK_AHEAD = 6;
 /** Share of the distance the aim sits toward the camera (critter above middle). */
-export const AIM_SHIFT = 0.1;
+export const AIM_SHIFT = 0.02;
 
 /**
  * How far the camera and its aim slide from your critter's lane toward the
@@ -61,6 +61,14 @@ export const MIDDLE_SHARE = 1;
 /** A screen narrower than this (width over height) also pulls back a little. */
 export const NARROW_ASPECT = 0.75;
 export const NARROW_PULL = 1.1;
+/**
+ * Once the field is off the line the camera moves in to this share of its
+ * distance. At the start it stays back, where all six are side by side.
+ */
+export const CLOSER = 0.72;
+/** Race seconds from which it moves in, and how slowly (seconds). */
+export const CLOSER_FROM = 1.5;
+const CLOSER_TAU = 0.9;
 /** Metres the blend from the start shot draws back halfway (see blendCameras). */
 export const BLEND_PULL = 2.5;
 
@@ -231,10 +239,13 @@ export function poseFor(head: Vec, s: Shot): CameraPose {
 export const COMPANY_IN = 12;
 export const COMPANY_OUT = 14;
 /** Most the camera backs off for a rival, as a share of its distance. */
-export const COMPANY_PULL = 0.45;
+export const COMPANY_PULL = 0.8;
 /** Most the picture's middle moves toward the rival (metres). */
 const COMPANY_SLIDE = 5;
-const COMPANY_TAU = 0.8;
+const COMPANY_TAU = 0.55;
+/** On a wall the picture's middle is this much higher, so that its top shows. */
+const WALL_LIFT = 1.6;
+const WALL_TAU = 0.6;
 /** Where in the picture both have to be, from the middle to the edge. */
 const FRAME = { x: 0.8, top: 0.68, bottom: 0.6 };
 
@@ -324,6 +335,8 @@ export function createRaceCamera(
   getFocus: () => Focus,
   /** The nearest rival, whom the camera backs off for. */
   getRival: () => Focus | null = () => null,
+  /** How far it is pushed in for a big moment, as a share of its distance. */
+  getPush: () => number = () => 0,
 ): RaceCamera {
   const camera = new PerspectiveCamera(RACE_VFOV, 1, 0.1, 500);
   const surfaceAt = surfaceTable(path.points);
@@ -334,6 +347,8 @@ export function createRaceCamera(
   let y = 0;
   let company = ALONE;
   let near = false;
+  let closer = 1;
+  let lift = 0;
 
   const ease = (from: number, to: number, dt: number, tau: number) =>
     from + (to - from) * (1 - Math.exp(-dt / tau));
@@ -344,10 +359,12 @@ export function createRaceCamera(
     reset() {
       first = true;
     },
-    update(_time, dt) {
+    update(time, dt) {
       const f = getFocus();
       const plan = planShot(path, f.dist, CAMERA_SIDE);
       if (camera.aspect < NARROW_ASPECT) plan.distance *= NARROW_PULL;
+      const wantCloser = time < CLOSER_FROM ? 1 : CLOSER;
+      closer = first ? wantCloser : ease(closer, wantCloser, dt, CLOSER_TAU);
       const wantPitch = planPitch(path, f.dist, f.x, plan, surfaceAt);
       if (first) {
         dist = plan.distance;
@@ -365,8 +382,14 @@ export function createRaceCamera(
         );
         y = ease(y, f.y, dt, HEIGHT_TAU);
       }
+      const wantLift = path.pointAt(f.dist).phase === "climbUp" ? WALL_LIFT : 0;
+      lift = first ? wantLift : ease(lift, wantLift, dt, WALL_TAU);
       // The track's middle is at x = 0.
-      const head = { x: f.x * (1 - MIDDLE_SHARE), y: y + CRITTER_MID, z: f.z };
+      const head = {
+        x: f.x * (1 - MIDDLE_SHARE),
+        y: y + lift + CRITTER_MID,
+        z: f.z,
+      };
       const rival = getRival();
       const away = rival ? Math.abs(rival.dist - f.dist) : 1e9;
       near = away <= (near ? COMPANY_OUT : COMPANY_IN);
@@ -376,7 +399,7 @@ export function createRaceCamera(
               head,
               { x: f.x, y: f.y + CRITTER_MID, z: f.z },
               { x: rival.x, y: rival.y + CRITTER_MID, z: rival.z },
-              { distance: dist, yaw, pitch },
+              { distance: dist * closer, yaw, pitch },
               camera.aspect,
               surfaceAt,
             )
@@ -385,7 +408,7 @@ export function createRaceCamera(
         first ? want[key] : ease(company[key], want[key], dt, COMPANY_TAU);
       company = { pull: toward("pull"), y: toward("y"), z: toward("z") };
       first = false;
-      const distance = dist * (1 + company.pull);
+      const distance = dist * closer * (1 + company.pull) * (1 - getPush());
       director.distance = distance;
       const pose = poseFor(
         { x: head.x, y: head.y + company.y, z: head.z + company.z },

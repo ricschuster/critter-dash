@@ -82,7 +82,7 @@ export interface TrackWorld {
   readonly bottom: number;
   /** Cloud spots under the glide gaps, for the environment. */
   readonly gapClouds: readonly CloudSpot[];
-  update(dt: number): void;
+  update(dt: number, excited?: number): void;
   dispose(): void;
 }
 
@@ -1080,6 +1080,8 @@ export function createTrackMeshes(
     );
   });
   let time = 0;
+  /** 1 while the crowd goes wild: they jump much higher. */
+  let glee = 0;
   const hop = () => {
     if (!flock) return;
     birds.forEach((b, i) => {
@@ -1087,7 +1089,7 @@ export function createTrackMeshes(
       const squash = 1 - 0.1 * (1 - s);
       q.setFromEuler(e.set(0, b.turn + Math.sin(time * 1.3 + i) * 0.25, 0));
       m.compose(
-        v.set(b.x, b.y + s * 0.3, b.z),
+        v.set(b.x, b.y + s * (0.3 + 0.7 * glee), b.z),
         q,
         sc.set(b.size / squash, b.size * squash, b.size / squash),
       );
@@ -1101,8 +1103,9 @@ export function createTrackMeshes(
     group,
     bottom,
     gapClouds,
-    update(dt) {
+    update(dt, excited = 0) {
       time += dt;
+      glee = excited;
       if (waterTime) waterTime.value = time;
       hop();
     },

@@ -32,7 +32,12 @@ export type Reaction =
   | "hug"
   | "savour"
   | "echo"
-  | "hang";
+  | "hang"
+  /** A look over the shoulder at a critter that dashes. */
+  | "peek-left"
+  | "peek-right"
+  /** A good sport: claps and nods for the others. */
+  | "clap";
 
 const REACTION_SECONDS: Record<Reaction, number> = {
   celebrate: 1.7,
@@ -59,6 +64,9 @@ const REACTION_SECONDS: Record<Reaction, number> = {
   savour: 1.6,
   echo: 1.4,
   hang: 1.6,
+  "peek-left": 1,
+  "peek-right": 1,
+  clap: 1.5,
 };
 
 /** Targets per phase. Angles in radians, lengths in unit metres. */
@@ -238,12 +246,13 @@ export function createAnimator(traits: Traits, seed: number) {
   let first = true;
   let time = 0;
   let step = seed;
-  let act: { kind: Reaction; t: number } | null = null;
+  let act: { kind: Reaction; t: number; size: number } | null = null;
   let nextBlink = 1.4 + (seed % 1) * 2.5;
 
   return {
-    react(kind: Reaction) {
-      act = { kind, t: 0 };
+    /** `size` makes the jumps, sidesteps and squashes that much bigger. */
+    react(kind: Reaction, size = 1) {
+      act = { kind, t: 0, size };
     },
     update(dt: number, phase: Phase, speed: number, riding: boolean): Frame {
       time += dt;
@@ -383,7 +392,16 @@ export function createAnimator(traits: Traits, seed: number) {
         act.t += dt;
         const t = act.t / REACTION_SECONDS[act.kind];
         if (t >= 1) act = null;
-        else react(frame, act.kind, t);
+        else {
+          const { up, side, squash, stretch } = frame;
+          react(frame, act.kind, t);
+          const more = (was: number, now: number) =>
+            was + (now - was) * (act?.size ?? 1);
+          frame.up = more(up, frame.up);
+          frame.side = more(side, frame.side);
+          frame.squash = Math.max(0.45, more(squash, frame.squash));
+          frame.stretch = more(stretch, frame.stretch);
+        }
       }
       return frame;
     },
@@ -667,6 +685,25 @@ function react(f: Frame, kind: Reaction, t: number): void {
       for (const i of [0, 2, 3] as const)
         f.legs[i] += ([1.1, 0, 0.1, 0.1][i] as number) * e - f.legs[i] * e;
       f.legs[1] += (1.9 - f.legs[1]) * e;
+      break;
+    }
+    case "peek-left":
+    case "peek-right": {
+      const e = smooth(0, 0.18, t) * (1 - smooth(0.75, 1, t));
+      const side = kind === "peek-left" ? 1 : -1;
+      f.headYaw += (1.5 * side - f.headYaw) * e;
+      f.headRoll += 0.12 * side * e;
+      f.eyes = Math.max(f.eyes, 1 + 0.18 * e);
+      break;
+    }
+    case "clap": {
+      const e = smooth(0, 0.12, t) * (1 - smooth(0.86, 1, t));
+      f.arms = e * (1.05 + 0.45 * Math.sin(t * 44));
+      f.rock += 0.4 * e;
+      f.headPitch += (-0.25 + 0.14 * Math.sin(t * 22)) * e;
+      f.headRoll += 0.16 * Math.sin(t * 11) * e;
+      f.up += 0.05 * Math.abs(Math.sin(t * 22)) * e;
+      f.tail.y += 0.35 * Math.sin(t * 24) * e;
       break;
     }
     case "echo": {

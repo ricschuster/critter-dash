@@ -66,7 +66,7 @@ export interface CritterModel {
   attach(slot: AttachSlot, object: Object3D): void;
   detach(slot: AttachSlot): void;
   /** Play a one-shot move on top of whatever it is doing. */
-  react(kind: Reaction): void;
+  react(kind: Reaction, size?: number): void;
 }
 
 /**
@@ -290,7 +290,7 @@ export function createCritterModel(critter: Critter): CritterModel {
       worn.set(slot, { object, moved });
     },
     detach,
-    react: (kind) => animator.react(kind),
+    react: (kind, size) => animator.react(kind, size),
     update(dt, phase, pitch, speed) {
       const ride = Number(worn.get("under")?.object.userData.rideHeight) || 0;
       const k = first ? 1 : 1 - Math.exp(-dt * 14);

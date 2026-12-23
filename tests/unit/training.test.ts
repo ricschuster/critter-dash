@@ -126,9 +126,11 @@ describe("course", () => {
       for (const p of course.pickups) {
         points += p.kind === "golden" ? 5 : p.kind === "acorn" ? 1 : 0;
         where[p.kind]?.push(Math.floor((p.distance - 20) / 30) + 1);
-        expect(p.distance).toBeGreaterThan(20);
-        expect(p.distance).toBeLessThan(290);
       }
+      // Together, as one check a pickup takes seconds.
+      const spots = course.pickups.map((p) => p.distance);
+      expect(Math.min(...spots)).toBeGreaterThan(20);
+      expect(Math.max(...spots)).toBeLessThan(290);
       // Rings are worth 1, 2, 3 and 4 in a row.
       for (const r of course.rings) points += r.place + 1;
       expect(points).toBe(100);

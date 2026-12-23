@@ -67,6 +67,11 @@ Android's backup is off for this app. If an install says the signing key
 differs (an app built on another computer), share a save copy from the app first;
 only then uninstall it yourself. The install command never uninstalls.
 
+## Measuring the start
+
+The page sets the performance mark `critter-dash-ready` when the load screen ends
+and taps reach the game.
+
 ## Tools needed on the computer
 
 JDK 21 in `~/Android/jdk-21` and the Android SDK (platform 36, build tools) in

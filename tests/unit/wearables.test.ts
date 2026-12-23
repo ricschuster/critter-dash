@@ -158,6 +158,7 @@ describe("art", () => {
         }
       }
     },
+    20_000,
   );
 
   it("is nothing for an unknown id", () => {

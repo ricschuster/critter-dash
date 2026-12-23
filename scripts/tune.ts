@@ -4,6 +4,7 @@ import {
   balance,
   closeness,
   familyRate,
+  finalPerfect,
   finalWins,
   gadgetBestShare,
   gadgetWeight,
@@ -86,15 +87,24 @@ CUPS.forEach((cup, i) => {
 });
 
 console.log(
-  "\nCup finals by cheer dashes (targets at 75%: 2 dashes 50-65, none 42 or more; ! misses)",
+  "\nCup finals by cheer dashes (targets at 75%: 2 dashes 50-65, none 42 or more, perfect 70 at most; ! misses)",
 );
-console.log("  cup            75%: 0 / 2 / 3 dashes      100%: 0 / 2 / 3");
+console.log(
+  "  cup            75%: 0 / 2 / 3 dashes, perfect (dashes a race)      100%: 0 / 2 / 3",
+);
 CUPS.forEach((cup, i) => {
   const [a, b, c] = finalWins(i, 0.75, RACES, SEED);
+  // More races than the rest: one cup is within a point of the bound.
+  const best = finalPerfect(i, 0.75, 4 * RACES, SEED);
   const full = finalWins(i, 1, RACES, SEED);
-  const hit = b >= 0.5 && b <= 0.65 && a >= 0.42 && Math.min(...full) >= 0.75;
+  const hit =
+    b >= 0.5 &&
+    b <= 0.65 &&
+    a >= 0.42 &&
+    best.wins <= 0.7 &&
+    Math.min(...full) >= 0.75;
   console.log(
-    `  ${cup.name.padEnd(14)} ${pct(a)} ${pct(b)} ${pct(c)}        ${full.map(pct).join(" ")} ${hit ? "" : "!"}`,
+    `  ${cup.name.padEnd(14)} ${pct(a)} ${pct(b)} ${pct(c)}  ${pct(best.wins)} (${best.dashes.toFixed(1)})        ${full.map(pct).join(" ")} ${hit ? "" : "!"}`,
   );
 });
 

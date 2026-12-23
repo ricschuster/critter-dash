@@ -1,4 +1,10 @@
-import { CHEER_BOOST, CHEER_SECONDS, validCheers } from "./cheers";
+import {
+  CHEER_BOOST,
+  dashSeconds,
+  perfectSpots,
+  spotAt,
+  validCheers,
+} from "./cheers";
 import { findSpecies, leaningFactor } from "./critters";
 import { createRng, hashSeed } from "./rng";
 import { sectionLength, sectionType } from "./sections";
@@ -143,6 +149,8 @@ function simulateRacer(
   /** The dash that runs or comes next. */
   let dash = 0;
   let dashing = false;
+  let dashEnd = 0;
+  const spots = dashes.length ? perfectSpots(track) : [];
   const endUse = (cutShort: boolean) => {
     ownEvents.push({
       type: "gadgetEnd",
@@ -245,11 +253,15 @@ function simulateRacer(
         const next = dashes[dash];
         if (!dashing && next !== undefined && time >= next) {
           dashing = true;
+          // Where it starts says how long it lasts: only the past counts.
+          const perfect = spotAt(spots, curDist) !== null;
+          dashEnd = next + dashSeconds(perfect);
           ownEvents.push({
             type: "cheer",
             time,
             lane: entry.lane,
             use: dash + 1,
+            perfect,
           });
         }
         const v = dashing ? speed * (1 + CHEER_BOOST) : speed;
@@ -257,7 +269,7 @@ function simulateRacer(
           next === undefined
             ? Number.POSITIVE_INFINITY
             : dashing
-              ? next + CHEER_SECONDS
+              ? dashEnd
               : next;
         const whole = (endDist - curDist) / v;
         const done = time + whole <= cut;

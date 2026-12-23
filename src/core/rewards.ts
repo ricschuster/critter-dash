@@ -8,6 +8,7 @@ import {
   type Profile,
   raceUnlocked,
 } from "./profile";
+import { countRun } from "./tally";
 import type { Stars } from "./training/stars";
 import type { Terrain } from "./types";
 
@@ -50,6 +51,7 @@ export function applyTraining(
 ): TrainingOutcome {
   if (![1, 2, 3].includes(stars)) return { profile: p, gained: 0, coins: 0 };
   const critter = activeOwned(p);
+  const { album } = countRun(p, critter.speciesId, terrain, stars);
   const ceiling = ceilingFor(p);
   const left = (p.practice?.runs ?? 0) - 1;
   const practice =
@@ -58,7 +60,7 @@ export function applyTraining(
   if (stat >= ceiling) {
     const coins = CEILING_COINS * stars;
     return {
-      profile: { ...p, practice, coins: p.coins + coins },
+      profile: { ...p, album, practice, coins: p.coins + coins },
       gained: 0,
       coins,
     };
@@ -73,6 +75,7 @@ export function applyTraining(
   return {
     profile: {
       ...p,
+      album,
       practice,
       critters: p.critters.map((c) => (c === critter ? trained : c)),
     },

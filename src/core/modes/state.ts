@@ -3,7 +3,7 @@
  * apart from the rest of the modes, so that profile.ts and save.ts can use it.
  */
 import { TERRAINS } from "../critters";
-import { CUPS } from "../cups";
+import { CUPS, RACES_PER_CUP } from "../cups";
 import type { Terrain } from "../types";
 
 /** None, bronze, silver, gold. */
@@ -22,6 +22,8 @@ export interface ModesState {
   /** Species ids picked by hand; null lets the game pick the best team. */
   relayTeam: Record<Terrain, string> | null;
   familyWins: number;
+  /** Races cleared in each Star Cup, 0 to 5; five is the star. */
+  stars: number[];
 }
 
 /** One trail race per cup. */
@@ -47,8 +49,16 @@ export function emptyModes(): ModesState {
     relays: noMedals(RELAY_STEPS),
     relayTeam: null,
     familyWins: 0,
+    stars: CUPS.map(() => 0),
   };
 }
+
+/** Its final is won: the star is on the trophy. */
+export const starWon = (p: { modes: ModesState }, cup: number): boolean =>
+  (p.modes.stars[cup] ?? 0) >= RACES_PER_CUP;
+
+export const starCount = (p: { modes: ModesState }): number =>
+  CUPS.filter((_, i) => starWon(p, i)).length;
 
 export const countGolds = (medals: readonly Medal[]): number =>
   medals.filter((m) => m === GOLD).length;

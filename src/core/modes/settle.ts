@@ -1,9 +1,12 @@
 /** What a finished race pays and unlocks, in every mode. */
 
+import { CUPS, RACES_PER_CUP } from "../cups";
 import { findOwned, type Profile } from "../profile";
 import {
   addFriend,
   applyRace,
+  BOXES_PER_CUP_WIN,
+  BOXES_PER_STEP,
   cupScale,
   PLACE_COINS,
   PRACTICE_RUNS,
@@ -27,6 +30,8 @@ export const MEDAL_COINS = [0, 20, 40, 60] as const;
 export const BOXES_PER_FIRST_GOLD = 1;
 /** Every this many races of a streak give a box. */
 export const STREAK_BOX_EVERY = 3;
+/** For winning a Star Cup, on top of the place. */
+export const STAR_COINS = 400;
 export const FAMILY_COINS = 10;
 export const FAMILY_WIN_COINS = 20;
 
@@ -39,6 +44,8 @@ export interface ModeOutcome extends RaceOutcome {
   streak: number;
   /** This race ended a streak. */
   streakEnded: boolean;
+  /** This race won a star for the first time. */
+  star: boolean;
 }
 
 export function medalFor(place: number): Medal {
@@ -79,6 +86,7 @@ export function settle(
     better: false,
     streak,
     streakEnded: false,
+    star: false,
   };
   if (ref.mode === "cup")
     return { ...none, ...applyRace(p, ref.cup, ref.race, place, lost) };
@@ -111,6 +119,20 @@ export function settle(
       streak: now,
       streakEnded: streak > 0 && now === 0,
     };
+  }
+
+  if (ref.mode === "star") {
+    const done = p.modes.stars[ref.cup] ?? 0;
+    const final = ref.race === RACES_PER_CUP - 1;
+    const advanced = ref.race === done && place <= (final ? 1 : 3);
+    const star = advanced && final;
+    const coins = placeCoins(place, CUPS.length - 1) + (star ? STAR_COINS : 0);
+    const boxes = star ? BOXES_PER_CUP_WIN : advanced ? BOXES_PER_STEP : 0;
+    const stars = p.modes.stars.map((n, i) =>
+      advanced && i === ref.cup ? n + 1 : n,
+    );
+    const profile = pay(coins, boxes, { ...p.modes, stars });
+    return { ...none, profile, coins, boxes, advanced, star };
   }
 
   const { step } = ref;

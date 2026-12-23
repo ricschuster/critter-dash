@@ -17,6 +17,7 @@ import {
 import { emptyHabitat, type Habitat } from "./habitat";
 import { emptyModes, type ModesState } from "./modes/state";
 import { racerFor, SIM_CONFIG, simulateRace } from "./simulation";
+import { type AlbumState, emptyAlbum } from "./tally";
 import type { Critter, Gadget, RuleId, Team, Terrain, Track } from "./types";
 
 export interface OwnedCritter {
@@ -67,6 +68,8 @@ export interface Profile {
   seenHints: string[];
   /** Progress in the race modes beside the cups. */
   modes: ModesState;
+  /** The sticker album and what it counts. */
+  album: AlbumState;
 }
 
 export function newCritter(speciesId: string, skill?: number): OwnedCritter {
@@ -138,6 +141,7 @@ export function newProfile(id: string, name: string, face: string): Profile {
     trophies: [],
     seenHints: [],
     modes: emptyModes(),
+    album: emptyAlbum(),
   };
 }
 
@@ -179,6 +183,10 @@ export function cupUnlocked(p: Profile, cupIndex: number): boolean {
 
 export function cupWon(p: Profile, cupIndex: number): boolean {
   return (p.steps[cupIndex] ?? 0) >= RACES_PER_CUP;
+}
+
+export function cupsWon(p: Profile): number {
+  return CUPS.filter((_, i) => cupWon(p, i)).length;
 }
 
 /** The last cup is won: the golden acorn is theirs. */

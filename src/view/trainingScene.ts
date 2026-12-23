@@ -438,6 +438,9 @@ export function createTrainingScene(
   };
 
   let last = -1;
+  // Behind the curtain: no shader is left to build in the middle of the run.
+  renderer.compile(scene, cam.camera);
+
   renderer.setAnimationLoop((now: number) => {
     const real = last < 0 ? 0 : Math.min((now - last) / 1000, 0.1);
     last = now;

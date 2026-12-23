@@ -66,7 +66,8 @@ The sky at the top is `#2f9bf0`, the foot `#d6f3ff`.
 screen, cutout and back (Capacitor alone would close the app). Capacitor's own
 inset handling stays on, as it shrinks the page above the keyboard. `src/app/native.ts`
 is the one module that knows of the app. The version code comes from the version
-(0.9.0-beta.2 is 90002). Rotation follows the device's rotation lock.
+(0.9.0-beta.2 is 90002). Rotation follows the device's rotation lock. Back asks the game (`followAppBack`), not the WebView's
+history. No internet permission, and the system's font size is not applied.
 
 ## Checks on the devices (owner, when the cable is there)
 

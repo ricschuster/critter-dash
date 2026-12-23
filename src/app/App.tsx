@@ -10,9 +10,10 @@ import { musicFor } from "../audio/screenMusic";
 import { CloseTop } from "../ui/kit/Modal";
 import { expose } from "./expose";
 import { FpsMeter } from "./FpsMeter";
-import { followHistory } from "./history";
+import { followAppBack, followHistory } from "./history";
 import { screenReady } from "./loading";
 import { NewVersion } from "./NewVersion";
+import { inApp } from "./native";
 import { SafeScreen } from "./SafeScreen";
 import { StickerToast } from "./StickerToast";
 import type { ScreenId } from "./screen";
@@ -32,7 +33,10 @@ const showFps = new URLSearchParams(location.search).has("fps");
 export function App({ store }: { store: GameStore }) {
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   useLayoutEffect(() => store.subscribe(() => redraw(undefined)), [store]);
-  useEffect(() => followHistory(store), [store]);
+  useEffect(
+    () => (inApp() ? followAppBack(store) : followHistory(store)),
+    [store],
+  );
   const closeTop = useCallback(() => void store.closeTop(), [store]);
   const { profile } = store;
   // Without a player there are only the players screen and the settings.

@@ -184,6 +184,9 @@ export function createScene(
     fly?.at(COUNT_SECONDS);
     renderer.render(scene, fly?.camera ?? director.camera);
   });
+  // Behind the curtain: what only comes into view later would otherwise build
+  // its shader in the middle of the race.
+  renderer.compile(scene, director.camera);
 
   const handle: SceneHandle = {
     onFrame: null,

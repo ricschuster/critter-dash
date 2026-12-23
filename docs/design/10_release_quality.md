@@ -314,3 +314,29 @@ set race by race. First races from cup 2 are won in 60 to 81%, with a top 3 in 8
 100%; middle races are won in 24 to 55% (70% in the first cup) with a top 3 in 73 to 98%.
 Finals did not change. Given up for it: a critter at the old ceiling is now sure of a
 top 3 in the first race of cup 2 too.
+
+### G. Android checks (2026-12-22)
+
+On the `critter-phone` emulator (Android 16, WebView 133, host shared with other
+builds, so timings vary). Not a real phone or tablet.
+
+- **Fixed:** two quick backs in a race put the app in the background (the game now
+  answers back itself); the app no longer asks for the internet permission; the
+  system's large font broke screens (the app keeps its own text size); race cards cut
+  off on a 360 dp phone; race cards and album broken on a nearly square screen;
+  shaders were built in the middle of races and training; an engine too old to start
+  the game now says to update.
+- **Start:** cold, process start to a tappable screen 2.0 to 5.6 s on the loaded host
+  (2.0 s when it was quiet in that run; the load screen itself holds 1.8 s). Back
+  from the background 30 to 90 ms.
+- **Life cycle:** sound stops in the background and returns. Killing the background
+  process mid race pays nothing; after the line or on the results it pays once. A
+  force stop or crash within about a second of a change can lose that change, as the
+  WebView writes its storage a moment later.
+- **Offline:** every request is for the app's own files.
+- **Memory:** 14 more race rounds after the first: app 138 to 141 MB, renderer 152 to
+  156 MB, page elements and listeners unchanged. A lost 3D context recovers.
+- **Open:** a finger resting on the screen keeps a second finger from pressing a
+  button (usual in web pages). The "no 3D" toast on home covers the Album button. On
+  WebView below 140 a sky-blue strip stays beside the camera cutout, and Capacitor
+  logs a harmless "safe area CSS" error at each start.

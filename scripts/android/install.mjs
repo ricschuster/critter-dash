@@ -1,6 +1,7 @@
 // Install the app on every device adb can see (USB or wireless) and start it.
-// It never uninstalls: that would delete the saves. Serial numbers are used to
-// tell devices apart and are not printed.
+// With a serial (`npm run android:install -- emulator-5554`) only that device is
+// touched. It never uninstalls: that would delete the saves. Serial numbers are
+// used to tell devices apart and are not printed.
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { adb, apk, appId, env } from "./env.mjs";
@@ -16,45 +17,63 @@ const run = (args, timeout = 15000) =>
     stdio: ["ignore", "pipe", "pipe"],
   }).toString();
 
-// Reconnect paired wireless devices. Their address changes, so ask mDNS.
-try {
-  for (const line of run(["mdns", "services"]).split("\n")) {
-    const found = line.match(/_adb-tls-connect\._tcp\s+(\S+:\d+)/);
-    if (!found) continue;
-    try {
-      run(["connect", found[1]]);
-    } catch {
-      // A stale record: the device is off or has moved.
-    }
-  }
-} catch {
-  console.warn("mDNS discovery failed; using devices adb already has.");
-}
-
-// One entry per device: its USB, address and mDNS-name entries share a serial
-// number. USB is preferred, then the address.
-const rank = (id) => (id.includes(":") ? 1 : id.startsWith("adb-") ? 2 : 0);
+/** The one device to install on; all of them when left out. */
+const only = process.argv[2];
 const bySerial = new Map();
 let failed = 0;
-for (const line of run(["devices"]).split("\n").slice(1)) {
-  const [id, state] = line.trim().split(/\t/);
-  if (!state) continue;
-  if (state !== "device") {
-    console.error(
-      state === "unauthorized"
-        ? 'One device is waiting: unlock it and accept "Allow USB debugging".'
-        : `One device is ${state}: plug it in again.`,
-    );
-    failed++;
-    continue;
-  }
+
+if (only) {
+  // Nothing is sent to any other device: no discovery, no list.
   try {
-    const serial = run(["-s", id, "shell", "getprop", "ro.serialno"]).trim();
-    const have = bySerial.get(serial);
-    if (!have || rank(id) < rank(have)) bySerial.set(serial, id);
+    run(["-s", only, "get-state"]);
+    bySerial.set(only, only);
   } catch {
-    console.error("One device did not answer.");
-    failed++;
+    console.error(`No device ${only} is ready. See docs/android.md.`);
+    process.exit(1);
+  }
+} else {
+  everyDevice();
+}
+
+function everyDevice() {
+  // Reconnect paired wireless devices. Their address changes, so ask mDNS.
+  try {
+    for (const line of run(["mdns", "services"]).split("\n")) {
+      const found = line.match(/_adb-tls-connect\._tcp\s+(\S+:\d+)/);
+      if (!found) continue;
+      try {
+        run(["connect", found[1]]);
+      } catch {
+        // A stale record: the device is off or has moved.
+      }
+    }
+  } catch {
+    console.warn("mDNS discovery failed; using devices adb already has.");
+  }
+
+  // One entry per device: its USB, address and mDNS-name entries share a serial
+  // number. USB is preferred, then the address.
+  const rank = (id) => (id.includes(":") ? 1 : id.startsWith("adb-") ? 2 : 0);
+  for (const line of run(["devices"]).split("\n").slice(1)) {
+    const [id, state] = line.trim().split(/\t/);
+    if (!state) continue;
+    if (state !== "device") {
+      console.error(
+        state === "unauthorized"
+          ? 'One device is waiting: unlock it and accept "Allow USB debugging".'
+          : `One device is ${state}: plug it in again.`,
+      );
+      failed++;
+      continue;
+    }
+    try {
+      const serial = run(["-s", id, "shell", "getprop", "ro.serialno"]).trim();
+      const have = bySerial.get(serial);
+      if (!have || rank(id) < rank(have)) bySerial.set(serial, id);
+    } catch {
+      console.error("One device did not answer.");
+      failed++;
+    }
   }
 }
 

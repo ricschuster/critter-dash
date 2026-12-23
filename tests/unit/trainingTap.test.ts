@@ -47,16 +47,9 @@ describe("training by tapping", () => {
       const good = SEEDS.filter((seed) => {
         const rng = createRng(seed);
         const run = tapRun(createRun(seed, skill), (s) => {
-          const from = s.distance + s.speed;
-          // In flight the rings are as plain to see as the acorns.
-          const at = [
-            s.course.pickups.find(
-              (p) => !s.collected[p.id] && p.distance > from,
-            ),
-            s.course.rings.find((r) => r.distance > from),
-          ]
-            .filter((p) => p !== undefined)
-            .sort((a, b) => a.distance - b.distance)[0];
+          const at = s.course.pickups.find(
+            (p) => !s.collected[p.id] && p.distance > s.distance + s.speed,
+          );
           // A metre off, and now and then somewhere else.
           const off = (rng.next() * 2 - 1) * (rng.next() < 0.15 ? 4 : 1);
           return {

@@ -257,7 +257,7 @@ describe("run", () => {
 
   it("reports each star as the bar passes its mark", () => {
     const state = bare(
-      Array.from({ length: 95 }, (_, i) => ({
+      Array.from({ length: 92 }, (_, i) => ({
         kind: "acorn" as const,
         x: 0,
         distance: 5 + i,
@@ -402,8 +402,8 @@ describe("an unbroken line", () => {
 
 describe("stars", () => {
   it("come from the points, at least one", () => {
-    expect(STAR_MARKS).toEqual([45, 72, 95]);
-    expect([0, 45, 71, 72, 94, 95, 100].map(starsFor)).toEqual([
+    expect(STAR_MARKS).toEqual([45, 68, 92]);
+    expect([0, 45, 67, 68, 91, 92, 100].map(starsFor)).toEqual([
       1, 1, 1, 2, 2, 3, 3,
     ]);
   });

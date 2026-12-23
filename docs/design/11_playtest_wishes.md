@@ -233,7 +233,7 @@ golden acorns are gone. A line breaks only when an acorn has left the zone behin
 
 Stars: with the old marks (25, 55, 80) a decent simulated player got three stars almost every time (mean
 points 79 to 95 in the first cup) and one who never steers passed 25 in two runs of three. The marks are now
-45, 72 and 95. Mean stars in `npm run training` (all cups and special runs), before and after: decent 2.2
-to 3.0, now 2.2 to 2.9; loose 1.2 to 1.8, now 1.2 to 1.9 (in the first cup 1.2 to 1.3 became 1.5 to 1.7, a
-little kinder); best 3.0, now 2.65 to 3.0 (under 3 in the first cup and on the third cup's fly course). The
-tapping child of the tests now aims at rings too: acorns alone no longer reach two stars in most fly runs.
+45, 68 and 92. Mean stars in
+`npm run training`, normal runs, before and after: decent 2.2 to 2.7, now 2.4 to 3.0; loose 1.2 to 1.5, now
+1.3 to 1.9; best 3.0, now at least 2.96. A little kinder on purpose: the top mark stays within reach of a
+flawless run in the first cup, and a child who ignores the rings still gets two stars in fly.

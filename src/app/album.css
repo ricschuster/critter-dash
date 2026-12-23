@@ -182,3 +182,37 @@
     top: calc(var(--safe-t) + 60px);
   }
 }
+/* A short and narrow screen on its side: two cards a row, so that each has
+   room for its words, and the list scrolls if it must. */
+@media (orientation: landscape) and (max-height: 480px) and (max-width: 839.9px) {
+  .cd-modes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(min-content, 1fr);
+    align-content: start;
+    gap: 9px;
+    padding-top: 8px;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .cd-app .cd-mode {
+    gap: 10px;
+    padding-block: 3px 9px;
+  }
+  .cd-mode-pic {
+    width: 70px;
+    height: 70px;
+  }
+  .cd-mode-faces,
+  .cd-mode-terrains {
+    zoom: 0.76;
+  }
+  .cd-mode-words {
+    gap: 1px;
+  }
+  .cd-mode-words > b {
+    font-size: 19px;
+  }
+  .cd-mode-line {
+    font-size: 15px;
+  }
+}

@@ -924,3 +924,9 @@ of play. Nothing serious was found. The open findings are in `docs/handoffs/2026
 
 Of the missing 25 points the reviewer puts about 8 on things to fix in the game and about 17
 on what only children and real devices can show.
+
+### Fixes after the fourth review
+
+- **Race menu on a small phone on its side** (under 840 by 480): two cards a row, not three,
+  with smaller pictures, so that "New" covers no name and no line, count or medal is cut off.
+  The list scrolls if it must. Other screens are as before.

@@ -82,7 +82,7 @@ several worktrees can run at once.
 Review URLs: `?test` opens the old race test menu, `?auto&seed=7&at=<s>` freezes a
 race, `?theme=<id>` and `?gadget=<id>` override it, `?relay` makes every lane a
 team, `?family=<2 to 6>` adds named players, `?train=<skill>&bot=<kind>&speed=<n>`
-opens a mini-game (`&world=<theme>&level=<0 to 5>&special=<rush|chase|night>`), `?fps` shows frame rate and draw calls. Art gallery (dev server
+opens a mini-game (`&world=<theme>&level=<1 to 6>&special=<rush|chase|night>`), `?fps` shows frame rate and draw calls. Art gallery (dev server
 only): `/dev/gallery.html`; sound and music audition: `/dev/audio.html`.
 
 ## Repo structure

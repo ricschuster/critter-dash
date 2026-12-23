@@ -437,7 +437,7 @@ on the desktop stays the same within the noise, 2 to 6 ms.
 A new reviewer, not told the earlier scores, played the finished branch. First to second:
 
 | Area | First | Second |
-|---|---|---|
+| --- | --- | --- |
 | Race readability | 5 | 7 |
 | Race excitement | 5 | 7 |
 | Training | 5 | 7 |

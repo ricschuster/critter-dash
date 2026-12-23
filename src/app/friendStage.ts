@@ -16,6 +16,8 @@ export interface FriendStageOptions {
   framing: (w: number, h: number) => Framing;
   onArrival?: (step: ArrivalStep) => void;
   onTap?: () => void;
+  /** The friend shows its back, for what it wears there. */
+  behind?: boolean;
 }
 
 /** Put `stage` on an empty box; `shown` turns true once the scene is there. */
@@ -56,6 +58,7 @@ export function useFriendStage(critter: Critter, options: FriendStageOptions) {
               screenReady();
             },
           });
+          scene.current.turn(latest.current.behind ?? false);
           if (round > 0) onArrival?.("done");
         } catch {
           giveUp();
@@ -80,5 +83,9 @@ export function useFriendStage(critter: Critter, options: FriendStageOptions) {
     drawn.current = look;
     scene.current?.setCritter(critter);
   }, [look]);
+  const { behind = false } = options;
+  useEffect(() => {
+    scene.current?.turn(behind);
+  }, [behind]);
   return { stage, scene, shown, no3d };
 }

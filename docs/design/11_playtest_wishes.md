@@ -333,7 +333,7 @@ Causes, measured on the models (unit tests in `tests/unit/trainingPickup.test.ts
 The zone, checked in every fixed step, in `PICKUP_REACH` (metres from the critter's middle):
 
 | Pickup | To the side | Ahead and behind | Up and down |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Acorn | 1.0 | 1.3 | 1.2 |
 | Golden acorn | 1.25 | 1.5 | 1.4 |
 | Magnet | 1.15 | 1.4 | 1.3 |

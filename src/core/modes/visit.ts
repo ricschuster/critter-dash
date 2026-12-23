@@ -1,8 +1,7 @@
 /** The race of the day: its track, and the visitor among the rivals. */
-import { calmSeconds } from "../challenger";
+import { calmSeconds, heldBack } from "../challenger";
 import { CUP_KITS, CUPS, RIVAL_SPREAD, rivalGadget } from "../cups";
 import { createRng, hashSeed } from "../rng";
-import { scaleStats } from "../skills";
 import type { Critter, RuleId, Track } from "../types";
 import { type Guest, guestCritter } from "../visitor";
 import type { Rival } from "./rivals";
@@ -12,7 +11,7 @@ import { wildTrack } from "./wild";
 /** The guest's average skill against that of the other rivals. */
 const GUEST_SPREAD = RIVAL_SPREAD[0] as number;
 /** The guest's place among the rivals: the lane beside the player. */
-const GUEST_AT = 2;
+export const GUEST_AT = 2;
 
 /** In the worlds the player has reached, another one each day. */
 export function visitTrack(
@@ -28,7 +27,7 @@ export function visitTrack(
 /**
  * The guest beside the player, and on paper the fastest of the rivals: whoever
  * would be faster is slowed down a little. `average` is the skill of a middling
- * rival. That makes the guest the challenger.
+ * rival. `planRace` keeps the guest in front when the field is brought up.
  */
 export function withGuest(
   day: number,
@@ -50,22 +49,7 @@ export function withGuest(
   ] as (typeof kit)[number];
   const gadget = rivalGadget(track, tier, level, false, 0, []);
   const visitor: Rival = { critter: { ...look, stats }, gadget };
-  const seconds = (r: Rival): number => calmSeconds(r, track, rule);
-  const best = seconds(visitor);
-  const behind = others.map((r) => {
-    let slower = r;
-    for (let i = 0; i < 20 && seconds(slower) <= best; i++) {
-      const { critter } = slower;
-      const total = Object.values(critter.stats).reduce((a, b) => a + b, 0);
-      slower = {
-        ...slower,
-        critter: {
-          ...critter,
-          stats: scaleStats(critter.stats, total * 0.97 - 1, ceiling),
-        },
-      };
-    }
-    return slower;
-  });
+  const best = calmSeconds(visitor, track, rule);
+  const behind = others.map((r) => heldBack(r, best, track, rule));
   return [...behind.slice(0, GUEST_AT), visitor, ...behind.slice(GUEST_AT)];
 }

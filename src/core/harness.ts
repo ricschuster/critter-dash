@@ -772,6 +772,28 @@ export function wildRate(
   return medalRate(players, cupIndex, refFor, races, seed);
 }
 
+/**
+ * A round of the event in a run of weeks, every skill at a share of the
+ * ceiling. Eight weeks have every event once.
+ */
+export function eventRate(
+  cupIndex: number,
+  round: number,
+  share: number,
+  weeks: readonly number[],
+  races: number,
+  seed: number,
+): MedalRate {
+  const stats = flatStats(share * (CUPS[cupIndex]?.ceiling ?? 0));
+  const players = STARTER_SPECIES.map((id) => modePlayer(cupIndex, id, stats));
+  const refFor = (i: number): RaceRef => ({
+    mode: "event",
+    week: weeks[i % weeks.length] as number,
+    round,
+  });
+  return medalRate(players, cupIndex, refFor, races, seed);
+}
+
 export const SPECIALIST_ROLLS = 8;
 
 /** The most running of a player's rolls; each `n` has its own rolls. */

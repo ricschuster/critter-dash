@@ -59,6 +59,10 @@ export const EVENT_ROUNDS = 3;
 
 export const noEvent = (): EventState => ({ week: 0, done: 0 });
 
+/** Rounds cleared of the event of a week; a new week starts at 0. */
+export const eventDone = (p: Pick<Profile, "event">, week: number): number =>
+  p.event.week === week ? p.event.done : 0;
+
 export interface Profile {
   id: string;
   name: string;

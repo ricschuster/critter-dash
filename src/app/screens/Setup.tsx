@@ -1,5 +1,6 @@
 import { useMemo, useState } from "preact/hooks";
 import { TERRAINS } from "../../core/critters";
+import { dressRivals } from "../../core/festivalHats";
 import {
   bestTeam,
   planRace,
@@ -12,6 +13,7 @@ import {
 import type { Profile } from "../../core/profile";
 import { bestTime } from "../../core/records";
 import { chooseGadget } from "../../core/rewards";
+import { festivalOf } from "../../core/season";
 import type { Critter, Team, Terrain } from "../../core/types";
 import {
   Button,
@@ -31,6 +33,7 @@ import { GadgetList, StreakRow } from "../modeParts";
 import { RULES } from "../rules";
 import type { GameStore } from "../store";
 import { themeVars } from "../themeColours";
+import { useToday } from "../today";
 import { VisitorCard } from "../visitorParts";
 import { FamilySetup } from "./FamilySetup";
 import type { ScreenProps } from "./index";
@@ -113,7 +116,14 @@ function OwnSetup({
   /** The leg of the relay that is being given to another friend. */
   const [leg, setLeg] = useState<Terrain | null>(null);
   const [picked, setPicked] = useState(() => firstChoice(profile, cards));
-  const { track, rivals } = plan;
+  const { track } = plan;
+  const festival = festivalOf(useToday())?.id ?? null;
+  // The hats that they put on in the race, in the same turn.
+  const rivals = dressRivals(
+    plan.rivals.map((r, lane) => ({ ...r, lane })),
+    festival,
+    [],
+  );
   const go = () => {
     store.update((p) => chooseGadget(p, picked));
     store.go({ id: "race", ref: race, gadgetId: picked, seed: randomSeed() });

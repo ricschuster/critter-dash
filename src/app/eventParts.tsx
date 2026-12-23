@@ -1,5 +1,10 @@
 /** Pieces of the event of the week (styles in event.css). */
-import { BOX_NAMES, type BoxKind } from "../core/boxKinds";
+import {
+  BOX_NAMES,
+  type BoxKind,
+  type WonSpecial,
+  wonKinds,
+} from "../core/boxKinds";
 import {
   EVENT_BOXES,
   type EventId,
@@ -9,8 +14,10 @@ import {
   type GameEvent,
 } from "../core/modes";
 import { eventDone, type Profile } from "../core/profile";
+import { boxFestival } from "../core/season";
 import type { Worn } from "../core/types";
-import { Card, CritterFace, GadgetPic, Icon } from "../ui/kit";
+import { BoxPic, Card, CritterFace, GadgetPic, Icon } from "../ui/kit";
+import { today } from "./today";
 
 interface FaceLook {
   speciesId: string;
@@ -65,16 +72,29 @@ export function DaysLeft({ week, day }: { week: number; day: number }) {
   );
 }
 
-/** A box in the colours of its kind. */
+/** A box of a kind, as it looks on the Boxes screen. */
 export function BoxBadge({ kind, size }: { kind: BoxKind; size: number }) {
   return (
-    <span
-      class={`cd-box-badge ${kind}`}
-      role="img"
-      aria-label={BOX_NAMES[kind]}
-    >
-      <Icon name="box" size={size} />
+    <span class="cd-box-badge" role="img" aria-label={BOX_NAMES[kind]}>
+      <BoxPic kind={kind} size={size} festival={boxFestival(today())} />
     </span>
+  );
+}
+
+/** Among the prizes of a race: every kind of box it brought. */
+export function BoxGains(p: {
+  boxes: number;
+  special: WonSpecial;
+  size: number;
+}) {
+  return (
+    <>
+      {wonKinds(p.boxes, p.special).map(({ kind, n }) => (
+        <span key={kind} class="cd-gain cd-gain-box">
+          <BoxBadge kind={kind} size={p.size} />+{n}
+        </span>
+      ))}
+    </>
   );
 }
 
@@ -116,7 +136,7 @@ export function EventCard(p: {
       <RoundPrize
         round={p.round}
         done={eventDone(p.profile, p.week) > p.round}
-        size={38}
+        size={46}
       />
     </Card>
   );

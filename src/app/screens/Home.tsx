@@ -10,6 +10,7 @@ import {
   isChampion,
   toRaceCritter,
 } from "../../core/profile";
+import { festivalOf, greetingOf } from "../../core/season";
 import { guestCritter, guestOf, presentWaits } from "../../core/visitor";
 import {
   Button,
@@ -23,12 +24,13 @@ import {
 import { CritterArrows } from "../CritterArrows";
 import { shopReady, upgradesReady } from "../collect";
 import { useCritterStage } from "../critterStage";
-import { homeHint, homeTiles } from "../hints";
+import { festivalShows, homeHint, homeTiles } from "../hints";
 import { hubOpen } from "../history";
 import { NewFriend } from "../NewFriend";
 import { RenameCritter } from "../RenameCritter";
 import { today, useToday } from "../today";
-import { GuestFace, PresentPic } from "../visitorParts";
+import { DayPresent, GuestFace } from "../visitorParts";
+import { FestivalButton } from "./Festival";
 import type { ScreenProps } from "./index";
 
 /** Home, or first the friend who has come and was not welcomed yet. */
@@ -62,7 +64,9 @@ function HomeMenu({ store, profile }: ScreenProps<"home">) {
     },
     onGuest: visit,
   });
-  const hint = homeHint(profile);
+  const hint = homeHint(profile, day);
+  const festival = festivalShows(profile) ? festivalOf(day) : null;
+  const greeting = greetingOf(day);
   const tiles = homeTiles(profile);
   const [renaming, setRenaming] = useState(false);
   const { earned, fresh } = profile.album;
@@ -104,6 +108,19 @@ function HomeMenu({ store, profile }: ScreenProps<"home">) {
           Album
         </Button>
       )}
+      {festival && (
+        <FestivalButton
+          store={store}
+          profile={profile}
+          now={festival}
+          hint={hint.go === "festival"}
+        />
+      )}
+      {greeting && (
+        <p class="cd-greeting">
+          <span>{greeting}</span>
+        </p>
+      )}
       <CritterArrows store={store} />
       {visitor && (shown || no3d) && (
         <div class={`cd-visitor${no3d ? " flat" : ""}`} ref={bubble}>
@@ -114,7 +131,7 @@ function HomeMenu({ store, profile }: ScreenProps<"home">) {
             onClick={visit}
           >
             {no3d && <GuestFace guest={visitor} />}
-            {presentWaits(profile, day) && <PresentPic size={34} />}
+            {presentWaits(profile, day) && <DayPresent day={day} size={36} />}
             <Icon name="flag" size={28} />
           </button>
         </div>

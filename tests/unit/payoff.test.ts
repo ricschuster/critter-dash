@@ -161,6 +161,7 @@ describe("moments", () => {
       bonus: 0,
       doubled: false,
       friend: null,
+      festival: null,
       ceiling: 20,
     };
     expect(skillMoment(gain)).toBe("10!");

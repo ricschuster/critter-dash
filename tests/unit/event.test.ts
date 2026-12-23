@@ -1,5 +1,6 @@
 /** The event of the week (docs/design/11_playtest_wishes.md, F). */
 import { describe, expect, it } from "vitest";
+import { festivalLine } from "../../src/app/festivalWords";
 import { parentOf } from "../../src/app/history";
 import {
   isNewEvent,
@@ -9,7 +10,6 @@ import {
 } from "../../src/app/modeHints";
 import { headline, lostRace, nextUp, trainTip } from "../../src/app/nextUp";
 import type { Settlement } from "../../src/app/raceRun";
-import { festivalLine } from "../../src/app/screens/Event";
 import { calmSeconds } from "../../src/core/challenger";
 import { findWearable } from "../../src/core/cosmetics";
 import { SPECIES } from "../../src/core/critters";

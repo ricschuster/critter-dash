@@ -18,6 +18,8 @@ export type Screen =
   | { id: "relays" }
   /** The event of the week, whichever week it is. */
   | { id: "event" }
+  /** The festival that runs, or the next one. */
+  | { id: "festival"; from?: "event" }
   | { id: "setup"; ref: RaceRef }
   /** `gadgetId` is not used in a family race, where the ref has them all. */
   | { id: "race"; ref: RaceRef; gadgetId: string; seed: number }

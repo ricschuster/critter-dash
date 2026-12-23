@@ -49,6 +49,8 @@ export interface FestivalGain {
   tokens: number;
   total: number;
   presents: GivenPresent[];
+  /** What comes after them, as it would be paid now, and the tokens to it. */
+  next: TrackStep & { left: number };
   /** All coins and boxes of the presents; `special` is a part of `boxes`. */
   coins: number;
   boxes: number;
@@ -88,33 +90,55 @@ export function ownsGift(p: Profile, gift: Gift): boolean {
   }
 }
 
+/** What a present is worth to this player now: coins for a double. */
+export function giftFor(p: Profile, gift: Gift): Gift {
+  const coins = ownsGift(p, gift)
+    ? DOUBLE_PRESENT_COINS
+    : gift.kind === "coins"
+      ? gift.coins
+      : null;
+  if (coins === null) return gift;
+  return { kind: "coins", coins: Math.round(coins * cupScale(p.cup)) };
+}
+
+/** Presents handed out since the player last looked at them. */
+export const newPresents = ({
+  given,
+  seen = 0,
+}: Pick<FestivalState, "given" | "seen">): number => Math.max(0, given - seen);
+
+/** The player looks at the presents of the festival they last played in. */
+export function markPresentsSeen(p: Profile): Profile {
+  const { festival } = p;
+  if (!festival || newPresents(festival) === 0) return p;
+  return { ...p, festival: { ...festival, seen: festival.given } };
+}
+
 function give(
   p: Profile,
   gift: Gift,
 ): { profile: Profile } & Pick<GivenPresent, "got" | "coins"> {
-  const pay = (coins: number, got: "new" | "double") => ({
-    profile: { ...p, coins: p.coins + coins },
-    got,
-    coins,
-  });
   const fresh = (profile: Profile) => ({
     profile,
     got: "new" as const,
     coins: 0,
   });
-  if (ownsGift(p, gift))
-    return pay(Math.round(DOUBLE_PRESENT_COINS * cupScale(p.cup)), "double");
-  switch (gift.kind) {
+  const now = giftFor(p, gift);
+  switch (now.kind) {
     case "coins":
-      return pay(Math.round(gift.coins * cupScale(p.cup)), "new");
+      return {
+        profile: { ...p, coins: p.coins + now.coins },
+        got: gift.kind === "coins" ? "new" : "double",
+        coins: now.coins,
+      };
     case "wear":
-      return fresh({ ...p, cosmetics: [...p.cosmetics, gift.id] });
+      return fresh({ ...p, cosmetics: [...p.cosmetics, now.id] });
     case "item":
-      return fresh({ ...p, habitatOwned: [...p.habitatOwned, gift.id] });
+      return fresh({ ...p, habitatOwned: [...p.habitatOwned, now.id] });
     case "box":
-      return fresh(addBoxes(p, gift.box));
+      return fresh(addBoxes(p, now.box));
     case "friend": {
-      const { speciesId } = gift;
+      const { speciesId } = now;
       if (!findSpecies(speciesId))
         return { profile: p, got: "later", coins: 0 };
       const joined = addFriend(p, speciesId);
@@ -146,6 +170,7 @@ export function earnTokens(
     tokens,
     total,
     presents: [],
+    next: nextPresent({ id: run.id, tokens: total }),
     coins: 0,
     boxes: 0,
     special: {},
@@ -162,6 +187,7 @@ export function earnTokens(
     gain.boxes++;
     gain.special = sumSpecial(gain.special, boxOf(step.gift.box));
   }
+  gain.next.gift = giftFor(profile, gain.next.gift);
   const festival = { ...was, tokens: total, given: reached };
   return { profile: { ...profile, festival }, gain };
 }
@@ -169,16 +195,18 @@ export function earnTokens(
 /** From a save file; null for what is none. A present is never given twice. */
 export function cleanFestival(raw: unknown): FestivalState | null {
   if (typeof raw !== "object" || raw === null) return null;
-  const { id, year, tokens, given } = raw as Record<string, unknown>;
+  const { id, year, tokens, given, seen } = raw as Record<string, unknown>;
   const whole = (x: unknown): x is number =>
     typeof x === "number" && Number.isSafeInteger(x) && x >= 0;
   if (!isFestival(id) || !whole(year)) return null;
   const count = whole(tokens) ? Math.min(tokens, 100_000) : 0;
   const reached = stepsReached(id, count);
+  const handed = whole(given) ? Math.min(given, reached) : reached;
   return {
     id,
     year,
     tokens: count,
-    given: whole(given) ? Math.min(given, reached) : reached,
+    given: handed,
+    ...(whole(seen) && { seen: Math.min(seen, handed) }),
   };
 }

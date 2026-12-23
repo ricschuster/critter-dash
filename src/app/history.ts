@@ -53,6 +53,8 @@ export function parentOf(
     case "relays":
     case "event":
       return { id: "races" };
+    case "festival":
+      return { id: screen.from ?? "home" };
     case "setup": {
       // The visitor stands at home, not in the hub.
       if (screen.ref.mode === "visit") return { id: "home" };

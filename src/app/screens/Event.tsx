@@ -2,33 +2,17 @@
 import { useMemo, useRef } from "preact/hooks";
 import { eventOf, eventTrack } from "../../core/modes";
 import { EVENT_ROUNDS, eventDone } from "../../core/profile";
-import {
-  daysUntil,
-  festivalOf,
-  findFestival,
-  nextFestival,
-  weekOf,
-} from "../../core/season";
+import { festivalOf, nextFestival, weekOf } from "../../core/season";
 import { Card, Icon, TopBar } from "../../ui/kit";
+import { TokenPic } from "../../ui/kit/festive";
 import { TrackStrip } from "../../ui/TrackStrip";
 import { DaysLeft, EventPic, RoundPrize, roundNeed } from "../eventParts";
+import { festivalLine } from "../festivalWords";
 import { Hills } from "../Hills";
 import { MoreBelow } from "../MoreBelow";
 import { themeVars } from "../themeColours";
 import { useToday } from "../today";
 import type { ScreenProps } from "./index";
-
-/** From this many days before it the days are counted. */
-const COUNT_DAYS = 30;
-
-/** "Spring Festival in 9 days", or "in spring" while that is far off. */
-export function festivalLine(day: number): string {
-  const run = nextFestival(day);
-  const { name, when } = findFestival(run.id);
-  const days = daysUntil(run, day);
-  if (days === 1) return `${name}: tomorrow!`;
-  return `${name} ${days <= COUNT_DAYS ? `in ${days} days` : when}`;
-}
 
 export function Event({ store, profile }: ScreenProps<"event">) {
   const day = useToday();
@@ -99,7 +83,7 @@ export function Event({ store, profile }: ScreenProps<"event">) {
                     />
                     {roundNeed(round)}
                   </span>
-                  <RoundPrize round={round} done={round < done} size={34} />
+                  <RoundPrize round={round} done={round < done} size={44} />
                 </span>
               </button>
             );
@@ -111,8 +95,18 @@ export function Event({ store, profile }: ScreenProps<"event">) {
             <span>
               Next week: <b>{next.name}</b>
             </span>
-            {!festivalOf(day) && <small>{festivalLine(day)}</small>}
           </span>
+          {!festivalOf(day) && (
+            <button
+              type="button"
+              class="cd-to-festival"
+              onClick={() => store.go({ id: "festival", from: "event" })}
+            >
+              <TokenPic festival={nextFestival(day).id} size={32} />
+              <span>{festivalLine(day)}</span>
+              <Icon name="right" size={20} />
+            </button>
+          )}
         </Card>
       </div>
       <MoreBelow of={list} />

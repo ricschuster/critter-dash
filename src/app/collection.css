@@ -223,6 +223,22 @@
   white-space: nowrap;
   font-size: 18px;
 }
+.cd-friend-when {
+  line-height: 1.1;
+  text-align: center;
+}
+.cd-friend-when.now {
+  padding: 1px 6px 2px;
+  white-space: nowrap;
+  border-radius: 10px;
+  background: var(--green-edge);
+  color: #fff;
+}
+.cd-friend-left {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
 .cd-friend-way {
   display: flex;
   align-items: center;

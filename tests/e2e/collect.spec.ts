@@ -4,6 +4,7 @@ import { goalCoins, pageGoals } from "../../src/core/album";
 import { SPECIES } from "../../src/core/critters";
 import { newCritter, type Profile } from "../../src/core/profile";
 import { createProfile } from "../../src/core/save";
+import { quiet } from "./quietDay";
 
 const PHONE = { width: 390, height: 844 };
 const SIDEWAYS = { width: 844, height: 390 };
@@ -116,7 +117,7 @@ async function start(page: Page, players: Profile[]) {
     );
   }, players);
   await page.setViewportSize(PHONE);
-  await page.goto("/");
+  await page.goto(quiet());
 }
 
 test("upgrades, buys, wears and opens boxes, and keeps it all", async ({
@@ -555,13 +556,13 @@ test("the album: new stickers, its pages, a page reward and a friend", async ({
   await onScreen(page, "home");
 
   // The last sticker of the page comes with a training run, and a hat with it.
-  await page.goto("/?train=run&seed=7&bot=decent&speed=30");
+  await page.goto(quiet("/?train=run&seed=7&bot=decent&speed=30"));
   await expect(page.locator(".cd-toast")).toContainText("Full page!", {
     timeout: 90_000,
   });
   await page.screenshot({ path: "review-out/collect-toast.png" });
   await button(page, "Done").click();
-  await page.goto("/");
+  await page.goto(quiet());
   await onScreen(page, "home");
   await button(page, /^Album/).click();
   await button(page, /^Prize: Propeller/).click();
@@ -637,7 +638,7 @@ test("the friends page: who is here, who is missing, and one friend large", asyn
 });
 
 test("pictures leave nothing on the graphics card", async ({ page }) => {
-  await page.goto("/");
+  await page.goto(quiet());
   const held = await page.evaluate(async () => {
     // The module the page itself uses, so the same portrait renderer.
     const path = "/src/view/portraits.ts";

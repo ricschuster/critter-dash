@@ -13,6 +13,7 @@ import {
   FESTIVALS,
   festivalOf,
   findFestival,
+  greetingOf,
   lastFestival,
   nextFestival,
   stepsReached,
@@ -148,5 +149,28 @@ describe("the festivals", () => {
       kind: "box",
       box: "legendary",
     });
+  });
+});
+
+describe("greetings", () => {
+  it("come on a few days only", () => {
+    const said = (year: number) => {
+      const days: Record<string, string[]> = {};
+      const first = dayFrom(year, 1, 1);
+      for (let day = first; day < dayFrom(year + 1, 1, 1); day++) {
+        const words = greetingOf(day);
+        const { month, date } = dateFrom(day);
+        if (words) days[words] = [...(days[words] ?? []), `${date}.${month}.`];
+      }
+      return days;
+    };
+    expect(said(2027)).toEqual({
+      "Happy New Year!": ["1.1."],
+      "Happy Easter!": ["28.3.", "29.3."],
+      "Happy Halloween!": ["31.10."],
+      "Merry Christmas!": ["24.12.", "25.12.", "26.12."],
+    });
+    // Easter on the last day of March.
+    expect(said(2024)["Happy Easter!"]).toEqual(["31.3.", "1.4."]);
   });
 });

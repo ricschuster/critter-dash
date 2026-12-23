@@ -478,8 +478,6 @@ Rules in `src/core/modes/event.ts`, payment in `settle.ts`, screens in `src/app/
 - Calm effects: 30% of the flakes and petals, no blinking, no flicker, and the string hangs still.
 - `?fps` now also shows draw calls at home.
 
-- **Voices:** none yet, as for the others.
-
 ### A, B. Shop and boxes, screens
 
 - **Shop, "Wear"** (`ShopTab` id `wear`, was `hats`; the screen also takes `place`). Four chips, head, neck,
@@ -500,3 +498,27 @@ Rules in `src/core/modes/event.ts`, payment in `settle.ts`, screens in `src/app/
 - **`BoxPic`** (UI kit): `<BoxPic kind="cute" size={64} />`; for a Festival Box also
   `festival={boxFestival(today())}`. For wherever a box is won.
 - A home thing from a box has "Place at home" on its card. Without boxes the screen shows how each kind is won.
+
+### E. The festival page, and presents on screen
+
+- **Page** (`src/app/screens/Festival.tsx`, `festival.css`): tokens and days left ("Ends today" on the last
+  day, never hours), the next present large with a bar, how tokens are won, and the eight presents plus
+  "+20". A present already owned shows its coins (`giftFor`). A tap on a given one leads to where it is used.
+  Between festivals the same page shows the next one: its date, its friend and its things. The event page
+  leads there.
+- **Pictures and words** of tokens and presents are in `src/ui/kit/festive.tsx`; dates and countdowns in
+  `src/app/festivalWords.ts` (days up to 30, weeks before that).
+- **Button at home** beside the album, from the first sticker on, as the album. Its badge counts the presents
+  since the page was last opened: `festival.seen` in the save, optional, 0 when it is missing.
+- **Hint:** one per festival (`festival-<id>-<year>`, replaced each time), after unopened boxes and until the page
+  is opened.
+- **Greeting:** `greetingOf(day)` in `season.ts`, a banner that takes no tap: 24 to 26 December, 1 January, Easter
+  Sunday and Monday, 31 October.
+- **Results and training end:** a card for a present, then one line with the tokens. A friend also gets the usual
+  welcome at home.
+- **Boxes** are drawn with `BoxPic` wherever one is promised or paid. On the cup map each race not yet cleared
+  shows its box (`clearBoxes`).
+- **Friends page:** progress in words ("4 of 10 boxes"); festival friends say "Comes in December", or "Here now!"
+  with the tokens left while theirs runs.
+- **e2e tests** open the game on a day without a festival with `quiet()` from `tests/e2e/quietDay.ts`, so that they
+  pass on any day of the year. `tests/e2e/festival.spec.ts` sets its own days.

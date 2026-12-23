@@ -6,6 +6,7 @@ import { emptyModes, type ModesState } from "../../src/core/modes/state";
 import { newCritter, type Profile } from "../../src/core/profile";
 import { createProfile } from "../../src/core/save";
 import { dayFrom, weekOf } from "../../src/core/season";
+import { quiet } from "./quietDay";
 import { goAndWin } from "./winning";
 
 const PHONE = { width: 390, height: 844 };
@@ -51,7 +52,7 @@ async function start(page: Page, players: Profile[], speed = 25) {
       JSON.stringify({ version: 1, profiles }),
     );
   }, players);
-  await page.goto(`/?speed=${speed}`);
+  await page.goto(quiet(`/?speed=${speed}`));
   if (players.length > 1) {
     await onScreen(page, "players");
     await button(page, /^Mia/).click();
@@ -141,7 +142,10 @@ test("the race menu is readable on a sideways phone", async ({ page }) => {
     run: [3, 2, 1, 0, 0, 0] as (0 | 3)[],
   };
   await page.setViewportSize({ width: 640, height: 360 });
-  await start(page, [mia({ trails, bestStreak: 128, familyWins: 999 }), ben()]);
+  const p = mia({ trails, bestStreak: 128, familyWins: 999 });
+  // Such a streak has long brought the cougar.
+  p.critters.push(newCritter("cougar", 30));
+  await start(page, [p, ben()]);
   await button(page, "Race").click();
   await onScreen(page, "races");
   await expect(page.locator(".cd-modes .cd-new-mark").nth(3)).toBeVisible();

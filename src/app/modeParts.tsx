@@ -8,6 +8,7 @@ import {
 } from "../core/modes";
 import { findOwned, type Profile } from "../core/profile";
 import { Card, CritterFace, GadgetPic, Icon, TerrainBadge } from "../ui/kit";
+import { BoxBadge } from "./eventParts";
 import type { GadgetCard } from "./gadgetChoice";
 import { MEDAL_NAMES } from "./nextUp";
 
@@ -147,7 +148,7 @@ export function StreakRow({
           </span>
         ))}
         <span class={`cd-streak-box${left === 0 ? " won" : ""}`}>
-          <Icon name="box" size={30} />
+          <BoxBadge kind="surprise" size={34} />
         </span>
       </span>
     </div>

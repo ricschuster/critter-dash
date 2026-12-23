@@ -30,7 +30,9 @@ export function fly(
   count: number,
   onLand: () => void,
 ): () => void {
-  const picture = from?.querySelector("svg");
+  const picture = from?.querySelector<SVGElement | HTMLImageElement>(
+    "svg, img",
+  );
   const goal = to?.querySelector("svg") ?? to;
   if (!picture || !goal || count < 1 || isCalm()) {
     onLand();
@@ -43,7 +45,10 @@ export function fly(
     const el = document.createElement("span");
     el.className = "cd-flyer";
     el.setAttribute("aria-hidden", "true");
-    el.append(picture.cloneNode(true));
+    const copy = picture.cloneNode(true) as typeof picture;
+    // An image takes its size from where it stands.
+    if (copy instanceof HTMLImageElement) copy.width = Math.round(a.size);
+    el.append(copy);
     (from?.closest(".cd-app") ?? document.body).append(el);
     // They burst out a little before they set off together.
     const angle = (i / count) * Math.PI * 2 + 0.6;

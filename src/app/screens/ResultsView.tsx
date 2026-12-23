@@ -7,7 +7,7 @@ import {
 } from "preact/hooks";
 import { play } from "../../audio/effects";
 import { playStinger } from "../../audio/music";
-import { boxCount } from "../../core/boxKinds";
+import { boxCount, wonKinds } from "../../core/boxKinds";
 import { CUPS, PLAYER_LANE, RACES_PER_CUP } from "../../core/cups";
 import { levelUps } from "../../core/friendship";
 import { eventOf } from "../../core/modes";
@@ -35,12 +35,13 @@ import {
   TopBar,
   useCountUp,
 } from "../../ui/kit";
+import { PresentCards, TokenLine, TokenPic } from "../../ui/kit/festive";
 import { WhyTable } from "../../ui/WhyTable";
 import { podiumCast, podiumWords } from "../../view/podium";
 import { randomSeed } from "../../view/raceOptions";
 import { podiumOrder } from "../../view/resultsState";
 import { themeFor } from "../../view/themes";
-import { BoxBadge } from "../eventParts";
+import { BoxBadge, BoxGains } from "../eventParts";
 import { fly, flyersFor } from "../flight";
 import { Hills } from "../Hills";
 import { MoreBelow } from "../MoreBelow";
@@ -151,15 +152,16 @@ export function ResultsView({
           if (outcome.coins > 0) play("coins");
         },
       );
-      const stopBoxes = fly(
-        find(".cd-gains .cd-gain-box"),
-        find(".cd-home-btn"),
-        outcome.boxes,
-        () => setPaid((was) => ({ ...was, boxes: true })),
+      const landed = () => setPaid((was) => ({ ...was, boxes: true }));
+      const kinds = wonKinds(outcome.boxes, outcome.special);
+      const boxes = root.current?.querySelectorAll(".cd-gains .cd-gain-box");
+      if (kinds.length === 0) landed();
+      const stops = kinds.map(({ n }, i) =>
+        fly(boxes?.[i], find(".cd-home-btn"), n, landed),
       );
       stop = () => {
         stopCoins();
-        stopBoxes();
+        for (const stopBoxes of stops) stopBoxes();
       };
     }, CARD_MS);
     return () => {
@@ -281,6 +283,13 @@ export function ResultsView({
                 </div>
               )}
               {!family && <Gains settlement={s} />}
+              {!family && outcome.festival && (
+                <>
+                  <PresentCards gain={outcome.festival} />
+                  <TokenLine gain={outcome.festival} />
+                </>
+              )}
+              {family && <FamilyTokens family={family} />}
               <Card>
                 <ol class="cd-places">
                   {[...result.racers]
@@ -388,11 +397,7 @@ function Gains({ settlement: s }: { settlement: Settlement }) {
       <span class="cd-gain">
         <Coin size={30} />+{outcome.coins}
       </span>
-      {outcome.boxes > 0 && (
-        <span class="cd-gain cd-gain-box">
-          <Icon name="box" size={32} />+{outcome.boxes}
-        </span>
-      )}
+      <BoxGains boxes={outcome.boxes} special={outcome.special} size={36} />
     </>
   );
   if (race.mode === "cup" || race.mode === "star")
@@ -449,6 +454,31 @@ function Gains({ settlement: s }: { settlement: Settlement }) {
         <span class="cd-medal-gains">{won}</span>
       </span>
     </Card>
+  );
+}
+
+/** In a family race each has a count of their own, in the colour they have. */
+function FamilyTokens(p: { family: NonNullable<Settlement["family"]> }) {
+  const all = p.family.racers.flatMap((racer) => {
+    const gain = p.family.festival[racer.profileId];
+    return gain ? [{ racer, gain }] : [];
+  });
+  if (all.length === 0) return null;
+  return (
+    <>
+      <div class="cd-token-line cd-token-family">
+        {all.map(({ racer: { profileId, name, colour }, gain }) => (
+          <span key={profileId} style={{ "--who": colour }}>
+            <small>{name}</small>
+            <b>+{gain.tokens}</b>
+            <TokenPic festival={gain.id} size={24} />
+          </span>
+        ))}
+      </div>
+      {all.map(({ racer, gain }) => (
+        <PresentCards key={racer.profileId} gain={gain} who={racer.name} />
+      ))}
+    </>
   );
 }
 

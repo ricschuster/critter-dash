@@ -77,35 +77,13 @@
   color: var(--ink-soft);
 }
 
-/* Players */
-.cd-players {
-  /* safe: with the keyboard up it scrolls from its top. */
-  align-items: safe center;
-  justify-content: safe center;
-  gap: 16px;
-  overflow-y: auto;
-}
+/* Players; the title and the logo are in payoff.css */
 .cd-screen > .cd-hills {
   top: 45%;
   height: 55%;
 }
-.cd-screen > .cd-hills ~ :not(.cd-modal, .cd-confetti) {
+.cd-screen > .cd-hills ~ :not(.cd-modal, .cd-confetti, .cd-stage, .cd-over) {
   position: relative;
-}
-.cd-logo {
-  font-size: clamp(38px, 12vmin, 60px);
-  color: #fff;
-  letter-spacing: -0.02em;
-  text-shadow:
-    0 4px 0 #1b6fb5,
-    0 7px 12px rgba(20, 40, 90, 0.35);
-  transform: rotate(-3deg);
-}
-.cd-logo span + span {
-  color: #ffd84a;
-  text-shadow:
-    0 4px 0 #c97a08,
-    0 7px 12px rgba(20, 40, 90, 0.35);
 }
 .cd-players h2 {
   color: #fff;
@@ -1083,19 +1061,8 @@
     margin: 0 7% 12% 0;
     width: 30%;
   }
-  .cd-players {
-    flex-direction: row;
-    gap: 30px;
-  }
-  .cd-players .cd-logo {
-    display: flex;
-    flex-direction: column;
-  }
   .cd-players h2 {
     display: none;
-  }
-  .cd-player-grid {
-    grid-template-columns: repeat(3, minmax(0, 140px));
   }
   .cd-player .cd-pic {
     width: 64px;

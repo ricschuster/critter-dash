@@ -1,14 +1,82 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { play } from "../../audio/effects";
 import { critterSound } from "../../audio/ids";
 import { STARTER_SPECIES } from "../../core/critters";
 import { CUPS } from "../../core/cups";
-import type { Profile } from "../../core/profile";
+import { randomName } from "../../core/names";
+import { activeOwned, type Profile, toRaceCritter } from "../../core/profile";
+import { createRng } from "../../core/rng";
 import { MAX_NAME, MAX_PROFILES } from "../../core/save";
+import type { Critter } from "../../core/types";
 import { Button, Card, CritterFace, Icon, Modal } from "../../ui/kit";
+import { MAX_SCENES, useContextLoss } from "../../ui/useContextLoss";
+import { randomSeed } from "../../view/raceOptions";
+import {
+  createTitleScene,
+  MAX_RUNNERS,
+  type TitleScene,
+} from "../../view/titleScene";
 import { Hills } from "../Hills";
+import { Logo } from "../Logo";
+import { screenReady } from "../loading";
 import { themeVars } from "../themeColours";
 import { useBack } from "../useBack";
 import type { ScreenProps } from "./index";
+
+/** Less than this, and the critters run on behind the logo (pixels). */
+const LOW = 130;
+
+/** Who runs past: the players' own critters, then the first cup's rivals. */
+function runnersOf(profiles: readonly Profile[]): Critter[] {
+  const own = profiles.map((p) => toRaceCritter(p, activeOwned(p)));
+  const rest = (CUPS[0]?.races[0]?.rivals ?? []).map((r) => r.critter);
+  return [...own, ...rest].slice(0, MAX_RUNNERS);
+}
+
+/** The 3D meadow behind it all; `free` is the part that nothing covers. */
+function Backdrop({ profiles }: { profiles: readonly Profile[] }) {
+  const stage = useRef<HTMLDivElement>(null);
+  const scene = useRef<TitleScene | null>(null);
+  const [shown, setShown] = useState(false);
+  /** Counts the scenes built: another after each lost context. */
+  const [round, setRound] = useState(0);
+  useEffect(() => {
+    const at = stage.current;
+    const free = at?.parentElement?.querySelector(".cd-players-free");
+    if (!at || !free) return;
+    try {
+      scene.current = createTitleScene(at, runnersOf(profiles), {
+        area: () => {
+          const { left, top, width, height } = free.getBoundingClientRect();
+          const h = Math.max(LOW, height);
+          return { x: left, y: top + height - h, w: width, h };
+        },
+        onDrawn: () => {
+          setShown(true);
+          screenReady();
+        },
+      });
+    } catch {
+      // No WebGL: the hills stay.
+      screenReady();
+    }
+    const sizes = new ResizeObserver(() => scene.current?.refit());
+    sizes.observe(free);
+    return () => {
+      sizes.disconnect();
+      scene.current?.dispose();
+      scene.current = null;
+    };
+  }, [round]);
+  useContextLoss(stage, () => {
+    scene.current?.dispose();
+    scene.current = null;
+    setShown(false);
+    if (round + 1 < MAX_SCENES)
+      requestAnimationFrame(() => setRound(round + 1));
+  });
+  return <div class={`cd-stage${shown ? " shown" : ""}`} ref={stage} />;
+}
 
 export function Players({ store }: ScreenProps<"players">) {
   const { profiles } = store;
@@ -30,58 +98,63 @@ export function Players({ store }: ScreenProps<"players">) {
         onClick={() => store.go({ id: "settings" })}
       />
       <Hills />
-      <h1 class="cd-logo">
-        <span>Critter</span> <span>Dash</span>
-      </h1>
-      {form ? (
-        <NewPlayer
-          onAdd={(name, face) => store.addPlayer(name, face)}
-          onCancel={profiles.length > 0 ? () => setAdding(false) : null}
-        />
-      ) : (
-        <>
-          <h2>{changing ? "Change which player?" : "Who is playing?"}</h2>
-          <div class="cd-player-grid">
-            {profiles.map((p) => (
-              <button
-                type="button"
-                key={p.id}
-                class={`cd-card cd-player${changing ? " changing" : ""}`}
-                onClick={() =>
-                  changing ? setChanged(p.id) : store.selectPlayer(p.id)
-                }
-              >
-                {changing && (
-                  <span class="cd-player-edit">
-                    <Icon name="edit" size={18} />
-                  </span>
-                )}
-                <CritterFace speciesId={p.face} />
-                <b>{p.name}</b>
-                <small>{CUPS[p.cup]?.name}</small>
-              </button>
-            ))}
-            {!changing && profiles.length < MAX_PROFILES && (
-              <Button
-                class="cd-player-add"
-                size="tile"
-                tone="green"
-                icon="plus"
-                onClick={() => setAdding(true)}
-              >
-                New player
-              </Button>
-            )}
-          </div>
-          <Button
-            icon={changing ? "tick" : "edit"}
-            tone={changing ? "green" : "white"}
-            onClick={() => setChanging(!changing)}
-          >
-            {changing ? "Done" : "Change players"}
-          </Button>
-        </>
-      )}
+      <Backdrop profiles={profiles} />
+      <div class="cd-players-title">
+        <Logo />
+        <div class="cd-players-free" />
+      </div>
+      <div class="cd-players-side">
+        {form ? (
+          <NewPlayer
+            taken={profiles.map((p) => p.name)}
+            onAdd={(name, face) => store.addPlayer(name, face)}
+            onCancel={profiles.length > 0 ? () => setAdding(false) : null}
+          />
+        ) : (
+          <>
+            <h2>{changing ? "Change which player?" : "Who is playing?"}</h2>
+            <div class={`cd-player-grid${profiles.length > 3 ? " many" : ""}`}>
+              {profiles.map((p) => (
+                <button
+                  type="button"
+                  key={p.id}
+                  class={`cd-card cd-player${changing ? " changing" : ""}`}
+                  onClick={() =>
+                    changing ? setChanged(p.id) : store.selectPlayer(p.id)
+                  }
+                >
+                  {changing && (
+                    <span class="cd-player-edit">
+                      <Icon name="edit" size={18} />
+                    </span>
+                  )}
+                  <CritterFace speciesId={p.face} />
+                  <b>{p.name}</b>
+                  <small>{CUPS[p.cup]?.name}</small>
+                </button>
+              ))}
+              {!changing && profiles.length < MAX_PROFILES && (
+                <Button
+                  class="cd-player-add"
+                  size="tile"
+                  tone="green"
+                  icon="plus"
+                  onClick={() => setAdding(true)}
+                >
+                  New player
+                </Button>
+              )}
+            </div>
+            <Button
+              icon={changing ? "tick" : "edit"}
+              tone={changing ? "green" : "white"}
+              onClick={() => setChanging(!changing)}
+            >
+              {changing ? "Done" : "Change players"}
+            </Button>
+          </>
+        )}
+      </div>
       {player && (
         <ChangePlayer
           key={player.id}
@@ -196,10 +269,15 @@ function HoldButton(p: { onHeld: () => void; children: string }) {
 }
 
 function NewPlayer(p: {
+  taken: readonly string[];
   onAdd: (name: string, face: string) => void;
   onCancel: (() => void) | null;
 }) {
-  const [name, setName] = useState("");
+  const [rng] = useState(() => createRng(randomSeed()));
+  // There from the start, so that typing is a choice.
+  const [name, setName] = useState(() => randomName(rng, p.taken));
+  /** Counts the throws of the dice, each with a little roll. */
+  const [rolls, setRolls] = useState(0);
   const [face, setFace] = useState(STARTER_SPECIES[0] ?? "");
   const ready = name.trim() !== "";
   return (
@@ -221,6 +299,7 @@ function NewPlayer(p: {
         ))}
       </div>
       <form
+        class="cd-name"
         onSubmit={(e) => {
           e.preventDefault();
           if (ready) p.onAdd(name, face);
@@ -236,6 +315,21 @@ function NewPlayer(p: {
           enterkeyhint="go"
           onInput={(e) => setName(e.currentTarget.value)}
         />
+        <Button
+          size="round"
+          tone="blue"
+          label="Another name"
+          sound="none"
+          onClick={() => {
+            setName(randomName(rng, [...p.taken, name]));
+            setRolls(rolls + 1);
+            play("select", { semitones: (rolls % 5) * 2 });
+          }}
+        >
+          <span class="cd-dice" key={rolls}>
+            <Icon name="dice" size={28} />
+          </span>
+        </Button>
       </form>
       <div class="cd-row">
         {p.onCancel && (

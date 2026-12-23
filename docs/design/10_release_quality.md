@@ -100,6 +100,57 @@ own, seen in every course, never needed for one star.
   against what popular games in the genre offer. Every serious finding is fixed.
 - **Not provable here:** whether children enjoy it. That is the family playtest.
 
+## Round two: rulings after the first independent review (2026-12-22)
+
+A reviewer who built none of it scored the game against popular ones: race readability,
+excitement, training, goals and long term pull 5, collection and juice 6, polish, clarity
+and small screens 7, text 8. All its findings are taken up. Aim: at least 8 in each.
+
+### R1. Races you feel
+
+- **Meter out of the way:** at the bottom above the track strip, wide and thumb friendly.
+  Nothing but the arrow sits on your critter, and the arrow fades 3 s after "Go!", coming
+  back when a rival is close enough to confuse.
+- **Closer:** 15 to 20% closer when rivals are near; short push-ins on a dash, a quirk and
+  the last stretch. The next section must stay visible.
+- **Overtakes:** whoosh, a pop of the place number, the passed rival's face with an arrow.
+  Taking first place is a bigger moment. Being passed is shown gently.
+- **Quirks:** a name bubble ("Mega hop!"), props about twice as large, bigger motion.
+- **Dash:** camera kick, big trail, crowd cheer, rivals look round.
+- **Cheer skill:** a dash started on a jump, at a wall top or in the last stretch is a
+  "Perfect dash": 0.5 s longer. The strip marks these spots. Never a penalty.
+- **Finish:** after the line the camera swings low to the front for a close look at your
+  critter cheering, or being a good sport; then the podium.
+- **Rival chip:** the critter ahead, or behind when you lead; "Neck and neck!" under 0.2 s.
+
+### R2. Training that grows
+
+- By cup: speed up to +8% a cup step (at most +30%), denser and new pieces, and the
+  world of the cup. Star levels stay reachable: the decent bot averages 2 to 2.5 stars in
+  every cup, the loose bot at least 1.2.
+- **Special runs**, about one in five, never two in a row, announced by a picture: Golden
+  Rush (golden acorns everywhere), Chase (a friend runs ahead dropping acorns), Night Run
+  (glowing acorns). Same stars; a special run pays a few coins on top.
+- **Friends catch up:** a critter whose skill is below the best of your critters gains
+  double in it, shown as "x2", until it has caught up.
+
+### R3. Collection you love
+
+- **Friends page:** all 14 critters, shadows for the missing with how to win them; tap for
+  a big 3D view, power, hat, choose.
+- **Winning a friend:** it jumps out of a box in 3D, does its quirk, then its name.
+- **Album:** stickers about twice as large, details on a tap, new ones are peeled and stuck.
+- **Tablets:** from 700 px wide, type, tiles and race HUD about 1.3 times, height used.
+- Small ones: trail and relay cards show track and world; hats fit the new four; the shop
+  opens on a tab with something to buy; a skill of 100 is gold and full; no "Weakest" on a
+  tie; the sticker toast never covers a face.
+
+### R4. First races of a cup
+
+- With a realistic critter and no cheering, race 1 is won in 55 to 85%, a top 3 in 90% or
+  more, and Seashell 1 and 2 are won in 30% or more. A rival is within 12 m at least 65% of
+  the time.
+
 ## Build notes
 
 Each package adds its results here.
@@ -234,3 +285,20 @@ rivals cannot go above the ceiling. Measured: 66 to 82%.
   tree trunk with a heart, leaf sprig, sound rings, perch.
 - **Sounds:** each has its own short tune in the effects sprite, which grew from 445 KB
   to 493 KB. Quirks use the existing sounds.
+
+### D. Pay-off and first impression (2026-12-22)
+
+- **Podium:** `src/view/podiumScene.ts`, in the race's world. The top three stand on the
+  steps, relay teams as a team; ours who missed them stand on the grass beside. It is
+  alone for 2.5 s, then the card comes; a tap skips. The buttons are there from the
+  start, so "Next race" is one tap from the results. Without 3D the flat podium stays.
+- **Calm effects:** no confetti, no camera moves, and prizes count up without flying.
+- **Prizes:** at most eight coins fly (`src/app/flight.ts`), also from an opened box.
+  Moments: first race, race 10, 25, 50 and so on, longest streak, the next ten of a skill.
+- **Words:** out of the top 3 now says "Good try!" instead of "Try again!".
+- **Title:** `src/view/titleScene.ts`; the players' own critters run past, then the first
+  cup's rivals. The load screen in `index.html` has a copy of the logo.
+- **First day:** a new player has Train only; gadgets come after race 1, the shop after
+  race 2, boxes with the first box or after race 3. The first "Done" leads home, where Race pulses.
+- **Time to the first race:** 56 s from opening, with the decent bot at normal speed and
+  1.5 s before each tap.

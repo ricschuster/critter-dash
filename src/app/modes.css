@@ -919,7 +919,7 @@
   .cd-setup.relay .cd-track {
     flex: none;
   }
-  .cd-results.family .cd-results-body > div:first-child {
+  .cd-results.family:not(.with-podium) .cd-results-body > div:first-child {
     display: grid;
     grid-column: 1 / -1;
     grid-template-columns: 1fr 1fr;

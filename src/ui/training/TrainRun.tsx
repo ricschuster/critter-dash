@@ -33,7 +33,11 @@ export interface TrainRunProps {
   onTwist: () => void;
   /** Crossed the line: pays and saves the run, and says what it paid. */
   onFinish: (stars: Stars) => TrainingGain;
+  /** The first run ever: its end points to what comes next. */
+  first: boolean;
   onAgain: () => void;
+  /** Over the line and done with it. */
+  onDone: () => void;
   onLeave: () => void;
 }
 
@@ -248,8 +252,9 @@ export function TrainRun(p: TrainRunProps) {
           terrain={p.terrain}
           stars={ended}
           gain={gain}
+          first={p.first}
           onAgain={p.onAgain}
-          onDone={p.onLeave}
+          onDone={p.onDone}
         />
       )}
       {lost && (

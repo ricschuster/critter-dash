@@ -32,8 +32,14 @@
       .load.gone { opacity: 0; }
       .load-hills { position: absolute; left: 0; top: 45%; width: 100%; height: 55%; }
       .load-logo, .load-fox, .load-bar { position: relative; flex: none; }
-      .load-logo { margin: 0; font: 900 clamp(38px, 12vmin, 60px)/1.1 Fredoka, system-ui, sans-serif; letter-spacing: -0.02em; color: #fff; text-shadow: 0 4px 0 #1b6fb5, 0 7px 12px rgba(20, 40, 90, .35); transform: rotate(-3deg); }
-      .load-logo span { color: #ffd84a; text-shadow: 0 4px 0 #c97a08, 0 7px 12px rgba(20, 40, 90, .35); }
+      .load-logo { width: min(78vw, 36vh, 460px); }
+      /* As app/Logo.tsx and its styles in app/payoff.css. */
+      .load-logo svg { display: block; width: 100%; overflow: visible; font: 700 104px Fredoka, system-ui, sans-serif; text-anchor: middle; stroke-linejoin: round; stroke-linecap: round; }
+      .load-logo .i { fill: #2b2f7a; stroke: #2b2f7a; stroke-width: 26px; }
+      .load-logo .o { fill: #1c1f57; stroke: #1c1f57; }
+      .load-logo .r { fill: #fff; stroke: #fff; stroke-width: 11px; }
+      .load-logo path { fill: none !important; }
+      .load-logo path.i { stroke-width: 20px; }
       .load-fox { width: min(256px, 48vmin); height: min(256px, 48vmin); overflow: hidden; }
       .load-fox img { display: block; width: 800%; max-width: none; height: 100%; will-change: transform; animation: load-run .7s steps(8) infinite; }
       @keyframes load-run { to { transform: translateX(-100%); } }
@@ -52,7 +58,7 @@
         <path d="M0 46C18 36 40 52 60 44S88 34 100 42V100H0z" fill="#6cc63f" />
         <path d="M0 72C24 62 38 76 58 72S86 60 100 68V100H0z" fill="#8edb4c" />
       </svg>
-      <p class="load-logo">Critter <span>Dash</span></p>
+      <div class="load-logo"><svg viewBox="0 0 400 214" role="img" aria-label="Critter Dash"><defs><linearGradient id="load-a" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="#fff"/><stop offset=".9" stop-color="#a9e2ff"/></linearGradient><linearGradient id="load-b" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="#ffe95e"/><stop offset=".9" stop-color="#ff9d1c"/></linearGradient></defs><g transform="rotate(-4 200 107)"><path class="i" d="M34 134h62M14 158h74M42 182h50"/><path d="M34 134h62M14 158h74M42 182h50" stroke="#ffd84a" stroke-width="9"/><text class="i o" x="200" y="101" font-size="104" dy="3 -6 3 -5 4 -5 5">Critter</text><text class="i" x="200" y="92" font-size="104" dy="3 -6 3 -5 4 -5 5">Critter</text><text class="r" x="200" y="92" font-size="104" dy="3 -6 3 -5 4 -5 5">Critter</text><text x="200" y="92" font-size="104" dy="3 -6 3 -5 4 -5 5" fill="url(#load-a)" stroke="#1f86d8" stroke-width="3">Critter</text><text class="i o" x="234" y="197" font-size="118" dy="0 -5 5 -5">Dash</text><text class="i" x="234" y="188" font-size="118" dy="0 -5 5 -5">Dash</text><text class="r" x="234" y="188" font-size="118" dy="0 -5 5 -5">Dash</text><text x="234" y="188" font-size="118" dy="0 -5 5 -5" fill="url(#load-b)" stroke="#e0720a" stroke-width="3">Dash</text></g></svg></div>
       <div class="load-fox"><img src="/fox-run.webp" alt="" /></div>
       <div class="load-bar" role="progressbar" aria-label="Loading Critter Dash" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
     </div>

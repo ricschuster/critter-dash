@@ -5,6 +5,14 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- Star Cups with 30 tracks of their own: longer, with more changes of terrain.
+- Best friends: racing and training with a critter fills its hearts, up to level 10. Levels
+  pay coins, and three of them bring a look that only this critter has: a sparkle trail, a
+  fancy pattern and a golden name.
+- Your best time on every cup, star and trail track, and "New record!" when you beat it.
+
 ## [0.9.0-beta.4] - 2026-12-22
 
 ### Added

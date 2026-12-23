@@ -106,9 +106,10 @@ describe("the way back", () => {
   });
 });
 
-/** Without the album, and without what its stickers paid. */
-const raced = ({ album, ...p }: Profile) => ({
+/** Without the album and what its stickers paid, friendship and records. */
+const raced = ({ album, records: _, ...p }: Profile) => ({
   ...p,
+  critters: p.critters.map((c) => ({ ...c, friendship: 0 })),
   coins: p.coins - goalCoins(album.earned),
 });
 

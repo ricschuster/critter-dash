@@ -6,6 +6,12 @@ import type { Terrain } from "../../core/types";
 import { TerrainIcon } from "../icons";
 import { Coin, Icon, type IconName, Star } from "./icons";
 
+export {
+  FriendName,
+  HeartLevel,
+  HeartRow,
+  LevelNote,
+} from "./friendship";
 export { Coin, Icon, type IconName, Star } from "./icons";
 export { Modal } from "./Modal";
 export { CritterFace, GadgetPic, HatPic, ItemPic } from "./portraits";

@@ -1,0 +1,125 @@
+/* Best friends: hearts, looks and the golden name */
+.cd-gold-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 14px 3px 9px;
+  border-radius: 15px;
+  background: linear-gradient(to bottom, #fff2ac 8%, #ffcf3f 52%, #f0a51c);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.65),
+    0 0 0 2px #b87208,
+    0 3px 5px rgba(80, 40, 0, 0.3);
+}
+.cd-gold-name > .cd-icon {
+  flex: none;
+  color: #a35c00;
+}
+.cd-gold-name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cd-heart {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  color: #f2568f;
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 1px 1px rgba(80, 10, 50, 0.5));
+}
+.cd-heart b {
+  position: absolute;
+  inset: 0;
+  color: #fff;
+  font-size: 16px;
+  line-height: 31px;
+  text-align: center;
+}
+.cd-hearts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.cd-heart-step,
+.cd-heart-fill {
+  display: flex;
+}
+.cd-heart-step {
+  min-width: 0;
+}
+.cd-heart-step .cd-icon {
+  max-width: 100%;
+}
+.cd-heart-fill {
+  position: relative;
+  color: #ecd9d6;
+}
+/* The full heart over the empty one, cut off at its share from the left. */
+.cd-heart-fill > .cd-icon + .cd-icon {
+  position: absolute;
+  inset: 0;
+  color: #f2568f;
+  clip-path: inset(0 calc(100% * (1 - var(--share))) 0 0);
+}
+.cd-app .cd-heart-look {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 14px;
+  background: none;
+}
+.cd-heart-look > .cd-icon {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  color: #a9908f;
+}
+.cd-heart-look.won > .cd-icon {
+  color: #fff;
+}
+.cd-app .cd-heart-look[aria-pressed="true"] {
+  background: #fff0b8;
+  box-shadow: 0 0 0 3px var(--yellow);
+}
+.cd-heart-look[aria-pressed="false"] {
+  opacity: 0.6;
+}
+/* The end of a race or a run */
+.cd-level-note {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 1px 12px 1px 5px;
+  border-radius: 18px;
+  background: #ffe3ee;
+  color: #8f2452;
+  font-size: 17px;
+  font-weight: 700;
+  white-space: nowrap;
+  animation: cd-pop 0.5s 0.2s backwards;
+}
+.cd-level-note.look {
+  background: linear-gradient(to right, #ffd9ea, #fff0b8);
+}
+.cd-level-coins {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--ink);
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .cd-app .cd-hearts {
+    margin-block: -4px;
+  }
+}

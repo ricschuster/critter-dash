@@ -2,7 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { play } from "../../audio/effects";
 import { playStinger } from "../../audio/music";
 import { CUPS, PLAYER_LANE, RACES_PER_CUP } from "../../core/cups";
+import { levelUps } from "../../core/friendship";
+import { isRecord } from "../../core/records";
 import { selectCritter } from "../../core/rewards";
+import { racerFor } from "../../core/simulation";
 import type { Critter, RacerResult } from "../../core/types";
 import { biggestLoss, raceWhy } from "../../core/why";
 import {
@@ -13,6 +16,7 @@ import {
   CritterFace,
   GadgetPic,
   Icon,
+  LevelNote,
   Modal,
   SKILL_NAMES,
   Star,
@@ -64,6 +68,11 @@ export function ResultsView({
   const [seed] = useState(randomSeed);
 
   const { track, entries } = result.input;
+  // Kept: a new name given here is no new level.
+  const [ups] = useState(() => levelUps(before, profile));
+  const record =
+    !family &&
+    isRecord(before, track.id, racerFor(result, PLAYER_LANE).finishTime);
   const critterOf = (r: RacerResult) =>
     entries.find((e) => e.lane === r.lane)?.critter as Critter;
   const memberOf = (r: RacerResult) =>
@@ -104,6 +113,7 @@ export function ResultsView({
     let stop = () => {};
     // Once the card is up.
     const id = setTimeout(() => {
+      if (record || ups.length > 0) play("golden");
       const stopCoins = fly(
         find(".cd-gain"),
         find(".cd-coins"),
@@ -214,6 +224,19 @@ export function ResultsView({
                 </div>
               )}
               {moment && <b class="cd-moment">{moment}</b>}
+              {(record || ups.length > 0) && (
+                <div class="cd-extras">
+                  {record && (
+                    <b class="cd-record">
+                      <Icon name="clock" size={20} />
+                      New record!
+                    </b>
+                  )}
+                  {ups.map((up) => (
+                    <LevelNote key={up.speciesId} up={up} />
+                  ))}
+                </div>
+              )}
               {!family && <Gains settlement={s} />}
               <Card>
                 <ol class="cd-places">
@@ -237,7 +260,9 @@ export function ResultsView({
                               {family?.coins[member.profileId]}
                             </span>
                           ) : (
-                            <span class="cd-time">
+                            <span
+                              class={`cd-time${record && r.lane === PLAYER_LANE ? " record" : ""}`}
+                            >
                               {r.finishTime.toFixed(1)}
                             </span>
                           )}

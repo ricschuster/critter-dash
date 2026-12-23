@@ -50,6 +50,9 @@ export interface Species {
   quirks: Quirk[];
 }
 
+/** What a critter may wear once you are good friends (friendship.ts). */
+export type LookId = "trail" | "pattern" | "plate";
+
 export interface Critter {
   id: string;
   name: string;
@@ -59,6 +62,8 @@ export interface Critter {
   stats: Record<Terrain, number>;
   /** Cosmetic only, used by the view. */
   hat?: string;
+  /** Cosmetic too. */
+  looks?: readonly LookId[];
 }
 
 export interface Gadget {

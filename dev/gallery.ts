@@ -9,6 +9,7 @@
  *   species: only these species ids, with commas between
  *   phase: pose for front, race and side (idle, run, swim, climbUp, lip, glide)
  *   colour: "rrggbb" for every critter
+ *   pattern: with the fur pattern of a best friend
  */
 import {
   AmbientLight,
@@ -99,6 +100,7 @@ const critterFor = (s: string, hat?: string): Critter => ({
   colour: colourOf(s),
   stats: { run: 5, swim: 5, climb: 5, fly: 5 },
   ...(hat ? { hat } : {}),
+  ...(params.has("pattern") ? { looks: ["pattern" as const] } : {}),
 });
 
 const nav = document.querySelector("nav") as HTMLElement;

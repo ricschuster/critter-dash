@@ -27,7 +27,7 @@ import {
   createCritterModel,
   releaseCritterArt,
 } from "./critterModels";
-import { createEffects } from "./effects";
+import { createEffects, friendTrail, twinkle } from "./effects";
 import { createEnvironment, setupRenderer } from "./environment";
 import { createHabitatView } from "./habitat";
 import { groundY, MEADOW, PLACES, skyHeight } from "./habitat/layout";
@@ -163,6 +163,7 @@ interface Friend {
   id: string;
   model: CritterModel;
   walk: Stroller;
+  trail: ReturnType<typeof friendTrail>;
   /** 1 shown, 0 out of the way of the camera. */
   size: number;
 }
@@ -199,9 +200,11 @@ export function createHomeScene(
   const camera = new PerspectiveCamera(32, 1, 0.1, 600);
 
   let model: CritterModel;
+  let trail = friendTrail(critter);
   let species = critter.speciesId;
   const setCritter = (c: Critter) => {
     species = c.speciesId;
+    trail = friendTrail(c);
     model?.root.removeFromParent();
     model = createCritterModel(c);
     // Critters look down -z; turn this one to the camera.
@@ -212,7 +215,8 @@ export function createHomeScene(
 
   let friends: Friend[] = [];
   const setFriends = (list: readonly Critter[]) => {
-    const lookOf = (c: Critter) => `${c.id}|${c.colour}|${c.hat ?? ""}`;
+    const lookOf = (c: Critter) =>
+      `${c.id}|${c.colour}|${c.hat ?? ""}|${c.looks ?? ""}`;
     const wanted = list.slice(0, MAX_FRIENDS);
     const stay = friends.filter((f) => wanted.some((c) => lookOf(c) === f.id));
     for (const f of friends)
@@ -225,6 +229,7 @@ export function createHomeScene(
         species: c.speciesId,
         model: createCritterModel(c),
         walk: createStroller(friends.map((f) => f.walk)),
+        trail: friendTrail(c),
         size: 1,
       };
       scene.add(friend.model.root);
@@ -340,6 +345,7 @@ export function createHomeScene(
     last = now;
     time += dt;
     model.update(dt, "run", 0, 0);
+    if (trail) twinkle(effects, trail, dt);
     const walks = friends.map((f) => f.walk);
     for (const f of friends) {
       const { model: m, walk } = f;
@@ -352,6 +358,10 @@ export function createHomeScene(
       m.root.position.set(walk.x, groundY(walk.x, walk.z), walk.z);
       m.root.rotation.y = walk.yaw;
       m.update(dt, "run", 0, walk.speed);
+      if (f.trail && walk.speed > 0 && f.size > 0.5) {
+        const { x, y, z } = m.root.position;
+        effects.trail(f.trail, { x, y: y + 0.5, z }, dt * 0.6);
+      }
     }
     habitat.update(time, dt);
     effects.update(dt);

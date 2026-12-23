@@ -1,5 +1,6 @@
 /** Training and race rewards, and the small choices a player makes. */
 import { CUPS, RACES_PER_CUP } from "./cups";
+import { befriend, RUN_FRIENDSHIP } from "./friendship";
 import {
   activeOwned,
   ceilingFor,
@@ -85,6 +86,7 @@ export function applyTraining(
   if (![1, 2, 3].includes(stars))
     return { profile: p, gained: 0, coins: 0, bonus: 0, doubled: false };
   const bonus = special ? Math.round(SPECIAL_COINS * cupScale(p.cup)) : 0;
+  p = befriend(p, [p.activeCritter], RUN_FRIENDSHIP);
   const critter = activeOwned(p);
   const { album } = countRun(p, critter.speciesId, terrain, stars);
   const ceiling = ceilingFor(p);

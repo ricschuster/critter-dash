@@ -3,7 +3,7 @@ export { RELAY_TRACKS, TRAIL_TRACKS } from "./courses";
 export * from "./plan";
 export type { Rival } from "./rivals";
 export * from "./settle";
-export { STAR_CEILING, STAR_CUPS, STAR_RULES } from "./stars";
+export { STAR_CEILING, STAR_CUPS } from "./stars";
 export * from "./state";
 export * from "./stats";
 export * from "./team";

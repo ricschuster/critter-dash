@@ -14,6 +14,7 @@ import {
   Card,
   CoinPill,
   CritterFace,
+  FriendName,
   Icon,
   StatBar,
 } from "../../ui/kit";
@@ -107,7 +108,7 @@ function HomeMenu({ store, profile }: ScreenProps<"home">) {
       <div class="cd-home-panel">
         <Card class="cd-critter-card">
           <div class="cd-critter-head">
-            <h1>{owned.name}</h1>
+            <FriendName friend={owned} />
             <Button
               size="round"
               icon="edit"

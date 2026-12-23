@@ -548,3 +548,27 @@ Aim: 8 or more in every area from a new reviewer who built none of it.
   picture. A test checks that no ground hides the start line on any cup track.
 - **Cost:** 49 draw calls on average over six races with walls, before 48; at most 86,
   before 84.
+
+### S5. More after the ending
+
+- **Star tracks:** 30 layouts in `src/core/modes/stars.ts`, 9 to 12 sections and 36 to 40 s
+  by the track rules, against 5 to 9 and 28 to 30 s in the cups. Progress is kept by cup and
+  race number, so old stars stay. Shares were solved again. Finals with all skills 100 and
+  two dashes: 55 to 59% at gadget level 6, 61 to 64% at level 10. Races 1 to 4: 82 down to
+  58% top 3.
+- **Friendship:** a run gives 1 point, a race 2, a relay 1 to each of the team. Points
+  count double for a critter below your best friend's level, so a new favourite catches
+  up. Nothing is ever lost. Level 10 needs 240 points.
+- **Pace (`npm run playthrough`):** the favourite is at level 8 to 9 at the ending and at 10
+  after one to three Star Cups; players who mix the modes are at 10 by the ending, those
+  who swap critters at 5, and at 10 after four to six Star Cups.
+- **Coins:** 5 times the level, 270 a critter. That adds 3.0 to 5.5% to the income up to
+  the ending.
+- **Looks:** each species has its own pattern and trail, made in code. They can be taken
+  off on the friend's page. The golden name in a race comes and goes with the arrow over
+  your critter: shown all the time it covered the place at the finish.
+- **Old saves** start from races run and skills trained. The coins for those levels come in
+  one sum, without a message.
+- **Records:** the best time by track id, to a tenth. The first time on a track is no
+  record, as there is nothing to beat. Wild races, relays and family races keep none.
+- `?auto&track=<id>` now finds the tracks of all cups, for example `star-rainbows-end`.

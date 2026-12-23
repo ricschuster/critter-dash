@@ -14,7 +14,7 @@ import {
   createCritterModel,
   createMarker,
 } from "./critterModels";
-import type { Effects } from "./effects";
+import { type Effects, friendTrail } from "./effects";
 import { stackUp } from "./family";
 import { inTheWay, runOn, runOut } from "./finishSwing";
 import {
@@ -24,7 +24,7 @@ import {
   type SpeedLines,
   TIER_COLOURS,
 } from "./gadgetModels";
-import { createNameTag, type NameTag, TAG_HEIGHT } from "./nameTag";
+import { createNameTag, GOLD_PLATE, type NameTag, TAG_HEIGHT } from "./nameTag";
 import { createPassWatch, type Pass, type PassWatch } from "./passes";
 import { createQuirkPlayer, type QuirkPlayer } from "./quirks";
 import {
@@ -107,6 +107,8 @@ const CHEERS: readonly (readonly [number, number])[] = [
 const CHEER_STEP = 0.2;
 /** Height of a name tag above its arrow's tip, in the arrow's units. */
 const TAG_Y = 1.2;
+/** The golden name is larger than the names of a family. */
+const PLATE_SIZE = 1.25;
 /** A name tag is never lower than this on screen (CSS pixels). */
 const TAG_MIN_PX = 18;
 
@@ -184,6 +186,8 @@ export class RacePlayer {
   /** The arrow over your critter. */
   readonly marker: ReturnType<typeof createMarker>;
   private readonly marks: Mark[] = [];
+  /** The golden name of a best friend; it comes and goes with the arrow. */
+  private plate: NameTag | null = null;
   /** Seconds since your gadget or a cheer dash last fired, on the clock of the picture. */
   sinceBoost = Number.POSITIVE_INFINITY;
   /** How hard that kicked. */
@@ -265,19 +269,35 @@ export class RacePlayer {
     this.lanes[mine]?.root.add(this.marker);
     for (const p of players) {
       const arrow = p.lane === mine ? this.marker : createMarker(p.colour);
-      const tag = createNameTag(p.name, p.colour);
+      const tag = createNameTag(
+        p.name,
+        p.colour,
+        this.critterOf(p.lane)?.looks?.includes("plate"),
+      );
       tag.mesh.position.y = TAG_Y;
       arrow.add(tag.mesh);
       this.lanes[p.lane]?.root.add(arrow);
       this.marks.push({ lane: p.lane, arrow, tag, lift: 0 });
     }
+    const star = this.critterOf(mine);
+    if (star?.looks?.includes("plate") && players.length === 0) {
+      this.plate = createNameTag(star.name, GOLD_PLATE, true);
+      this.lanes[mine]?.root.add(this.plate.mesh);
+    }
     this.place(0);
+  }
+
+  /** The critter of a lane, unless it is a team. */
+  private critterOf(lane: number): Critter | undefined {
+    const members = this.lanes[lane]?.members;
+    return members?.length === 1 ? members[0]?.critter : undefined;
   }
 
   /** How far above your arrow's tip a bubble has to float (arrow units). */
   get overheadLift(): number {
     const own = this.marks.find((m) => m.lane === this.mine);
-    return own ? TAG_Y + own.lift + 0.65 : 0.1 + this.arrow;
+    if (own) return TAG_Y + own.lift + 0.65;
+    return 0.1 + (this.plate ? 1.6 : 1) * this.arrow;
   }
 
   /** A spot just over your critter's head, wherever its jump takes it. */
@@ -317,6 +337,7 @@ export class RacePlayer {
 
   dispose(): void {
     for (const m of this.marks) m.tag.dispose();
+    this.plate?.dispose();
   }
 
   /** Puts everyone's gadget on, in lane order. */
@@ -430,6 +451,13 @@ export class RacePlayer {
       arrow.scale.set(s, s * stretch, s);
       arrow.position.y = y;
     }
+    if (this.plate) {
+      const { mesh } = this.plate;
+      mesh.position.y = y + TAG_Y * s;
+      mesh.scale.setScalar(s * PLATE_SIZE);
+      mesh.visible = this.arrow > 0.02;
+      (mesh.material as MeshBasicMaterial).opacity = this.arrow;
+    }
     if (this.marks.length) return;
     this.marker.visible = this.arrow > 0.02;
     (this.marker.material as MeshBasicMaterial).opacity = this.arrow;
@@ -487,6 +515,7 @@ export class RacePlayer {
    */
   face(camera: Camera, viewHeight = 800): void {
     this.marker.quaternion.copy(camera.quaternion);
+    this.plate?.mesh.quaternion.copy(camera.quaternion);
     if (!this.marks.length) return;
     for (const m of this.marks) m.arrow.quaternion.copy(camera.quaternion);
     this.spreadTags(camera, viewHeight);
@@ -831,6 +860,14 @@ export class RacePlayer {
       if (speed > 0) fx.trail(kind, p, dt);
       if (was === "glide") fx.burst(kind, p);
     }
+    const friend = friendTrail((this.lanes[lane] as Lane).active.critter);
+    if (friend && speed > 0)
+      fx.trail(
+        friend,
+        { x: root.x, y: root.y + 0.7, z: root.z + 0.8 },
+        // Yours is the richest; the others' leave a clear view.
+        dt * (lane === this.mine ? 1.5 : 0.8),
+      );
     this.celebrate(lane, root);
   }
 

@@ -78,6 +78,9 @@ export function nextUp(
         icon: "dice",
         screen: setup({ mode: "wild", seed }),
       };
+    // For fun, so not the way on that the other modes have.
+    case "visit":
+      return { label: "Again!", icon: "retry", screen: setup(ref) };
     case "trail":
     case "relay": {
       const medals =
@@ -133,6 +136,12 @@ export function headline(s: Settlement): string {
         : place <= 3
           ? "Great race!"
           : "So close!";
+    case "visit":
+      return place === 1
+        ? "You won!"
+        : place <= 3
+          ? "Great race!"
+          : "What fun!";
     case "trail":
     case "relay":
       return outcome.medal > 0 ? `${MEDAL_NAMES[outcome.medal]}!` : "So close!";

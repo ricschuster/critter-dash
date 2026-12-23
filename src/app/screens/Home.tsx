@@ -1,6 +1,7 @@
 import { useState } from "preact/hooks";
 import { markWelcomed } from "../../core/album";
 import { power, TERRAINS } from "../../core/critters";
+import { modeOpen } from "../../core/modes";
 import {
   activeOwned,
   ceilingFor,
@@ -8,6 +9,7 @@ import {
   isChampion,
   toRaceCritter,
 } from "../../core/profile";
+import { guestCritter, guestOf, presentWaits } from "../../core/visitor";
 import {
   Button,
   Card,
@@ -24,6 +26,8 @@ import { homeHint, homeTiles } from "../hints";
 import { hubOpen } from "../history";
 import { NewFriend } from "../NewFriend";
 import { RenameCritter } from "../RenameCritter";
+import { today, useToday } from "../today";
+import { GuestFace, PresentPic } from "../visitorParts";
 import type { ScreenProps } from "./index";
 
 /** Home, or first the friend who has come and was not welcomed yet. */
@@ -46,7 +50,17 @@ export function Home(p: ScreenProps<"home">) {
 function HomeMenu({ store, profile }: ScreenProps<"home">) {
   const owned = activeOwned(profile);
   const critter = toRaceCritter(profile, owned);
-  const { stage, shown, no3d } = useCritterStage(profile, critter);
+  const day = useToday();
+  const visitor = modeOpen(profile, "visit", 1).open ? guestOf(day) : null;
+  const visit = () =>
+    store.go({ id: "setup", ref: { mode: "visit", day: today() } });
+  const { stage, shown, no3d, bubble } = useCritterStage(profile, critter, {
+    guest: visitor && {
+      ...guestCritter(visitor, critter),
+      stats: critter.stats,
+    },
+    onGuest: visit,
+  });
   const hint = homeHint(profile);
   const tiles = homeTiles(profile);
   const [renaming, setRenaming] = useState(false);
@@ -90,6 +104,20 @@ function HomeMenu({ store, profile }: ScreenProps<"home">) {
         </Button>
       )}
       <CritterArrows store={store} />
+      {visitor && (shown || no3d) && (
+        <div class={`cd-visitor${no3d ? " flat" : ""}`} ref={bubble}>
+          <button
+            type="button"
+            class={presentWaits(profile, day) ? "waits" : ""}
+            aria-label={`${visitor.name} is visiting: race of the day`}
+            onClick={visit}
+          >
+            {no3d && <GuestFace guest={visitor} />}
+            {presentWaits(profile, day) && <PresentPic size={34} />}
+            <Icon name="flag" size={28} />
+          </button>
+        </div>
+      )}
       {no3d && (
         <Card class="cd-no3d">
           This device cannot draw 3D right now, so there are no pictures or

@@ -38,6 +38,7 @@ import type {
   Track,
   TrackSection,
 } from "../types";
+import { guestOf } from "../visitor";
 import { RELAY_TRACKS, TRAIL_TRACKS } from "./courses";
 import {
   castRival,
@@ -51,6 +52,7 @@ import { STAR_CUPS } from "./stars";
 import { RELAY_STEPS, TRAIL_STEPS } from "./state";
 import { keptStats, scaleStats } from "./stats";
 import { relayTeam } from "./team";
+import { visitTrack, withGuest } from "./visit";
 import { terrainSeconds, wildTrack } from "./wild";
 
 export interface FamilyPlayer {
@@ -62,6 +64,8 @@ export type RaceRef =
   | { mode: "cup"; cup: number; race: number }
   | { mode: "star"; cup: number; race: number }
   | { mode: "wild"; seed: number }
+  /** The visitor of a day. */
+  | { mode: "visit"; day: number }
   | { mode: "trail"; terrain: Terrain; step: number }
   | { mode: "relay"; step: number }
   | { mode: "family"; seed: number; fair: boolean; players: FamilyPlayer[] };
@@ -135,6 +139,8 @@ export function modeOpen(
       return say(isChampion(p), "Win all six cups");
     case "wild":
       return say(cleared(p) >= 1, "Clear your first cup race");
+    case "visit":
+      return say(cupWon(p, 0), `Win the ${(CUPS[0] as Cup).name}`);
     case "trail":
       return say(cleared(p) >= 2, "Clear two cup races");
     case "relay":
@@ -163,6 +169,8 @@ export function refOpen(p: Profile, ref: RaceRef): boolean {
       );
     case "wild":
       return modeOpen(p, "wild", 1).open;
+    case "visit":
+      return modeOpen(p, "visit", 1).open && Number.isSafeInteger(ref.day);
     case "trail":
       return (
         modeOpen(p, "trail", 1).open &&
@@ -404,6 +412,27 @@ export function planRace(
           names,
           [mine.speciesId],
         ),
+      );
+    }
+    case "visit": {
+      const made = visitTrack(ref.day, p.cup);
+      const { cupCeiling } = made.track;
+      const mine = clamped(toRaceCritter(p, activeOwned(p)), cupCeiling);
+      const average = trackSkill(mine.stats, made.track) * WILD_START;
+      const guest = guestOf(ref.day);
+      const others = mixedRivals(
+        ref.day,
+        p.cup,
+        made.track,
+        average,
+        RIVALS_PER_RACE - 1,
+        [guest.name, ...p.critters.map((c) => c.name)],
+        [mine.speciesId, guest.speciesId],
+      );
+      return plan(
+        "Visitor",
+        made,
+        withGuest(ref.day, guest, others, average, mine, p.cup, made),
       );
     }
     case "trail": {

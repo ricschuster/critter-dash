@@ -29,6 +29,7 @@ import type {
   Terrain,
   Track,
 } from "./types";
+import { emptyVisitor, type VisitorState } from "./visitor";
 
 export interface OwnedCritter {
   speciesId: string;
@@ -84,6 +85,8 @@ export interface Profile {
   album: AlbumState;
   /** Best times. */
   records: Records;
+  /** The visitor of the day, and the guests met. */
+  visitor: VisitorState;
 }
 
 export function newCritter(speciesId: string, skill?: number): OwnedCritter {
@@ -161,6 +164,7 @@ export function newProfile(id: string, name: string, face: string): Profile {
     modes: emptyModes(),
     album: emptyAlbum(),
     records: {},
+    visitor: emptyVisitor(),
   };
 }
 

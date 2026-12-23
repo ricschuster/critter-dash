@@ -98,13 +98,18 @@ const fits = (track: Track): boolean => {
   );
 };
 
-/** The same seed and cup always give the same track. */
+/**
+ * The same seed and cup always give the same track. With a world given it is
+ * there, and has a special rule.
+ */
 export function wildTrack(
   seed: number,
   cupIndex: number,
+  world?: ThemeId,
 ): { track: Track; rule?: RuleId } {
   const rng = createRng(hashSeed(seed, cupIndex, "wild-track"));
-  const { theme } = pick(rng, CUPS.slice(0, cupIndex + 1));
+  const drawn = pick(rng, CUPS.slice(0, cupIndex + 1)).theme;
+  const theme = world ?? drawn;
   const track: Track = {
     id: `wild-${seed}`,
     name: "Wild",
@@ -121,7 +126,7 @@ export function wildTrack(
     seconds[b] > seconds[a] ? b : a,
   );
   track.name = `${pick(rng, FIRST_WORDS[theme])} ${pick(rng, LAST_WORDS[main])}`;
-  const ruled = rng.next() < WILD_RULE_CHANCE;
+  const ruled = rng.next() < WILD_RULE_CHANCE || world !== undefined;
   if (cupIndex === 0 || !ruled) return { track };
   const rules = (Object.keys(RULE_NEEDS) as RuleId[]).filter((r) => {
     const need = RULE_NEEDS[r];

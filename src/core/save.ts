@@ -34,6 +34,7 @@ import {
 import { cleanRecords } from "./records";
 import { PRACTICE_RUNS, PRIZE_START } from "./rewards";
 import { type AlbumState, emptyAlbum, RULE_IDS } from "./tally";
+import { findGuest } from "./visitor";
 
 export const SAVE_KEY = "critter-dash-save";
 export const BACKUP_KEY = "critter-dash-save-backup";
@@ -255,6 +256,10 @@ function cleanProfile(raw: Raw, id: string): Profile {
     seenHints: unique(raw.seenHints, (h) => h.length <= 40).slice(0, 100),
     modes,
     records: cleanRecords(object(raw.records)),
+    visitor: {
+      day: whole(object(raw.visitor).day, 0, MAX_COINS),
+      met: unique(object(raw.visitor).met, (id) => findGuest(id) !== undefined),
+    },
   };
   const album = cleanAlbum(raw.album, cleaned);
   return friendshipFromPast({ ...cleaned, album }, strangers);

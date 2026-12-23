@@ -3,8 +3,11 @@ import { type ModeId, modeOpen } from "../core/modes";
 import type { Profile } from "../core/profile";
 import { markHintSeen } from "../core/rewards";
 
+/** The visitor is not in the hub: it stands in the meadow. */
+export type HubMode = Exclude<ModeId, "visit">;
+
 /** In the order of the hub. */
-export const MODES: readonly ModeId[] = [
+export const MODES: readonly HubMode[] = [
   "cup",
   "wild",
   "trail",
@@ -14,7 +17,7 @@ export const MODES: readonly ModeId[] = [
 ];
 
 /** Once open, the Star Cups stand beside the cups. */
-export function modesFor(p: Profile): readonly ModeId[] {
+export function modesFor(p: Profile): readonly HubMode[] {
   if (!modeOpen(p, "star", 1).open) return MODES;
   return ["cup", "star", ...MODES.filter((m) => m !== "cup" && m !== "star")];
 }

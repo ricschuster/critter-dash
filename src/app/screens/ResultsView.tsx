@@ -52,6 +52,7 @@ import { StickerNote, takeGoals } from "../StickerToast";
 import type { GameStore } from "../store";
 import { themeVars } from "../themeColours";
 import { useBack } from "../useBack";
+import { VisitGains } from "../visitorParts";
 import type { ScreenProps } from "./index";
 
 export function ResultsView({
@@ -376,6 +377,7 @@ function Gains({ settlement: s }: { settlement: Settlement }) {
         />
       </Card>
     );
+  if (race.mode === "visit") return <VisitGains settlement={s} />;
   if (race.mode === "wild")
     return (
       <Card class="cd-gains cd-gains-wild">

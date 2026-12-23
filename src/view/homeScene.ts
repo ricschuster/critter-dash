@@ -42,6 +42,8 @@ export interface HomeScene {
   setHabitat(habitat: Habitat): void;
   /** Critters that stroll about, up to MAX_FRIENDS; the same ones stay put. */
   setFriends(friends: readonly Critter[]): void;
+  /** The visitor of the day, who stands beside the critter; null for none. */
+  setGuest(guest: Critter | null): void;
   /** Glides the camera to a habitat spot, or back to the critter. */
   look(spot: HabitatSpot | null): void;
   celebrate(): void;
@@ -59,6 +61,11 @@ export interface HomeOptions {
   framing?: (w: number, h: number) => Framing;
   habitat?: Habitat;
   friends?: readonly Critter[];
+  guest?: Critter | null;
+  /** The guest was tapped. */
+  onGuest?: () => void;
+  /** Every frame with a guest: the point over its head, in pixels. */
+  overGuest?: (x: number, y: number) => void;
   /** Called once, after the first frame. */
   onDrawn?: () => void;
 }
@@ -66,6 +73,10 @@ export interface HomeOptions {
 export const MAX_FRIENDS = 3;
 /** Friends are a little smaller, so the main critter stays the star. */
 const FRIEND_SIZE = 0.6;
+/** The visitor of the day, a step behind the critter. */
+const GUEST = { x: 1.3, z: -0.75, size: 0.72, top: 2.25 } as const;
+/** It hops now and then, to be seen (seconds). */
+const GUEST_HOPS = 5;
 
 /** The usual place: over the home menu, or to its left. */
 function homeFraming(w: number, h: number): Framing {
@@ -238,6 +249,38 @@ export function createHomeScene(
   };
   setFriends(options.friends ?? []);
 
+  let guest: CritterModel | null = null;
+  let guestSpecies = "";
+  let nextHop = 1.5;
+  const setGuest = (c: Critter | null) => {
+    guest?.root.removeFromParent();
+    guest = c && createCritterModel(c);
+    guestSpecies = c?.speciesId ?? "";
+    if (!guest) return;
+    guest.root.position.set(GUEST.x, groundY(GUEST.x, GUEST.z), GUEST.z);
+    guest.root.rotation.y = Math.PI + 0.3;
+    guest.root.scale.setScalar(GUEST.size);
+    scene.add(guest.root);
+  };
+  setGuest(options.guest ?? null);
+  const head = new Vector3();
+  const updateGuest = (dt: number) => {
+    if (!guest) return;
+    guest.update(dt, "run", 0, 0);
+    if (time > nextHop) {
+      guest.react("hop");
+      nextHop = time + GUEST_HOPS;
+    }
+    head.copy(guest.root.position);
+    head.y += GUEST.top * GUEST.size;
+    head.project(camera);
+    const { clientWidth, clientHeight } = container;
+    options.overGuest?.(
+      ((head.x + 1) / 2) * clientWidth,
+      ((1 - head.y) / 2) * clientHeight,
+    );
+  };
+
   let spot: HabitatSpot | null = null;
   const goal: Shot = { at: new Vector3(), distance: 9, side: 0, lift: 0.2 };
   const shot: Shot = { ...goal, at: new Vector3() };
@@ -322,6 +365,12 @@ export function createHomeScene(
       middle.y += CRITTER_MID * size;
       return ray.ray.distanceToPoint(middle) < 1.05 * size;
     };
+    if (guest && !hit(model, 0.8) && hit(guest, GUEST.size)) {
+      const motif = critterSound(guestSpecies);
+      if (motif) play(motif);
+      options.onGuest?.();
+      return;
+    }
     // The main critter stands in front, so it is asked first.
     const friend = hit(model, 1)
       ? undefined
@@ -380,6 +429,8 @@ export function createHomeScene(
       shot.at.z + Math.cos(side) * d,
     );
     camera.lookAt(shot.at);
+    camera.updateMatrixWorld();
+    updateGuest(dt);
     renderer.render(scene, camera);
     onDrawn?.();
     onDrawn = undefined;
@@ -392,6 +443,7 @@ export function createHomeScene(
     },
     setHabitat: habitat.set,
     setFriends,
+    setGuest,
     look(next) {
       spot = next;
       aim();

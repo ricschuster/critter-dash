@@ -12,7 +12,9 @@ import {
   PRACTICE_RUNS,
   type RaceOutcome,
 } from "../rewards";
+import { hashSeed } from "../rng";
 import type { Terrain } from "../types";
+import { meetGuest, presentWaits } from "../visitor";
 import { type FamilyRef, LANES, type RaceRef, refOpen } from "./plan";
 import {
   allTrailMedals,
@@ -35,7 +37,20 @@ export const STAR_COINS = 400;
 export const FAMILY_COINS = 10;
 export const FAMILY_WIN_COINS = 20;
 
+/** Before the cup scale: three times what a third place pays. */
+export const PRESENT_COINS = 45;
+/** One present in this many has a box as well. */
+export const PRESENT_BOX_EVERY = 5;
+
+/** What the visitor of a day brings; a part of the race's coins and boxes. */
+export interface Present {
+  coins: number;
+  boxes: number;
+}
+
 export interface ModeOutcome extends RaceOutcome {
+  /** The first race with the visitor of the day. */
+  present: Present | null;
   /** The medal of this race; always 0 outside trails and relays. */
   medal: Medal;
   /** The medal beats the best one so far. */
@@ -80,6 +95,7 @@ export function settle(p: Profile, ref: RaceRef, place: number): ModeOutcome {
     streak,
     streakEnded: false,
     star: false,
+    present: null,
   };
   if (ref.mode === "cup")
     return { ...none, ...applyRace(p, ref.cup, ref.race, place) };
@@ -110,6 +126,21 @@ export function settle(p: Profile, ref: RaceRef, place: number): ModeOutcome {
       streak: now,
       streakEnded: streak > 0 && now === 0,
     };
+  }
+
+  if (ref.mode === "visit") {
+    const box = hashSeed(ref.day, 0, "present") % PRESENT_BOX_EVERY === 0;
+    const present = presentWaits(p, ref.day)
+      ? {
+          coins: Math.round(PRESENT_COINS * cupScale(p.cup)),
+          boxes: box ? 1 : 0,
+        }
+      : null;
+    const coins = placeCoins(place, p.cup) + (present?.coins ?? 0);
+    const boxes = present?.boxes ?? 0;
+    const visitor = meetGuest(p.visitor, ref.day);
+    const profile = { ...pay(coins, boxes, p.modes), visitor };
+    return { ...none, profile, coins, boxes, present };
   }
 
   if (ref.mode === "star") {

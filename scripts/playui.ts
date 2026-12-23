@@ -5,7 +5,7 @@
  * usage: npm run playui -- [part ...]   (all parts when left out)
  *   play     from an empty save through cup 1 and into cup 2 with the new friend
  *   themes   one race in every cup, upright and sideways, from a made-up save
- *   memory   20 rounds of home, train, race and results; counts WebGL objects
+ *   memory   20 rounds of title, home, train, race and results; counts WebGL objects
  *   modes    several races of every mode from different saves
  *   storage  opens with a broken and with a blocked localStorage
  * Settings: PLAY_BOT=loose|decent|best, PLAY_SEED=<n>, PLAY_SPEED=<n>,
@@ -407,7 +407,14 @@ async function play(browser: Browser): Promise<void> {
         i === 0 ? picture : "",
       );
       count.runs++;
+      // Before the first race one run leads home.
+      const first = (await me.save()).racesRun === 0;
       await me.tap("Done");
+      if (!first) continue;
+      await me.screen("home");
+      if (i + 1 === runs) return;
+      await me.tap("Train");
+      await me.screen("train");
     }
     await me.tap("Back");
     await me.screen("home");
@@ -416,8 +423,11 @@ async function play(browser: Browser): Promise<void> {
   /** Spends coins as a child would: a level up when offered, then the shop. */
   const spend = async (picture = "") => {
     let p = await me.save();
-    const gadgets = page.getByRole("button", { name: /^Gadgets/ }).first();
-    if ((await gadgets.innerText()).includes("!")) {
+    /** A tile with a mark; a new player does not have all tiles yet. */
+    const marked = (name: RegExp) =>
+      page.getByRole("button", { name }).filter({ hasText: "!" });
+    const gadgets = marked(/^Gadgets/);
+    if (await gadgets.count()) {
       await gadgets.tap();
       await me.screen("gadgets");
       if (picture) await me.shot(`${picture}-gadgets`);
@@ -434,8 +444,8 @@ async function play(browser: Browser): Promise<void> {
       await me.tap("Back");
       await me.screen("home");
     }
-    const shop = page.getByRole("button", { name: /^Shop/ }).first();
-    if ((await shop.innerText()).includes("!")) {
+    const shop = marked(/^Shop/);
+    if (await shop.count()) {
       await shop.tap();
       await me.screen("shop");
       await me.shot("shop");
@@ -662,6 +672,11 @@ async function memory(browser: Browser): Promise<void> {
     await me.tap(new RegExp(`^Race ${(i % 4) + 1}:`));
     await me.race(5, i % 4);
     await me.tap("Home");
+    await me.screen("home");
+    await me.tap(/^Change player/);
+    await me.screen("players");
+    await me.page.locator(".cd-players .cd-stage.shown").waitFor();
+    await me.tap(/^Mia/);
     await me.screen("home");
     await me.page.waitForTimeout(600);
     const gl = await me.page.evaluate(() =>

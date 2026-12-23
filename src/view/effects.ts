@@ -24,7 +24,10 @@ export type ParticleKind =
   | "bubbles"
   | "snow"
   | "mud"
-  | "firework";
+  | "firework"
+  /** The trails of a cheer dash. */
+  | "dash"
+  | "perfect";
 
 export interface Effects {
   readonly object: Points;
@@ -214,13 +217,45 @@ const RECIPES: Record<ParticleKind, Recipe> = {
     alpha: 1,
     ball: true,
   },
+  dash: {
+    shape: STAR,
+    colours: [0xff7fb0, 0xffd23f, 0xffffff],
+    burst: 20,
+    rate: 70,
+    life: 0.75,
+    size: 0.72,
+    grow: 0.25,
+    out: 0.9,
+    up: 0.7,
+    spread: 0.5,
+    gravity: 0,
+    drag: 2,
+    alpha: 1,
+  },
+  perfect: {
+    shape: STAR,
+    colours: [0xffd23f, 0xff5f7a, 0x4fc3f7, 0x7be07b, 0xb57bee, 0xffffff],
+    burst: 26,
+    rate: 110,
+    life: 0.95,
+    size: 0.85,
+    grow: 0.25,
+    out: 1.2,
+    up: 1,
+    spread: 0.6,
+    gravity: 0,
+    drag: 2,
+    alpha: 1,
+  },
 };
 
 /** Most confetti pieces at once with calm effects. */
 const CALM_CONFETTI = 8;
+/** Share of a dash's trail that is left with calm effects. */
+const CALM_TRAIL = 0.3;
 
 export function createEffects(opts: EffectsOptions = {}): Effects {
-  const cap = opts.capacity ?? 420;
+  const cap = opts.capacity ?? 560;
   const pos = new Float32Array(cap * 3);
   const col = new Float32Array(cap * 4);
   /** Size in metres, shape, turn. */
@@ -346,6 +381,7 @@ void main() {
     },
     trail(kind, position, dt = 1 / 60) {
       let n = RECIPES[kind].rate * dt;
+      if ((kind === "dash" || kind === "perfect") && isCalm()) n *= CALM_TRAIL;
       // Fractions become chances, so callers need no timers.
       for (; n > 0; n -= 1) if (Math.random() < n) emit(kind, position, 0.45);
     },

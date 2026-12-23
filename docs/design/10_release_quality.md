@@ -340,3 +340,26 @@ builds, so timings vary). Not a real phone or tablet.
   button (usual in web pages). The "no 3D" toast on home covers the Album button. On
   WebView below 140 a sky-blue strip stays beside the camera cutout, and Capacitor
   logs a harmless "safe area CSS" error at each start.
+
+### R1. Races you feel (2026-12-22)
+
+- **Perfect dash is 0.2 s longer, not 0.5 s.** With the best cheerer (three dashes, one
+  or two of them perfect: a final has no room for three) the Red Rock final at 75% skills
+  won 70.6% at 0.5 s, 70.0% at 0.3 s and 69.6% at 0.2 s, against a bound of 70. Three
+  plain dashes already win about 69%. The feel comes from the picture and sound, not the
+  seconds. Spots are in `perfectSpots` (`src/core/cheers.ts`): 0.3 s before to 1.2 s into
+  a jump, the last second of a wall to 0.5 s after it, and the last 3 s. In a Family Race
+  a dash is still for show.
+- **Camera:** your critter is about 23 to 28% larger on every screen (near rivals 20 to 27%). Push-ins
+  (`cameraPush.ts`) start at least 4 s apart; the last stretch draws in slowly.
+- **Finish:** the swing (`finishSwing.ts`) takes 2 s. It goes close, then down, then
+  round, so that it stays between the trees and under the banner. Your critter runs on
+  1.5 m past the line, out of the row. It waits for a photo finish, and in a Family Race
+  for the whole family, then shows the best placed. The way to the results takes as long
+  as before.
+- **Strip:** faces now go by time, as its blocks do. They went by metres before, so a
+  face could be on the wrong block.
+- **Rival chip:** shows the one right ahead, or behind when you lead. The camera still
+  frames the nearest one.
+- **Calm effects:** no push-ins, kicks or swing.
+- **Larger on tablets:** from 700 px wide and 600 px high, so not on a phone on its side.

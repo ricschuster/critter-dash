@@ -178,6 +178,7 @@ test("cheering fills the meter, and a full one is a dash", async ({ page }) => {
 test("dashes count in the results", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await raceNow(page, 3, 2);
+  await expect(page.locator(".cheer-meter")).toBeVisible();
   await expect(page.locator(".cheer-hint")).toHaveCount(0);
   // The space bar cheers too.
   await page.evaluate(() => {

@@ -17,6 +17,8 @@ interface Joke {
   seconds: number;
   props: JokeShape[];
   move: Move;
+  /** Its props touch the critter: they stay where they are. */
+  held?: true;
   /** Particles at the start and at these shares of the joke. */
   puff?: {
     kind: ParticleKind;
@@ -25,6 +27,12 @@ interface Joke {
     colour?: number;
   };
 }
+
+/** Props are drawn this much larger than life, and moves are that much bigger. */
+const PROP_SIZE = 1.8;
+const MOVE_SIZE = 1.6;
+/** Props at the side stand this much further off, clear of the critter. */
+const PROP_REACH = 1.3;
 
 /** Pops up, stays, pops away. */
 const pop = (u: number, a = 0.14, b = 0.84) => {
@@ -38,7 +46,7 @@ const pop = (u: number, a = 0.14, b = 0.84) => {
 const show = (m: Mesh | undefined, k: number) => {
   if (!m) return;
   m.visible = k > 0.01;
-  if (m.visible) m.scale.setScalar(k);
+  if (m.visible) m.scale.setScalar(k * PROP_SIZE);
 };
 const arc = (u: number) => Math.sin(Math.min(1, Math.max(0, u)) * Math.PI);
 
@@ -336,6 +344,7 @@ const JOKES: Record<string, Joke> = {
     react: "snap",
     seconds: 1.4,
     props: ["fly", "tongue"],
+    held: true,
     move: ([fly, tongue], u, t) => {
       // Buzzes at the front right, is caught at 0.5 and reeled in by 0.62.
       const calm = 1 - Math.min(1, Math.max(0, (u - 0.28) / 0.1));
@@ -381,13 +390,13 @@ const JOKES: Record<string, Joke> = {
         const v = (u - 0.16 - 0.17 * i) / 0.42;
         const s = i % 2 ? -1 : 1;
         m.position.set(
-          s * (0.34 + 0.1 * v) + 0.05 * Math.sin(t * 8 + i),
+          s * (0.48 + 0.1 * v) + 0.05 * Math.sin(t * 8 + i),
           0.72 + 0.35 * v,
           -0.35 - 0.6 * v,
         );
         // Stood up the wall and turned to the camera behind.
         m.rotation.set(-1.95, 0, 0.25 * Math.sin(t * 8 + i));
-        show(m, pop(v, 0.2, 0.7) * 1.15);
+        show(m, pop(v, 0.2, 0.7) * 0.6);
       });
     },
     puff: { kind: "leaves", at: [0.08, 0.45], amount: 6 },
@@ -396,6 +405,7 @@ const JOKES: Record<string, Joke> = {
     react: "savour",
     seconds: 1.6,
     props: ["sprig"],
+    held: true,
     move: ([m], u, t) => {
       const bites = Math.min(3, Math.floor(Math.max(0, u - 0.26) / 0.17));
       m?.position.set(0.56, 0.5, -0.36);
@@ -485,7 +495,7 @@ export function createQuirkPlayer(
         group.add(m);
         return m;
       });
-      model.react(next.react);
+      model.react(next.react, MOVE_SIZE);
     },
     update(dt) {
       if (!joke) return;
@@ -508,6 +518,9 @@ export function createQuirkPlayer(
         );
       }
       joke.move(props, u, t);
+      if (!joke.held)
+        for (const m of props)
+          if (Math.abs(m.position.x) > 0.25) m.position.x *= PROP_REACH;
     },
   };
 }

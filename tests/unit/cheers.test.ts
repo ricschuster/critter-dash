@@ -3,6 +3,10 @@ import {
   CHEER_BOOST,
   CHEER_MAX,
   CHEER_SECONDS,
+  dashSeconds,
+  PERFECT_EXTRA,
+  perfectSpots,
+  spotAt,
   validCheers,
 } from "../../src/core/cheers";
 import {
@@ -72,7 +76,7 @@ describe("the rules", () => {
 });
 
 describe("a dash", () => {
-  it("adds a tenth for two seconds, over section and gadget edges", () => {
+  it("adds a tenth for as long as it lasts, over section and gadget edges", () => {
     let crossed = 0;
     let boosted = 0;
     for (let n = 0; n < 60; n++) {
@@ -84,7 +88,9 @@ describe("a dash", () => {
       if (racerFor(plain, PLAYER_LANE).finishTime < at + CHEER_SECONDS + 1)
         continue;
       expect(dash[0]?.startTime).toBe(at);
-      expect(dash.at(-1)?.endTime).toBe(at + CHEER_SECONDS);
+      const start = result.events.find((e) => e.type === "cheer");
+      const perfect = start?.type === "cheer" && start.perfect;
+      expect(dash.at(-1)?.endTime).toBe(at + dashSeconds(perfect));
       for (const s of dash) {
         const mid = (s.startDist + s.endDist) / 2;
         const same = racerFor(plain, PLAYER_LANE).segments.find(
@@ -156,6 +162,50 @@ describe("a dash", () => {
   });
 });
 
+describe("a perfect dash", () => {
+  const tracks = CUPS.flatMap((c) => c.races.map((r) => r.track));
+
+  it("has its spots in order, apart, and ending with the finish", () => {
+    for (const track of tracks) {
+      const spots = perfectSpots(track);
+      const { trackLength } = simulateRace({ ...raceWith([]), track });
+      spots.forEach((s, i) => {
+        expect(s.to).toBeGreaterThan(s.from);
+        expect(s.from).toBeGreaterThanOrEqual(spots[i - 1]?.to ?? 0);
+      });
+      expect(spots.at(-1)?.kind).toBe("last");
+      expect(spots.at(-1)?.to).toBeCloseTo(trackLength, 9);
+      expect(spots.filter((s) => s.kind === "last")).toHaveLength(1);
+    }
+  });
+
+  it("is one that starts in a spot, and only lasts longer", () => {
+    let perfect = 0;
+    let plain = 0;
+    for (let n = 0; n < 60; n++) {
+      const at = 1 + n * 0.3;
+      const result = simulateRace(raceWith([at], n));
+      const e = result.events.find((x) => x.type === "cheer");
+      const mine = racerFor(result, PLAYER_LANE);
+      if (e?.type !== "cheer" || mine.finishTime < at + 3) continue;
+      const spots = perfectSpots(result.input.track);
+      const inSpot = spotAt(spots, positionAt(result, PLAYER_LANE, at));
+      expect(e.perfect).toBe(inSpot !== null);
+      const lasted = mine.segments
+        .filter((s) => s.cheering)
+        .reduce((sum, s) => sum + s.endTime - s.startTime, 0);
+      expect(lasted).toBeCloseTo(
+        CHEER_SECONDS + (e.perfect ? PERFECT_EXTRA : 0),
+        9,
+      );
+      if (e.perfect) perfect++;
+      else plain++;
+    }
+    expect(perfect).toBeGreaterThan(5);
+    expect(plain).toBeGreaterThan(5);
+  });
+});
+
 describe("the why table with dashes", () => {
   it("still adds up, and names what they saved", () => {
     for (let n = 0; n < 30; n++) {
@@ -164,7 +214,9 @@ describe("the why table with dashes", () => {
       const sum = why.rows.reduce((a, r) => a + r.delta, 0);
       expect(sum).toBeCloseTo(why.finishGap, 9);
       expect(why.cheer?.saved).toBeGreaterThan(0.2);
-      expect(why.cheer?.saved).toBeLessThanOrEqual(0.4 + 1e-9);
+      expect(why.cheer?.saved).toBeLessThanOrEqual(
+        2 * CHEER_BOOST * dashSeconds(true) + 1e-9,
+      );
     }
     expect(raceWhy(simulateRace(raceWith([])), PLAYER_LANE).cheer).toBeNull();
   });

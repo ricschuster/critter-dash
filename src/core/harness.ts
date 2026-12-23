@@ -1,4 +1,10 @@
 import {
+  CHEER_MAX,
+  CHEER_SECONDS,
+  CHEER_SPACING,
+  perfectSpots,
+} from "./cheers";
+import {
   findSpecies,
   SPECIES,
   STARTER_SPECIES,
@@ -28,6 +34,7 @@ import {
   SIM_CONFIG,
   type SimConfig,
   simulateRace,
+  timeAt,
 } from "./simulation";
 import { trackRefSeconds } from "./tracks";
 import type {
@@ -294,6 +301,8 @@ function flatStats(value: number): Record<Terrain, number> {
 
 /** When a player who cheers steadily gets their dashes (seconds). */
 export const DASH_TIMES: readonly number[] = [6, 14, 22];
+/** The earliest a quick finger has the meter full (seconds). */
+const FIRST_DASH = 3;
 /** The race modes are measured for a player who gets two of them. */
 const MODE_CHEERS = DASH_TIMES.slice(0, 2);
 
@@ -377,6 +386,76 @@ export function finalWins(
       dashes,
     );
   return [at(0), at(2), at(3)];
+}
+
+/**
+ * When the best cheerer dashes: as early as may be where a dash is perfect,
+ * found one by one, as each moves the next. Where the spots are too few for
+ * `CHEER_MAX` dashes, a plain one goes in between if there is time for it.
+ */
+export function perfectDashes(input: RaceInput, lane: number): number[] {
+  const spots = perfectSpots(input.track);
+  const entry = racerEntry(input, lane);
+  const plan = (plainAt: number): number[] => {
+    const dashes: number[] = [];
+    let from = FIRST_DASH;
+    while (dashes.length < CHEER_MAX) {
+      entry.cheers = [...dashes];
+      const result = simulateRace(input);
+      const { finishTime } = racerFor(result, lane);
+      const perfect = spots
+        .map((s) => {
+          const start = Math.max(from, timeAt(result, lane, s.from) + 0.05);
+          return start < timeAt(result, lane, s.to) ? start : finishTime;
+        })
+        .find((t) => t < finishTime);
+      const next = dashes.length === plainAt ? from : perfect;
+      if (next === undefined || next > finishTime - CHEER_SECONDS) break;
+      dashes.push(next);
+      from = next + CHEER_SPACING;
+    }
+    return dashes;
+  };
+  const best = plan(-1);
+  for (let i = 0; i <= best.length && best.length < CHEER_MAX; i++) {
+    const more = plan(i);
+    if (more.length > best.length) return more;
+  }
+  return best;
+}
+
+/** Wins of a cup's final for the best cheerer, and the perfect dashes in a race. */
+export function finalPerfect(
+  cupIndex: number,
+  share: number,
+  races: number,
+  seed: number,
+): { wins: number; dashes: number } {
+  const cup = CUPS[cupIndex];
+  const last = (cup?.races.length ?? 0) - 1;
+  const race = cup?.races[last];
+  if (!cup || !race) throw new Error(`No cup ${cupIndex}`);
+  let wins = 0;
+  let dashes = 0;
+  const racers = starterRacers(
+    race,
+    flatStats(share * cup.ceiling),
+    bestOpenTier(cupIndex),
+    cupIndex === 0 ? 1 : 2,
+  );
+  for (const { critter, gadget } of racers)
+    for (let i = 0; i < races; i++) {
+      const input = cupRaceInput(cupIndex, last, critter, gadget, seed + i);
+      const cheers = perfectDashes(input, PLAYER_LANE);
+      racerEntry(input, PLAYER_LANE).cheers = cheers;
+      const result = simulateRace(input);
+      dashes += result.events.filter(
+        (e) => e.type === "cheer" && e.perfect,
+      ).length;
+      if (racerFor(result, PLAYER_LANE).place === 1) wins++;
+    }
+  const n = races * racers.length;
+  return { wins: wins / n, dashes: dashes / n };
 }
 
 export interface Closeness {

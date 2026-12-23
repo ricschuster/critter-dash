@@ -1,35 +1,16 @@
 /** What the scene on screen tells the page around it, once per frame. */
-import { type Camera, type Object3D, Vector3, type WebGLRenderer } from "three";
+import { type Camera, Vector3, type WebGLRenderer } from "three";
 
 /**
- * Just above the arrow over your critter, as shares of the picture's width and
- * height, for what the race HUD floats above it.
+ * Just above your critter's head, or the arrow while there is one, as shares of
+ * the picture's width and height: for the bubble of a quirk.
  */
 export const overhead = { x: 0.5, y: 0.4, shown: false };
 
-/** The same just below your critter's feet, for the cheer meter. */
-export const underfoot = { x: 0.5, y: 0.5, shown: false };
-
 const spot = new Vector3();
 
-/** `root` is where the critter stands; the spot is `drop` metres below. */
-export function trackUnderfoot(
-  root: { x: number; y: number; z: number },
-  camera: Camera,
-  drop: number,
-): void {
-  spot.set(root.x, root.y - drop, root.z).project(camera);
-  underfoot.x = (spot.x + 1) / 2;
-  underfoot.y = (1 - spot.y) / 2;
-  underfoot.shown = Math.abs(spot.x) < 1 && Math.abs(spot.y) < 1 && spot.z < 1;
-}
-
-export function trackOverhead(
-  over: Object3D,
-  camera: Camera,
-  lift = 1.05,
-): void {
-  over.localToWorld(spot.set(0, lift, 0)).project(camera);
+export function trackOverhead(over: Vector3, camera: Camera): void {
+  spot.copy(over).project(camera);
   overhead.x = (spot.x + 1) / 2;
   overhead.y = (1 - spot.y) / 2;
   overhead.shown = Math.abs(spot.x) < 1 && Math.abs(spot.y) < 1 && spot.z < 1;

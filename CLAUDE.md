@@ -64,7 +64,7 @@ All are quick; the whole `check` runs in a few seconds.
 - `npm run build`: typecheck plus Vite build, **gate**, about 2 s.
 - `npm run e2e`: Playwright smoke test in chromium, **gate**, about 3 minutes; CI splits it over six machines; writes screenshots to `review-out/`. First run needs `npx playwright install chromium`.
 - `npm run check`: lint, typecheck, test and build in one go (not e2e).
-- `npm run tune`: tuning harness, prints luck, gadget, cup and race mode balance tables, up to 40 s (not a gate).
+- `npm run tune`: tuning harness, prints luck, gadget, cup and race mode balance tables, about 90 s (not a gate).
 - `npm run playthrough`: simulates whole players through all six cups and prints the pace (not a gate).
 - `npm run playui -- [play|themes|memory|storage|modes]`: plays the real game in a browser and checks it (not a gate).
 - `npm run watch -- [query] [portrait|landscape]`: plays one live race on an emulated Pixel 7 and writes a frame sheet to `review-out/watch-<orientation>/sheet.png` for camera review (not a gate).

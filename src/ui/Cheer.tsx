@@ -1,10 +1,11 @@
 /**
  * Cheering: taps anywhere on the race pop a heart or a note at the finger and
- * fill the meter under your critter; a full one is a cheer dash.
+ * fill the meter above the track strip; a full one is a cheer dash. In a golden
+ * spot of the track it glows: a dash that starts there is a perfect one.
  */
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { acornSemitones, play } from "../audio/effects";
-import { CHEER_MAX } from "../core/cheers";
+import { CHEER_MAX, canCheer, dashSeconds } from "../core/cheers";
 import {
   CHEER_TAPS,
   dashLeft,
@@ -12,8 +13,8 @@ import {
   fillAt,
   tapMeter,
 } from "../view/cheerMeter";
-import { overhead, underfoot } from "../view/readout";
-import { Heart } from "./icons";
+import { overhead } from "../view/readout";
+import { Heart, SpotStar } from "./icons";
 import "./cheer.css";
 
 export interface CheerProps {
@@ -21,6 +22,10 @@ export interface CheerProps {
   getTime: () => number;
   /** Start times of the dashes so far. */
   dashes: readonly number[];
+  /** The latest of them was a perfect one. */
+  perfect: boolean;
+  /** Your critter is where a dash is perfect. */
+  inSpot: () => boolean;
   /** Hearts only: a family race, or your critter is home. */
   forShow: boolean;
   /** Shows a hand until the player has got the idea. */
@@ -58,7 +63,7 @@ export function Cheer(p: CheerProps) {
   now.current = p;
 
   const cheer = (x: number, y: number) => {
-    const { getTime, dashes, forShow, onTap, onDash } = now.current;
+    const { getTime, dashes, perfect, forShow, onTap, onDash } = now.current;
     const id = count.current++;
     setTaps(count.current);
     setPops((all) => [
@@ -69,7 +74,8 @@ export function Cheer(p: CheerProps) {
     let step = id % CHEER_TAPS;
     if (!forShow) {
       const time = getTime();
-      const next = tapMeter(meter.current, dashes, time);
+      const lasts = dashSeconds(perfect);
+      const next = tapMeter(meter.current, dashes, time, lasts);
       meter.current = next.meter;
       if (next.dash && onDash(time)) return;
       step = Math.round(next.meter.fill * CHEER_TAPS);
@@ -85,7 +91,8 @@ export function Cheer(p: CheerProps) {
     if (p.dashes.length === 0) meter.current = EMPTY_METER;
   }, [p.dashes]);
 
-  useEffect(() => {
+  // There as soon as the layer is, so that no key is lost at "Go!".
+  useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== " " || now.current.paused) return;
       // A button in focus is pressed by the same key.
@@ -116,7 +123,13 @@ export function Cheer(p: CheerProps) {
       onContextMenu={(e) => e.preventDefault()}
     >
       {!p.forShow && (
-        <Meter getTime={p.getTime} dashes={p.dashes} meter={meter} />
+        <Meter
+          getTime={p.getTime}
+          dashes={p.dashes}
+          perfect={p.perfect}
+          inSpot={p.inSpot}
+          meter={meter}
+        />
       )}
       {!p.forShow && p.hint && p.dashes.length === 0 && taps < HINT_TAPS && (
         <Hand getTime={p.getTime} />
@@ -170,75 +183,66 @@ function useFrames(draw: () => void): void {
   }, []);
 }
 
-const clamp = (x: number, low: number, high: number) =>
-  Math.min(high, Math.max(low, x));
-
-/** Keeps a box at a spot of the scene, but on screen. */
-function follow(
-  el: HTMLElement,
-  spot: { x: number; y: number; shown: boolean },
-  low: number,
-  high: number,
-): void {
-  el.style.left = `${clamp(spot.x, 0.2, 0.8) * 100}%`;
-  el.style.top = `${clamp(spot.y, low, high) * 100}%`;
-  el.style.visibility = spot.shown ? "visible" : "hidden";
-}
-
-/** A bar with a heart for each dash left, and "Dash!" when one starts. */
+/** Hearts for the dashes left, a wide bar, and "Dash!" when one starts. */
 function Meter(p: {
   getTime: () => number;
   dashes: readonly number[];
+  perfect: boolean;
+  inSpot: () => boolean;
   meter: { current: typeof EMPTY_METER };
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const burst = useRef<HTMLDivElement>(null);
   const fill = useRef<HTMLSpanElement>(null);
   useFrames(() => {
     if (!box.current || !fill.current) return;
     const time = p.getTime();
-    follow(box.current, underfoot, 0.3, 0.8);
-    if (burst.current) follow(burst.current, underfoot, 0.3, 0.8);
-    const left = dashLeft(p.dashes, time);
-    const share = left || fillAt(p.meter.current, p.dashes, time);
-    fill.current.style.width = `${share * 100}%`;
-    box.current.classList.toggle("dashing", left > 0);
-    box.current.classList.toggle(
-      "spent",
-      !left && p.dashes.length >= CHEER_MAX,
-    );
+    const lasts = dashSeconds(p.perfect);
+    const left = dashLeft(p.dashes, time, lasts);
+    const share = left || fillAt(p.meter.current, p.dashes, time, lasts);
+    fill.current.style.transform = `scaleX(${share.toFixed(3)})`;
+    const { classList } = box.current;
+    classList.toggle("dashing", left > 0);
+    classList.toggle("spent", !left && p.dashes.length >= CHEER_MAX);
+    // It never calls for what is not to be had yet.
+    classList.toggle("golden", canCheer(p.dashes, time) && p.inSpot());
   });
   const left = CHEER_MAX - p.dashes.length;
   return (
     <>
       <div class="cheer-meter" ref={box} data-left={left}>
-        <span class="cheer-track">
-          <span class="cheer-fill" ref={fill} />
-        </span>
         <span class="cheer-left">
           {Array.from({ length: CHEER_MAX }, (_, i) => (
             <span key={i} class={i < left ? "on" : ""}>
-              <Heart size={17} />
+              <Heart size={24} />
             </span>
           ))}
         </span>
+        <span class="cheer-track">
+          <span class="cheer-fill" ref={fill} />
+          <span class="cheer-star">
+            <SpotStar size={30} />
+          </span>
+        </span>
       </div>
       {p.dashes.length > 0 && (
-        <div class="cheer-burst" ref={burst} key={p.dashes.length}>
-          <span>Dash!</span>
+        <div
+          class={`cheer-burst${p.perfect ? " perfect" : ""}`}
+          key={p.dashes.length}
+        >
+          <span>{p.perfect ? "Perfect!" : "Dash!"}</span>
         </div>
       )}
     </>
   );
 }
 
-/** Shows the tap, just below the meter. */
+/** Shows the tap, above the meter. */
 function Hand({ getTime }: { getTime: () => number }) {
   const box = useRef<HTMLDivElement>(null);
   useFrames(() => {
     if (!box.current) return;
-    follow(box.current, underfoot, 0.3, 0.72);
-    if (getTime() < HINT_FROM) box.current.style.visibility = "hidden";
+    const soon = getTime() < HINT_FROM;
+    box.current.style.visibility = soon ? "hidden" : "visible";
   });
   return (
     <div class="cheer-hint" ref={box}>

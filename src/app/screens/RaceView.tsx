@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { play } from "../../audio/effects";
+import { perfectSpots, spotAt } from "../../core/cheers";
 import { PLAYER_LANE } from "../../core/cups";
-import { racerFor } from "../../core/simulation";
+import { positionAt, racerFor } from "../../core/simulation";
 import { Cheer } from "../../ui/Cheer";
 import { Hud } from "../../ui/Hud";
 import { buzz } from "../../ui/haptics";
@@ -152,6 +153,12 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
   }, [run, rebuilt]);
 
   const over = phase === "finished";
+  const spots = useMemo(() => perfectSpots(track), [track]);
+  const perfect = result.events.reduce(
+    (was, e) =>
+      e.type === "cheer" && e.lane === PLAYER_LANE ? e.perfect : was,
+    false,
+  );
   const dash = (time: number) => {
     if (!run.cheer(time)) return false;
     scene.current?.swapResult(run.result);
@@ -188,6 +195,12 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
         <Cheer
           getTime={() => scene.current?.raceTime ?? 0}
           dashes={run.dashes}
+          perfect={perfect}
+          inSpot={() => {
+            const time = scene.current?.raceTime ?? 0;
+            const dist = positionAt(run.result, PLAYER_LANE, time);
+            return time > 0 && spotAt(spots, dist) !== null;
+          }}
           forShow={over || !!run.family}
           hint={firstRace}
           paused={leaving && !over}
@@ -218,7 +231,7 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
         <Button
           tone="green"
           size="big"
-          class="cd-skip"
+          class={`cd-skip${run.family ? "" : " low"}`}
           hint
           onClick={showResults}
         >

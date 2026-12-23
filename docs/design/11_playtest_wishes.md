@@ -206,3 +206,34 @@ the nose has passed, goes through the body.
 ## Build notes
 
 Each package adds its notes here when built.
+
+### G. What touches is taken
+
+Causes, measured on the models (unit tests in `tests/unit/trainingPickup.test.ts`):
+
+- Only the step in which the critter's middle passed an acorn counted (one step of about 0.17 m), so
+  an acorn swiped into with the nose already past it went through the body. This was the main cause.
+- Sideways reach was 0.7 m (golden 1.1 or 0.9, chase 0.76). The critters are 1.0 to 1.9 m wide (body about
+  1.3 m, wings and arms up to 2.7 m in the air) and an acorn with its rim about 1 m.
+- Nose to tail is about 1 m ahead and 1 m behind the path point (long tails up to 2.2 m behind).
+- Height was tested against the critter's height at the acorn's place only, with 1 m.
+- The view adds little: the drawn critter trails a fast swipe by up to 0.25 m and turns its nose up to
+  0.4 m into it, and runs under one step ahead. Collected acorns are hidden at once. No change there.
+
+The zone, checked in every fixed step, in `PICKUP_REACH` (metres from the critter's middle):
+
+| Pickup | To the side | Ahead and behind | Up and down |
+|---|---|---|---|
+| Acorn | 1.0 | 1.3 | 1.2 |
+| Golden acorn | 1.25 | 1.5 | 1.4 |
+| Magnet | 1.15 | 1.4 | 1.3 |
+
+It is one size for all species; wing tips and long tails do not take. The separate reaches for chase and
+golden acorns are gone. A line breaks only when an acorn has left the zone behind.
+
+Stars: with the old marks (25, 55, 80) a decent simulated player got three stars almost every time (mean
+points 79 to 95 in the first cup) and one who never steers passed 25 in two runs of three. The marks are now
+45, 72 and 95. Mean stars in `npm run training` (all cups and special runs), before and after: decent 2.2
+to 3.0, now 2.2 to 2.9; loose 1.2 to 1.8, now 1.2 to 1.9 (in the first cup 1.2 to 1.3 became 1.5 to 1.7, a
+little kinder); best 3.0, now 2.65 to 3.0 (under 3 in the first cup and on the third cup's fly course). The
+tapping child of the tests now aims at rings too: acorns alone no longer reach two stars in most fly runs.

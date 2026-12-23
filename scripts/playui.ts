@@ -354,6 +354,8 @@ class Player {
   /** Greets every new friend who has come, if there is one. */
   async greet(picture = ""): Promise<void> {
     const window = this.page.locator(".cd-win");
+    // It opens a moment after its screen.
+    await this.page.waitForTimeout(500);
     while (await window.count()) {
       await this.page.locator(".cd-win.named canvas").waitFor();
       if (picture) await this.shot(picture);
@@ -839,6 +841,8 @@ async function modes(browser: Browser): Promise<void> {
       query: "speed=25",
     });
     const enter = async (mode: string) => {
+      // Stickers may have brought a friend, who comes first on home.
+      await me.greet();
       await me.tap("Race");
       await me.screen("races");
       await me.tap(mode);
@@ -918,8 +922,12 @@ async function modes(browser: Browser): Promise<void> {
         places,
       );
       check(due.winner !== "", `${name}: family places are incomplete`);
+      const after = await me.saves();
       check(
-        same(due.profiles, await me.saves()),
+        same(
+          due.profiles.map((p, n) => withStickers(p, after[n] ?? p)),
+          after,
+        ),
         `${name}: family race ${i + 1} was not paid exactly once`,
       );
       log(`family race: ${JSON.stringify(places)}, winner ${due.winner}`);

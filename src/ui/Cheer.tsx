@@ -105,6 +105,7 @@ export function Cheer(p: CheerProps) {
   }, []);
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: the whole race is the target; the space bar does the same
     <div
       class="cheer"
       ref={layer}

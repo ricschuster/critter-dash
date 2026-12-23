@@ -4,10 +4,12 @@ import {
   CUPS,
   type Cup,
   cupRaceInput,
+  cupRivals,
   PLAYER_LANE,
   RACES_PER_CUP,
   RIVAL_SPREAD,
   RIVALS_PER_RACE,
+  STAND_INS,
 } from "../cups";
 import { gadgetAtLevel } from "../gadgets";
 import {
@@ -24,6 +26,7 @@ import { createRng, hashSeed } from "../rng";
 import { sectionType } from "../sections";
 import { SIM_CONFIG, statFactor } from "../simulation";
 import { trackRefSeconds } from "../tracks";
+import { withoutTwins } from "../twins";
 import type {
   Critter,
   Entry,
@@ -220,6 +223,14 @@ export function wildFactor(streak: number): number {
 const spreadAt = (i: number): number =>
   RIVAL_SPREAD[i % RIVAL_SPREAD.length] as number;
 
+/** For all modes with made-up rivals, except relays and the Star Cups. */
+const noTwins = <R extends { critter: Critter }>(
+  rivals: readonly R[],
+  mine: readonly string[],
+  { theme, cupCeiling }: Track,
+  names: readonly string[],
+): R[] => withoutTwins(rivals, mine, STAND_INS, theme, cupCeiling, names);
+
 /** Rivals of mixed species around an average skill (not a share). */
 function mixedRivals(
   seed: number,
@@ -228,6 +239,8 @@ function mixedRivals(
   average: number,
   count: number,
   names: readonly string[],
+  /** Species of the players, which no rival has. */
+  mine: readonly string[],
 ): Rival[] {
   const rng = createRng(hashSeed(seed, cupIndex, "wild-rivals"));
   const taken = new Set(names);
@@ -241,7 +254,7 @@ function mixedRivals(
       const stats = keptStats(critter, share, cupCeiling);
       return { critter: { ...critter, stats } };
     });
-  return equip(rivals, track, cupIndex, rng);
+  return equip(noTwins(rivals, mine, track, names), track, cupIndex, rng);
 }
 
 function trailRivals(
@@ -251,7 +264,8 @@ function trailRivals(
   track: Track,
 ): Rival[] {
   const rng = createRng(hashSeed(step, TERRAINS.indexOf(terrain), "trail"));
-  const taken = new Set(p.critters.map((c) => c.name));
+  const names = p.critters.map((c) => c.name);
+  const taken = new Set(names);
   const share = TRAIL_SHARE[terrain][step] as number;
   const rivals = likingSpecies(rng, terrain).map((id, i) => ({
     critter: castRival(
@@ -262,7 +276,8 @@ function trailRivals(
       taken,
     ),
   }));
-  return equip(rivals, track, step, rng);
+  const mine = [activeOwned(p).speciesId];
+  return equip(noTwins(rivals, mine, track, names), track, step, rng);
 }
 
 const firstTerrain = (track: Track): Terrain =>
@@ -356,7 +371,7 @@ export function planRace(
       const cup = CUPS[ref.cup];
       const race = cup?.races[ref.race];
       if (!cup || !race) throw new Error(`No race ${ref.cup}/${ref.race}`);
-      return plan(cup.name, race, race.rivals);
+      return plan(cup.name, race, cupRivals(ref.cup, ref.race, activeOwned(p)));
     }
     case "star": {
       const cup = STAR_CUPS[ref.cup];
@@ -383,6 +398,7 @@ export function planRace(
           average,
           RIVALS_PER_RACE,
           names,
+          [mine.speciesId],
         ),
       );
     }
@@ -424,6 +440,7 @@ export function planRace(
           average * FAMILY_RIVALS,
           LANES - critters.length,
           [...critters, ...players.map((x) => x.profile)].map((x) => x.name),
+          critters.map((c) => c.speciesId),
         ),
       );
     }

@@ -1,0 +1,208 @@
+# 11 Playtest wishes: boxes, wearables, festivals, events, friends
+
+Answers the comments of the first family playtests (2026-12-23). The owner left the
+design decisions to Claude. Extends `06_prototype.md`, `07_beta.md` and `10_release_quality.md`.
+
+| Comment | Answer |
+| --- | --- |
+| Different kinds of boxes | A. Four kinds of box |
+| More hats and wearable things | B. Four places to wear something, 40+ new things |
+| More gadgets | C. Nine more gadgets |
+| More characters | D. Ten more friends |
+| Seasonal things that come back | E. Four festivals, every year |
+| Special events | F. An event every week |
+| Acorns not picked up | G. What touches is taken |
+
+Rules that hold for all of it: nothing costs real money, boxes are never sold, nothing is
+lost when a festival or event ends, no reward is for logging in (only for playing), and wearing
+things never changes stats. Old saves load with everything they had.
+
+## A. Four kinds of box
+
+| Id | Name | Holds | Comes from |
+| --- | --- | --- | --- |
+| `surprise` | Surprise Box | As today (60% gadget, 25% coins, 15% cosmetic) | As today |
+| `cute` | Cute Box | One thing to wear, a colour or a home thing, never a double while something is missing | Cup race 3 of each cup in place of its surprise box; second round of an event; every 2nd present of a visitor that has a box |
+| `legendary` | Legendary Box | 50% a new sparkle or sunburst gadget (sunburst from one cup earlier than elsewhere), 50% something legendary to wear; never a double while something is missing, then 300 coins | One of the two boxes of a cup win and of a Star Cup win; first win of an event's last round |
+| `festival` | Festival Box | One thing of that festival, never a double while something is missing, then 100 coins times the cup scale | The festival's present track |
+
+- `profile.boxes` stays the number of surprise boxes. New: `profile.specialBoxes:
+  { cute, legendary, festival }`. A festival box opened outside a festival gives a thing of the last
+  one that ran; the box remembers nothing.
+- Prizes may be a home item: `{ kind: "item", id, duplicate, coins }`.
+- `openBox(p, seed, kind = "surprise", day)`. All kinds count for the album's boxes.
+- Surprise and Cute Boxes hold all cosmetics with a price, plus (Cute only) the `cute` set.
+- The Boxes screen shows the kinds the player has as a row of boxes to pick from; each kind has its own
+  3D box (surprise as today; cute pink with a bow and ears; legendary dark blue and gold with a glow;
+  festival in the festival's colours) and its own opening. The home badge counts all kinds.
+
+## B. Wearables
+
+Four places, one thing in each: `hat`, `neck`, `face`, `back`. `OwnedCritter` and `Critter` keep
+`hat` and gain an optional `wear: { neck?, face?, back? }`. While a gadget in the "back" slot is worn in
+a race, the thing on the back is not drawn; the other three always are.
+
+`cosmetics.ts` has one list of wearables: `{ id, name, slot, price, from }`, `from` is `shop`,
+`album`, `cute`, `legendary` or a festival id. `HATS` and the other names in use stay as filters of it.
+
+- **Shop hats (8):** sailor-cap 100, cowboy-hat 120, chef-hat 120, strawberry-hat 150, frog-hood 180,
+  top-hat 200, viking-helmet 250, unicorn-horn 300.
+- **Shop neck (7):** red-scarf 80, bow-tie 80, bandana 90, striped-scarf 100, bell-collar 100,
+  flower-lei 120, rainbow-scarf 180.
+- **Shop face (5):** round-glasses 100, sunglasses 120, moustache 140, heart-glasses 150,
+  star-glasses 160.
+- **Shop back (4):** backpack 120, red-cape 200, butterfly-wings 250, balloon-bunch 250.
+- **Cute only (4):** kitten-ears (hat), cloud-scarf (neck), daisy-glasses (face), teddy-backpack (back).
+- **Legendary only (4):** phoenix-crown (hat), star-necklace (neck), rainbow-cape (back),
+  dragon-wings (back).
+- **Festivals (12):** see E.
+
+The shop's tab "Hats" becomes "Wear", with the four places as headings or chips in it. Things that are
+not for sale are shown there only when owned. Rivals and guests keep hats; rivals in events and
+festivals wear more.
+
+## C. Nine more gadgets
+
+Same tiers, boosts and rules as before; `npm run tune` decides small changes of a boost, as for the first
+fourteen. No sprout is added, as every player starts with all of those.
+
+| Id | Name | Tier | Terrains | Slot | Joke |
+| --- | --- | --- | --- | --- | --- |
+| `banana-slide` | Banana Slide | splash | run, swim | under | Rides a banana peel that slides on anything |
+| `paper-plane` | Paper Plane | splash | fly | under | Sits on a folded plane with a crayon face |
+| `yoyo-rope` | Yo-Yo Rope | splash | climb | hands | A yo-yo that pulls its owner up |
+| `jelly-jet` | Jelly Jet | sparkle | swim | back | A wobbling jellyfish that squirts |
+| `pogo-mushroom` | Pogo Mushroom | sparkle | climb, run | under | A mushroom that bounces |
+| `bee-balloon` | Bee Balloon | sparkle | fly, climb | back | A round bee that takes flying seriously |
+| `teapot-rocket` | Teapot Rocket | sunburst | run, climb | back | Steam out of the spout |
+| `moon-bubble` | Moon Bubble | sunburst | swim, fly | under | Floats in a soap bubble with a little moon |
+| `disco-wheels` | Disco Wheels | sunburst | run, swim | feet | Roller skates with mirror balls |
+
+## D. Ten more friends
+
+Each joins like the others: 55% of the ceiling, its own model, voice, two quirks, pattern and a welcome.
+
+| Id | Name | Strong, second, weak | Good quirk, silly quirk | How it is won |
+| --- | --- | --- | --- | --- |
+| `pig` | Paula | run, swim, climb | Mud slide (run), Truffle hunt (run) | Open 10 boxes |
+| `monkey` | Momo | climb, run, swim | Vine swing (climb), Banana break (climb) | Own 8 things to wear |
+| `penguin` | Pablo | swim, run, fly | Torpedo (swim), Waddle (run) | Win 1 special event |
+| `seal` | Selma | swim, fly, climb | Wave hop (swim), Ball trick (swim) | Meet 5 visitors |
+| `octopus` | Olga | swim, climb, fly | Ink jet (swim), Eight high fives (climb) | Own 12 gadgets |
+| `cougar` | Cora | climb, run, swim | Giant leap (climb), Yarn ball (run) | Wild streak of 6 |
+| `lion` | Leo | run, climb, fly | Mighty roar (run), Mane check (run) | Win 3 special events |
+| `reindeer` | Rune | fly, run, climb | Sky trot (fly), Tangled lights (run) | Winter Festival |
+| `easter-bunny` | Flops | run, climb, swim | Egg roll (run), Hides an egg (run) | Spring Festival |
+| `spider` | Wilma | climb, fly, run | Web zip (climb), Sock trouble (run) | Lantern Festival |
+
+- Winning an event is a win of its last round, once a week at most.
+- `FRIEND_REWARDS` gains the sources `boxes`, `wear`, `events`, `visitors`, `gadgets`, `streak` and
+  `festival`. A species the game does not know is passed over, as before. Old saves get what they
+  have already earned, one welcome after the other.
+- A festival friend can only be won while its festival runs, and is kept for ever. The friends page
+  says when: "Comes in December".
+- Rivals stay the eight species of the cups, so the balance of cups and trails does not change. The new
+  ones show up as guests (two each, not the festival three) and in events.
+- The three festival species stand last in `SPECIES`.
+- The spider must be cute: round, fuzzy, big eyes, striped socks. Nothing that scares a small child.
+
+## E. Four festivals, every year
+
+`src/core/season.ts`, pure, from the day number the app makes. `festivalOf(day)` gives
+`{ id, year, start, end, daysLeft } | null`; `nextFestival(day)` the one after.
+
+| Id | Name | When (both days included) | Token | Friend |
+| --- | --- | --- | --- | --- |
+| `winter` | Winter Festival | 1 December to 6 January | snowflake | reindeer |
+| `spring` | Spring Festival | 21 days before Easter Sunday to 7 days after | painted egg | easter-bunny |
+| `summer` | Summer Festival | 1 July to 15 August | seashell | none, a second box |
+| `lantern` | Lantern Festival | 10 October to 5 November | pumpkin | spider |
+
+Words on screen may say Christmas, Easter and Halloween ("Merry Christmas!" on 24 to 26 December).
+`year` is that of the start, so the winter one is a single festival across New Year.
+
+**Things (3 to wear and 1 for home each):**
+
+- winter: santa-hat, antler-band (hats), candy-scarf (neck); home `christmas-tree` (tree)
+- spring: bunny-ears, egg-hat (hats), carrot-tie (neck); home `egg-nest` (play)
+- summer: ice-cream-hat (hat), snorkel-mask (face), shell-necklace (neck); home `sand-castle` (play)
+- lantern: witch-hat, pumpkin-hat (hats), bat-cape (back); home `jack-lantern` (path)
+
+**Tokens and the present track.** Every race pays 1 token, 2 for a top 3 and 3 for a win; every training
+run pays 1. Tokens are not spent: they fill a track of presents, handed out at once, like stickers.
+
+| Tokens | Present |
+| --- | --- |
+| 3 | The first hat |
+| 8 | 60 coins times the cup scale |
+| 15 | The friend (summer: Legendary Box) |
+| 25 | Festival Box |
+| 35 | The home thing |
+| 50 | Cute Box |
+| 65 | Festival Box |
+| 85 | Legendary Box |
+
+After 85 every 20 tokens give a Festival Box. A present that is already owned from a year before
+pays 100 coins times the cup scale instead. Each year the track starts again at 0, so whoever missed
+something can get it the next year. The friend at 15 is about 6 races and some training: one or two sittings.
+
+State: `profile.festival: { id, year, tokens, given } | null`; another festival or year starts a new one.
+What was earned is safe in `cosmetics`, `habitatOwned` and `critters`.
+
+**The world joins in** while a festival runs:
+
+- Home meadow: winter snow on the ground tint, falling flakes, a string of lights and a snowman; spring
+  painted eggs in the grass and blossom petals; summer bunting, a beach ball and a parasol; lantern
+  glowing pumpkins, warm dusk light and paper bats. Decor never covers a habitat spot.
+- Races: rivals without a hat wear a hat of the festival, and the start and finish arches get its colours.
+- Home has a festival button with the token count and a badge for new presents. It opens the festival
+  page: the track of presents, how many days are left, and what comes next. Outside a festival the
+  page is reached from the event page and says when the next one starts.
+- Results show the tokens won and any present reached.
+
+## F. An event every week
+
+A new race mode `event`, a card in the race hub, open once the first cup race is cleared. A week starts on
+Monday; `week = floor((day + 3) / 7)`. The events take turns, the same for everybody:
+
+| Id | Name | What is special |
+| --- | --- | --- |
+| `piggy-parade` | Piggy Parade | All five rivals are pigs in funny hats; rule mud |
+| `giant-race` | Giant Race | One rival is a giant (drawn 1.7 times as large) and the one to beat |
+| `turbo-day` | Turbo Day | New rule `turbo`: everyone runs, swims, climbs and flies 25% faster |
+| `penguin-party` | Penguin Party | All five rivals are penguins with scarves, in the snow world |
+| `gadget-storm` | Gadget Storm | Rule gadget-fest, every rival has a top gadget |
+| `costume-ball` | Costume Ball | Rivals from all species, each dressed up in all four places |
+| `tiny-race` | Tiny Race | Everyone is tiny (0.6), the track is the same; rule tailwind |
+| `lion-kings` | Lion Kings | Five lions with crowns in the canyon |
+
+- Three rounds, each its own track made from the week (as `wildTrack`). Round 2 opens with a top 3 in
+  round 1, round 3 with a top 3 in round 2. Rivals are matched to the player as in Wild Race at a streak of
+  0, 1 and 3, so a new player and a champion both have a fair race.
+- First top 3 in round 1: a surprise box. First top 3 in round 2: a Cute Box. First win of round 3: a
+  Legendary Box, and the event counts as won. Every round can be raced again for the usual coins.
+- State: `profile.event: { week, done: 0 to 3 }` and `profile.eventsWon`. A new week starts at 0.
+- The event page: the event's name and picture, its three rounds, the days left, and what next week brings.
+- A rule that only an event has (`turbo`) is not drawn by Wild Race and is not in the album's "all 4 rules".
+- Sizes are view only: `Critter.size?: number`.
+
+## G. What touches is taken
+
+An acorn, golden acorn or magnet that the drawn critter touches is picked up. Today only one instant counts:
+the middle of the critter passing the acorn, at most 0.7 m to the side, while the critter is about 1.3 m wide
+and long and the acorn 0.85 m wide. So an acorn at the shoulder, or one swiped into just after
+the nose has passed, goes through the body.
+
+- The pickup zone is the drawn overlap, in all four games: to the side half the critter plus most of the
+  acorn, along the way from nose to tail for as long as they overlap, and the same up and down in a leap.
+- An acorn counts as missed (streak) only when the whole zone has passed it.
+- Star marks are checked with `npm run training`; if three stars become clearly easier than before, the marks
+  move, not the zone.
+
+## Testing dates
+
+`?date=2027-10-31` sets the day for the whole app (dev, tests and playtests). No other setting changes it.
+
+## Build notes
+
+Each package adds its notes here when built.

@@ -194,7 +194,7 @@ export function ResultsView({
   const hasTrack = race.mode === "trail" || race.mode === "relay";
   return (
     <div
-      class={`cd-screen cd-results ${race.mode}${no3d ? "" : " with-podium"}${alone ? " alone" : ""}${held ? " held" : ""}`}
+      class={`cd-screen cd-results ${race.mode}${no3d ? "" : " with-podium"}${alone ? " alone" : ""}${held ? " held" : ""}${screen.picture && !no3d ? " from-race" : ""}`}
       style={themeVars(track.theme)}
       ref={root}
     >

@@ -160,6 +160,15 @@ test("two taps lead from the finish to the next setup", async ({ page }) => {
   await page.evaluate(() => history.replaceState(history.state, "", "/"));
   await onScreen(page, "results");
   await expect(page.locator(".cd-results.alone")).toHaveCount(1);
+  // The screen never fades in from nothing, not even once the podium is done.
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Object.assign(window, { __fades: seen });
+    document.addEventListener("animationstart", (e) => {
+      const at = e.target as HTMLElement;
+      if (at.matches(".cd-results")) seen.push(e.animationName);
+    });
+  });
   await button(page, "Next race").click();
   await onScreen(page, "setup");
 
@@ -174,6 +183,12 @@ test("two taps lead from the finish to the next setup", async ({ page }) => {
   await page.waitForTimeout(400);
   await page.mouse.click(195, 300);
   await expect(page.locator(".cd-results.alone")).toHaveCount(0);
+  await page.waitForTimeout(100);
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { __fades: string[] }).__fades,
+    ),
+  ).toEqual([]);
   await onScreen(page, "results");
 });
 

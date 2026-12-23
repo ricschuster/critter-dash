@@ -186,7 +186,8 @@
 }
 /* The end of the race stands still, with nothing over it, until the podium is
    drawn and fades in on top. */
-.cd-screen.cd-results.held {
+/* For good, not only while held: it would fade in from nothing after that. */
+.cd-screen.cd-results.from-race {
   animation: none;
 }
 .cd-held,

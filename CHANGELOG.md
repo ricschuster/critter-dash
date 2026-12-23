@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.9.0-beta.5] - 2026-12-23
+
 ### Added
 
 - A visitor in the meadow every day, dressed up, with a race and a present for you, and a
@@ -29,9 +31,10 @@ All notable changes to this project are documented here. The format is based on
 - Training follows the next race: the skill that helps most there has a flag, the race and
   its terrains are on top, and home points at training until your critter is ready.
 - More stars are worth more: +2, +3 and +5. A run without steering earns one star.
-
-### Changed
-
+- Training can be steered with taps and by holding a finger, not only by sliding.
+- The way out of a race asks "Leave the race?", and the race waits.
+- When the device cannot save, a parent is told once, with a button to keep a copy.
+- Critters of the same kind wear their player's colour in a Family Race.
 - Training is easier to read: yellow acorns, a red line round what to avoid, and a ring
   under your own critter.
 - Races stay close: a strong critter still wins most of them, but no longer alone. This also

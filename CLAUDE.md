@@ -17,9 +17,9 @@ and text are our own. See `docs/design/00_project_brief.md`.
 
 ## Project status
 
-Beta 0.9.0-beta.4 (2026-12-22): the whole game works, from a new player to the
+Beta 0.9.0-beta.5 (2026-12-23): the whole game works, from a new player to the
 ending, with six race modes (cups, Wild Race, Skill Trails, Relay, Family Race, Star
-Cups), cheering in races, fourteen species, a sticker album, offline play, settings,
+Cups), cheering in races, fourteen species, a sticker album, a daily visitor, offline play, settings,
 music and sound, and is an Android app. Rulings and contracts: `docs/design/07_beta.md`,
 `08_load_screen_and_app.md`, `09_sound_and_music.md` and `10_release_quality.md`, on top
 of `06_prototype.md`.

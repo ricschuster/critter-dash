@@ -19,6 +19,7 @@ public class MainActivity extends BridgeActivity {
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     drawIntoCutout();
     hideSystemBars();
+    keepTextSize();
     // Capacitor without its App plugin leaves back to the activity, which
     // would close it. The dispatcher also serves Android 13+ predictive back.
     getOnBackPressedDispatcher()
@@ -50,6 +51,15 @@ public class MainActivity extends BridgeActivity {
         handled -> {
           if (!"true".equals(handled)) moveTaskToBack(true);
         });
+  }
+
+  /**
+   * As games do, the system's font size is not applied: the screens are drawn
+   * to fit, and larger text ran over its neighbours and off a small phone.
+   */
+  private void keepTextSize() {
+    WebView web = getBridge() == null ? null : getBridge().getWebView();
+    if (web != null) web.getSettings().setTextZoom(100);
   }
 
   private void drawIntoCutout() {

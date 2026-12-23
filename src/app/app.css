@@ -907,6 +907,11 @@
 .cd-app .cd-train-btn {
   padding-inline: 14px;
 }
+.cd-train-btn.big .cd-btn-text {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 .cd-why .why-row {
   background: var(--cream-low);
 }

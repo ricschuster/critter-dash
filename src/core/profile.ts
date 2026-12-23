@@ -29,6 +29,7 @@ import type {
   Terrain,
   Track,
 } from "./types";
+import { emptyVisitor, type VisitorState } from "./visitor";
 
 export interface OwnedCritter {
   speciesId: string;
@@ -74,6 +75,8 @@ export interface Profile {
   warmUps: number;
   /** Of those, how many make sense in any case after a lost race. */
   practice: number;
+  /** How many races were run when home last sent the player to the gadgets. */
+  gadgetsAt: number;
   trophies: string[];
   seenHints: string[];
   /** Progress in the race modes beside the cups. */
@@ -82,6 +85,8 @@ export interface Profile {
   album: AlbumState;
   /** Best times. */
   records: Records;
+  /** The visitor of the day, and the guests met. */
+  visitor: VisitorState;
 }
 
 export function newCritter(speciesId: string, skill?: number): OwnedCritter {
@@ -153,11 +158,13 @@ export function newProfile(id: string, name: string, face: string): Profile {
     racesRun: 0,
     warmUps: 0,
     practice: 0,
+    gadgetsAt: 0,
     trophies: [],
     seenHints: [],
     modes: emptyModes(),
     album: emptyAlbum(),
     records: {},
+    visitor: emptyVisitor(),
   };
 }
 

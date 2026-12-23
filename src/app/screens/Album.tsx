@@ -4,14 +4,17 @@ import { play } from "../../audio/effects";
 import { critterSound } from "../../audio/ids";
 import { GOALS } from "../../core/album";
 import { type FriendGoal, friendGoals, nextFriend } from "../../core/friends";
+import { modeOpen } from "../../core/modes";
 import { findOwned } from "../../core/profile";
+import { GUESTS } from "../../core/visitor";
 import { Icon, TopBar } from "../../ui/kit";
+import { GuestBook } from "../visitorParts";
 import { FriendGrid, MissingFriend, NextFriend } from "./Friends";
 import { FriendView } from "./FriendView";
 import type { ScreenProps } from "./index";
 import { StickerBook, type StickerDetail, StickerDetails } from "./StickerBook";
 
-type Tab = "friends" | "stickers";
+type Tab = "friends" | "stickers" | "guests";
 
 export function Album({ store, screen, profile }: ScreenProps<"album">) {
   const { earned, fresh } = profile.album;
@@ -67,13 +70,25 @@ export function Album({ store, screen, profile }: ScreenProps<"album">) {
       n: earned.length,
       of: GOALS.length,
     },
+    // They come after the first cup, and then stay.
+    ...(modeOpen(profile, "visit", 1).open
+      ? ([
+          {
+            id: "guests",
+            name: "Guests",
+            icon: "home",
+            n: profile.visitor.met.length,
+            of: GUESTS.length,
+          },
+        ] as const)
+      : []),
   ] as const;
   return (
     <div class={`cd-screen cd-album ${tab}`}>
       <TopBar title="Album" coins={profile.coins} onBack={() => store.back()} />
       <div class="cd-album-body">
         <div class="cd-album-side">
-          <div class="cd-album-halves" role="tablist">
+          <div class={`cd-album-halves n${tabs.length}`} role="tablist">
             {tabs.map((t) => (
               <button
                 type="button"
@@ -96,10 +111,14 @@ export function Album({ store, screen, profile }: ScreenProps<"album">) {
               </button>
             ))}
           </div>
-          {next && <NextFriend goal={next} onOpen={() => setWanted(next)} />}
+          {next && tab !== "guests" && (
+            <NextFriend goal={next} onOpen={() => setWanted(next)} />
+          )}
         </div>
         {tab === "friends" ? (
           <FriendGrid profile={profile} onOpen={open} />
+        ) : tab === "guests" ? (
+          <GuestBook profile={profile} />
         ) : (
           <StickerBook store={store} profile={profile} onOpen={setDetail} />
         )}

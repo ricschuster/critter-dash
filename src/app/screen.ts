@@ -23,7 +23,7 @@ export type Screen =
   /** The last cup is won. */
   | { id: "ending" }
   /** The collection: friends and stickers. What is new shows first. */
-  | { id: "album"; tab?: "friends" | "stickers" }
+  | { id: "album"; tab?: "friends" | "stickers" | "guests" }
   | { id: "gadgets" }
   /** Where there is something to buy when left out. */
   | { id: "shop"; tab?: ShopTab }

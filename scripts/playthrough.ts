@@ -61,6 +61,8 @@ interface Sim {
   swaps: boolean;
   /** Also races the other modes. */
   mixes?: boolean;
+  /** Cup races a day, with one race with the visitor each day. */
+  perDay?: number;
 }
 
 /** A wild race before every this many cup races. */
@@ -79,6 +81,9 @@ const PLAYERS: Record<string, Sim> = {
   "good, swapping": { odds: GOOD, swaps: true },
   "casual, mixing": { odds: CASUAL, swaps: false, mixes: true },
   "good, mixing": { odds: GOOD, swaps: false, mixes: true },
+  "casual, visited, 3 a day": { odds: CASUAL, swaps: false, perDay: 3 },
+  "good, visited, 3 a day": { odds: GOOD, swaps: false, perDay: 3 },
+  "good, visited, 15 a day": { odds: GOOD, swaps: false, perDay: 15 },
 };
 
 interface CupTally {
@@ -195,7 +200,7 @@ interface FirstTry {
   near: number;
 }
 
-function play(seed: number, { odds, swaps, mixes }: Sim) {
+function play(seed: number, { odds, swaps, mixes, perDay }: Sim) {
   const firsts: FirstTry[] = [];
   const tried = new Map<RaceRef, number>();
   const rng = createRng(hashSeed(seed, 0, "playthrough"));
@@ -241,6 +246,16 @@ function play(seed: number, { odds, swaps, mixes }: Sim) {
       for (const ref of waiting) {
         tried.set(ref, (tried.get(ref) ?? 0) + 1);
         const out = sideRace(p, ref, rng);
+        p = out.profile;
+        tally.earned += out.coins;
+        tally.side++;
+      }
+    }
+    if (perDay) {
+      const day = 20_000 + 100 * seed + Math.floor(total / perDay);
+      const visit: RaceRef = { mode: "visit", day };
+      if (p.visitor.day !== day && refOpen(p, visit)) {
+        const out = sideRace(p, visit, rng);
         p = out.profile;
         tally.earned += out.coins;
         tally.side++;

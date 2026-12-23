@@ -7,4 +7,5 @@ export { STAR_CEILING, STAR_CUPS } from "./stars";
 export * from "./state";
 export * from "./stats";
 export * from "./team";
+export { visitTrack } from "./visit";
 export { GLIDE_PER_CLIMB, terrainSeconds, wildTrack } from "./wild";

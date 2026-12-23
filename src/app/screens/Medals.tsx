@@ -1,5 +1,5 @@
 /** The screens of the two modes with medals: the trails and the relays. */
-import { useState } from "preact/hooks";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { findSpecies, TERRAINS } from "../../core/critters";
 import { CUPS } from "../../core/cups";
 import {
@@ -36,15 +36,25 @@ const WORLD_NAMES: Record<ThemeId, string> = {
   night: "Night sky",
 };
 
-/** The race to point at: the first open one without a medal, then any gold. */
+/** The race to point at: the newest open one that is not gold; -1 for none. */
 export function nextMedal(
   medals: readonly Medal[],
   open: (step: number) => boolean,
 ): number {
-  const first = (ok: (m: Medal) => boolean) =>
-    medals.findIndex((m, i) => open(i) && ok(m));
-  const empty = first((m) => m === 0);
-  return empty >= 0 ? empty : first((m) => m < GOLD);
+  return medals.reduce<number>(
+    (at, m, i) => (open(i) && m < GOLD ? i : at),
+    -1,
+  );
+}
+
+/** The best skill of the critter, unless another trail has more to win. */
+export function firstTrail(p: Profile): Terrain {
+  const best = findSpecies(activeOwned(p).speciesId)?.strong ?? "run";
+  const next = (terrain: Terrain) =>
+    nextMedal(p.modes.trails[terrain], (step) =>
+      refOpen(p, { mode: "trail", terrain, step }),
+    );
+  return [best, ...TERRAINS].reduce((a, b) => (next(b) > next(a) ? b : a));
 }
 
 function MedalGrid(p: {
@@ -58,6 +68,11 @@ function MedalGrid(p: {
 }) {
   const open = (i: number) => refOpen(p.profile, p.refAt(i));
   const next = nextMedal(p.medals, open);
+  const pointed = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(
+    () => pointed.current?.scrollIntoView({ block: "nearest" }),
+    [],
+  );
   return (
     <div class={`cd-medal-grid n${p.tracks.length}`}>
       {p.tracks.map((track, i) => {
@@ -67,6 +82,7 @@ function MedalGrid(p: {
           <button
             type="button"
             key={track.id}
+            ref={i === next ? pointed : null}
             class={`cd-medal-race${isOpen ? "" : " shut"}${i === next ? " hint" : ""}`}
             aria-label={`Race ${i + 1}: ${track.name}`}
             disabled={!isOpen}
@@ -101,7 +117,7 @@ function MedalGrid(p: {
 export function Trails({ store, screen, profile }: ScreenProps<"trails">) {
   const mine = activeOwned(profile);
   const [terrain, setTerrain] = useState<Terrain>(
-    screen.terrain ?? findSpecies(mine.speciesId)?.strong ?? "run",
+    () => screen.terrain ?? firstTrail(profile),
   );
   const me = toRaceCritter(profile, mine);
   return (

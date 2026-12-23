@@ -419,3 +419,51 @@ test("a family race pays everyone in it", async ({ page }) => {
   await page.goBack();
   await onScreen(page, "races");
 });
+
+test("the visitor of the day has a present for the first race", async ({
+  page,
+}) => {
+  await start(page, [mia()]);
+  const visitor = button(page, /is visiting/);
+  await expect(visitor).toHaveClass(/waits/);
+  await visitor.click({ force: true });
+  await onScreen(page, "setup");
+  await expect(page.locator(".cd-guest-gift")).toBeVisible();
+  await checkFit(page);
+  const { place } = await race(page);
+  await expect(page.locator(".cd-gains-visit")).toContainText("A present!");
+  const [after] = await saved(page);
+  const day = after?.visitor.day ?? 0;
+  const paid = settle(mia(), { mode: "visit", day }, place);
+  expect(coinsOf(after as Profile)).toBe(paid.coins);
+  expect(after?.visitor.met).toHaveLength(1);
+
+  // Once more for fun: no second present.
+  await button(page, "Again!").click();
+  await onScreen(page, "setup");
+  await expect(page.locator(".cd-guest-gift")).toHaveCount(0);
+  await page.goBack();
+  await onScreen(page, "home");
+  await expect(visitor).not.toHaveClass(/waits/);
+  await button(page, /^Album/).click();
+  await page.getByRole("tab", { name: /^Guests/ }).click();
+  await expect(page.locator(".cd-guests .met")).toHaveCount(1);
+});
+
+test("a lost race leads to training, with a small Retry", async ({ page }) => {
+  const p = mia();
+  const weak = p.critters.map((c) => newCritter(c.speciesId, 1));
+  await start(page, [{ ...p, critters: weak }]);
+  await button(page, "Race").click();
+  await button(page, "Cups").click();
+  await button(page, /^Race 2:/).click();
+  const { place } = await race(page);
+  expect(place).toBeGreaterThan(3);
+  const train = button(page, /^Train: /);
+  await expect(train).toHaveClass(/big/);
+  await expect(train).toHaveClass(/hint/);
+  await expect(button(page, "Retry")).not.toHaveClass(/big/);
+  await checkFit(page);
+  await train.click({ force: true });
+  await onScreen(page, "train");
+});

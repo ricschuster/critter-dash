@@ -30,6 +30,7 @@ import { GadgetList, StreakRow } from "../modeParts";
 import { RULES } from "../rules";
 import type { GameStore } from "../store";
 import { themeVars } from "../themeColours";
+import { VisitorCard } from "../visitorParts";
 import { FamilySetup } from "./FamilySetup";
 import type { ScreenProps } from "./index";
 import { TeamPicker } from "./TeamPicker";
@@ -138,14 +139,18 @@ function OwnSetup({
               />
             </Card>
           )}
+          {race.mode === "visit" && (
+            <VisitorCard profile={profile} day={race.day} />
+          )}
           {team && <TeamCard team={team} onPick={setLeg} />}
           <div class="cd-rivals">
             {rivals.map(({ critter }) => (
-              <figure key={critter.id}>
+              <figure key={critter.id} class={critter.hat ? "guest" : ""}>
                 <span>
                   <CritterFace
                     speciesId={critter.speciesId}
                     colour={critter.colour}
+                    hat={critter.hat}
                   />
                 </span>
                 <figcaption>{critter.name}</figcaption>

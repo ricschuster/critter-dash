@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import { CUPS } from "../../core/cups";
 import {
   GADGETS,
@@ -6,11 +6,12 @@ import {
   type Tier,
   tierOpenFrom,
 } from "../../core/gadgets";
+import { usefulUpgrade } from "../../core/nextRace";
 import { canUpgrade, type Profile } from "../../core/profile";
 import type { Gadget } from "../../core/types";
 import { GadgetPic, Icon, TerrainBadge, TopBar } from "../../ui/kit";
 import { GadgetSheet, SourceLine } from "../GadgetSheet";
-import { UPGRADE_HINT } from "../hints";
+import { markGadgetsSeen, UPGRADE_HINT, upgradeDue } from "../hints";
 import type { ScreenProps } from "./index";
 
 const TIERS = Object.keys(TIER_INFO) as Tier[];
@@ -23,10 +24,18 @@ const TIER_NAMES: Record<Tier, string> = {
 
 export function Gadgets({ store, profile }: ScreenProps<"gadgets">) {
   const [open, setOpen] = useState<string | null>(null);
-  // Until the first level up, one gadget that can have it stands out.
-  const hinted = profile.seenHints.includes(UPGRADE_HINT)
-    ? undefined
-    : GADGETS.find((g) => canUpgrade(profile, g.id).ok)?.id;
+  // What home pointed at, kept while this screen is open.
+  const [due] = useState(() => upgradeDue(profile));
+  useEffect(() => store.update(markGadgetsSeen), []);
+  // Until the first level up, one gadget that can have it stands out; later
+  // the one that helps in the next race.
+  const hinted = useMemo(
+    () =>
+      profile.seenHints.includes(UPGRADE_HINT)
+        ? due && usefulUpgrade(profile)
+        : GADGETS.find((g) => canUpgrade(profile, g.id).ok)?.id,
+    [profile, due],
+  );
   return (
     <div class="cd-screen cd-gadgets">
       <TopBar

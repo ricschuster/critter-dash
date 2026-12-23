@@ -5,11 +5,20 @@
  */
 import { TERRAINS } from "./critters";
 import { PLAYER_LANE, RACES_PER_CUP } from "./cups";
-import { planRace, type RaceRef, raceInput, STAR_CUPS } from "./modes";
+import { gadgetAtLevel } from "./gadgets";
+import {
+  planRace,
+  type RaceRef,
+  raceInput,
+  raceTeam,
+  STAR_CUPS,
+} from "./modes";
 import {
   activeOwned,
   bestOwnedGadget,
+  canUpgrade,
   ceilingFor,
+  matchScore,
   type Profile,
   toRaceCritter,
   weakestSkill,
@@ -75,9 +84,17 @@ export function nextSkill(p: Profile): Terrain {
 /** About even with the rivals of the next race, with the best gadget owned. */
 export function raceReady(p: Profile): boolean {
   const ref = nextRace(p);
-  if (!ref) return true;
-  const { track, rule } = planRace(p, ref);
-  const input = raceInput(p, ref, bestOwnedGadget(p, track, rule), 1);
+  return !ref || readyFor(p, ref);
+}
+
+/** The same for any race of one player. */
+export function readyFor(
+  p: Profile,
+  ref: Exclude<RaceRef, { mode: "family" }>,
+): boolean {
+  const { track, rule, ceiling } = planRace(p, ref);
+  const team = ref.mode === "relay" ? raceTeam(p, ceiling) : undefined;
+  const input = raceInput(p, ref, bestOwnedGadget(p, track, rule, team), 1);
   const { racers } = simulateRace(input, CALM);
   const time = (mine: boolean) =>
     Math.min(
@@ -86,6 +103,24 @@ export function raceReady(p: Profile): boolean {
         .map((r) => r.finishTime),
     );
   return time(true) <= time(false) * (1 - READY_LEAD);
+}
+
+/**
+ * An owned gadget that a level up, paid for now, makes the best one for the
+ * next race; null when none is worth going to the gadgets for.
+ */
+export function usefulUpgrade(p: Profile): string | null {
+  const ref = nextRace(p);
+  const ready = Object.keys(p.gadgets).filter((id) => canUpgrade(p, id).ok);
+  if (!ref || ready.length === 0) return null;
+  const { track, rule } = planRace(p, ref);
+  const helps = (id: string) => {
+    const level = (p.gadgets[id] as number) + 1;
+    if (matchScore(gadgetAtLevel(id, level), track, rule) <= 0) return false;
+    const gadgets = { ...p.gadgets, [id]: level };
+    return bestOwnedGadget({ ...p, gadgets }, track, rule)?.id === id;
+  };
+  return ready.find(helps) ?? null;
 }
 
 /**

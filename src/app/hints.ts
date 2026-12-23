@@ -1,5 +1,5 @@
 /** Which button on the home screen pulses: always one sensible next step. */
-import { trainingDue } from "../core/nextRace";
+import { trainingDue, usefulUpgrade } from "../core/nextRace";
 import { isChampion, type Profile } from "../core/profile";
 import { shopReady, upgradesReady } from "./collect";
 
@@ -18,8 +18,18 @@ export interface NextStep {
   go: "train" | "race" | "box" | "gadgets";
 }
 
+/** A level up helps in the next race, and was not pointed at since the last. */
+export function upgradeDue(p: Profile): boolean {
+  return p.racesRun > p.gadgetsAt && usefulUpgrade(p) !== null;
+}
+
+/** The player went to look: home is quiet about gadgets until the next race. */
+export const markGadgetsSeen = (p: Profile): Profile =>
+  p.gadgetsAt === p.racesRun ? p : { ...p, gadgetsAt: p.racesRun };
+
 /**
- * Boxes first, then the first level up ever. Then training until the critter is
+ * Boxes first, then the first level up ever, later any that helps in the next
+ * race, once between two races. Then training until the critter is
  * ready for the next race, and then that race.
  */
 export function homeHint(p: Profile): NextStep {
@@ -27,6 +37,7 @@ export function homeHint(p: Profile): NextStep {
   if (p.boxes > 0) return { go: "box" };
   if (upgradesReady(p).length > 0 && !seen(UPGRADE_HINT))
     return { go: "gadgets" };
+  if (seen(UPGRADE_HINT) && upgradeDue(p)) return { go: "gadgets" };
   return { go: trainingDue(p) ? "train" : "race" };
 }
 

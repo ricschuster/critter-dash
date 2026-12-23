@@ -328,3 +328,24 @@ Monkey, seal and octopus (2026-12-23), in this order after the penguin in `SPECI
   in `jokeShapes.ts`; the vine is the old one.
 - **Guests:** Coco and Bongo, Marble and Snorkel, Squiggle and Inky. A tour is now 42 days.
 - **Voices:** none yet, as for the first four.
+
+### D. Friends of the festivals
+
+Reindeer, easter bunny and spider (2026-12-23), in this order at the end of `SPECIES`.
+
+- **Looks:** builders in `src/view/critters/festiveSpecies.ts`, one mesh each, about 8,300 triangles.
+  From behind they read by the pale antlers, white rump and snow dots; the painted lines and dots of an
+  Easter egg over a white back, the lop ear and the big round tail; the heart on a fuzzy round body
+  and eight striped socks.
+- **Reindeer:** the nose is dark brown and stays so: no glowing red nose. The antlers go out before they
+  go up, so hats sit between them. The bell hangs low on the ruff, so that the throat is free.
+- **Lop ear:** `leftEar` in `CritterParts` gives a species a left ear of its own. It is built on the right
+  like every other part, and mirrored.
+- **Spider:** two big eyes, and two small ones in dark plum that look like freckles. Two legs on each leg
+  bone, as for the octopus, so all eight wear skates (`hand2`, `foot2`).
+- **Quirks:** six new moves in `animate.ts` (trot, tangle, eggride, hide, zip, sockhop) and eight new
+  props in `jokeShapes.ts`. The egg of the egg roll is the one that is hidden, only larger.
+- **Guests:** none, on purpose: a friend that comes with its festival is not met before it. The halves
+  that a tour of visitors starts and ends with are still those of `SPECIES`; the second one now has
+  fewer guests, and a tour still has 42 days.
+- **Voices:** none yet, as for the others.

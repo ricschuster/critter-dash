@@ -41,7 +41,7 @@ export interface PhaseShot {
 export const PHASE_SHOTS: Record<Phase, PhaseShot> = {
   run: { distance: 16, pitch: BASE_PITCH, yaw: BASE_YAW },
   swim: { distance: 15, pitch: 38 * DEG, yaw: 22 * DEG },
-  climbUp: { distance: 15, pitch: 14 * DEG, yaw: 17 * DEG },
+  climbUp: { distance: 15.5, pitch: 14 * DEG, yaw: 17 * DEG },
   lip: { distance: 14.5, pitch: 40 * DEG, yaw: 28 * DEG },
   glide: { distance: 16, pitch: 52 * DEG, yaw: BASE_YAW },
 };

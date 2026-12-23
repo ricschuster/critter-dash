@@ -84,6 +84,9 @@ const PARTY_EVERY = 1.9;
 const LAST_METRES = 24;
 /** How fast its legs go when it runs on for the close-up (m/s). */
 const RUN_ON_SPEED = 5;
+/** In the close-up no head, at this height, is this near to the camera. */
+const HEADS = 2.4;
+const HEAD_ROOM = 4.2;
 /** Seconds the crowd stays wild. */
 const GLEE = 2.2;
 
@@ -545,12 +548,16 @@ export class RacePlayer {
     const hero = this.hero?.lane;
     const face = hero === undefined ? null : this.spotOf(hero);
     if (face) spot.set(face.x, face.y + CRITTER_MID, face.z);
+    const stands = (p: Vector3) =>
+      face !== null &&
+      (inTheWay(camera, spot, p) ||
+        Math.hypot(p.x - camera.x, p.y + HEADS - camera.y, p.z - camera.z) <
+          HEAD_ROOM);
     this.lanes.forEach(({ root }, lane) => {
       const p = root.position;
       root.visible =
         lane === (hero ?? this.mine) ||
-        (p.distanceToSquared(camera) >= near * near &&
-          !(face && inTheWay(camera, spot, p)));
+        (p.distanceToSquared(camera) >= near * near && !stands(p));
     });
   }
 

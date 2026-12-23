@@ -110,7 +110,7 @@ export function createScene(
     clouds: world.gapClouds,
     fog: opts.cam !== "side",
   });
-  const effects = createEffects({ dust: theme.dust });
+  const effects = createEffects({ dust: theme.dust, clear: 4.5 });
   scene.add(effects.object);
   const weather = createWeather(rule, path);
   if (weather) scene.add(weather.object);

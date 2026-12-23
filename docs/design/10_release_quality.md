@@ -513,3 +513,38 @@ Aim: 8 or more in every area from a new reviewer who built none of it.
 - The countdown leaves your critter free; "You lead!" ends with the lead; the Gadgets tab
   of the shop says so when you own them all; no brown spike at the end of a climb run.
 - Wide screens: menus use the width, with no large empty sides on a tablet.
+
+## Build notes, round three
+
+### S2. Races you can read to the end (2026-12-23)
+
+- **Finish, before:** in 316 of 462 finishes (all 30 cup races, every place some skill
+  leads to, three screen shapes) a rival crossed the line of sight for some frames, half
+  a second to a second into the swing. The empty pool of the review was not seen again.
+- **Finish, now:** none of 462. Your critter runs on 3 m further, out of the gate, which
+  is now 5 m high. The camera dives after it, over the heads of the others and under
+  the flags. The rules are `inTheWay` and `runOn` (`finishSwing.ts`), and
+  `finishView.test.ts` checks every finish. As a safety net a rival who does get in the
+  way, or close to the camera, is hidden. Confetti shrinks away close to the camera.
+- **Relay:** your team cheers beside and behind the one in the close-up, not in front.
+- **Walls:** the camera looks down 14 degrees there instead of 55, and turns off by 17
+  instead of 35. So a wall stands up and the lanes lie side by side: on the screen the
+  nearest rival is 2.75 m away on average, before 2.2 m. The fastest turn of the camera
+  went from 109 to 50 degrees a second.
+- **Rivals on walls** are 14% smaller, their gadgets and jokes more so, without speed lines
+  and with a third of the sparkles. Yours and the family's stay as they are. Critters
+  reach arm over arm, with limbs out to the sides; this also shows in climb training.
+- **No twins:** `withoutTwins` (`src/core/twins.ts`). Each cup has three spares, so that
+  every world has all eight species of the cast, each with a name of its own. The one that
+  steps in is the most alike that is not in the race, with the same power, and skills set
+  so that it is as fast on each terrain. Cups, wild, trail and family races use it; relay
+  teams and the Star Cups do not.
+- **On a trail** the one stepping in may not like the terrain: the cast has only three to
+  five species that do.
+- **Balance** (`npm run tune`): cup finals moved by at most 0.9 points, wild races by 1.6.
+  Trail golds rose by up to 9.7 (Seashell swim 41 to 51%), all still in their targets.
+- **Start:** the fly-over used to begin past the far end and look back, at the blank backs
+  of the walls. It now begins high beside the start, with the whole track in the
+  picture. A test checks that no ground hides the start line on any cup track.
+- **Cost:** 49 draw calls on average over six races with walls, before 48; at most 86,
+  before 84.

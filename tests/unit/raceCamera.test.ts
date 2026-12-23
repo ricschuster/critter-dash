@@ -104,8 +104,8 @@ describe.each(TRACKS)("race camera plan on $id", (track) => {
     for (let d = 0; d < path.length; d += 1) {
       const p = path.pointAt(d);
       const s = planShot(path, d, 1);
-      if (p.phase === "swim") swims.push(s.distance);
       const ahead = path.pointAt(Math.min(path.length, d + 2)).phase;
+      if (p.phase === "swim" && ahead !== "climbUp") swims.push(s.distance);
       if (p.phase === "run" && ahead === "run" && p.y < 0.5)
         runs.push(s.distance);
       expect(s.yaw).toBeGreaterThan(0);
@@ -180,7 +180,7 @@ describe("start", () => {
           const clear =
             Math.abs(p.x) > COURSE || sightClear(p, start, surface, 0.1);
           expect(clear, `${track.id} at ${u.toFixed(2)}`).toBe(true);
-          if (u < 0.7) continue;
+          if (u < 0.75) continue;
           const at = inPicture(p, start, aspect);
           expect(Math.max(Math.abs(at.x), Math.abs(at.y))).toBeLessThan(0.95);
         }

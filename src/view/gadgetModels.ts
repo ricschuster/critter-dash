@@ -1,6 +1,6 @@
 /**
- * The 14 gadgets as things a critter wears or rides
- * (docs/design/06_prototype.md, "Gadgets"). Shapes and materials are shared;
+ * The 23 gadgets as things a critter wears or rides (docs/design/06_prototype.md,
+ * "Gadgets", and 11_playtest_wishes.md, section C). Shapes and materials are shared;
  * each model only owns its few meshes, so there is nothing to dispose per
  * model. While a use lasts, call setActive(true): it inflates, spins, glows or
  * burns until setActive(false).
@@ -18,7 +18,11 @@ import type { Tier } from "../core/gadgets";
 import type { AttachSlot } from "./critterModels";
 import { withRim } from "./critters/palette";
 import { releaseJokeShapes } from "./gadgets/jokeShapes";
-import { gadgetShapes, type ShapeName } from "./gadgets/shapes";
+import { type MoreShapeName, moreGadgetShapes } from "./gadgets/moreShapes";
+import {
+  type ShapeName as FirstShapeName,
+  gadgetShapes,
+} from "./gadgets/shapes";
 
 export interface GadgetModel {
   object: Object3D;
@@ -86,11 +90,36 @@ const STREAKS: Record<Tier, MeshBasicMaterial> = {
   sparkle: streak(TIER_COLOURS.sparkle),
   sunburst: streak(TIER_COLOURS.sunburst),
 };
-const MATERIALS = [TOY, LIT, FIRE, CLEAR, HALO, ...Object.values(STREAKS)];
+/** Clear in the middle and bright at its rim, like soap. */
+const SOAP = new MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.1,
+  transparent: true,
+  depthWrite: false,
+});
+SOAP.onBeforeCompile = (s) => {
+  s.fragmentShader = s.fragmentShader.replace(
+    "#include <emissivemap_fragment>",
+    `#include <emissivemap_fragment>
+    float rim = 1.0 - abs(dot(normal, normalize(vViewPosition)));
+    diffuseColor.a = mix(0.1, 0.95, rim * rim);
+    totalEmissiveRadiance += diffuseColor.rgb * 0.45;`,
+  );
+};
+const MATERIALS = [
+  TOY,
+  LIT,
+  FIRE,
+  CLEAR,
+  HALO,
+  SOAP,
+  ...Object.values(STREAKS),
+];
 
 /** As releaseCritterArt: call when a scene's renderer is thrown away. */
 export function releaseGadgetArt(): void {
   gadgetShapes.release();
+  moreGadgetShapes.release();
   releaseJokeShapes();
   for (const m of MATERIALS) m.dispose();
 }
@@ -102,13 +131,19 @@ interface Build {
   make(root: Group): Tick;
 }
 
+type ShapeName = FirstShapeName | MoreShapeName;
+const shapeOf = (name: ShapeName, side: 1 | -1 = 1) =>
+  moreGadgetShapes.has(name)
+    ? moreGadgetShapes.get(name, side)
+    : gadgetShapes.get(name, side);
+
 function add(
   parent: Object3D,
   shape: ShapeName,
   material: Material = TOY,
   side: 1 | -1 = 1,
 ): Mesh {
-  const m = new Mesh(gadgetShapes.get(shape, side), material);
+  const m = new Mesh(shapeOf(shape, side), material);
   m.castShadow = material === TOY;
   parent.add(m);
   return m;
@@ -416,6 +451,279 @@ const BUILDS: Record<string, Build> = {
         const f = k * (1.05 + 0.1 * wave(t, 29));
         grow(fire, f, f, k * (1.15 + 0.2 * wave(t, 41)));
         grow(halo, k * 0.7, k, k * (1 + 0.06 * wave(t, 13)));
+      };
+    },
+  },
+  "banana-slide": {
+    slot: "under",
+    make(root) {
+      root.userData.rideHeight = 0.17;
+      const banana = new Group();
+      root.add(banana);
+      add(banana, "banana");
+      const flaps = ([-1, 1] as const).flatMap((side) =>
+        [0, 1].map((back) => {
+          const m = add(banana, "bananaFlap", TOY, side);
+          m.position.set(side * (back ? 0.06 : 0.14), 0.13, back ? 0.42 : 0.12);
+          return { m, side, back };
+        }),
+      );
+      return (k, t) => {
+        // It never goes quite straight: the peel swings out behind.
+        banana.rotation.set(
+          k * 0.03 * wave(t, 17),
+          0.04 * wave(t, 2) + k * 0.24 * wave(t, 7),
+          k * 0.07 * wave(t, 7, 1),
+        );
+        for (const { m, side, back } of flaps) {
+          m.rotation.set(
+            0,
+            side * ((back ? -1.05 : -0.2) + 0.12 * k * wave(t, 14, back)),
+            side *
+              (0.06 * wave(t, 2.4, back) +
+                k * (0.3 + 0.34 * wave(t, 19, back * 2))),
+          );
+          m.scale.setScalar(1 + 0.16 * k);
+        }
+      };
+    },
+  },
+  "paper-plane": {
+    slot: "under",
+    make(root) {
+      root.userData.rideHeight = 0.22;
+      const plane = new Group();
+      root.add(plane);
+      add(plane, "paperPlane");
+      const wings = ([-1, 1] as const).map((side) => ({
+        side,
+        m: add(plane, "paperWing", TOY, side),
+      }));
+      for (const { m } of wings) m.position.y = 0.2;
+      const loop = add(root, "crayonLoop", FIRE);
+      loop.position.set(0, 0.3, 0.72);
+      return (k, t) => {
+        plane.rotation.set(
+          k * 0.05 * wave(t, 5),
+          0,
+          0.04 * wave(t, 1.9) + k * 0.13 * wave(t, 4.2),
+        );
+        for (const { side, m } of wings)
+          m.rotation.z =
+            side * (0.1 + 0.03 * wave(t, 2.6) + k * 0.13 * wave(t, 21));
+        grow(loop, k, k, k * (1 + 0.1 * wave(t, 9)));
+      };
+    },
+  },
+  "yoyo-rope": {
+    slot: "hands",
+    make(root) {
+      const hands = paws(root, "yoyoRing", false).map((ring, i) => {
+        const side = i % 2 ? 1 : -1;
+        const string = add(ring, "yoyoString");
+        const disc = add(ring, "yoyo", TOY, side);
+        return { string, disc, side };
+      });
+      let turn = 0;
+      return (k, t, dt) => {
+        turn += dt * (1.5 + 22 * k);
+        hands.forEach(({ string, disc, side }, i) => {
+          // One flies out ahead while the other winds itself back in.
+          const out = 0.17 + k * (0.17 + 0.2 * wave(t, 8, i * Math.PI));
+          disc.position.set(side * 0.15, 0.06 + 0.1 * k, -out);
+          disc.rotation.set(0, side * -0.6, 0);
+          disc.rotateX(-turn);
+          disc.scale.setScalar(1 + 0.25 * k);
+          disc.material = k > 0.5 ? LIT : TOY;
+          string.position.set(side * 0.02, 0.03, 0);
+          string.rotation.set(0.25 * k, side * -0.55, 0);
+          string.scale.set(1, 1, out);
+        });
+      };
+    },
+  },
+  "jelly-jet": {
+    slot: "back",
+    make(root) {
+      const jelly = new Group();
+      root.add(jelly);
+      const bell = add(jelly, "jellyBell");
+      const arms = add(jelly, "jellyArms");
+      const squirts = [0, 1, 2].map(() => add(jelly, "squirt", CLEAR));
+      return (k, t) => {
+        jelly.rotation.set(
+          uprightTurn(root) + 0.35,
+          0,
+          0.05 * wave(t, 2.2) + 0.05 * k * wave(t, 9),
+        );
+        const s = wave(t, 2.6) * 0.05 * (1 - k) + k * 0.2 * wave(t, 12);
+        const size = 0.92 + 0.2 * k;
+        bell.scale.set(
+          size * (1 + s * 0.7),
+          size * (1 - s),
+          size * (1 + s * 0.7),
+        );
+        bell.material = k > 0.4 ? LIT : TOY;
+        arms.scale.set(1 - s * 0.5, 1 + s * 0.8, 1 - s * 0.5 + 0.2 * k);
+        arms.rotation.y = 0.12 * wave(t, 3 + 6 * k);
+        squirts.forEach((m, i) => {
+          const u = (t * 1.9 + i / 3) % 1;
+          m.position.set(0, 0.12 - 0.12 * u, 0.24 + 0.75 * u);
+          m.rotation.z = i * 2.1;
+          grow(m, k * (0.55 + 0.9 * u) * Math.min(1, (1 - u) * 4));
+        });
+      };
+    },
+  },
+  "pogo-mushroom": {
+    slot: "under",
+    make(root) {
+      const cap = add(root, "mushroomCap");
+      const stem = add(root, "mushroomStem");
+      const spring = add(root, "pogoSpring");
+      const ring = glow(root, "pogoRing");
+      return (k, t) => {
+        // The whole seat hops, rider and all; the spring stretches after it.
+        const hop = Math.abs(wave(t, 7));
+        const up = 0.02 * (1 + wave(t, 2.4)) * (1 - k) + k * 0.24 * hop;
+        const flat = k * (1 - hop);
+        root.userData.rideHeight = 0.38 + up;
+        cap.position.y = 0.3 + up;
+        cap.scale.set(1 + 0.14 * flat, 1 - 0.25 * flat, 1 + 0.14 * flat);
+        stem.position.y = 0.12 + up * 0.8;
+        spring.scale.y = 1 + up * 8;
+        cap.rotation.z = 0.05 * wave(t, 2.4) + 0.06 * k * wave(t, 6.5);
+        grow(ring, k * (0.45 + 0.35 * (((t * 7) / Math.PI) % 1)));
+      };
+    },
+  },
+  "bee-balloon": {
+    slot: "back",
+    make(root) {
+      const line = new Group();
+      root.add(line);
+      add(line, "beeString");
+      const bee = new Group();
+      bee.position.set(0, 0.59, 0.06);
+      line.add(bee);
+      const body = add(bee, "bee");
+      const scarf = add(bee, "beeScarf");
+      scarf.position.set(0, -0.02, -0.14);
+      const wings = ([-1, 1] as const).map((side) => {
+        const m = add(bee, "beeWing", CLEAR, side);
+        m.position.set(side * 0.12, 0.2, 0);
+        return { m, side };
+      });
+      return (k, t) => {
+        line.rotation.set(
+          uprightTurn(root) + 0.22 - 0.16 * k + 0.04 * wave(t, 1.9),
+          0,
+          (0.07 + 0.05 * k) * wave(t, 2.3 + 3 * k),
+        );
+        bee.scale.setScalar(0.85 + k * (0.27 + 0.04 * wave(t, 13)));
+        bee.rotation.x = 0.12 * k;
+        body.material = k > 0.5 ? LIT : TOY;
+        scarf.rotation.set(
+          0.12 * wave(t, 3 + 14 * k) - 0.5 * (1 - k),
+          0.1 * wave(t, 11),
+          0,
+        );
+        for (const { m, side } of wings)
+          m.rotation.z = side * (0.25 + (0.12 + 0.5 * k) * wave(t, 6 + 54 * k));
+      };
+    },
+  },
+  "teapot-rocket": {
+    slot: "back",
+    make(root) {
+      const pot = new Group();
+      root.add(pot);
+      add(pot, "teapot");
+      const lid = add(pot, "teapotLid");
+      const puffs = [0, 1, 2, 3].map(() => add(pot, "steam", CLEAR));
+      const jet = add(pot, "steamJet", FIRE);
+      jet.position.set(0, 0.36, 0.5);
+      jet.rotation.x = -0.35;
+      return (k, t) => {
+        pot.position.x = k * 0.01 * wave(t, 57);
+        pot.rotation.set(uprightTurn(root) * 0.6, 0, 0.03 * k * wave(t, 31));
+        pot.scale.setScalar(0.95 + k * (0.13 + 0.03 * wave(t, 19)));
+        // The lid cannot keep it in.
+        lid.position.y = 0.4 + k * (0.05 + 0.06 * Math.abs(wave(t, 24)));
+        lid.rotation.z = k * 0.22 * wave(t, 24);
+        const f = k * (1 + 0.12 * wave(t, 33));
+        grow(jet, f, f, k * (1.1 + 0.25 * wave(t, 45)));
+        puffs.forEach((m, i) => {
+          const u = (t * (0.35 + 1.5 * k) + i / 4) % 1;
+          m.position.set(
+            0.05 * wave(t, 3, i * 2),
+            0.38 + (0.35 - 0.05 * k) * u,
+            0.52 + (0.12 + 0.95 * k) * u,
+          );
+          m.rotation.set(i, i * 2, t * 0.6);
+          grow(
+            m,
+            (0.4 + 0.75 * k) * (0.4 + 1.1 * u) * Math.min(1, (1 - u) * 3),
+          );
+        });
+      };
+    },
+  },
+  "moon-bubble": {
+    slot: "under",
+    make(root) {
+      root.userData.rideHeight = 0.26;
+      const bubble = add(root, "bubble", SOAP);
+      bubble.renderOrder = 3;
+      const moon = add(root, "moon");
+      const stars = add(root, "moonStars", FIRE);
+      let turn = 0;
+      return (k, t, dt) => {
+        turn += dt * (0.35 + 2.6 * k);
+        // A soft cushion that swells up round its rider.
+        const w = 0.03 * wave(t, 2.7) + 0.035 * k * wave(t, 9);
+        const tall = 0.17 + 0.45 * k;
+        bubble.position.y = tall + 0.02;
+        bubble.scale.set(
+          0.45 + 0.07 * k + w,
+          tall - w * 0.6,
+          0.62 + 0.1 * k - w,
+        );
+        moon.position.set(
+          0.3 * Math.cos(turn) * k + 0.3 * (1 - k),
+          0.44 + 0.42 * k + 0.03 * wave(t, 2),
+          0.62 + 0.2 * k * Math.sin(turn),
+        );
+        moon.rotation.z = 0.15 * wave(t, 1.7);
+        moon.scale.setScalar(0.85 + 0.3 * k);
+        moon.material = k > 0.4 ? LIT : TOY;
+        stars.position.y = 0.65;
+        stars.rotation.y = turn;
+        grow(stars, k);
+      };
+    },
+  },
+  "disco-wheels": {
+    slot: "feet",
+    make(root) {
+      const skates = paws(root, "skate", true);
+      const balls = skates.map((skate, i) => {
+        const m = add(skate, "mirrorBall");
+        m.castShadow = false;
+        m.position.set(i % 2 ? 0.14 : -0.14, 0.04, 0.02);
+        return m;
+      });
+      const spots = glow(root, "discoSpots");
+      let turn = 0;
+      return (k, t, dt) => {
+        turn -= dt * (2.5 + 20 * k);
+        for (const m of balls) {
+          m.rotation.x = turn;
+          m.scale.setScalar(1 + k * (0.35 + 0.05 * wave(t, 16)));
+          m.material = k > 0.4 ? LIT : TOY;
+        }
+        spots.rotation.y = -turn * 0.12;
+        grow(spots, k * (0.95 + 0.08 * wave(t, 8)));
       };
     },
   },

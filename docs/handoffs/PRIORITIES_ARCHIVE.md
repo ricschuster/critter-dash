@@ -5,6 +5,8 @@ read at session start; search it when you need the history of an item.
 
 ## 2026-12-23
 
+- `0.9.0-beta.6`: the four medium findings of the fourth review, all reproduced and fixed
+  (`10_release_quality.md`, "Fixes after the fourth review").
 - `0.9.0-beta.5`: rounds three and four of the release work, two more reviews
   (`10_release_quality.md`, `2026-12-23.md`). Both serious findings of the second review and
   its medium ones were worked on; Star Cups have 30 tracks of their own.

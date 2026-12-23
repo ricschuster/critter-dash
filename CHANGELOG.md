@@ -5,6 +5,19 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.9.0-beta.6] - 2026-12-23
+
+### Changed
+
+- Family Race: "Best of us" instead of "wins!" when a computer critter came first.
+
+### Fixed
+
+- After the first gadget level up the glow leads back home: close, then back.
+- With calm effects, glowing gadget and race cards and "Level up" can be seen.
+- The winner's close-up no longer brushes past a winner in the two right hand lanes.
+- "Where to race?" on a small phone on its side: no names, medals or counts cut or covered.
+
 ## [0.9.0-beta.5] - 2026-12-23
 
 ### Added

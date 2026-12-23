@@ -924,3 +924,11 @@ of play. Nothing serious was found. The open findings are in `docs/handoffs/2026
 
 Of the missing 25 points the reviewer puts about 8 on things to fix in the game and about 17
 on what only children and real devices can show.
+
+### Fixes after the fourth review
+
+**Winner's close-up.** The camera always went round the winner's right. Beside the two right
+hand lanes there is no room for that before the trees, so it was held back at the edge and
+brushed past the winner itself: 1 m from the middle of its body in lane 6 and 2.4 m in lane 5,
+where the others have 3.9 m. In these two lanes it now goes round the left, over the track, and
+keeps 3.9 m too. Lanes 1 to 4, and so your own critter outside a Family Race, look as before.

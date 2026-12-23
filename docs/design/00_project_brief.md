@@ -106,7 +106,7 @@ The smallest version that proves the loop is fun:
    the M1 playtest finds races too quiet (`02_core_design.md`, Commentary).
 7. Progress saved on the device.
 
-See `docs/design/03_milestones.md` once it exists for the phased plan.
+See `docs/design/03_milestones.md` for the phased plan.
 
 ## Explicit non-goals (for now)
 

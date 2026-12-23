@@ -82,6 +82,16 @@ export const EFFECT_IDS = [
   "critter-frog",
   "critter-koala",
   "critter-bat",
+  "critter-pig",
+  "critter-cougar",
+  "critter-lion",
+  "critter-penguin",
+  "critter-monkey",
+  "critter-seal",
+  "critter-octopus",
+  "critter-reindeer",
+  "critter-easter-bunny",
+  "critter-spider",
 ] as const;
 
 export type MusicId = (typeof MUSIC_IDS)[number];

@@ -754,3 +754,178 @@ def critter_bat(rng):
         layers += [(glock(p, 0.2), at + late, g + down - 15) for p, at, g in calls]
         layers += [(marimba(p - 12, 0.2), at + late, g + down) for p, at, g in calls]
     return [room(bell(lowpass(mix(*layers), 5000), 3200, -4), -13, 0.4)]
+
+
+# ---- the ten friends of 11_playtest_wishes.md
+
+HARMONICA = _wind("harmonica", [f"Hohner-Special20_Normal_{p}" for p in ("C3", "E3", "C4", "E4")])
+VIOLIN = _wind("violin", [f"LLVln_ArcoVib_{p}_p" for p in ("G4", "C5", "E5")])
+CELLOS = _wind("cellos", [f"susvib_{p}_v1_1" for p in ("D2", "C3")])
+TROMBONE = _wind("trombone", [f"tenortbn_sus_{p}_v2_1" for p in ("F2", "C3", "F3")])
+SAX = _wind("sax", [f"BrettTenor_NV_Main_{p}_vl2_rr1" for p in ("D3", "F#3", "A#3")])
+OPEN_TRUMPET = _wind("trumpet-open", [f"Sum_SHTrumpet_sus_{p}_v1_rr1" for p in ("A#3", "D4")])
+BIG_OCARINA = _wind("big-ocarina", [f"StdOcarina_Sus_{p}" for p in ("B3", "D4", "E4")])
+SOPRANO = _wind("soprano", [f"SopRecorder_Sus_{p}_rr1_Main" for p in ("G#4", "C5")])
+PICCOLO = _wind("piccolo", [f"piccolo_{p}_sustain1" for p in ("G4", "C5", "G5")])
+
+
+def flutter(x, rate, depth):
+    """A player's flutter tongue or trembling bow: quick, soft dips in loudness."""
+    t = np.arange(len(x)) / SR
+    return x * (1 - depth * (0.5 - 0.5 * np.cos(2 * np.pi * rate * t)))
+
+
+def pizz(to, name, bend=((0, 0), (1, 0)), ring=0.3):
+    """A plucked violin string; `bend` slides the finger along it, (0..1, semitones)."""
+    ref = f"violin-pizz/LLVln_Pizz_{name}_p_RR1"
+    size = n(ring * 1.3)
+    path = to - tuning(ref) + np.interp(np.linspace(0, 1, size), *zip(*bend))
+    return fade(decay(norm(warp(take(ref), path)[:size]), ring), 0, 0.04)
+
+
+@effect("critter")
+def critter_pig(rng):
+    # Snuffles about with its nose, then two reedy "oinks" that flip up.
+    sniff = lowpass(take("guiro-legacy/guiro_short", 0.075), 1900)
+    line = phrase(
+        HARMONICA,
+        [
+            dict(at=0.3, to=G4, len=0.17, gain=-3, shape=[(0, 0.8), (0.4, 1), (1, 0.4)], bend=[(0, -4), (0.45, -3), (0.8, 3), (1, 3)], off=0.03),
+            dict(at=0.54, to=G4, len=0.3, gain=0, shape=[(0, 0.8), (0.4, 1), (1, 0.3)], bend=[(0, -5), (0.4, -4), (0.7, 5), (1, 4)]),
+        ],
+    )
+    snout = bell(lowpass(line, 3000), 1000, 5, 1.2)
+    return [room(mix((sniff, 0, -7), (shift(sniff, 3), 0.11, -9), (snout, 0, 0)), -17)]
+
+
+@effect("critter")
+def critter_cougar(rng):
+    # A chirpy fiddle "mew", a smaller one, and a purr in the cellos.
+    mew = phrase(
+        VIOLIN,
+        [
+            dict(at=0, to=D5, len=0.24, gain=0, shape=[(0, 0.5), (0.35, 1), (1, 0.3)], bend=[(0, -5), (0.35, 2), (1, -3)]),
+            dict(at=0.31, to=E5, len=0.13, gain=-3, shape=[(0, 0.6), (0.5, 1), (1, 0.3)], bend=[(0, -4), (0.6, 2), (1, 1)]),
+        ],
+    )
+    purr = phrase(CELLOS, [dict(at=0, to=C4, len=0.56, shape=[(0, 0.4), (0.4, 1), (1, 0.2)], bend=[(0, -1), (0.4, 0), (1, -2)], off=0.15)])
+    return [room(mix((lowpass(mew, 4200), 0, 0), (flutter(lowpass(purr, 1600), 23, 0.9), 0.5, -2)), -16)]
+
+
+@effect("critter")
+def critter_lion(rng):
+    # Puffs itself up, a very small proud "rawr" on the trombone, and a plink after it.
+    line = phrase(
+        TROMBONE,
+        [
+            dict(at=0, to=C4, len=0.09, gain=-5, shape=PLUCKY),
+            dict(at=0.15, to=D4, len=0.6, gain=0, off=0.14,
+                 shape=[(0, 0.4), (0.3, 1), (0.6, 0.9), (1, 0.2)], bend=[(0, -5), (0.3, 3), (0.55, 2), (1, -5)]),
+        ],
+    )  # fmt: skip
+    growl = flutter(line, 27, 0.6)
+    mouth = arc(growl, [(0, 450), (0.15, 450), (0.38, 1300), (0.75, 450)], 1.0)
+    body = mix((norm(mouth), 0, 0), (lowpass(growl, 1500), 0, -7))
+    return [room(mix((lowpass(body, 3200), 0, 0), (marimba(G5, 0.2), 0.86, -7)), -16)]
+
+
+@effect("critter")
+def critter_penguin(rng):
+    # Two flat feet, and one short honk on the saxophone.
+    honk = phrase(
+        SAX,
+        [
+            dict(at=0.2, to=E4, len=0.08, gain=-4, shape=PLUCKY, off=0.03),
+            dict(at=0.31, to=A4, len=0.27, gain=0, shape=[(0, 0.9), (0.4, 1), (1, 0.4)], bend=[(0, -3), (0.2, 0), (0.75, 0), (1, -3)]),
+        ],
+    )
+    feet = [(block(-6, 0.09), 0, 4), (block(-9, 0.09), 0.1, 3)]
+    return [room(mix((bell(lowpass(honk, 3500), 700, 3), 0, 0), *feet), -17)]
+
+
+@effect("critter")
+def critter_monkey(rng):
+    # "Oo-oo, oo-OO!" on a round ocarina, with bongos under its feet.
+    calls = ((E5, 0, 0.1, -4), (G5, 0.13, 0.1, -3), (E5, 0.36, 0.1, -3), (A5, 0.49, 0.2, 0))
+    scoop = [(0, -3), (0.5, 0), (1, 1)]
+    line = phrase(
+        BIG_OCARINA,
+        [dict(at=at, to=p, len=size, gain=g, shape=[(0, 0.6), (0.5, 1), (1, 0.5)], bend=scoop, off=0.04) for p, at, size, g in calls],
+    )
+    drums = [(0, "H", 0), (0.13, "H", -3), (0.36, "H", 0), (0.49, "L", 1), (0.72, "H", -4), (0.79, "L", -2)]
+    hits = [(take(f"bongos/Bongo{which}_Hit1_v1_rr1_Mid", 0.14), at, g - 10) for at, which, g in drums]
+    return [room(mix((line, 0, 0), *hits), -17)]
+
+
+@effect("critter")
+def critter_seal(rng):
+    # Bright barks on an open trumpet, "arf, arf ... arf!", each with a quick mouth.
+    layers = []
+    for p, at, size, g in ((A4, 0, 0.11, -3), (A4, 0.18, 0.11, -3), (C5, 0.46, 0.19, 0)):
+        bend = [(0, -4), (0.25, 0), (0.55, 0), (1, -6)]
+        x = phrase(OPEN_TRUMPET, [dict(at=0, to=p, len=size, shape=[(0, 0.8), (0.3, 1), (1, 0.2)], bend=bend, off=0.04)])
+        mouth = arc(x, [(0, 700), (size * 0.35, 2000), (size, 600)], 0.9)
+        layers.append((mix((norm(mouth), 0, 0), (lowpass(x, 1800), 0, -6)), at, g))
+    return [room(lowpass(mix(*layers), 3800), -16)]
+
+
+@effect("critter")
+def critter_octopus(rng):
+    # Eight arms, eight bubbles: each a blop of water on a soft marimba bar.
+    blops = (
+        (G4, 0, -4), (C5, 0.09, -5), (A4, 0.17, -4), (E5, 0.29, -3),
+        (D5, 0.42, -4), (G5, 0.5, -3), (E5, 0.6, -3), (C4, 0.82, 0),
+    )  # fmt: skip
+    layers = []
+    for p, at, g in blops:
+        hz = 440 * 2 ** ((p - 69) / 12)
+        last = p == C4
+        layers.append((bloop(hz * (1.5 if last else 0.75), hz * (0.95 if last else 1.6), 0.2 if last else 0.1), at, g))
+        layers.append((marimba(p, 0.16, "soft"), at, g - 13))
+    layers.append((lowpass(take("water/bubble_01", 0.4), 3000), 0.3, -16))
+    return [room(mix(*layers), -15)]
+
+
+@effect("critter")
+def critter_reindeer(rng):
+    # Two soft grunts of the cellos, a toss of the head, and its little bell.
+    down = [(0, 1), (0.25, 0), (1, -3)]
+    line = phrase(
+        CELLOS,
+        [
+            dict(at=0, to=C4, len=0.13, gain=-3, shape=[(0, 0.8), (0.4, 1), (1, 0.2)], bend=down),
+            dict(at=0.2, to=D4, len=0.24, gain=0, shape=[(0, 0.8), (0.4, 1), (1, 0.2)], bend=down, off=0.1),
+        ],
+    )
+    grunt = highpass(bell(flutter(lowpass(line, 1500), 31, 0.45), 650, 6), 280)
+    jingle = lowpass(take("sleigh/sleighbell2_hit_2", 0.3), 5000)
+    bells = [(jingle, 0.52, -10), (jingle, 0.68, -14), (glock(D6, 0.4), 0.52, -6), (glock(A5, 0.4), 0.68, -8)]
+    return [room(mix((grunt, 0, 0), *bells), -16)]
+
+
+@effect("critter")
+def critter_easter_bunny(rng):
+    # A quick double squeak, then one hop: a string that slides up, and a soft landing.
+    line = phrase(
+        SOPRANO,
+        [
+            dict(at=0, to=A5, len=0.07, gain=-3, shape=PLUCKY, bend=[(0, -3), (1, 2)], off=0.03),
+            dict(at=0.1, to=C6, len=0.09, gain=-2, shape=PLUCKY, bend=[(0, -3), (1, 2)], off=0.03),
+        ],
+    )
+    hop = pizz(G4, "G4", [(0, -2), (0.08, 0), (0.45, 10), (1, 12)], 0.6)
+    land = [(pizz(C5, "E5", ring=0.35), 0.62, 0), (block(-7, 0.07), 0.62, -9)]
+    return [room(mix((lowpass(line, 4500), 0, -2), (highpass(hop, 330), 0.3, 1), *land), -17)]
+
+
+@effect("critter")
+def critter_spider(rng):
+    # Eight tiny feet, tip-tap, a harp thread, and a small friendly squeak.
+    layers = []
+    for i in range(8):
+        at = 0.07 * i + (0.09 if i > 3 else 0)
+        layers.append((block(3 if i % 2 else 7, 0.05), at, 0 if i % 2 else 3))
+    layers += [(highpass(harp(p, 0.4), 450), at, -9) for p, at in ((D5, 0.7), (A5, 0.76))]
+    squeak = phrase(PICCOLO, [dict(at=0, to=D6, len=0.13, shape=[(0, 0.5), (0.5, 1), (1, 0.3)], bend=[(0, -4), (0.6, 0), (1, 1)])])
+    layers.append((lowpass(squeak, 4000), 0.88, -5))
+    return [room(mix(*layers), -17)]

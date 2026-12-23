@@ -4,8 +4,11 @@
  */
 export * from "./album";
 export * from "./boxes";
+export * from "./friendship";
 export * from "./habitat";
+export * from "./nextRace";
 export * from "./profile";
+export * from "./records";
 export * from "./rewards";
 export * from "./shop";
 export * from "./tally";

@@ -28,6 +28,7 @@ export type IconName =
   | "edit"
   | "bin"
   | "hat"
+  | "crown"
   | "colour"
   | "settings"
   | "dice"
@@ -164,6 +165,9 @@ const SHAPES: Record<IconName, ComponentChildren> = {
       <path d="M8.5 2h7l1 2.2h5v3.3h-19V4.2h5z" />
       <path d="M4 9h16l-1.2 11.2A2 2 0 0 1 16.8 22H7.2a2 2 0 0 1-2-1.8z" />
     </>
+  ),
+  crown: (
+    <path d="M2.5 6.5 7.3 10 12 3l4.7 7 4.8-3.5L19.6 17H4.4zM4.6 18.8h14.8v2.7H4.6z" />
   ),
   hat: (
     <>

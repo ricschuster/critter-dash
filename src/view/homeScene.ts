@@ -27,7 +27,7 @@ import {
   createCritterModel,
   releaseCritterArt,
 } from "./critterModels";
-import { createEffects } from "./effects";
+import { createEffects, friendTrail, twinkle } from "./effects";
 import { createEnvironment, setupRenderer } from "./environment";
 import { createHabitatView } from "./habitat";
 import { groundY, MEADOW, PLACES, skyHeight } from "./habitat/layout";
@@ -42,6 +42,8 @@ export interface HomeScene {
   setHabitat(habitat: Habitat): void;
   /** Critters that stroll about, up to MAX_FRIENDS; the same ones stay put. */
   setFriends(friends: readonly Critter[]): void;
+  /** The visitor of the day, who stands beside the critter; null for none. */
+  setGuest(guest: Critter | null): void;
   /** Glides the camera to a habitat spot, or back to the critter. */
   look(spot: HabitatSpot | null): void;
   celebrate(): void;
@@ -59,6 +61,11 @@ export interface HomeOptions {
   framing?: (w: number, h: number) => Framing;
   habitat?: Habitat;
   friends?: readonly Critter[];
+  guest?: Critter | null;
+  /** The guest was tapped. */
+  onGuest?: () => void;
+  /** Every frame with a guest: the point over its head, in pixels. */
+  overGuest?: (x: number, y: number) => void;
   /** Called once, after the first frame. */
   onDrawn?: () => void;
 }
@@ -66,6 +73,12 @@ export interface HomeOptions {
 export const MAX_FRIENDS = 3;
 /** Friends are a little smaller, so the main critter stays the star. */
 const FRIEND_SIZE = 0.6;
+/** The visitor of the day, a step behind the critter. */
+const GUEST = { x: 1.3, z: -0.75, size: 0.72, top: 2.25 } as const;
+/** Upright screens are narrow, so there it stands closer and further back. */
+const GUEST_TALL = { x: 1.02, z: -1.25 } as const;
+/** It hops now and then, to be seen (seconds). */
+const GUEST_HOPS = 5;
 
 /** The usual place: over the home menu, or to its left. */
 function homeFraming(w: number, h: number): Framing {
@@ -163,6 +176,7 @@ interface Friend {
   id: string;
   model: CritterModel;
   walk: Stroller;
+  trail: ReturnType<typeof friendTrail>;
   /** 1 shown, 0 out of the way of the camera. */
   size: number;
 }
@@ -199,9 +213,11 @@ export function createHomeScene(
   const camera = new PerspectiveCamera(32, 1, 0.1, 600);
 
   let model: CritterModel;
+  let trail = friendTrail(critter);
   let species = critter.speciesId;
   const setCritter = (c: Critter) => {
     species = c.speciesId;
+    trail = friendTrail(c);
     model?.root.removeFromParent();
     model = createCritterModel(c);
     // Critters look down -z; turn this one to the camera.
@@ -212,7 +228,8 @@ export function createHomeScene(
 
   let friends: Friend[] = [];
   const setFriends = (list: readonly Critter[]) => {
-    const lookOf = (c: Critter) => `${c.id}|${c.colour}|${c.hat ?? ""}`;
+    const lookOf = (c: Critter) =>
+      `${c.id}|${c.colour}|${c.hat ?? ""}|${c.looks ?? ""}`;
     const wanted = list.slice(0, MAX_FRIENDS);
     const stay = friends.filter((f) => wanted.some((c) => lookOf(c) === f.id));
     for (const f of friends)
@@ -225,6 +242,7 @@ export function createHomeScene(
         species: c.speciesId,
         model: createCritterModel(c),
         walk: createStroller(friends.map((f) => f.walk)),
+        trail: friendTrail(c),
         size: 1,
       };
       scene.add(friend.model.root);
@@ -232,6 +250,39 @@ export function createHomeScene(
     }
   };
   setFriends(options.friends ?? []);
+
+  let guest: CritterModel | null = null;
+  let guestSpecies = "";
+  let nextHop = 1.5;
+  const setGuest = (c: Critter | null) => {
+    guest?.root.removeFromParent();
+    guest = c && createCritterModel(c);
+    guestSpecies = c?.speciesId ?? "";
+    if (!guest) return;
+    guest.root.rotation.y = Math.PI + 0.3;
+    guest.root.scale.setScalar(GUEST.size);
+    scene.add(guest.root);
+  };
+  setGuest(options.guest ?? null);
+  const head = new Vector3();
+  const updateGuest = (dt: number) => {
+    if (!guest) return;
+    guest.update(dt, "run", 0, 0);
+    const { x, z } = camera.aspect > 0.7 ? GUEST : GUEST_TALL;
+    guest.root.position.set(x, groundY(x, z), z);
+    if (time > nextHop) {
+      guest.react("hop");
+      nextHop = time + GUEST_HOPS;
+    }
+    head.copy(guest.root.position);
+    head.y += GUEST.top * GUEST.size;
+    head.project(camera);
+    const { clientWidth, clientHeight } = container;
+    options.overGuest?.(
+      ((head.x + 1) / 2) * clientWidth,
+      ((1 - head.y) / 2) * clientHeight,
+    );
+  };
 
   let spot: HabitatSpot | null = null;
   const goal: Shot = { at: new Vector3(), distance: 9, side: 0, lift: 0.2 };
@@ -317,6 +368,12 @@ export function createHomeScene(
       middle.y += CRITTER_MID * size;
       return ray.ray.distanceToPoint(middle) < 1.05 * size;
     };
+    if (guest && !hit(model, 0.8) && hit(guest, GUEST.size)) {
+      const motif = critterSound(guestSpecies);
+      if (motif) play(motif);
+      options.onGuest?.();
+      return;
+    }
     // The main critter stands in front, so it is asked first.
     const friend = hit(model, 1)
       ? undefined
@@ -340,6 +397,7 @@ export function createHomeScene(
     last = now;
     time += dt;
     model.update(dt, "run", 0, 0);
+    if (trail) twinkle(effects, trail, dt);
     const walks = friends.map((f) => f.walk);
     for (const f of friends) {
       const { model: m, walk } = f;
@@ -352,6 +410,10 @@ export function createHomeScene(
       m.root.position.set(walk.x, groundY(walk.x, walk.z), walk.z);
       m.root.rotation.y = walk.yaw;
       m.update(dt, "run", 0, walk.speed);
+      if (f.trail && walk.speed > 0 && f.size > 0.5) {
+        const { x, y, z } = m.root.position;
+        effects.trail(f.trail, { x, y: y + 0.5, z }, dt * 0.6);
+      }
     }
     habitat.update(time, dt);
     effects.update(dt);
@@ -370,6 +432,8 @@ export function createHomeScene(
       shot.at.z + Math.cos(side) * d,
     );
     camera.lookAt(shot.at);
+    camera.updateMatrixWorld();
+    updateGuest(dt);
     renderer.render(scene, camera);
     onDrawn?.();
     onDrawn = undefined;
@@ -382,6 +446,7 @@ export function createHomeScene(
     },
     setHabitat: habitat.set,
     setFriends,
+    setGuest,
     look(next) {
       spot = next;
       aim();

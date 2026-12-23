@@ -25,8 +25,14 @@ import {
 import { awardAlbum } from "../src/core/album";
 import { cosmeticPrice } from "../src/core/cosmetics";
 import { CUPS } from "../src/core/cups";
+import {
+  befriend,
+  RACE_FRIENDSHIP,
+  TEAM_FRIENDSHIP,
+} from "../src/core/friendship";
 import { GADGETS, TIER_INFO, tierOpenFrom } from "../src/core/gadgets";
 import { type RaceRef, settle, settleFamily } from "../src/core/modes";
+import { relayTeam } from "../src/core/modes/team";
 import { activeOwned, newCritter, type Profile } from "../src/core/profile";
 import { applyTraining } from "../src/core/rewards";
 import { createRng } from "../src/core/rng";
@@ -68,6 +74,27 @@ const withStickers = (due: Profile, saved: Profile | undefined): Profile =>
   saved
     ? awardAlbum({ ...due, album: { ...due.album, tally: saved.album.tally } })
     : due;
+
+/** What a race adds on top of its prizes: friendship and a best time. */
+const withRace = (
+  due: Profile,
+  saved: Profile | undefined,
+  relay = false,
+): Profile => {
+  if (!saved) return due;
+  const racers = relay ? Object.values(relayTeam(due)) : [due.activeCritter];
+  const points = relay ? TEAM_FRIENDSHIP : RACE_FRIENDSHIP;
+  const friends = befriend(due, racers, points);
+  // At most one time is new, and none got worse.
+  const fresh = Object.entries(saved.records).filter(
+    ([id, time]) => due.records[id] !== time,
+  );
+  const fair =
+    fresh.length <= 1 &&
+    fresh.every(([id, time]) => time < (due.records[id] ?? 1e9));
+  const records = fair ? saved.records : due.records;
+  return withStickers({ ...friends, records }, saved);
+};
 
 /** Counts live WebGL contexts and what each still holds. */
 function countWebGl(): void {
@@ -302,14 +329,6 @@ class Player {
     await this.screen("cups");
   }
 
-  /** The skill that the results say lost the most time. */
-  async lostSkill(): Promise<Terrain | undefined> {
-    const row = this.page.locator(".cd-why .why-row:has(.train)");
-    return (await row.count())
-      ? ((await row.getAttribute("data-terrain")) as Terrain)
-      : undefined;
-  }
-
   async race(cup: number, race: number, picture = "") {
     return this.raceOf({ mode: "cup", cup, race }, picture);
   }
@@ -338,16 +357,16 @@ class Player {
     await this.screen("results");
     const text = await page.locator(".cd-places li.mine > b").innerText();
     const place = Number(text);
-    const due = settle(before, ref, place, await this.lostSkill());
+    const due = settle(before, ref, place);
     const after = await this.save();
     check(
-      same(withStickers(due.profile, after), {
+      same(withRace(due.profile, after, ref.mode === "relay"), {
         ...after,
         lastGadget: before.lastGadget,
       }),
       `race ${title}, place ${place}, was not paid exactly once`,
     );
-    const gain = await page.locator(".cd-gain").first().innerText();
+    const gain = await page.locator(".cd-gains .cd-gain").first().innerText();
     check(gain.trim() === `+${due.coins}`, `results show ${gain}`);
     log(
       `race ${title} with ${after.lastGadget}: place ${place}, ` +
@@ -715,11 +734,14 @@ async function memory(browser: Browser): Promise<void> {
     );
     return gl;
   };
+  /** Something drawn for the first time may add a few buffers once; a leak adds
+   * some every round. */
+  const ONCE = 4;
   const steady = (what: string, early?: Held, late?: Held) => {
     if (early && late)
       for (const k of ["contexts", "buffers", "textures"] as const)
         check(
-          late[k] <= early[k],
+          late[k] <= early[k] + (k === "buffers" ? ONCE : 0),
           `${what}: ${k} grew from ${early[k]} to ${late[k]}`,
         );
   };
@@ -931,7 +953,9 @@ async function modes(browser: Browser): Promise<void> {
       check(due.winner !== "", `${name}: family places are incomplete`);
       check(
         same(
-          due.profiles.map((p, n) => withStickers(p, saved[n])),
+          due.profiles.map((p, n) =>
+            (ids.includes(p.id) ? withRace : withStickers)(p, saved[n]),
+          ),
           saved,
         ),
         `${name}: family race ${i + 1} was not paid exactly once`,

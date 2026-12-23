@@ -255,6 +255,9 @@
   margin: -10px auto -10px 8px;
 }
 .cd-power {
+  flex: none;
+  margin-left: 6px;
+  white-space: nowrap;
   color: var(--ink-soft);
 }
 .cd-power b {
@@ -487,6 +490,22 @@
   padding: 0 0 4px;
   overflow: hidden;
 }
+.cd-track-pic {
+  position: relative;
+}
+.cd-best-time {
+  position: absolute;
+  right: 8px;
+  bottom: 5px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 9px 2px 5px;
+  border-radius: 12px;
+  background: rgba(255, 250, 240, 0.94);
+  font-size: 15px;
+  font-weight: 700;
+}
 .cd-strip {
   display: block;
   width: 100%;
@@ -553,6 +572,7 @@
   gap: 6px;
 }
 .cd-rivals figure {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -563,6 +583,22 @@
   padding: 3px;
   border-radius: 50%;
   background: rgba(255, 250, 240, 0.85);
+}
+/* The rival to beat: a friendly little flame at its cheek. */
+.cd-challenger {
+  position: absolute;
+  top: -9px;
+  left: calc(50% + 10px);
+  line-height: 0;
+  filter: drop-shadow(0 0 2px #fffaf0) drop-shadow(0 0 1px #fffaf0)
+    drop-shadow(0 2px 2px rgba(60, 20, 10, 0.3));
+  transform-origin: 50% 90%;
+  animation: cd-flicker 1.3s ease-in-out infinite;
+}
+@keyframes cd-flicker {
+  50% {
+    transform: scale(0.94, 1.1) rotate(3deg);
+  }
 }
 .cd-rivals figcaption {
   /* On a label, as the ground behind is dark in some cups. */
@@ -740,6 +776,12 @@
 .cd-results > .cd-top h1 {
   font-size: clamp(24px, 7.4vw, 34px);
 }
+/* The winner with a long name. */
+.cd-results > .cd-top h1.long {
+  font-size: clamp(19px, 5.4vw, 30px);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
 .cd-results-body {
   flex: 1;
   min-height: 0;
@@ -880,6 +922,7 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .cd-time {
   color: var(--ink-soft);
@@ -890,6 +933,11 @@
 }
 .cd-app .cd-train-btn {
   padding-inline: 14px;
+}
+.cd-train-btn.big .cd-btn-text {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 .cd-why .why-row {
   background: var(--cream-low);

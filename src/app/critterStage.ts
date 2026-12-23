@@ -29,13 +29,16 @@ export interface StageOptions {
   framing?: (w: number, h: number) => Framing;
   /** A habitat item to show on its spot, bought or not. */
   tried?: { spot: HabitatSpot; id: string | null } | null;
+  /** The visitor of the day, and what a tap on it does. */
+  guest?: Critter | null;
+  onGuest?: () => void;
 }
 
 /** Put `stage` on an empty box; `shown` turns true once the scene is there. */
 export function useCritterStage(
   profile: Profile,
   critter: Critter,
-  { framing, tried = null }: StageOptions = {},
+  { framing, tried = null, guest = null, onGuest }: StageOptions = {},
 ) {
   const habitat = tried
     ? { ...profile.habitat, [tried.spot]: tried.id }
@@ -44,8 +47,12 @@ export function useCritterStage(
   const stage = useRef<HTMLDivElement>(null);
   const scene = useRef<HomeScene | null>(null);
   const [shown, setShown] = useState(false);
-  const look = `${critter.speciesId}|${critter.colour}|${critter.hat ?? ""}`;
+  const look = `${critter.speciesId}|${critter.colour}|${critter.hat ?? ""}|${critter.looks ?? ""}`;
   const drawn = useRef(look);
+  /** Kept over the guest's head, once there is one. */
+  const bubble = useRef<HTMLDivElement>(null);
+  const tapGuest = useRef(onGuest);
+  tapGuest.current = onGuest;
 
   /** Counts the scenes built: another after each lost context. */
   const [round, setRound] = useState(0);
@@ -58,6 +65,14 @@ export function useCritterStage(
         ...(framing ? { framing } : {}),
         habitat,
         friends,
+        guest,
+        onGuest: () => tapGuest.current?.(),
+        overGuest: (x, y) => {
+          const { style } = bubble.current ?? {};
+          if (!style) return;
+          style.setProperty("--x", `${x.toFixed(1)}px`);
+          style.setProperty("--y", `${y.toFixed(1)}px`);
+        },
         onDrawn: screenReady,
       });
       drawn.current = look;
@@ -91,11 +106,18 @@ export function useCritterStage(
   useEffect(() => {
     scene.current?.setFriends(friends);
   }, [JSON.stringify(friends)]);
+  const guestLook = JSON.stringify(guest);
+  const guestDrawn = useRef(guestLook);
+  useEffect(() => {
+    if (guestDrawn.current === guestLook) return;
+    guestDrawn.current = guestLook;
+    scene.current?.setGuest(guest);
+  }, [guestLook]);
   const spot = tried?.spot ?? null;
   useEffect(() => {
     scene.current?.look(spot);
   }, [spot]);
-  return { stage, scene, shown, no3d };
+  return { stage, scene, shown, no3d, bubble };
 }
 
 /** Makes the critter before (-1) or after (1) the current one. */

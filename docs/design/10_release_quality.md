@@ -214,12 +214,7 @@ Each package adds its results here.
 - **Hooks:** the scene sends `bump` and `golden` events, for vibration.
 
 Bots over 200 seeds, average points and stars
-(`TRAINING_| 1 | 1.17 to 1.32 | 2.19 to 2.42 | 2.18 to 2.36 | 2.38 to 2.68 | 2.19 to 2.42 |
-| 2 | 1.25 to 1.42 | 2.47 to 2.58 | 2.72 to 2.85 | 2.77 to 2.89 | 2.63 to 2.73 |
-| 3 | 1.19 to 1.36 | 2.38 to 2.50 | 2.68 to 2.83 | 2.72 to 2.81 | 2.58 to 2.67 |
-| 4 | 1.25 to 1.48 | 2.53 to 2.74 | 2.88 to 2.98 | 2.83 to 2.94 | 2.77 to 2.89 |
-| 5 | 1.25 to 1.42 | 2.41 to 2.56 | 2.80 to 2.87 | 2.74 to 2.90 | 2.61 to 2.75 |
-| 6 | 1.20 to 1.41 | 2.46 to 2.57 | 2.71 to 2.86 | 2.76 to 2.88 | 2.68 to 2.77 |=1 npx vitest run tests/unit/training.test.ts`):
+(`TRAINING_TABLE=1 npx vitest run tests/unit/training.test.ts`):
 
 | Terrain | Loose | Decent | Best |
 | --- | --- | --- | --- |
@@ -455,3 +450,477 @@ A new reviewer, not told the earlier scores, played the finished branch. First t
 Two reviewers scored, so a difference of one point means little. Verdict: "narrowly yes,
 about 65% sure" on a par with popular games. The aim of 8 everywhere is not met. The
 owner paused the work here; the open findings are in the handoff `2026-12-22d.md`.
+
+## Round three: rulings after the second review (2026-12-23)
+
+Aim: 8 or more in every area from a new reviewer who built none of it.
+
+### S1. The next race leads the training
+
+- **Next race first:** training points at what the next race needs. A pure core rule
+  picks, for the active critter, the skill below the ceiling that gains the most time a
+  run on the next open cup race's track. The tile shows a flag with "Next race", and the
+  top of the screen the next track's name and its terrains as icons. "Weakest" goes.
+- **Ready or not:** home pulses Train until the critter is about even with the next race's
+  rivals, but never for more than three runs in a row; then Race. Race is never locked.
+- **Race 2:** a new player who follows the pulses wins or comes top 3 in Duckpond Dash at
+  the first try in at least 85% of games, and wins 50% or more.
+- **Effort pays:** 1 star +1, 2 stars +3, 3 stars +5 as a start, tuned so that the pace of
+  the decent player stays. A run without steering earns one star at most.
+
+### S2. Races you can read to the end
+
+- **Finish close-up:** nobody stands between the camera and your critter, and it is in the
+  picture from the line to the podium, in every world, place and lane.
+- **Walls:** on a climb your critter, its rivals and their gadgets stay apart. Rivals'
+  props are smaller or calmer than yours there; nothing covers your critter for more than
+  a moment. Climbing must look like going up a wall, not along a road.
+- **No twins:** no made-up rival has the player's species; another of the cast takes its
+  place with the same strength. Relay teams are left as they are.
+- **First picture:** no race opens on a blank wall or ground.
+
+### S3. The last dash is for the last stretch
+
+- Dashes one and two start as now. The third is the **Final Dash**: it only starts in the
+  last 8 s of the race. Until then the meter fills golden and waits, showing the finish
+  flag; taps go on giving hearts and crowd noise.
+- So a steady tapper has something to do to the line. The balance marks stay.
+
+### S4. A Family Race for the family
+
+- **Camera:** frames all family members while they fit, else the leading ones, and eases
+  between them. In the last stretch it stays with those who fight for the best place, so
+  the family winner is always in the picture at the line.
+- **HUD:** no "you". In place of rank, gap and gadget a row of the family's faces in race
+  order, each with its colour, name and place; it moves as they overtake.
+- **Cheering:** a tap cheers for everybody in the family.
+
+### S5. More after the ending
+
+- **Star Cups get tracks of their own:** 30 new layouts with new names, longer than the
+  cups' and with more changes of terrain. Balance as in section C.
+- **Best friends:** every critter has a friendship level, 1 to 10, that grows by racing and
+  training with it. Levels pay coins, and at 3, 6 and 10 a look that only it can wear:
+  a sparkle trail, a pattern colour, a golden name plate with a crown. Fourteen critters
+  give a long goal without a grind. Old saves start from what they already show.
+- **Records:** each cup, star and trail race keeps your best time. The setup shows it, and
+  beating it is a moment on the results.
+
+### S6. Small things
+
+- The sticker message never covers a headline, prizes or a button, either way up.
+- Training: acorns, obstacles and critter are told apart at a glance in all six worlds.
+- The countdown leaves your critter free; "You lead!" ends with the lead; the Gadgets tab
+  of the shop says so when you own them all; no brown spike at the end of a climb run.
+- Wide screens: menus use the width, with no large empty sides on a tablet.
+
+## Round four: rulings after the third review (2026-12-23)
+
+Two new reviewers played round three without seeing earlier scores. What they found is
+taken up here.
+
+### T1. Little hands
+
+- **Training by tap too:** a tap or hold beside the critter steers it that way, a hold for as
+  long as it lasts; dragging stays as it is. The finger that touched or moved last steers, so
+  a resting thumb never blocks. The hand hint shows both.
+- **Leaving asks in peace:** the race stands still behind "Leave the race?".
+- **Save trouble is said:** when saving fails, or a save could not be read, one plain
+  sentence for the parent and a way to download a copy.
+- **Family looks:** two players with the same kind of critter get clearly different ones, and
+  names never run into each other.
+- **No gap** between the finish picture and the podium.
+
+### T2. A race is a race
+
+- **A challenger:** in every race against made-up rivals one of them is at least nearly as
+  fast on this track as the player's critter, shown by a small flame at its face on the setup
+  screen. So a strong critter still wins most races (85% or more where it did before), but
+  not alone. The balance marks of finals, first tries and pace stay.
+- Aim, simulated players: a win with no rival within 1 s for over half the race in at most 10%
+  of wins (26% before), a win by more than 2 s in at most 15% (33% before).
+- **Side modes keep up:** trails and relays use the challenger too, so they never become
+  walkovers.
+- **Leading:** the camera shows the nearest chaser while it is within 1.5 s.
+
+### T3. Everybody cheers
+
+- In a Family Race every player has a cheer button in their own colour with their critter's
+  face, at the bottom, all at once with many fingers. Eight taps are a dash, with the same
+  rules for all, so it is fair. A tap elsewhere cheers for all, for show.
+
+### T4. A visitor every day
+
+- Each day one visitor stands in the meadow at home, with a race of the day: a track, a rule
+  and a guest who is dressed up. Winning or not, the first race with it gives a small present.
+  It can be raced again for fun. There is no streak, no count of missed days and no reminder.
+- The day is that of the device. It works offline, for ever, and never the same twice in a row.
+
+### T5. Every tap counts
+
+- While the Final Dash waits, taps still do something: they light up to three sparks on the
+  golden meter, and each spark makes the Final Dash longer and bigger. Without sparks it is a
+  little shorter than now, with all three a little longer, so the balance marks stay.
+- In a Family Race whoever is outside the picture has their face at its edge, with an arrow.
+
+### T6. After a lost race
+
+- When training would help (the critter is not ready), Train is the big pulsing button on the
+  results and Retry the small one. After a near miss with a ready critter, Retry stays big.
+- **Boxes:** nothing a player already owns at the top, or was given at the start, comes out as
+  a repeat for coins while something new can be won in that tier or the next.
+- **Coins:** home pulses Gadgets again when a level up is affordable that helps in the next race,
+  at most once between two races.
+- Trails open on the newest one that is not gold.
+
+## Build notes, round three
+
+### S2. Races you can read to the end (2026-12-23)
+
+- **Finish, before:** in 316 of 462 finishes (all 30 cup races, every place some skill
+  leads to, three screen shapes) a rival crossed the line of sight for some frames, half
+  a second to a second into the swing. The empty pool of the review was not seen again.
+- **Finish, now:** none of 462. Your critter runs on 3 m further, out of the gate, which
+  is now 5 m high. The camera dives after it, over the heads of the others and under
+  the flags. The rules are `inTheWay` and `runOn` (`finishSwing.ts`), and
+  `finishView.test.ts` checks every finish. As a safety net a rival who does get in the
+  way, or close to the camera, is hidden. Confetti shrinks away close to the camera.
+- **Relay:** your team cheers beside and behind the one in the close-up, not in front.
+- **Walls:** the camera looks down 14 degrees there instead of 55, and turns off by 17
+  instead of 35. So a wall stands up and the lanes lie side by side: on the screen the
+  nearest rival is 2.75 m away on average, before 2.2 m. The fastest turn of the camera
+  went from 109 to 50 degrees a second.
+- **Rivals on walls** are 14% smaller, their gadgets and jokes more so, without speed lines
+  and with a third of the sparkles. Yours and the family's stay as they are. Critters
+  reach arm over arm, with limbs out to the sides; this also shows in climb training.
+- **No twins:** `withoutTwins` (`src/core/twins.ts`). Each cup has three spares, so that
+  every world has all eight species of the cast, each with a name of its own. The one that
+  steps in is the most alike that is not in the race, with the same power, and skills set
+  so that it is as fast on each terrain. Every mode uses it but the relay teams.
+- **On a trail** the one stepping in may not like the terrain: the cast has only three to
+  five species that do.
+- **Balance** (`npm run tune`): cup finals moved by at most 0.9 points, wild races by 1.6.
+  Trail golds rose by up to 9.7 (Seashell swim 41 to 51%), all still in their targets.
+- **Start:** the fly-over used to begin past the far end and look back, at the blank backs
+  of the walls. It now begins high beside the start, with the whole track in the
+  picture. A test checks that no ground hides the start line on any cup track.
+- **Cost:** 49 draw calls on average over six races with walls, before 48; at most 86,
+  before 84.
+
+### S5. More after the ending
+
+- **Star tracks:** 30 layouts in `src/core/modes/stars.ts`, 9 to 12 sections and 36 to 40 s
+  by the track rules, against 5 to 9 and 28 to 30 s in the cups. Progress is kept by cup and
+  race number, so old stars stay. Shares were solved again. Finals with all skills 100 and
+  two dashes: 55 to 59% at gadget level 6, 61 to 64% at level 10. Races 1 to 4: 82 down to
+  58% top 3.
+- **Friendship:** a run gives 1 point, a race 2, a relay 1 to each of the team. Points
+  count double for a critter below your best friend's level, so a new favourite catches
+  up. Nothing is ever lost. Level 10 needs 240 points.
+- **Pace (`npm run playthrough`):** the favourite is at level 8 to 9 at the ending and at 10
+  after one to three Star Cups; players who mix the modes are at 10 by the ending, those
+  who swap critters at 5, and at 10 after four to six Star Cups.
+- **Coins:** 5 times the level, 270 a critter. That adds 3.0 to 5.5% to the income up to
+  the ending.
+- **Looks:** each species has its own pattern and trail, made in code. They can be taken
+  off on the friend's page. The golden name in a race comes and goes with the arrow over
+  your critter: shown all the time it covered the place at the finish.
+- **Old saves** start from races run and skills trained. The coins for those levels come in
+  one sum, without a message.
+- **Records:** the best time by track id, to a tenth. The first time on a track is no
+  record, as there is nothing to beat. Wild races, relays and family races keep none.
+- `?auto&track=<id>` now finds the tracks of all cups, for example `star-rainbows-end`.
+
+### S1. The next race leads the training (2026-12-23)
+
+- **Rules** (`src/core/nextRace.ts`, pure): `nextRace` is the next open cup race, then the
+  first open Star Cup race. `nextSkill` is the skill in which a two star run (with the half
+  gain near the ceiling and the x2) saves most time there; with nothing to gain, the
+  weakest. `raceReady`: without luck and with the best gadget owned, the critter beats the
+  best rival by 2.5%. `trainingDue`: not ready, or fewer than two runs since that race was
+  lost, but three runs in a row at most; before the first race ever, one run.
+- **Stricter than "about even":** being level with the best rival on paper still lost
+  most races to luck. The lead of 2.5% raised the wins in race 2 by 5 to 10 points.
+- **Screens:** the tile has the flag; the card on top has the track and its terrains, and
+  leads to that race. When it is time to race the card turns green and pulses instead of
+  the tile. After a run "Again" pulses while the same skill still helps most, else "Done".
+  The results' training button and the "train" mark in "Why?" follow the same rule; a
+  trail or relay keeps its own skill until one run is done.
+- **Saves:** new fields `warmUps` and `practice` (a number, was a skill with a number).
+  Older saves are read as before.
+- **Gains:** 2, 3 and 5 for 1, 2 and 3 stars, and 3, 5 and 7 in the last cup (was 2, 3, 4 and
+  4, 5, 6). One star at +1 made a loose player's first cup 25 runs long instead of 18, so
+  it stays at 2.
+- **No steering, one star:** up to 2.5% of the courses, by cup and skill, gave two, with 68
+  points at most. The
+  bar now stops below the second star until 8 m were steered in all; a loose player steers
+  29 m or more. Checked for all skills, cups and special runs.
+- **Race 2:** the share of its rivals went from 0.40 to 0.37. With guidance alone the
+  decent bot already met the aim; this is for the loose one.
+
+First try at Duckpond Dash by a new player who follows the pulses, 200 seeds for each of
+the three starters, won / top 3:
+
+| Player | Before | After |
+| --- | --- | --- |
+| Decent, no dash | 0% / 23% | 77% / 100% |
+| Decent, two dashes | 1% / 26% | 85% / 100% |
+| Loose, no dash | 0% / 20% | 49% / 96% |
+| Loose, two dashes | 0% / 22% | 54% / 96% |
+
+The weakest case is the flying squirrel with a loose player: 18% / 88%. The final of the
+first cup stays hard for a loose player: 3% won at the first try.
+
+Pace (`npm run playthrough`, 200 seeds), runs per cup: casual 15, 15, 16, 15, 16, 16 (was 16,
+16, 17, 16, 17, 16); good 12, 11, 12, 12, 12, 12 (was 13, 13, 14, 13, 13, 14). All finish.
+First races from cup 2 are won in 62, 70, 81, 74 and 85%, with a top 3 in 91 to 99%.
+
+### S3. The last dash is for the last stretch (2026-12-23)
+
+- **Before:** five taps a second spent the three dashes at 1.8, 6.8 and 11.8 s. A cup
+  final takes 23 to 29 s at 75% skills.
+- **Rule** (`finalFrom` and `canCheer`, `src/core/cheers.ts`): the third dash starts where
+  the last 8 s of the track at base speed begin. That is a place, not a time, so it never
+  depends on what comes later, and the strip can show it with a flag. It takes a new
+  critter in the first cup, or one with 75% skills in a final, about 7 s to the line. What is asked for too early is
+  passed over without a trace in the race.
+- **Saved dashes** may still go in the last stretch, five seconds apart as always. The
+  Final Dash is always the third, so who saved two of them does not get to it.
+- **Meter:** two hearts and a flag. The third load is golden, does not drain once it is
+  full, and pulses when the stretch begins. It goes off at the next tap, or by itself
+  within a second of the last one. Taps before it make the crowd hop.
+- **Final Dash:** the largest words, golden light round the picture, fireworks, a harder
+  kick and a crowd that stays up to the line. It lasts as long as any other dash.
+- **Balance** (`npm run tune`): finals at 75% with two dashes are as before, 59 to 64%.
+  With three they moved by at most 1.1 points (Snowflake 65.2 to 66.3%, highest Red Rock
+  at 70.0%); the best cheerer has 63 to 70% as before. The race modes are measured with two
+  dashes and did not move.
+- **S6:** the countdown stands in the upper part of the picture, clear of the critters.
+  "You lead!" goes as soon as your place is not the first.
+
+### S4. A Family Race for the family (2026-12-23)
+
+- **Camera** (`familyCompany`, `raceCamera.ts`): it looks at whoever of the family is first.
+  The first changes only where two are side by side, so it never jumps. It backs off by up
+  to 120% and moves its middle back by up to 9 m to have all in the picture, or else as many of
+  the first ones as fit. In the last 30 m only those within 9 m of the first count.
+- **Measured** in 240 races with 2 to 6 players in all six worlds, until the best is home,
+  on five screens. Before is 60 races, with the camera on the child who opened the race.
+
+| Share of the time | Before | Now |
+| --- | --- | --- |
+| The first of the family in the picture | 84 to 94% | 99.9 to 100% |
+| The best of the family, at the line | 77 to 87% | 100% |
+| All of the family in the picture | 33 to 51% | 45 to 56% |
+| Members in the picture, on average | 69 to 76% | 75 to 79% |
+
+- **All of them** is as low as that because some are 20 m and more behind, or at the foot of
+  a wall whose top the first has reached. Backing off by 240% gained 6 to 8 points and made
+  the critters too small. The camera turns no faster than before (53 degrees a second).
+- **Row of faces** in place of rank, gap and gadget, with the place among all six. A flag
+  marks who is home. No meter: a tap makes all of the family hop, with hearts over each.
+- **Nobody is "you":** confetti, slow motion, stinger and close-up are for the best of the
+  family. Overtake cards, quirk names, push-ins and the buzz for a gadget are gone there.
+  Gadgets and quirks of all are heard, at most one sound in 0.7 s.
+- **Paid** when the best of the family is home; the "Results" button comes 1 s later.
+- **Not solved:** from there until the last is home it takes 2.2 s as a median in a fair
+  race, and 7.8 s without the fair rule (one in ten over 16 s). The camera waits at the
+  line meanwhile.
+
+### S6. Small things
+
+- **Training you can read:** acorns are yellow with a pale and a dark rim, everything to
+  avoid has a red line round it and plum or rose colours, and your own critter stands in
+  a white ring. No obstacle is orange any more: straw became a barrel, the pumpkin a
+  striped squash. The acorn in the menus is yellow too.
+- **Measured** in seven frames (before the climb logs went paler still), as the smallest colour difference (OKLab, times 100): acorn to
+  a red fox 5 before, 16 after; fox to obstacle 1 and 17; acorn to ground 1 and 17. For a
+  red-green colour-blind player 3 and 12, 0 and 14, 1 and 14. Acorn to obstacle hardly moved
+  (7 and 7, colour-blind 6 and 7): there the line and the shape tell them apart.
+- **Cost:** 3 draw calls more on average (climbing 48 to 52, swimming 83 to 86).
+- **The spike** at the end of a climb was the last bark of the trunk, right in front of the
+  camera. The bark now ends 5 m before the line, and the camera rises over the finish arch.
+- **Sticker message:** it looks for a free place (`toastPlace.ts`) and waits when a screen has
+  none, for example the cup map or the shop on a small phone. On the results it is no
+  message but a pill with the other prizes.
+- **Shop:** it already opened on a tab with something to buy. New is the picture on the
+  Gadgets tab when you own them all.
+- **Tablets on their side** (at least 560 px high): larger track, rivals, family rows, cup map
+  and friend cards. Five relays fill their grid. A setup with few gadgets shows them large.
+- **Pools:** floats every 2 m instead of 1.25, in the colour of the water instead of red and
+  white. Bubbles 3 a second instead of 7, smaller and fainter. Rain rings are half as many
+  and half as strong. Swim training uses the same bubbles.
+
+## Build notes, round four
+
+### T6. After a lost race (2026-12-23)
+
+- **Results** (`resultsPulse` in `src/app/nextUp.ts`): after a lost race Train is the big
+  pulsing button and Retry the small one, unless the critter is ready and missed by one place.
+  A second loss without a run in between always leads to training; with the skill full,
+  Retry stays. Trails and relays follow the same rule. In the cups one button now pulses
+  after every race, not only on the first day.
+- **A child who only presses what pulses** (60 seeds for each starter, loose player): all 180
+  get through cups 1 and 2, in 14 races and 36 runs on average, with at most 2 losses in a
+  row without training. One who always pressed the big green button never got through.
+- **Boxes:** a sprout that is drawn becomes a new splash gadget while there is one. For that
+  child, repeats fell from 37 to 4% of the first cup's boxes. `npm run playthrough`: income
+  up to the ending within 1%, 3 to 8% less in the first cup, races within 0.5; players
+  have 7.2 gadgets after the first cup, was 5.5.
+- **Coins:** home points at Gadgets when a level up makes an owned gadget the best one for
+  the next race. A look at the gadgets ends it until the next race (`gadgetsAt` in the save).
+- **Trails** open on the newest one that is not gold, on another skill if that has a newer one.
+
+### T4. A visitor every day (2026-12-23)
+
+- **Guests** (`src/core/visitor.ts`): 28, two of each species, in shop hats and colours. Each
+  comes once in 28 days, in a new order each time, never the same species two days running.
+  They are the same for all players on a day. The app turns the date into a whole number.
+- **Race** (`src/core/modes/visit.ts`): a wild track in one of the player's worlds, another one
+  each day, always with a rule. Winning a cup during the day changes the track, not the guest.
+  The guest is in the lane beside the player and on paper the fastest rival. It may be of the
+  player's species, then never in the same colour. With T2 the guest is
+  always the challenger, by the same measure (`calmSeconds`).
+- **Balance**, 700 races at five strengths, no cheering: won 34 to 40%, top 3 in 74 to 79%
+  (Wild Race without a streak 24 to 35% and 72 to 80%).
+- **Present:** 45 coins times the cup's scale, on top of the place, and a box on one day in
+  five. It comes when the day is not that of the last present, so a changed clock does no harm.
+- **Income up to the ending** (`npm run playthrough`, "visited" players): 7% more at three cups
+  (15 cup races) a day. At only three cup races a day it is 25 to 33% more, as such a player
+  meets far more guests; the races needed stay the same.
+- **Album:** a third page with a photo of each guest met. It is no part of the 40 stickers.
+
+### T1. Little hands
+
+- **Taps:** a tap means a place on the trail (`src/core/training/tap.ts`), and what lies
+  near it: within 1.4 m the critter goes for those acorns, pad or ring, and keeps to their
+  line for 2 s. Without that help a child who points a metre off got two stars in only about
+  a quarter of runs. A finger still for 0.25 s does the same and goes on until the critter is
+  under it. A drag counts from its first pixel, as before; past 10 pixels it is never a tap.
+- **Measured** with 0.6 s delay and 15% stray taps. In the rules, 300 runs each, two stars or
+  more: 86 to 100% in the first cup, and later 89 to 97% for run, swim and climb, 50 to 59% for
+  fly. With real touches in the browser (28 pixels off): 42 of 44 runs, 11 of them three
+  stars. Wild tapping: one star in 90% or more, never three.
+- **The rule about steering** counts metres that the critter's goal moved, so pushing on at
+  the edge is no longer steering. A thumb that only rests moves it 4 m at most, of the 8.
+- **Fingers:** a resting finger has to move 10 pixels to take over, so trembling does not.
+- **Leaving:** the race stands still and takes 0.6 s to get up to speed again. Training asks
+  nothing when left, so there is nothing to pause; a hidden page already did.
+- **Save trouble** shows on the home and players screens only, beside the buttons, once a
+  session. While it is there, "New version" is not, as a reload would lose what is unsaved.
+- **Family looks:** for the race only, a second critter of a kind wears its player's colour
+  (`src/core/familyLooks.ts`). A colour that was picked stays; two who picked the same get two
+  shades of it. The six label colours are new: the closest two differ by 31 in Lab for normal
+  and red-green blind eyes, where it was 17. Six of one starter differ by 20 or more.
+- **Finish:** the last picture of the race stays until the podium fades in over it.
+
+### T2. A race is a race (2026-12-23)
+
+- **The rule** (`src/core/challenger.ts`, pure, part of the plan of a race): the lead of the
+  player's critter over a rival is a share of its time on this track, without luck, but
+  with quirks at their average, the track's rule and the best gadget the player owns. Up to
+  3.5% nothing changes. Above that a lead still grows with training, but ever slower and
+  never past 8.2%. The rival gets the skills for it, up to the ceiling, and if that is not
+  enough also a gadget of the player's tier and level.
+- **A pack, not a ghost:** all five are brought up, each half a percent farther back than
+  the one before. With the same share of wins, more rivals close by mean fewer lonely wins.
+- **The flame** is at the rival who is fastest on this track, also when nobody had to be
+  brought up. A poorly picked gadget does not make the challenger slower, so a good choice pays.
+  Dashes are not counted: they are the player's own.
+- **Kinder races:** 3% more lead in the first two races of all, 1% in the first race of
+  every other cup, 1.5% in relays, where every rival likes its leg.
+- **Family Race has no challenger:** the family is each other's company, and a
+  stronger rival would take wins from children.
+- **Base strength:** the Star Cup final by the beach went from 0.9525 to 0.947, the fourth run
+  trail from 0.56 to 0.55, and the third relay from 0.515 to 0.52.
+
+Wins of simulated players (`npm run playthrough`, 25,000 cup races), before and after:
+
+| Races | Dashes | Won | No rival within 1 s for over half | By more than 2 s | Median lead |
+| --- | --- | --- | --- | --- | --- |
+| Cups | 0 | 53, 49% | 21, 8% | 33, 14% | 1.4, 0.9 s |
+| Cups | 2 | 62, 60% | 25, 11% | 37, 20% | 1.5, 1.1 s |
+| Star Cups | 2 | 76, 69% | 39, 13% | 58, 20% | 2.5, 1.2 s |
+| Trails after the ending | 0 | 97, 76% | 83, 14% | 91, 11% | 4.8, 1.0 s |
+| Trails after the ending | 2 | 98, 86% | 86, 21% | 92, 20% | 5.2, 1.2 s |
+| Relays after the ending | 0 | 68, 57% | 28, 2% | 76, 9% | 3.6, 0.9 s |
+| Relays after the ending | 2 | 71, 65% | 34, 3% | 77, 18% | 3.9, 1.2 s |
+
+- **Aims:** 10% and 15% are met without cheering, and missed with two dashes (11 and 20%).
+  Both cannot be had: luck alone spreads the gap by over a second, so if a strong critter is
+  to win 85%, about a quarter of its wins are by more than 2 s. We chose the wins.
+- **Strong critters:** with all skills full, finals are won in 76 to 79%, and in 87 to 90%
+  with two dashes (100% before). The wins level off from about 90% of the ceiling.
+- **Marks that stay:** finals at 75%, wild races, trails, relays and Star Cups are all in
+  their targets. First races from cup 2 are won in 59 to 77%, middle ones in 34 to 57%.
+- **Pace:** good players need 2 to 9% more races a cup, casual ones about as many.
+  Runs per cup: casual 16, 15, 16, 16, 16, 16 and good 12, 12, 13, 13, 13, 12.
+- **Race 2 for a new player** (won / top 3, no dash): decent 72 / 96% (before 77 /
+  100%), loose 48 / 91% (49 / 96%).
+- **Camera:** when you lead, the chaser counts up to 1.5 s behind, not only 12 m. The camera
+  may back off by up to 110% and move its middle up to 10 m; upright it also turns up to 60%
+  back along the track. A rival is in the picture for 97 to 99% of the time you lead, or 91 to
+  93% above the cheer meter (before: 50 to 54%, and 45 to 46%). The median distance grew by
+  about 1 m. The way ahead shows as before. Still missed: some chasers over 1 s behind in a glide
+  or on a run, and one still below the edge of a wall you have just climbed.
+
+### T3. Everybody cheers (2026-12-23)
+
+- **Rules:** `RaceRun.cheer` takes a lane. Each player has a meter, dashes, perfect spots and
+  a Final Dash of their own, by the rules of a single race; a dash solves the race again for
+  that lane only. The Final Dash starts by place on the track, so who is behind gets it too.
+- **Buttons** (`FamilyCheer.tsx`) stand in the order of the lanes. The meter runs round the
+  face; below are two hearts and a flag, or the sparks. They also carry name and place, so
+  the row of faces is gone. They are there from the countdown on, with a small hand on
+  each that nobody has tapped yet. A tap counts at the touch, for any finger.
+- **Sizes:** 53 by 88 pixels for six on 360x640, 49 by 83 on 640x360. Upright they stand
+  above the strip; on its side half of them are in each corner, with the strip between.
+- **Paid when the last of the family is home,** no longer the first, since the others still
+  cheer. "Results" comes 1 s after the first, at the top, away from tapping fingers, and pays
+  the race as it stands. So does putting the game away.
+- **Camera and noise:** no kick or push-in for a family's dashes, smaller fireworks. The
+  whoosh of every dash is heard, the crowd at most every 2 s.
+- **Leaving** works with other fingers on the screen too (a click needs the first finger).
+
+Share of races in which a player is the best of the family: equals in a fair race, three
+dashes with all sparks, 3 species (`npm run tune`, `familyOdds`).
+
+| Players | All cheer | Only one cheers: that one | All but one: that one |
+| --- | --- | --- | --- |
+| 2 | 48, 52% | 66% | 31% |
+| 4 | 24 to 26% | 44% | 11% |
+| 6 | 16 to 17% | 35% | 6% |
+
+### T5. Every tap counts (2026-12-23)
+
+- **Sparks:** four taps each, and every tap makes the next one grow. The Final Dash lasts
+  1.7 s, and 0.2 s more for each, so 1.7 to 2.3 s where it was 2. Its trail, leap, kick and
+  glow grow with them. The boost stays 10%.
+- **Balance** (`npm run tune`), finals at 75% with three dashes: 62 to 65% without sparks,
+  64 to 68% with three (63 to 66% before). The best cheerer has 61 to 67.5%, mark 71%. Nothing
+  else in the table moved: all other marks are measured with two dashes or none.
+- **Too late for sparks:** who saves a dash until the last stretch, or fills the meter there,
+  has a Final Dash without them.
+- **Faces at the edge** (`edge.ts`): on the way from the middle to who is outside, pushed
+  apart, above the buttons. Behind the buttons counts as outside. A face comes at 14 pixels
+  out, goes at 18 in, and two change order only when 26 apart. In two races of six it never
+  moved more than 9 pixels in a frame; 2 of 15 showed for under half a second.
+
+### Fourth independent review (2026-12-23)
+
+A new reviewer, not told the earlier scores, played the finished round four and is 75% sure
+the game is on a par with popular ones: about 85% for a first session, nearer 60% for weeks
+of play. Nothing serious was found. The open findings are in `docs/handoffs/2026-12-23.md`.
+
+| Area | Score | Area | Score |
+| --- | --- | --- | --- |
+| First five minutes | 8.5 | Playing as a family | 8.5 |
+| Readability of races | 8 | Polish of the picture | 8.5 |
+| Excitement of races | 8 | Juice (seen, not heard) | 8.5 |
+| Training | 8 | Clear without reading | 7.5 |
+| Goals and pace | 8 | Small phones | 7 |
+| Collecting | 8.5 | Tablets | 8 |
+| Long term pull | 6.5 | Text | 8 |
+
+Of the missing 25 points the reviewer puts about 8 on things to fix in the game and about 17
+on what only children and real devices can show.

@@ -16,8 +16,10 @@ import {
   stopStinger,
   wantedMusic,
 } from "../audio/music";
+import { CHEER_MAX } from "../core/cheers";
 import { racerFor } from "../core/simulation";
 import type { RaceResult, ThemeId } from "../core/types";
+import { bestLane } from "./family";
 import type { Pass } from "./passes";
 import { relayLegs } from "./relay";
 import type { Phase } from "./trackPath";
@@ -48,21 +50,71 @@ export function gadgetEndTimes(result: RaceResult, mine: number): number[] {
   );
 }
 
+/** Whose race is heard: yours, or that of the best of the family. */
+const starOf = (
+  result: RaceResult,
+  mine: number,
+  family: readonly number[],
+): number => (family.length ? bestLane(result, family) : mine);
+
 /** By your place, or in a family race the best place of the family. */
 export function finishStinger(
   result: RaceResult,
   mine: number,
   family: readonly number[] = [],
 ): StingerId {
-  const lanes = family.length ? family : [mine];
-  const place = Math.min(...lanes.map((l) => racerFor(result, l).place));
+  const { place } = racerFor(result, starOf(result, mine, family));
   return place === 1 ? "st-win" : place <= 3 ? "st-podium" : "st-finish";
 }
 
 interface Cue {
   time: number;
   id: EffectId;
+  /** Part of a cheer dash. */
+  dash?: boolean;
 }
+
+/** Sounds of the family less than this apart are one (seconds). */
+const APART = 0.7;
+
+/** But every dash is heard; its parts only this long after the same one. */
+const DASH_APART: Partial<Record<EffectId, number>> = { cheer: 2 };
+const DASH_GAP = 0.2;
+
+/**
+ * Those of all the family, without a din. What is left out depends only on what
+ * came before, so a new dash never changes what has been heard.
+ */
+export function familyCues(
+  result: RaceResult,
+  family: readonly number[],
+): Cue[] {
+  let last = Number.NEGATIVE_INFINITY;
+  const heard = new Map<EffectId, number>();
+  return family
+    .flatMap((lane) => cuesFor(result, lane))
+    .filter((c) => c.id !== "whoosh-end")
+    .sort((a, b) => a.time - b.time)
+    .filter((c) => {
+      const before = heard.get(c.id) ?? Number.NEGATIVE_INFINITY;
+      if (
+        c.dash
+          ? c.time - before < (DASH_APART[c.id] ?? DASH_GAP)
+          : c.time - last < APART
+      )
+        return false;
+      last = c.time;
+      heard.set(c.id, c.time);
+      return true;
+    });
+}
+
+const dashSounds = (perfect: boolean, final: boolean): EffectId[] => [
+  "whoosh",
+  "cheer",
+  ...(perfect ? (["golden"] as const) : []),
+  ...(final ? (["lead"] as const) : []),
+];
 
 /** Gadget, quirk, cheer dash and relay swap sounds of your critter, in time order. */
 function cuesFor(result: RaceResult, mine: number): Cue[] {
@@ -84,9 +136,9 @@ function cuesFor(result: RaceResult, mine: number): Cue[] {
   for (const e of result.events)
     if (e.type === "cheer" && e.lane === mine)
       cues.push(
-        { time: e.time, id: "whoosh" },
-        { time: e.time, id: "cheer" },
-        ...(e.perfect ? [{ time: e.time, id: "golden" } as const] : []),
+        ...dashSounds(e.perfect, e.use === CHEER_MAX).map(
+          (id): Cue => ({ time: e.time, id, dash: true }),
+        ),
       );
   for (const leg of relayLegs(result, mine).slice(1))
     cues.push({ time: leg.time, id: "swap" });
@@ -131,6 +183,8 @@ export function createRaceSounds(
   let whooshed = Number.NEGATIVE_INFINITY;
   let step = createStepper(theme);
 
+  const cuesOf = (r: RaceResult) =>
+    family.length ? familyCues(r, family) : cuesFor(r, mine);
   const stop = () => {
     stopStinger("st-intro");
     if (wantedMusic() === piece) stopMusic(STOP);
@@ -140,7 +194,7 @@ export function createRaceSounds(
       stop();
       if (wantedMusic() === "results") stopMusic(STOP);
       result = next;
-      cues = next ? cuesFor(next, mine) : [];
+      cues = next ? cuesOf(next) : [];
       fired = 0;
       home = false;
       lastPhase = null;
@@ -150,7 +204,7 @@ export function createRaceSounds(
     swap(next) {
       result = next;
       // What has been heard is the same in both, so the count still fits.
-      cues = cuesFor(next, mine);
+      cues = cuesOf(next);
       preloadStinger(finishStinger(next, mine, family));
     },
     intro() {
@@ -171,7 +225,10 @@ export function createRaceSounds(
         play(c.id);
         if (c.id === "whoosh") whooshed = time;
       }
-      const { finishTime, segments } = racerFor(result, mine);
+      const { finishTime, segments } = racerFor(
+        result,
+        starOf(result, mine, family),
+      );
       if (home) return;
       if (time >= finishTime) {
         home = true;

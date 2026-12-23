@@ -1,13 +1,15 @@
 import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
+import { setMusicDip } from "../audio/music";
 import { racerFor } from "../core/simulation";
 import type { RaceInput, RaceResult } from "../core/types";
 import { isCalm } from "./calm";
 import { blendCameras } from "./cameraBlend";
 import type { CameraDirector } from "./cameraDirector";
 import { kickAt } from "./cameraKick";
-import { releaseCritterArt } from "./critterModels";
+import { CRITTER_MID, releaseCritterArt } from "./critterModels";
 import { createEffects } from "./effects";
 import { createEnvironment, setupRenderer } from "./environment";
+import { bestLane } from "./family";
 import { SWING_AFTER, swingPose } from "./finishSwing";
 import { releaseGadgetArt } from "./gadgetModels";
 import { photoSpan, playRate } from "./photoFinish";
@@ -28,7 +30,13 @@ import {
 } from "./raceOptions";
 import { RacePlayer } from "./racePlayer";
 import { createRaceSounds } from "./raceSounds";
-import { createDrawReadout, overhead, trackOverhead } from "./readout";
+import {
+  createDrawReadout,
+  overhead,
+  trackFamily,
+  trackOverhead,
+  whereabouts,
+} from "./readout";
 import { createSideCamera, createStartCamera } from "./reviewCameras";
 import {
   COUNT_SECONDS,
@@ -47,6 +55,8 @@ const BLEND_SECONDS = 0.5;
 const FEST = [0xff8fd0, 0xffd84a, 0x8fe8ff, 0xb8ff9a] as const;
 /** Sparkles a second. */
 const FEST_RATE = 26;
+/** Seconds a race takes to be at full speed again after a pause. */
+const RESUME_SECONDS = 0.6;
 /** Seconds "Go!" stays on screen after the race clock starts. */
 export const GO_SECONDS = COUNT_STEP;
 
@@ -61,8 +71,12 @@ export interface SceneHandle {
   startCountdown(result: RaceResult): void;
   /** The race under way goes on with another cheer dash from now on. */
   swapResult(result: RaceResult): void;
-  /** Your critter reacts to a cheer. */
-  perk(): void;
+  /** Your critter, or the one of a lane, or all of the family reacts to a cheer. */
+  perk(lane?: number): void;
+  /** What is on screen now, to show until the next scene is there. */
+  picture(): HTMLCanvasElement;
+  /** Everything stands still, or gently gets going again. */
+  setPaused(paused: boolean): void;
   readonly stage: SceneStage;
   /** The race clock in seconds (frozen at `at` for review shots). */
   readonly raceTime: number;
@@ -110,21 +124,17 @@ export function createScene(
     clouds: world.gapClouds,
     fog: opts.cam !== "side",
   });
-  const effects = createEffects({ dust: theme.dust });
+  const effects = createEffects({ dust: theme.dust, clear: 4.5 });
   scene.add(effects.object);
   const weather = createWeather(rule, path);
   if (weather) scene.add(weather.object);
 
   const { entries } = setup?.input ?? buildRaceInput(opts, 0);
   const mine = setup?.mine ?? yourLane(opts);
-  const player = new RacePlayer(
-    path,
-    entries,
-    mine,
-    opts.at,
-    effects,
-    setup ? setup.players : reviewPlayers(opts),
-  );
+  const players = setup ? setup.players : reviewPlayers(opts);
+  /** The lanes of a family race; empty without one. */
+  const family = players?.map((p) => p.lane) ?? [];
+  const player = new RacePlayer(path, entries, mine, opts.at, effects, players);
   player.equip(entries);
   scene.add(player.group);
 
@@ -135,28 +145,28 @@ export function createScene(
           () => player.focus,
           () => player.rival,
           () => (isCalm() ? 0 : player.pusher.value),
+          family.length ? () => player.family : null,
         )
       : null;
-  const sounds = createRaceSounds(
-    mine,
-    theme.id,
-    setup?.players?.map((p) => p.lane),
-  );
+  const sounds = createRaceSounds(mine, theme.id, family);
   let playing: RaceResult | null = null;
   /** The look at your critter after the line: since when, whom, and from where. */
   let swing: { t: number; lane: number; from: CameraPose } | null = null;
   /** In a family race it waits for all of the family, and goes to the best. */
-  const family = setup?.players?.map((p) => p.lane) ?? [];
+  /** Whose finish it is: yours, or that of the best of the family. */
+  const starOf = (result: RaceResult) =>
+    family.length ? bestLane(result, family) : mine;
   const swingTo = (): number | null => {
     if (!playing || opts.at !== null || isCalm()) return null;
     const result = playing;
-    const ours = (family.length ? family : [mine]).map((l) =>
-      racerFor(result, l),
+    const star = starOf(result);
+    const last = Math.max(
+      ...(family.length ? family : [mine]).map(
+        (l) => racerFor(result, l).finishTime,
+      ),
     );
-    const last = Math.max(...ours.map((r) => r.finishTime));
-    const from = Math.max(last + SWING_AFTER, photoSpan(result, mine)?.to ?? 0);
-    if (player.time < from) return null;
-    return ours.reduce((a, b) => (b.place < a.place ? b : a)).lane;
+    const from = Math.max(last + SWING_AFTER, photoSpan(result, star)?.to ?? 0);
+    return player.time < from ? null : star;
   };
   const newRace = (result: RaceResult | null) => {
     playing = result;
@@ -169,14 +179,18 @@ export function createScene(
     race ??
     (opts.cam === "side" ? createSideCamera(path) : createStartCamera());
 
-  const fly = race
-    ? createStartFlyover(at(path.points, path.points.length - 1).z)
-    : null;
+  const fly = race ? createStartFlyover(path.points) : null;
   const blendCam = new PerspectiveCamera(RACE_VFOV, 1, 0.1, 600);
   let stage: SceneStage = "waiting";
   /** Seconds since the tap; runs on past "Go!" until "Go!" has shown. */
   let cdTime = 0;
   let blendTime = BLEND_SECONDS;
+
+  /** The camera of the last frame. */
+  let shot: CameraDirector["camera"] | null = null;
+  let paused = false;
+  /** Real seconds since the last pause. */
+  let going = RESUME_SECONDS;
 
   const quality = createQuality(renderer, env.sun, () => resize());
   const draws = createDrawReadout(renderer);
@@ -220,7 +234,23 @@ export function createScene(
       player.swapResult(result);
       sounds.swap(result);
     },
-    perk: () => player.perk(),
+    perk: (lane) => player.perk(lane),
+    picture() {
+      const { domElement: from } = renderer;
+      const copy = document.createElement("canvas");
+      copy.width = from.width;
+      copy.height = from.height;
+      // Drawn again first: the browser empties the canvas after each frame.
+      if (shot) renderer.render(scene, shot);
+      copy.getContext("2d")?.drawImage(from, 0, 0);
+      return copy;
+    },
+    setPaused(on) {
+      if (on === paused) return;
+      paused = on;
+      if (!on) going = 0;
+      setMusicDip(on);
+    },
     get stage() {
       return stage;
     },
@@ -244,7 +274,9 @@ export function createScene(
     dispose() {
       renderer.setAnimationLoop(null);
       sounds.stop();
+      if (paused) setMusicDip(false);
       overhead.shown = false;
+      whereabouts.clear();
       window.removeEventListener("resize", resize);
       effects.dispose();
       player.dispose();
@@ -274,6 +306,7 @@ export function createScene(
       swing = { t: 0, lane, from: { x, y, z, ...aim } };
     }
     swing.t += dt;
+    player.closeUp(swing.lane, swing.t);
     const spot = player.spotOf(swing.lane);
     const p = swingPose(swing.t, swing.from, spot, camera.aspect);
     camera.position.set(p.x, p.y, p.z);
@@ -284,11 +317,17 @@ export function createScene(
   let last = -1;
   renderer.setAnimationLoop((now: number) => {
     const real = last < 0 ? 0 : Math.min((now - last) / 1000, 0.1);
+    if (paused) {
+      last = -1;
+      return;
+    }
+    going = Math.min(RESUME_SECONDS, going + real);
     const slow =
       playing && stage === "racing" && opts.at === null && !isCalm()
-        ? playRate(playing, mine, player.time)
+        ? playRate(playing, starOf(playing), player.time)
         : 1;
-    const dt = real * (setup?.speed ?? 1) * slow;
+    const pace = 0.1 + 0.9 * (going / RESUME_SECONDS);
+    const dt = real * (setup?.speed ?? 1) * slow * pace;
     last = now;
     quality.frame(now);
     if (stage === "countdown") {
@@ -365,10 +404,16 @@ export function createScene(
     // Water, clouds, and the sun's shadow box, which follows your critter.
     env.update(dt, f);
     player.face(cam, renderer.domElement.clientHeight);
+    shot = cam;
     draws.begin();
     renderer.render(scene, cam);
     draws.end(now);
     trackOverhead(player.headTop(gaze), cam);
+    for (const lane of family) {
+      gaze.copy(player.spotOf(lane));
+      gaze.y += CRITTER_MID;
+      trackFamily(lane, gaze, cam);
+    }
     handle.onFrame?.(now);
   });
 

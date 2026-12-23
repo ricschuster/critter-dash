@@ -246,7 +246,7 @@ eye on live races.
   four-lane rule are dropped).
 - **When your critter leads:** the camera stays on your critter; rivals show
   only when near. The track strip (#19) shows the gap.
-- **Start:** a fly-over of about 1.5 s, from high above the far end looking
+- **Start** (since note 10, S2, it begins beside the start): a fly-over of about 1.5 s, from high above the far end looking
   back along the whole track, swooping down to behind and above the start
   line. Then a fixed start shot with all six racers on the line, and a fast
   countdown, as the reference game: big "3", "2", "1", "Go!", about 0.5 s

@@ -1,9 +1,18 @@
 /** After a run: the stars pop one by one, the bar grows, then the buttons. */
 import { useEffect, useState } from "preact/hooks";
 import { acornSemitones, play } from "../../audio/effects";
+import type { LevelUp } from "../../core/friendship";
 import type { Stars } from "../../core/training";
 import type { Terrain } from "../../core/types";
-import { Button, Card, Coin, SKILL_NAMES, Star, StatBar } from "../kit";
+import {
+  Button,
+  Card,
+  Coin,
+  LevelNote,
+  SKILL_NAMES,
+  Star,
+  StatBar,
+} from "../kit";
 
 /** What the run paid, already saved. */
 export interface TrainingGain {
@@ -16,6 +25,8 @@ export interface TrainingGain {
   /** The gain was doubled, to catch up with a friend. */
   doubled: boolean;
   ceiling: number;
+  /** You are better friends now. */
+  friend: LevelUp | null;
 }
 
 const STAR_MS = 380;
@@ -41,8 +52,8 @@ export function EndPanel(p: {
   terrain: Terrain;
   stars: Stars;
   gain: TrainingGain;
-  /** The first run ever: the way on pulses. */
-  first?: boolean;
+  /** The button that pulses: the same skill once more, or on. */
+  next: "again" | "done";
   onAgain: () => void;
   onDone: () => void;
 }) {
@@ -97,6 +108,9 @@ export function EndPanel(p: {
           {gain.gained === 0 && <Coin size={30} />}
         </span>
       </div>
+      {gain.friend && (
+        <div class="tr-friend">{paid && <LevelNote up={gain.friend} />}</div>
+      )}
       <StatBar
         terrain={p.terrain}
         value={gain.before + ticks}
@@ -110,6 +124,7 @@ export function EndPanel(p: {
           class="grow"
           sound={ready ? undefined : "none"}
           disabled={!ready}
+          hint={ready && p.next === "again"}
           onClick={p.onAgain}
         >
           Again
@@ -121,7 +136,7 @@ export function EndPanel(p: {
           class="grow"
           sound={ready ? undefined : "none"}
           disabled={!ready}
-          hint={ready && p.first === true}
+          hint={ready && p.next === "done"}
           onClick={p.onDone}
         >
           Done

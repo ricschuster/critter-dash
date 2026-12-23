@@ -10,6 +10,10 @@ import {
   dashLeft,
   EMPTY_METER,
   fillAt,
+  isLoaded,
+  SPARK_TAPS,
+  sparkLights,
+  sparksOf,
   tapMeter,
 } from "../../src/view/cheerMeter";
 import { CRITTER_MID } from "../../src/view/critterModels";
@@ -20,6 +24,7 @@ import {
   playRate,
 } from "../../src/view/photoFinish";
 import {
+  CHASE_IN,
   COMPANY_IN,
   createRaceCamera,
   inPicture,
@@ -34,12 +39,12 @@ const player = (value: number): Critter => ({
   colour: "#888888",
   stats: { run: value, swim: value, climb: value, fly: value },
 });
-const final = (cup: number, seed: number) =>
+const final = (cup: number, seed: number, skill = 0.75) =>
   simulateRace(
     cupRaceInput(
       cup,
       4,
-      player(0.75 * (CUPS[cup]?.ceiling ?? 0)),
+      player(skill * (CUPS[cup]?.ceiling ?? 0)),
       gadgetAtLevel("puff-floaties", 2),
       seed,
     ),
@@ -69,7 +74,7 @@ describe("the cheer meter", () => {
   });
 
   it("drains from full to empty in about four seconds", () => {
-    const meter = { fill: 1, at: 10 };
+    const meter = { fill: 1, at: 10, extra: 0 };
     expect(fillAt(meter, [], 10.5)).toBe(1);
     expect(fillAt(meter, [], 12.7)).toBeCloseTo(0.5);
     expect(fillAt(meter, [], 15)).toBe(0);
@@ -87,9 +92,45 @@ describe("the cheer meter", () => {
   });
 
   it("is never full while no dash is allowed", () => {
-    expect(fillAt({ fill: 1, at: 4 }, [1], 4)).toBeLessThan(0.5);
-    expect(fillAt({ fill: 1, at: 5.9 }, [1], 5.9)).toBeLessThan(1);
-    expect(fillAt({ fill: 1, at: 30 }, [1, 7, 14], 30)).toBe(0);
+    expect(fillAt({ fill: 1, at: 4, extra: 0 }, [1], 4)).toBeLessThan(0.5);
+    expect(fillAt({ fill: 1, at: 5.9, extra: 0 }, [1], 5.9)).toBeLessThan(1);
+    expect(fillAt({ fill: 1, at: 30, extra: 0 }, [1, 7, 14], 30)).toBe(0);
+  });
+
+  it("loads the Final Dash and keeps it for the last stretch", () => {
+    const two = [1, 7];
+    let meter = EMPTY_METER;
+    for (let t = 12; t < 14; t += 0.2) {
+      const next = tapMeter(meter, two, t, undefined, false);
+      expect(next.dash).toBe(false);
+      meter = next.meter;
+    }
+    expect(isLoaded(meter, two)).toBe(true);
+    // No drain, and the first tap in the stretch is enough.
+    expect(fillAt(meter, two, 25)).toBe(1);
+    expect(tapMeter(meter, two, 25, undefined, true).dash).toBe(true);
+  });
+
+  it("lights a spark for every few taps while the Final Dash waits", () => {
+    const two = [1, 7];
+    let meter = { fill: 1, at: 14, extra: 0 };
+    const seen: number[] = [];
+    for (let i = 0; i < 15; i++) {
+      meter = tapMeter(meter, two, 14 + i / 5, undefined, false).meter;
+      seen.push(sparksOf(meter));
+      // Every single tap shows, until all of them are lit.
+      const light = sparkLights(meter).reduce((a, b) => a + b, 0);
+      expect(light).toBeCloseTo(Math.min(3, (i + 1) / SPARK_TAPS));
+    }
+    expect(seen.slice(0, 5)).toEqual([0, 0, 0, 1, 1]);
+    expect(seen.at(-1)).toBe(3);
+    // They wait with it, and are gone with the dash.
+    expect(isLoaded(meter, two)).toBe(true);
+    const off = tapMeter(meter, two, 25, undefined, true);
+    expect(off.dash).toBe(true);
+    expect(sparksOf(off.meter)).toBe(0);
+    // Before that a tap lights none.
+    expect(sparksOf(tapMeter(EMPTY_METER, [1], 9).meter)).toBe(0);
   });
 
   it("shows how much of a dash is left", () => {
@@ -171,14 +212,17 @@ describe("a photo finish", () => {
   });
 });
 
-/** Share of the time with a rival within 12 m in which it can be seen. */
-function seenShare(aspect: number, company: boolean) {
+/**
+ * Share of the time with a rival within 12 m, or chasing within CHASE_IN
+ * seconds, in which it can be seen.
+ */
+function seenShare(aspect: number, company: boolean, skill?: number) {
   let near = 0;
   let seen = 0;
   let mineSeen = 0;
   let frames = 0;
   for (let n = 0; n < 12; n++) {
-    const result = final(n % 6, 50 + n);
+    const result = final(n % 6, 50 + n, skill);
     const path = buildTrackPath(result.input.track);
     const spot = (lane: number, t: number) => {
       const dist = positionAt(result, lane, t);
@@ -187,16 +231,19 @@ function seenShare(aspect: number, company: boolean) {
     };
     let time = 0;
     let lane: number | null = null;
+    let seconds = 0;
     const race = createRaceCamera(
       path,
       () => spot(PLAYER_LANE, time),
-      () => (company && lane !== null ? spot(lane, time) : null),
+      () =>
+        company && lane !== null ? { ...spot(lane, time), seconds } : null,
     );
     race.resize(aspect * 1000, 1000);
     const { finishTime } = racerFor(result, PLAYER_LANE);
     for (time = 0.05; time < finishTime; time += 0.05) {
       const rival = nearestRival(result, PLAYER_LANE, time, lane);
       lane = rival?.lane ?? null;
+      seconds = rival?.seconds ?? 0;
       race.update(time, 0.05);
       race.camera.updateMatrixWorld();
       const visible = (l: number) => {
@@ -206,7 +253,9 @@ function seenShare(aspect: number, company: boolean) {
       };
       frames++;
       if (visible(PLAYER_LANE)) mineSeen++;
-      if (!rival || Math.abs(rival.metres) > COMPANY_IN) continue;
+      if (!rival) continue;
+      const chased = rival.metres < 0 && rival.seconds <= CHASE_IN;
+      if (!chased && Math.abs(rival.metres) > COMPANY_IN) continue;
       near++;
       if (visible(rival.lane)) seen++;
     }
@@ -225,6 +274,10 @@ describe("the camera with company", () => {
     expect(after.seen).toBeGreaterThan(0.93);
     expect(after.seen).toBeGreaterThanOrEqual(before.seen);
     expect(after.mine).toBe(1);
+    // A strong critter leads most of the time.
+    const leading = seenShare(aspect, true, 1);
+    expect(leading.seen).toBeGreaterThan(0.93);
+    expect(leading.mine).toBe(1);
   });
 
   it("agrees with the real camera about what is in the picture", () => {

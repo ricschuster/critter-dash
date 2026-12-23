@@ -3,8 +3,9 @@
  * Pure: no DOM access, takes a query string or URLSearchParams.
  */
 import { findSpecies, M1_CRITTERS, SPECIES, TERRAINS } from "../core/critters";
-import { PLAYER_LANE } from "../core/cups";
+import { CUPS, PLAYER_LANE } from "../core/cups";
 import { findGadget, PUFF_FLOATIES } from "../core/gadgets";
+import { STAR_CUPS } from "../core/modes/stars";
 import { sectionType } from "../core/sections";
 import { TRACKS } from "../core/tracks";
 import type { Critter, Entry, RaceInput, Team, Track } from "../core/types";
@@ -33,6 +34,12 @@ export interface RaceOptions {
   family?: number;
 }
 
+/** What `?track=<id>` finds: the test tracks and those of all cups. */
+const REVIEW_TRACKS: readonly Track[] = [
+  ...TRACKS,
+  ...[...CUPS, ...STAR_CUPS].flatMap((c) => c.races.map((r) => r.track)),
+];
+
 export const DEFAULT_TRACK_ID = "meadow-mix";
 export const DEFAULT_CRITTER_ID = "bodo";
 
@@ -41,7 +48,7 @@ export function parseRaceOptions(
 ): RaceOptions {
   const p = typeof search === "string" ? new URLSearchParams(search) : search;
 
-  const trackId = TRACKS.some((t) => t.id === p.get("track"))
+  const trackId = REVIEW_TRACKS.some((t) => t.id === p.get("track"))
     ? (p.get("track") as string)
     : DEFAULT_TRACK_ID;
   const critterId = M1_CRITTERS.some((c) => c.id === p.get("critter"))
@@ -88,7 +95,7 @@ export function randomSeed(): number {
 }
 
 export function trackFor(opts: RaceOptions): Track {
-  return TRACKS.find((t) => t.id === opts.trackId) ?? at(TRACKS, 0);
+  return REVIEW_TRACKS.find((t) => t.id === opts.trackId) ?? at(TRACKS, 0);
 }
 
 /** Your critter always races in the fourth lane (owner ruling). */

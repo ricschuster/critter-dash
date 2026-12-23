@@ -4,10 +4,12 @@ import {
   CHEER_MAX,
   CHEER_SECONDS,
   dashSeconds,
+  FINAL_SECONDS,
+  finalFrom,
   PERFECT_EXTRA,
   perfectSpots,
+  SPARKS_MAX,
   spotAt,
-  validCheers,
 } from "../../src/core/cheers";
 import {
   CUPS,
@@ -16,15 +18,16 @@ import {
   RACES_PER_CUP,
 } from "../../src/core/cups";
 import { gadgetAtLevel } from "../../src/core/gadgets";
-import { closeness, finalWins } from "../../src/core/harness";
+import { closeness, familyOdds, finalWins } from "../../src/core/harness";
 import { createRng } from "../../src/core/rng";
+import { sectionLength } from "../../src/core/sections";
 import {
   positionAt,
   racerFor,
   simulateRace,
   timeAt,
 } from "../../src/core/simulation";
-import type { Critter, RaceInput } from "../../src/core/types";
+import type { CheerEvent, Critter, RaceInput } from "../../src/core/types";
 import { raceWhy } from "../../src/core/why";
 
 const critter: Critter = {
@@ -52,26 +55,64 @@ function raceWith(cheers: number[], n = 0, lane = PLAYER_LANE): RaceInput {
 }
 
 describe("the rules", () => {
-  it("keeps three at most, five seconds from start to start", () => {
-    expect(validCheers()).toEqual([]);
-    expect(validCheers([1, 6, 11, 16])).toEqual([1, 6, 11]);
-    expect(validCheers([1, 5.9, 6.1])).toEqual([1, 6.1]);
-    expect(validCheers([9, 2])).toEqual([2, 9]);
-    expect(validCheers([-1, Number.NaN, Number.POSITIVE_INFINITY, 4])).toEqual([
-      4,
-    ]);
+  const started = (cheers: number[], n = 0) => {
+    const result = simulateRace(raceWith(cheers, n));
+    return result.events.flatMap((e) =>
+      e.type === "cheer"
+        ? [{ ...e, at: positionAt(result, e.lane, e.time) }]
+        : [],
+    );
+  };
+  const greedy = Array.from({ length: 200 }, (_, i) => i / 4);
+
+  it("keep dashes five seconds apart, from start to start", () => {
+    const times = (cheers: number[]) => started(cheers).map((e) => e.time);
+    expect(times([])).toEqual([]);
+    expect(times([1, 5.9, 6.1])).toEqual([1, 6.1]);
+    expect(times([9, 2])).toEqual([2, 9]);
+    expect(times([-1, Number.NaN, Number.POSITIVE_INFINITY, 4])).toEqual([4]);
   });
 
-  it("are enforced by the race itself", () => {
-    const greedy = Array.from({ length: 60 }, (_, i) => i / 2);
-    const result = simulateRace(raceWith(greedy));
-    expect(result).toEqual({
-      ...simulateRace(raceWith([0, 5, 10])),
-      input: result.input,
-    });
-    const dashes = result.events.filter((e) => e.type === "cheer");
-    expect(dashes.map((e) => e.time)).toEqual([0, 5, 10]);
-    expect(dashes).toHaveLength(CHEER_MAX);
+  it("keep the third for the last stretch, however fast the taps", () => {
+    for (let n = 0; n < 30; n++) {
+      const dashes = started(greedy, n);
+      expect(dashes).toHaveLength(CHEER_MAX);
+      expect(dashes.slice(0, 2).map((e) => e.time)).toEqual([0, 5]);
+      const { track } = raceWith([], n);
+      const [, , last] = dashes;
+      expect(last?.at).toBeGreaterThanOrEqual(finalFrom(track) - 1e-6);
+      expect((last?.at ?? 0) - finalFrom(track)).toBeLessThan(4.5);
+      expect(last?.use).toBe(CHEER_MAX);
+    }
+  });
+
+  it("let saved dashes go in the last stretch too", () => {
+    const { finishTime } = racerFor(simulateRace(raceWith([])), PLAYER_LANE);
+    const late = greedy.map((t) => t + finishTime - 7);
+    expect(started(late).map((e) => e.use)).toEqual([1, 2]);
+  });
+
+  it("leave no trace of a dash that was refused", () => {
+    for (let n = 0; n < 30; n++) {
+      const plain = simulateRace(raceWith([0, 5], n));
+      const asked = simulateRace(raceWith([0, 1.3, 5, 7.7, 10.2, 12], n));
+      expect(asked).toEqual({ ...plain, input: asked.input });
+    }
+  });
+
+  it("end the race with the last eight seconds of its track", () => {
+    for (const track of CUPS.flatMap((c) => c.races.map((r) => r.track))) {
+      const from = finalFrom(track);
+      let seconds = 0;
+      let at = 0;
+      for (const s of track.sections) {
+        const length = sectionLength(s);
+        const share = Math.min(1, Math.max(0, (at + length - from) / length));
+        seconds += share * s.refSeconds;
+        at += length;
+      }
+      expect(seconds).toBeCloseTo(FINAL_SECONDS, 9);
+    }
   });
 });
 
@@ -206,6 +247,70 @@ describe("a perfect dash", () => {
   });
 });
 
+describe("sparks", () => {
+  const taps = Array.from({ length: 200 }, (_, i) => i / 4);
+  const final = (sparks: number | undefined, n: number) => {
+    const input = raceWith(taps, n);
+    const mine = input.entries.find((e) => e.lane === PLAYER_LANE);
+    if (mine && sparks !== undefined) mine.sparks = sparks;
+    const result = simulateRace(input);
+    const events = result.events.filter(
+      (e): e is CheerEvent => e.type === "cheer",
+    );
+    return { result, events };
+  };
+
+  it("make only the Final Dash longer, around the usual two seconds", () => {
+    expect(dashSeconds(false, 0)).toBeLessThan(CHEER_SECONDS);
+    expect(dashSeconds(false, SPARKS_MAX)).toBeGreaterThan(CHEER_SECONDS);
+    for (let n = 0; n < 30; n++) {
+      const all = [0, 1, 2, 3].map((s) => final(s, n));
+      all.forEach(({ events }, sparks) => {
+        const [one, two, three] = events;
+        expect([one?.sparks, two?.sparks, three?.sparks]).toEqual([
+          0,
+          0,
+          sparks,
+        ]);
+        for (const e of [one, two])
+          expect(e?.seconds).toBe(dashSeconds(e?.perfect ?? false));
+        expect(three?.seconds).toBe(
+          dashSeconds(three?.perfect ?? false, sparks),
+        );
+      });
+      const times = all.map(
+        ({ result }) => racerFor(result, PLAYER_LANE).finishTime,
+      );
+      for (let i = 1; i < 4; i++)
+        expect(times[i]).toBeLessThanOrEqual(times[i - 1] as number);
+      expect(times[3]).toBeLessThan(times[0] as number);
+    }
+  });
+
+  it("are none, or three at most, whatever is asked for", () => {
+    const counts = [undefined, -2, Number.NaN, 1.9, 99].map(
+      (s) => final(s, 0).events[2]?.sparks,
+    );
+    expect(counts).toEqual([0, 0, 0, 1, SPARKS_MAX]);
+  });
+});
+
+describe("a fair family race", () => {
+  it("gives all who cheer alike the same chance", () => {
+    for (const odds of [
+      familyOdds([3, 3], 500, 1),
+      familyOdds([3, 3, 3, 3], 500, 1),
+    ])
+      for (const o of odds)
+        expect(Math.abs(o - 1 / odds.length)).toBeLessThan(0.05);
+  });
+  it("is easier for who cheers, but not won by it", () => {
+    const [cheers] = familyOdds([3, 0], 400, 1);
+    expect(cheers).toBeGreaterThan(0.57);
+    expect(cheers).toBeLessThan(0.75);
+  });
+});
+
 describe("the why table with dashes", () => {
   it("still adds up, and names what they saved", () => {
     for (let n = 0; n < 30; n++) {
@@ -237,12 +342,13 @@ it("timeAt is the inverse of positionAt", () => {
 describe("balance", () => {
   // Smaller samples than `npm run tune`, so the bounds have some slack.
   it.each(CUPS.map((c, i) => [c.name, i] as const))("final of %s", (_, i) => {
-    const [none, two, three] = finalWins(i, 0.75, 400, 1);
+    const [none, two, plain, sparks] = finalWins(i, 0.75, 400, 1);
     expect(two).toBeGreaterThan(0.47);
     expect(two).toBeLessThan(0.68);
     expect(none).toBeGreaterThan(0.39);
     expect(none).toBeLessThan(two);
-    expect(three).toBeGreaterThan(two);
+    expect(plain).toBeGreaterThan(two);
+    expect(sparks).toBeGreaterThanOrEqual(plain);
   });
 
   it("finals end close, with company most of the way", () => {

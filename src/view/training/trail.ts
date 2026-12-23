@@ -151,7 +151,7 @@ function paintBush({ shrub, bloom, topper }: WorldLook): PaintType {
     [0.3, 1.05, -0.4],
   ] as const) {
     p.add(SHAPES.bead, [x, y, z], [0.19, 0.15, 0.19], ...bloom);
-    p.add(SHAPES.dot, [x, y + 0.12, z + 0.06], 0.08, 0xffe45c);
+    p.add(SHAPES.dot, [x, y + 0.12, z + 0.06], 0.08, 0xffffff);
   }
   return p;
 }

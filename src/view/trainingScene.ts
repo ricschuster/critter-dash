@@ -17,6 +17,7 @@ import { acornSemitones, play as sound } from "../audio/effects";
 import { createStepper } from "../audio/movement";
 import { setMusicDip } from "../audio/music";
 import {
+  CRITTER_LIMIT,
   createRun,
   FIXED_DT,
   heightAt,
@@ -32,6 +33,7 @@ import {
   stepRun,
   TWIST_KINDS,
   type TwistKind,
+  tapTo,
 } from "../core/training";
 import { createPlayer, type PlayerKind } from "../core/training/players";
 import type { Critter, Terrain, ThemeId } from "../core/types";
@@ -46,6 +48,7 @@ import { createFriend } from "./training/friend";
 import { createSteering } from "./training/input";
 import { createMagnetRing } from "./training/magnetRing";
 import { createObstacles } from "./training/obstacles";
+import { createOwnRing } from "./training/ownRing";
 import { createPickups } from "./training/pickups";
 import { createSetting } from "./training/settings";
 import { createTwists } from "./training/twists";
@@ -55,6 +58,8 @@ import { worldLook } from "./training/worlds";
 const COUNT_STEP = 0.5;
 /** Over two a second, so well under the events and the tune. */
 const ACORN_GAIN = 0.55;
+/** Metres ahead of the critter that a tap can point at. */
+const TAP_AHEAD = 24;
 /** After the line: metres and seconds of slowing down, then the panel. */
 const COAST = 9;
 const COAST_SECONDS = 1.6;
@@ -156,7 +161,8 @@ export function createTrainingScene(
   const footfall = createStepper(theme.id);
   const effects = createEffects({ dust: theme.dust });
   const ring = createMagnetRing();
-  scene.add(effects.object, ring.object);
+  const own = createOwnRing();
+  scene.add(effects.object, ring.object, own.object);
 
   const model = createCritterModel(opts.critter);
   const body = new Group();
@@ -189,9 +195,15 @@ export function createTrainingScene(
   };
   resize();
   window.addEventListener("resize", resize);
-  const steering = createSteering(container, () => {
-    onEvent({ type: "steered" });
-  });
+  const steering = createSteering(
+    container,
+    {
+      placeAt: (px, py) => placeAt(px, py),
+      tapTo: (place) => tapTo(run, place),
+      goal: () => run.targetX,
+    },
+    () => onEvent({ type: "steered" }),
+  );
 
   let stage: "count" | "run" | "over" = "count";
   let paused = false;
@@ -234,6 +246,28 @@ export function createTrainingScene(
   const toScreen = (px: number, d: number) => {
     path.place(at, px, d, setting.pickup.h + high).project(cam.camera);
     return { x: ((at.x + 1) / 2) * width, y: ((1 - at.y) / 2) * height };
+  };
+
+  /**
+   * The other way round: metres from the middle of the trail, at the height of
+   * the acorns, so that a finger on an acorn means that acorn.
+   */
+  const placeAt = (clientX: number, clientY: number) => {
+    const box = container.getBoundingClientRect();
+    const spot = (px: number, ahead: number) => {
+      path.place(at, px, focus.d + ahead, setting.pickup.h).project(cam.camera);
+      return {
+        x: box.left + ((at.x + 1) / 2) * box.width,
+        y: box.top + ((1 - at.y) / 2) * box.height,
+      };
+    };
+    // The nearest row that is as high on the screen as the finger, or higher.
+    let ahead = 0;
+    while (ahead < TAP_AHEAD && spot(0, ahead).y > clientY) ahead += 0.5;
+    const left = spot(-CRITTER_LIMIT, ahead).x;
+    const right = spot(CRITTER_LIMIT, ahead).x;
+    const share = (clientX - left) / (right - left);
+    return (Math.min(1, Math.max(0, share)) * 2 - 1) * CRITTER_LIMIT;
   };
 
   const meet = (kind: TwistKind) => {
@@ -489,9 +523,12 @@ export function createTrainingScene(
     setting.update(dt, focus);
     crowd.update(time, over > 0);
     ring.update(over > 0 ? 0 : run.magnetLeft / magnet, time);
-    if (ring.object.visible) {
-      path.place(ring.object.position, x, d, 0.25);
-      path.turn(ring.object.quaternion, d);
+    // The magnet's ring takes the place of its own.
+    own.update(ring.object.visible ? 0 : Math.max(0, 1 - over * 2));
+    for (const { object } of [ring, own]) {
+      if (!object.visible) continue;
+      path.place(object.position, x, d, 0.25);
+      path.turn(object.quaternion, d);
     }
     effects.update(dt);
     env.update(dt, body.position);
@@ -548,6 +585,7 @@ export function createTrainingScene(
       steering.dispose();
       pickups.dispose();
       ring.dispose();
+      own.dispose();
       effects.dispose();
       work.dispose();
       env.dispose();

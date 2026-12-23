@@ -84,6 +84,14 @@ html.calm .cd-app .cheer .cheer-pop {
 .cheer-left .on {
   color: #ff5f8f;
 }
+/* The flag of the Final Dash. */
+.cheer-left > :last-child {
+  margin-left: 3px;
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);
+}
+.cheer-left > :last-child:not(.on) {
+  opacity: 0.3;
+}
 .cheer-track {
   position: relative;
   flex: 1;
@@ -127,6 +135,92 @@ html.calm .cd-app .cheer .cheer-pop {
   box-shadow:
     0 0 0 3px #fff,
     0 0 18px 8px #ffe680;
+}
+/* The Final Dash: golden and full, it waits for the last stretch. */
+.cheer-meter.last {
+  border-color: #ffd23f;
+}
+.cheer-meter.last .cheer-fill {
+  background: linear-gradient(#fff8, #fff0 55%), #ffc21f;
+}
+.cheer-meter.last .cheer-star {
+  display: none;
+}
+/* Three places on the golden meter for the sparks that taps light. */
+.sparks {
+  display: flex;
+}
+.sparks i {
+  line-height: 0;
+  filter: grayscale(calc(1 - var(--light, 0)));
+  opacity: calc(0.35 + 0.65 * var(--light, 0));
+  transform: scale(calc(0.6 + 0.4 * var(--light, 0)));
+}
+.sparks i.lit {
+  animation: spark-lit 0.45s ease-out;
+}
+@keyframes spark-lit {
+  40% {
+    transform: scale(1.9) rotate(30deg);
+  }
+}
+.cheer-track .sparks i {
+  padding: 1px;
+  border-radius: 50%;
+  background: #3b2f4a;
+  opacity: 1;
+}
+.cheer-track .sparks svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+.cheer-track .sparks {
+  position: absolute;
+  inset: 0 26px 0 6px;
+  align-items: center;
+  justify-content: space-around;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.cheer-meter.loaded .sparks {
+  opacity: 1;
+}
+.cheer-flag {
+  position: absolute;
+  top: -11px;
+  right: -14px;
+  line-height: 0;
+  transform-origin: 20% 100%;
+  filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff);
+}
+.cheer-meter.loaded .cheer-flag {
+  animation: cheer-flag 0.8s ease-in-out infinite alternate;
+}
+.cheer-meter.loaded {
+  box-shadow:
+    0 4px 0 rgba(59, 47, 74, 0.4),
+    0 0 16px 5px #ffe680;
+}
+/* Tap now! */
+.cheer-meter.now {
+  animation: cheer-now 0.35s ease-in-out infinite alternate;
+}
+@keyframes cheer-flag {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(9deg) scale(1.12);
+  }
+}
+@keyframes cheer-now {
+  to {
+    transform: translateX(-50%) scale(1.09);
+    box-shadow:
+      0 0 0 3px #fff,
+      0 0 30px 14px #ffd23f;
+  }
 }
 .cheer-meter.spent {
   opacity: 0;
@@ -172,6 +266,38 @@ html.calm .cd-app .cheer .cheer-pop {
     -3px -3px 0 #e0457b,
     0 9px 0 rgba(59, 47, 74, 0.55);
   animation-duration: 1.5s;
+}
+/* The Final Dash: the biggest of them, with golden rays all round. */
+.cheer-burst.final span {
+  position: relative;
+  font-size: clamp(54px, 15.5vw, 104px);
+  white-space: nowrap;
+  animation-duration: 1.9s;
+}
+.cheer-glow {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    #ffd23f00 45%,
+    #ffd23f66 78%,
+    #ff8a1fcc 115%
+  );
+  /* Each spark makes it wider. */
+  scale: calc(1.3 - 0.1 * var(--sparks, 0));
+  animation: cheer-glow 2.2s ease-out both;
+}
+@keyframes cheer-glow {
+  0% {
+    opacity: 0;
+  }
+  10%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 @keyframes cheer-burst {
   0% {
@@ -265,7 +391,7 @@ html.calm .cd-app .cheer .cheer-burst span {
   /* Beside the meter, as there is no room above it. */
   .cheer-burst {
     bottom: calc(max(14px, env(safe-area-inset-bottom)) + 44px);
-    left: calc(50% + 178px);
+    left: calc(50% + 192px);
     right: 0;
     text-align: left;
   }
@@ -274,6 +400,14 @@ html.calm .cd-app .cheer .cheer-burst span {
   }
   .cheer-burst.perfect span {
     font-size: 46px;
+  }
+  .cheer-burst.final {
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 90px);
+    left: 0;
+    text-align: center;
+  }
+  .cheer-burst.final span {
+    font-size: 64px;
   }
   .cheer-hint {
     bottom: calc(max(14px, env(safe-area-inset-bottom)) + 26px);

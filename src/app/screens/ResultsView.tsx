@@ -1,8 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "preact/hooks";
 import { play } from "../../audio/effects";
 import { playStinger } from "../../audio/music";
 import { CUPS, PLAYER_LANE, RACES_PER_CUP } from "../../core/cups";
+import { levelUps } from "../../core/friendship";
+import { isRecord } from "../../core/records";
 import { selectCritter } from "../../core/rewards";
+import { racerFor } from "../../core/simulation";
 import type { Critter, RacerResult } from "../../core/types";
 import { biggestLoss, raceWhy } from "../../core/why";
 import {
@@ -13,6 +22,8 @@ import {
   CritterFace,
   GadgetPic,
   Icon,
+  LevelNote,
+  LONG_TITLE,
   Modal,
   SKILL_NAMES,
   Star,
@@ -33,19 +44,31 @@ import { MedalPic, StreakRow } from "../modeParts";
 import { NewFriend } from "../NewFriend";
 import {
   headline,
+  lostRace,
   MEDAL_NAMES,
   momentOf,
   nextUp,
+  resultsPulse,
   type TrainTip,
   trainTip,
 } from "../nextUp";
 import { raceSpeed } from "../options";
 import { usePodiumStage } from "../podiumStage";
 import type { Settlement } from "../raceRun";
+import { StickerNote, takeGoals } from "../StickerToast";
 import type { GameStore } from "../store";
 import { themeVars } from "../themeColours";
 import { useBack } from "../useBack";
+import { VisitGains } from "../visitorParts";
 import type { ScreenProps } from "./index";
+
+function Held({ picture }: { picture: HTMLCanvasElement }) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    box.current?.replaceChildren(picture);
+  }, [picture]);
+  return <div class="cd-held cd-over" ref={box} aria-hidden="true" />;
+}
 
 export function ResultsView({
   store,
@@ -64,6 +87,13 @@ export function ResultsView({
   const [seed] = useState(randomSeed);
 
   const { track, entries } = result.input;
+  // Kept: a new name given here is no new level.
+  const [ups] = useState(() => levelUps(before, profile));
+  const [stickers] = useState(() => takeGoals(store));
+  const record =
+    !family &&
+    isRecord(before, track.id, racerFor(result, PLAYER_LANE).finishTime);
+  const extras = record || ups.length > 0 || stickers.length > 0;
   const critterOf = (r: RacerResult) =>
     entries.find((e) => e.lane === r.lane)?.critter as Critter;
   const memberOf = (r: RacerResult) =>
@@ -104,8 +134,9 @@ export function ResultsView({
     let stop = () => {};
     // Once the card is up.
     const id = setTimeout(() => {
+      if (extras) play("golden");
       const stopCoins = fly(
-        find(".cd-gain"),
+        find(".cd-gains .cd-gain"),
         find(".cd-coins"),
         flyersFor(outcome.coins),
         () => {
@@ -114,7 +145,7 @@ export function ResultsView({
         },
       );
       const stopBoxes = fly(
-        find(".cd-gain-box"),
+        find(".cd-gains .cd-gain-box"),
         find(".cd-home-btn"),
         outcome.boxes,
         () => setPaid((was) => ({ ...was, boxes: true })),
@@ -144,6 +175,8 @@ export function ResultsView({
     if (member) return { class: " member", style: { "--who": member.colour } };
     return { class: !family && r.lane === PLAYER_LANE ? " mine" : "" };
   };
+  /** The last picture of the race, until the podium has come up over it. */
+  const held = alone && !no3d ? screen.picture : undefined;
   const gadget = entries[PLAYER_LANE]?.gadget;
   // Kept: the coins count up through many drawings, and these take a while.
   const why = useMemo(() => raceWhy(result, PLAYER_LANE), [result]);
@@ -155,19 +188,24 @@ export function ResultsView({
   const { profiles } = store;
   const next = useMemo(() => nextUp(s, seed, profiles), [s, seed, profiles]);
   const moment = momentOf(s);
-  // On the first day one button pulses: the box if there is one, or onward.
-  const early = outcome.profile.racesRun <= 2 && !family;
+  const pulse = useMemo(() => resultsPulse(s, tip), [s]);
+  // After a lost race training may be the way on: then it is the big button.
+  const train = pulse === "train" && lostRace(s);
   const hasTrack = race.mode === "trail" || race.mode === "relay";
   return (
     <div
-      class={`cd-screen cd-results ${race.mode}${no3d ? "" : " with-podium"}${alone ? " alone" : ""}`}
+      class={`cd-screen cd-results ${race.mode}${no3d ? "" : " with-podium"}${alone ? " alone" : ""}${held ? " held" : ""}${screen.picture && !no3d ? " from-race" : ""}`}
       style={themeVars(track.theme)}
       ref={root}
     >
       <Hills />
+      {held && <Held picture={held} />}
       <div class={`cd-stage${shown ? " shown" : ""}`} ref={stage} />
       {alone && (
-        <b class="cd-big-word cd-over" aria-hidden="true">
+        <b
+          class={`cd-big-word cd-over${headline(s).length > LONG_TITLE ? " long" : ""}`}
+          aria-hidden="true"
+        >
           {headline(s)}
         </b>
       )}
@@ -213,7 +251,23 @@ export function ResultsView({
                   ))}
                 </div>
               )}
-              {moment && <b class="cd-moment">{moment}</b>}
+              {(moment || extras) && (
+                <div class="cd-extras">
+                  {moment && <b class="cd-moment">{moment}</b>}
+                  {record && (
+                    <b class="cd-record">
+                      <Icon name="clock" size={20} />
+                      New record!
+                    </b>
+                  )}
+                  {ups.map((up) => (
+                    <LevelNote key={up.speciesId} up={up} />
+                  ))}
+                  {stickers.length > 0 && (
+                    <StickerNote goals={stickers} profile={profile} />
+                  )}
+                </div>
+              )}
               {!family && <Gains settlement={s} />}
               <Card>
                 <ol class="cd-places">
@@ -237,7 +291,9 @@ export function ResultsView({
                               {family?.coins[member.profileId]}
                             </span>
                           ) : (
-                            <span class="cd-time">
+                            <span
+                              class={`cd-time${record && r.lane === PLAYER_LANE ? " record" : ""}`}
+                            >
                               {r.finishTime.toFixed(1)}
                             </span>
                           )}
@@ -253,6 +309,7 @@ export function ResultsView({
                   why={why}
                   rival={against ? face(against) : null}
                   gadget={gadget && <GadgetPic id={gadget.id} />}
+                  train={tip?.terrain}
                 />
               </Card>
             )}
@@ -268,16 +325,22 @@ export function ResultsView({
           label="Home"
           class="cd-home-btn"
           badge={boxes}
-          hint={early && paid.boxes && boxes > 0}
+          hint={pulse === "home" && paid.boxes}
           onClick={() => store.go({ id: "home" })}
         />
-        {tip && <TrainButton store={store} tip={tip} />}
+        {tip && (
+          <TrainButton
+            store={store}
+            tip={tip}
+            big={train}
+            hint={pulse === "train" && open}
+          />
+        )}
         <Button
           tone="green"
-          size="big"
-          class="grow"
+          {...(train ? { class: "cd-foot-side" } : BIG)}
           icon={next.icon}
-          hint={early && open && outcome.profile.boxes === 0}
+          hint={pulse === "next" && open}
           onClick={() => store.go(next.screen)}
         >
           {next.label}
@@ -297,6 +360,9 @@ export function ResultsView({
     </div>
   );
 }
+
+/** The one button that leads on. */
+const BIG = { size: "big", class: "grow" } as const;
 
 /** Until the card has slid up (ms). */
 const CARD_MS = 380;
@@ -332,6 +398,7 @@ function Gains({ settlement: s }: { settlement: Settlement }) {
         />
       </Card>
     );
+  if (race.mode === "visit") return <VisitGains settlement={s} />;
   if (race.mode === "wild")
     return (
       <Card class="cd-gains cd-gains-wild">
@@ -366,24 +433,41 @@ function Gains({ settlement: s }: { settlement: Settlement }) {
 function TrainButton({
   store,
   tip: { terrain, friend },
+  big,
+  hint,
 }: {
   store: GameStore;
   tip: TrainTip;
+  /** After a lost race it is the way on. */
+  big: boolean;
+  hint: boolean;
 }) {
   const go = () => {
     if (friend) store.update((p) => selectCritter(p, friend.speciesId));
     store.go({ id: "train", terrain });
   };
+  const size = big ? BIG : { class: "" };
   if (!friend)
     return (
-      <Button tone="coral" icon="train" class="cd-train-btn" onClick={go}>
-        {SKILL_NAMES[terrain]}
+      <Button
+        tone="coral"
+        icon="train"
+        {...size}
+        class={`cd-train-btn ${size.class}`}
+        label={`Train: ${SKILL_NAMES[terrain]}`}
+        hint={hint}
+        onClick={go}
+      >
+        {big ? "Train" : SKILL_NAMES[terrain]}
+        {big && <TerrainBadge terrain={terrain} size={30} />}
       </Button>
     );
   return (
     <Button
       tone="coral"
-      class="cd-train-btn cd-train-friend"
+      {...size}
+      class={`cd-train-btn cd-train-friend ${size.class}`}
+      hint={hint}
       label={`Train ${friend.name}: ${SKILL_NAMES[terrain]}`}
       onClick={go}
     >

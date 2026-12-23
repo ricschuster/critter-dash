@@ -20,7 +20,6 @@ import {
   raceInput,
   refOpen,
   relayTeam,
-  scaleStats,
   setRelayTeam,
   swapTeam,
   TRAIL_STEPS,
@@ -38,6 +37,7 @@ import {
   type Profile,
 } from "../../src/core/profile";
 import { racerFor, simulateRace } from "../../src/core/simulation";
+import { scaleStats } from "../../src/core/skills";
 import { trackRefSeconds, validateTrack } from "../../src/core/tracks";
 import type { Critter, Species, Team, Track } from "../../src/core/types";
 import { raceWhy } from "../../src/core/why";
@@ -203,7 +203,13 @@ describe("trails and relays", () => {
   });
 
   it("race rivals that like the terrain", () => {
-    const p = player(5);
+    // A species that no rival has, so that nobody stands in for a twin.
+    const own = newCritter("barn-owl", 10);
+    const p = {
+      ...player(5),
+      critters: [...player(5).critters, own],
+      activeCritter: own.speciesId,
+    };
     for (const terrain of TERRAINS)
       for (let step = 0; step < TRAIL_STEPS; step++) {
         const ref: RaceRef = { mode: "trail", terrain, step };

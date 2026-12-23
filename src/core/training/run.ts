@@ -2,7 +2,7 @@ import type { Terrain } from "../types";
 import { buildCourse, type Course, PICKUP_POINTS, type Pickup } from "./course";
 import type { CourseOptions } from "./growth";
 import { CRITTER_LIMIT, type ObstacleKind, obstacleDepth } from "./pieces";
-import { STAR_MARKS, type Stars, starsFor } from "./stars";
+import { STAR_MARKS, STEER_FOR_STARS, type Stars, starsFor } from "./stars";
 import {
   CONE_DEPTH,
   CONE_SPEED,
@@ -70,6 +70,8 @@ export interface RunState {
   x: number;
   /** Where the steering wants the critter; x follows at a capped speed. */
   targetX: number;
+  /** Metres that steering moved its goal while running, either way. */
+  steered: number;
   distance: number;
   /** Forward speed in m/s: halved while bumped, 0 once finished. */
   speed: number;
@@ -153,6 +155,7 @@ export function createRun(
     course,
     x: 0,
     targetX: 0,
+    steered: 0,
     distance: 0,
     speed: course.speed,
     points: 0,
@@ -187,9 +190,12 @@ export function heightAt(state: RunState, distance: number): number {
   return state.leapFrom === null ? 0 : leapHeight(distance - state.leapFrom);
 }
 
-function aim(state: RunState, steer: number): void {
+function aim(state: RunState, steer: number, counts: boolean): void {
   const gain = state.bumpLeft > 0 ? 0.5 : 1;
-  state.targetX = clamp(state.targetX + steer * gain, CRITTER_LIMIT);
+  const before = state.targetX;
+  state.targetX = clamp(before + steer * gain, CRITTER_LIMIT);
+  // Only what moves the critter: pushing on at the edge is not steering.
+  if (counts) state.steered += Math.abs(state.targetX - before);
 }
 
 function moveSideways(state: RunState): void {
@@ -225,7 +231,11 @@ function collect(state: RunState, pickup: Pickup, events: RunEvent[]): void {
 
 function score(state: RunState, points: number, events: RunEvent[]): void {
   const before = state.points;
-  state.points += points;
+  const most =
+    state.steered < STEER_FOR_STARS
+      ? STAR_MARKS[1] - 1
+      : Number.POSITIVE_INFINITY;
+  state.points = Math.min(before + points, Math.max(before, most));
   STAR_MARKS.forEach((mark, i) => {
     if (before < mark && state.points >= mark) {
       events.push({ type: "starReached", star: (i + 1) as Stars });
@@ -479,7 +489,7 @@ export function stepRun(
 ): RunEvent[] {
   const events: RunEvent[] = [];
   if (state.finished) return events;
-  aim(state, steer);
+  aim(state, steer, true);
   advance(state, dt, () => tick(state, events));
   return events;
 }
@@ -487,6 +497,6 @@ export function stepRun(
 /** Steering without moving forward, for the countdown. */
 export function steerRun(state: RunState, steer: number, dt: number): void {
   if (state.finished) return;
-  aim(state, steer);
+  aim(state, steer, false);
   advance(state, dt, () => moveSideways(state));
 }

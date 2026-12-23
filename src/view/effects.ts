@@ -12,7 +12,9 @@ import {
   ShaderMaterial,
   Vector2,
 } from "three";
+import type { Critter, ThemeId } from "../core/types";
 import { isCalm } from "./calm";
+import { friendStyle } from "./critters/pattern";
 import type { Spot } from "./environment";
 
 export type ParticleKind =
@@ -25,9 +27,22 @@ export type ParticleKind =
   | "snow"
   | "mud"
   | "firework"
+  /** The family hears a cheer. */
+  | "hearts"
   /** The trails of a cheer dash. */
   | "dash"
-  | "perfect";
+  | "perfect"
+  | FriendTrail;
+
+/** What a good friend leaves behind, from the world it comes from. */
+type FriendTrail = `friend-${ThemeId}`;
+
+/** The sparkle trail a critter wears, or null. */
+export function friendTrail({ speciesId, looks }: Critter): FriendTrail | null {
+  return looks?.includes("trail")
+    ? `friend-${friendStyle(speciesId).world}`
+    : null;
+}
 
 export interface Effects {
   readonly object: Points;
@@ -50,6 +65,16 @@ export interface EffectsOptions {
   capacity?: number;
   /** Colour of running dust, from the theme. */
   dust?: number;
+  /** Nearer to the camera than this they shrink away, to hide nobody (metres). */
+  clear?: number;
+}
+
+/** The trail of a critter that stands still at the origin, all round it. */
+export function twinkle(fx: Effects, kind: FriendTrail, dt: number): void {
+  const a = Math.random() * Math.PI * 2;
+  const y = 0.4 + Math.random() * 1.3;
+  // Behind it more than before its face.
+  fx.trail(kind, { x: Math.cos(a) * 1.25, y, z: Math.sin(a) * 0.8 - 0.75 }, dt);
 }
 
 /** Shape numbers in the fragment shader. */
@@ -58,6 +83,9 @@ const LEAF = 1;
 const PAPER = 2;
 const STAR = 3;
 const RING = 4;
+const FLOWER = 5;
+const FLAKE = 6;
+const HEART = 7;
 
 interface Recipe {
   shape: number;
@@ -80,7 +108,30 @@ interface Recipe {
   ball?: boolean;
 }
 
+/** All friend trails float up a little and twinkle out. */
+const friend = (shape: number, colours: readonly number[]): Recipe => ({
+  shape,
+  colours,
+  burst: 16,
+  rate: 15,
+  life: 1.15,
+  size: 0.46,
+  grow: 0.35,
+  out: 0.8,
+  up: 0.75,
+  spread: 0.5,
+  gravity: -0.15,
+  drag: 1.4,
+  alpha: 1,
+});
+
 const RECIPES: Record<ParticleKind, Recipe> = {
+  "friend-meadow": friend(FLOWER, [0xff8fc0, 0xffffff, 0xffe04d]),
+  "friend-beach": friend(RING, [0xffffff, 0x9ff2ff, 0xffb8e0]),
+  "friend-autumn": friend(LEAF, [0xff5b2e, 0xffb32e, 0xffe04d]),
+  "friend-canyon": friend(STAR, [0xffd23f, 0xff9a3c, 0xfff3c0]),
+  "friend-snow": friend(FLAKE, [0xffffff, 0xbfeaff, 0x8fd4ff]),
+  "friend-night": friend(STAR, [0xc9a6ff, 0x9ff0ff, 0xfff3a8]),
   dust: {
     shape: DISC,
     colours: [0xfff0c8],
@@ -160,16 +211,16 @@ const RECIPES: Record<ParticleKind, Recipe> = {
     shape: RING,
     colours: [0xffffff, 0xd4f8ff],
     burst: 10,
-    rate: 7,
+    rate: 3,
     life: 1,
-    size: 0.3,
-    grow: 1.7,
+    size: 0.24,
+    grow: 1.5,
     out: 0.5,
     up: 0.5,
     spread: 0.45,
     gravity: -0.4,
     drag: 1,
-    alpha: 0.9,
+    alpha: 0.55,
   },
   snow: {
     shape: DISC,
@@ -217,6 +268,21 @@ const RECIPES: Record<ParticleKind, Recipe> = {
     alpha: 1,
     ball: true,
   },
+  hearts: {
+    shape: HEART,
+    colours: [0xff5f8f, 0xff7fb0, 0xffd23f],
+    burst: 4,
+    rate: 8,
+    life: 1,
+    size: 0.62,
+    grow: 0.7,
+    out: 0.9,
+    up: 2.4,
+    spread: 0.45,
+    gravity: 0,
+    drag: 1.2,
+    alpha: 1,
+  },
   dash: {
     shape: STAR,
     colours: [0xff7fb0, 0xffd23f, 0xffffff],
@@ -251,7 +317,8 @@ const RECIPES: Record<ParticleKind, Recipe> = {
 
 /** Most confetti pieces at once with calm effects. */
 const CALM_CONFETTI = 8;
-/** Share of a dash's trail that is left with calm effects. */
+/** Trails of which only a share is left with calm effects. */
+const CALMED = /^(dash|perfect|friend-)/;
 const CALM_TRAIL = 0.3;
 
 export function createEffects(opts: EffectsOptions = {}): Effects {
@@ -285,11 +352,12 @@ export function createEffects(opts: EffectsOptions = {}): Effects {
     transparent: true,
     depthWrite: false,
     toneMapped: false,
-    uniforms: { uPixels: pixels },
+    uniforms: { uPixels: pixels, uClear: { value: opts.clear ?? 0 } },
     vertexShader: `
 attribute vec4 aColor;
 attribute vec3 aLook;
 uniform float uPixels;
+uniform float uClear;
 varying vec4 vColor;
 varying vec2 vLook;
 void main() {
@@ -298,6 +366,7 @@ void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
   gl_PointSize = aColor.a > 0.0 ? aLook.x * uPixels / max(0.5, -mv.z) : 0.0;
+  if (uClear > 0.0) gl_PointSize *= smoothstep(0.5, 1.0, -mv.z / uClear);
 }`,
     fragmentShader: `
 varying vec4 vColor;
@@ -317,7 +386,17 @@ void main() {
   } else if (vLook.x < 3.5) {
     vec2 q = sqrt(abs(p));
     a = 1.0 - smoothstep(0.85, 1.0, q.x + q.y);
-  } else a = smoothstep(0.2, 0.1, abs(length(p) - 0.78));
+  } else if (vLook.x < 4.5) a = smoothstep(0.2, 0.1, abs(length(p) - 0.78));
+  else if (vLook.x < 6.5) {
+    // Five petals, or six thin arms.
+    bool petals = vLook.x < 5.5;
+    float k = 0.5 + 0.5 * cos(atan(p.y, p.x) * (petals ? 5.0 : 6.0));
+    float r = petals ? 0.5 + 0.42 * k : 0.2 + 0.75 * k * k * k;
+    a = 1.0 - smoothstep(r - 0.08, r + 0.04, length(p));
+  } else {
+    vec2 q = vec2(abs(p.x), 0.15 - p.y);
+    a = 1.0 - smoothstep(0.74, 0.82, length(vec2(q.x, q.y * 1.1 - 0.62 * sqrt(q.x))));
+  }
   if (a * vColor.a < 0.02) discard;
   gl_FragColor = vec4(vColor.rgb, a * vColor.a);
   #include <colorspace_fragment>
@@ -344,7 +423,8 @@ void main() {
     age[i] = 0;
     life[i] = r.life * (0.7 + Math.random() * 0.6);
     base[i] = r.size * (0.65 + Math.random() * 0.7);
-    spin[i] = r.shape === DISC || r.shape === STAR ? 0 : spread(6);
+    spin[i] =
+      r.shape === DISC || r.shape === STAR || r.shape === HEART ? 0 : spread(6);
     kinds[i] = kind;
     pos[i * 3] = p.x + spread(r.spread);
     pos[i * 3 + 1] = p.y + spread(r.spread * 0.3);
@@ -368,7 +448,8 @@ void main() {
     col[i * 4 + 1] = c.g;
     col[i * 4 + 2] = c.b;
     look[i * 3 + 1] = r.shape;
-    look[i * 3 + 2] = Math.random() * 6.28;
+    // Hearts stay upright.
+    look[i * 3 + 2] = r.shape === HEART ? spread(0.35) : Math.random() * 6.28;
   };
 
   return {
@@ -381,7 +462,7 @@ void main() {
     },
     trail(kind, position, dt = 1 / 60) {
       let n = RECIPES[kind].rate * dt;
-      if ((kind === "dash" || kind === "perfect") && isCalm()) n *= CALM_TRAIL;
+      if (CALMED.test(kind) && isCalm()) n *= CALM_TRAIL;
       // Fractions become chances, so callers need no timers.
       for (; n > 0; n -= 1) if (Math.random() < n) emit(kind, position, 0.45);
     },

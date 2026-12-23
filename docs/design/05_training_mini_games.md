@@ -61,9 +61,12 @@ wasted. The levels are starting values, from the points on the course:
 
 | Points | Stars | Stat gain |
 | --- | --- | --- |
-| 80 or more | 3 | +3 |
-| 55 to 79 | 2 | +2 |
-| under 55 | 1 | +1 |
+| 80 or more | 3 | +5 |
+| 55 to 79 | 2 | +3 |
+| under 55 | 1 | +2 |
+
+The gains are those of note 10, S1; the last cup gives more. The second star also needs
+8 m of steering in all, so a run without steering never gets it.
 
 The gain then goes through the cup ceiling and soft slowdown (#26,
 `02_core_design.md`, Stats). At the ceiling a run pays coins instead.

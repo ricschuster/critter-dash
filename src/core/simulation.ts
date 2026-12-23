@@ -1,14 +1,18 @@
 import {
   CHEER_BOOST,
+  canCheer,
   dashSeconds,
+  finalFrom,
+  isFinalNext,
   perfectSpots,
   spotAt,
-  validCheers,
+  wholeSparks,
 } from "./cheers";
 import { findSpecies, leaningFactor } from "./critters";
 import { createRng, hashSeed } from "./rng";
 import { sectionLength, sectionType } from "./sections";
 import type {
+  CheerEvent,
   RaceEvent,
   RaceInput,
   RaceResult,
@@ -43,6 +47,17 @@ export const SIM_CONFIG: SimConfig = {
   quirkChance: 0.25,
 };
 
+/**
+ * No luck: only skills, leanings, gadgets and the rule count. For comparing
+ * times, so it hardly looks for lead changes.
+ */
+export const CALM: SimConfig = {
+  ...SIM_CONFIG,
+  wobble: 0,
+  quirkChance: 0,
+  leadSampleHz: 0.01,
+};
+
 /** Speed multiplier on a section with a helpful or a silly quirk. */
 export const QUIRK_HELPFUL = 1.12;
 export const QUIRK_SILLY = 0.94;
@@ -75,6 +90,16 @@ export function racerFor(result: RaceResult, lane: number): RacerResult {
   const r = result.racers.find((x) => x.lane === lane);
   if (!r) throw new Error(`No racer in lane ${lane}`);
   return r;
+}
+
+/** The last cheer dash of a lane so far. */
+export function latestDash(
+  result: RaceResult,
+  lane: number,
+): CheerEvent | undefined {
+  return result.events
+    .filter((e): e is CheerEvent => e.type === "cheer" && e.lane === lane)
+    .at(-1);
 }
 
 /** Distance in metres at race time t; 0 before the start, track length after the finish. */
@@ -145,12 +170,17 @@ function simulateRacer(
   let gadgetSaved = 0;
   let quirkSaved = 0;
   let cheerSaved = 0;
-  const dashes = validCheers(entry.cheers);
-  /** The dash that runs or comes next. */
-  let dash = 0;
+  /** Dashes asked for, and how many of them are done with. */
+  const asked = (entry.cheers ?? [])
+    .filter(Number.isFinite)
+    .sort((a, b) => a - b);
+  let ask = 0;
+  /** Those that counted. What counts never depends on what is asked for later. */
+  const dashes: number[] = [];
+  const stretch = finalFrom(track);
   let dashing = false;
   let dashEnd = 0;
-  const spots = dashes.length ? perfectSpots(track) : [];
+  const spots = asked.length ? perfectSpots(track) : [];
   const endUse = (cutShort: boolean) => {
     ownEvents.push({
       type: "gadgetEnd",
@@ -250,18 +280,36 @@ function simulateRacer(
       // Cut in time where a dash starts or ends. Gadgets and sections go by
       // metres, so a dash runs on over their edges and moves none of them.
       for (;;) {
-        const next = dashes[dash];
+        let next = asked[ask];
+        // Passes over what the rules refuse, without a cut in the segment.
+        while (
+          !dashing &&
+          next !== undefined &&
+          !(next > time + (endDist - curDist) / speed) &&
+          !canCheer(
+            dashes,
+            next,
+            curDist + Math.max(0, next - time) * speed >= stretch - 1e-6,
+          )
+        )
+          next = asked[++ask];
         if (!dashing && next !== undefined && time >= next) {
+          const final = isFinalNext(dashes);
+          const sparks = final ? wholeSparks(entry.sparks) : 0;
           dashing = true;
+          dashes.push(next);
           // Where it starts says how long it lasts: only the past counts.
           const perfect = spotAt(spots, curDist) !== null;
-          dashEnd = next + dashSeconds(perfect);
+          const seconds = dashSeconds(perfect, final ? sparks : undefined);
+          dashEnd = next + seconds;
           ownEvents.push({
             type: "cheer",
             time,
             lane: entry.lane,
-            use: dash + 1,
+            use: dashes.length,
             perfect,
+            sparks,
+            seconds,
           });
         }
         const v = dashing ? speed * (1 + CHEER_BOOST) : speed;
@@ -298,7 +346,7 @@ function simulateRacer(
         time = endTime;
         if (endTime === cut && dashing) {
           dashing = false;
-          dash++;
+          ask++;
         }
         if (done) break;
       }

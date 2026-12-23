@@ -82,8 +82,9 @@
 .tr-tile .tr-double {
   position: absolute;
   z-index: 1;
-  top: 8px;
-  left: 8px;
+  /* Beside the name, clear of the flag. */
+  bottom: 48px;
+  right: 10px;
   font-size: 23px;
 }
 .tr-gain .tr-double {
@@ -160,19 +161,82 @@
 .tr-bar .cd-terrain {
   display: none;
 }
-.tr-weak {
+/* The next race, and the way to it. */
+.cd-app .cd-btn.tr-next {
+  flex: 0 1 330px;
+  justify-content: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 18px 14px 14px;
+  border-radius: 22px;
+  color: var(--ink);
+}
+.cd-app .cd-btn.tr-next.green {
+  color: #fff;
+}
+.tr-next > .cd-icon {
+  flex: none;
+}
+/* The colour of the flag on the tile. */
+.tr-next:not(.green) > .cd-icon {
+  color: var(--coral);
+}
+.tr-next-words {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  font-size: 21px;
+  line-height: 1.1;
+  text-align: left;
+}
+.tr-next-terrains {
+  display: flex;
+  gap: 5px;
+}
+.tr-next-terrains .cd-terrain {
+  border: 2px solid #fff;
+}
+.tr-flag {
   position: absolute;
   /* Over the ring of the pulsing tile. */
   z-index: 1;
   top: -8px;
-  right: -6px;
-  padding: 5px 12px 7px;
+  right: -3px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 12px 5px 7px;
   border-radius: 16px;
   border: 3px solid #fff;
   background: var(--coral);
   color: #fff;
   font-size: 15px;
   transform: rotate(4deg);
+}
+
+/* No room beside each other: the special run goes below the next race. */
+@media (orientation: portrait) and (max-width: 599.9px) {
+  .tr-top.special {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px 14px;
+  }
+  .tr-top.special .tr-face {
+    grid-row: span 2;
+  }
+  .tr-top.special .tr-special {
+    justify-self: start;
+    padding: 4px 18px 5px 4px;
+  }
+  .tr-top.special .tr-badge {
+    width: 48px;
+    height: 48px;
+  }
+  .tr-top.special .tr-badge > :not(svg) {
+    width: 40px;
+    height: 40px;
+  }
 }
 
 /* A run */
@@ -351,6 +415,7 @@ html.calm .cd-app .tr-call {
   margin-left: -105px;
   pointer-events: none;
 }
+/* First a slide along the bar, then a tap to the right and one to the left. */
 .tr-hand i {
   position: absolute;
   left: 6px;
@@ -359,6 +424,23 @@ html.calm .cd-app .tr-call {
   height: 14px;
   border-radius: 7px;
   background: rgba(255, 255, 255, 0.6);
+  animation: tr-bar 5s linear infinite;
+}
+.tr-hand b {
+  position: absolute;
+  left: 162px;
+  top: -16px;
+  width: 56px;
+  height: 56px;
+  margin-left: -5px;
+  border: 6px solid #fff;
+  border-radius: 50%;
+  opacity: 0;
+  animation: tr-touch 5s ease-out infinite;
+}
+.tr-hand b.left {
+  left: 2px;
+  animation-delay: 1s;
 }
 .tr-hand span {
   position: absolute;
@@ -367,15 +449,62 @@ html.calm .cd-app .tr-call {
   width: 54px;
   margin-left: -26px;
   filter: drop-shadow(0 3px 3px rgba(40, 25, 60, 0.4));
-  animation: tr-slide 1.7s ease-in-out infinite;
+  animation: tr-slide 5s ease-in-out infinite;
+}
+@keyframes tr-bar {
+  0%,
+  44% {
+    opacity: 1;
+  }
+  50%,
+  95% {
+    opacity: 0;
+  }
+}
+@keyframes tr-touch {
+  0%,
+  59% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  72%,
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
 }
 @keyframes tr-slide {
   0%,
   100% {
-    transform: translateX(-74px);
+    transform: translate(0, 0);
   }
-  50% {
-    transform: translateX(74px);
+  12% {
+    transform: translate(-74px, 0);
+  }
+  34% {
+    transform: translate(74px, 0);
+  }
+  44% {
+    transform: translate(0, 0);
+  }
+  /* Lifts, and comes down again beside the critter. */
+  54% {
+    transform: translate(80px, -16px) scale(1.12);
+  }
+  60%,
+  65% {
+    transform: translate(80px, 0) scale(0.95);
+  }
+  74% {
+    transform: translate(-80px, -16px) scale(1.12);
+  }
+  80%,
+  85% {
+    transform: translate(-80px, 0) scale(0.95);
   }
 }
 .tr-curtain {
@@ -422,6 +551,12 @@ html.calm .cd-app .tr-call {
   justify-content: space-between;
   min-height: 46px;
   margin-top: 6px;
+}
+.tr-friend {
+  display: flex;
+  justify-content: center;
+  min-height: 36px;
+  margin-bottom: 6px;
 }
 .tr-gain h2 {
   font-size: 26px;

@@ -1,15 +1,8 @@
 /** Which button on the home screen pulses: always one sensible next step. */
-import {
-  ceilingFor,
-  isChampion,
-  type Profile,
-  skillToTrain,
-} from "../core/profile";
-import type { Terrain } from "../core/types";
+import { trainingDue, usefulUpgrade } from "../core/nextRace";
+import { isChampion, type Profile } from "../core/profile";
 import { shopReady, upgradesReady } from "./collect";
 
-/** Marked as seen when the player first opens training. */
-export const TRAIN_HINT = "train";
 /** Marked as seen at the first level up. */
 export const UPGRADE_HINT = "upgrade";
 
@@ -23,28 +16,29 @@ export function endingDue(p: Profile): boolean {
 
 export interface NextStep {
   go: "train" | "race" | "box" | "gadgets";
-  /** The skill to train, when a race named one. */
-  terrain?: Terrain;
 }
 
+/** A level up helps in the next race, and was not pointed at since the last. */
+export function upgradeDue(p: Profile): boolean {
+  return p.racesRun > p.gadgetsAt && usefulUpgrade(p) !== null;
+}
+
+/** The player went to look: home is quiet about gadgets until the next race. */
+export const markGadgetsSeen = (p: Profile): Profile =>
+  p.gadgetsAt === p.racesRun ? p : { ...p, gadgetsAt: p.racesRun };
+
 /**
- * Boxes first, then the first level up ever. After a lost race a few training
- * runs on the skill that lost it, and otherwise the next race.
+ * Boxes first, then the first level up ever, later any that helps in the next
+ * race, once between two races. Then training until the critter is
+ * ready for the next race, and then that race.
  */
 export function homeHint(p: Profile): NextStep {
   const seen = (hint: string) => p.seenHints.includes(hint);
   if (p.boxes > 0) return { go: "box" };
   if (upgradesReady(p).length > 0 && !seen(UPGRADE_HINT))
     return { go: "gadgets" };
-  if (p.racesRun === 0) return { go: seen(TRAIN_HINT) ? "race" : "train" };
-  if (p.practice) {
-    const terrain = skillToTrain(p, p.practice.terrain);
-    const active = p.critters.find((c) => c.speciesId === p.activeCritter);
-    // With every skill full, only racing is left.
-    if ((active?.stats[terrain] ?? 0) < ceilingFor(p))
-      return { go: "train", terrain };
-  }
-  return { go: "race" };
+  if (seen(UPGRADE_HINT) && upgradeDue(p)) return { go: "gadgets" };
+  return { go: trainingDue(p) ? "train" : "race" };
 }
 
 export type HomeTile = "train" | "gadgets" | "shop" | "box";

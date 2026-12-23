@@ -72,8 +72,11 @@ describe("save", () => {
           stats: { run: 500, swim: -3, climb: "a" },
           hat: "crown",
           colour: "sunny",
+          friendship: -4,
+          hidden: ["plate", "cape"],
         },
       ],
+      records: { "daisy-loop": 31.26, "lily-lake": "fast", "old-track": 30 },
       activeCritter: "dragon",
       gadgets: { "leaf-kite": 99, "laser-cannon": 2, "comet-carrot": 0 },
       lastGadget: "laser-cannon",
@@ -93,8 +96,11 @@ describe("save", () => {
       lastGadget: null,
       cosmetics: ["sunny"],
       trophies: ["meadow"],
-      practice: { terrain: "swim", runs: 2 },
+      // An older save has the runs beside a skill; the new count starts at 0.
+      practice: 2,
+      warmUps: 0,
       seenHints: ["train"],
+      records: { "daisy-loop": 31.3 },
     });
     expect(p?.critters.map((c) => c.speciesId).sort()).toEqual(
       [
@@ -112,6 +118,8 @@ describe("save", () => {
       stats: { run: 100, swim: 0, climb: 6, fly: 5 },
       hat: null,
       colour: "sunny",
+      friendship: 0,
+      hidden: ["plate"],
     });
     expect(p?.gadgets["leaf-kite"]).toBe(4);
     expect(p?.gadgets["comet-carrot"]).toBe(1);

@@ -114,6 +114,9 @@ counts as the ceiling in that cup.
   rivals of a race carry the same gadget, the next one takes another of its tier
   that works on at least a third of the track, if there is one.
 
+  This is the least they have: before a race the fastest ones are brought up to a
+  strong player's critter (note 10, T2).
+
   | Cup | Race 1 share | Final share | Rival gadgets (tier and level) |
   | --- | --- | --- | --- |
   | 1 | 0.26 | 0.70 | sprout 1 |
@@ -151,12 +154,15 @@ level 2 (level 1 in cup 1); the new critter has the best sprout gadget at level
 
 | Cup | New, race 1 top 3 | 75% final wins | 100% final wins | Entry top 3 |
 | --- | --- | --- | --- | --- |
-| 1 | 55% | 54% | 100% | - |
-| 2 | - | 53% | 100% | 82% |
-| 3 | - | 55% | 100% | 100% |
-| 4 | - | 53% | 100% | 100% |
-| 5 | - | 56% | 100% | 100% |
-| 6 | - | 49% | 100% | 100% |
+| 1 | 54% | 58% | 79% | - |
+| 2 | - | 60% | 79% | 96% |
+| 3 | - | 57% | 79% | 98% |
+| 4 | - | 60% | 77% | 97% |
+| 5 | - | 58% | 76% | 98% |
+| 6 | - | 59% | 77% | 98% |
+
+The 75% column is with two cheer dashes, the others without any. A critter at 100% won
+every final until the challenger came (note 10, T2); with two dashes it wins 87 to 90%.
 
 A second check, `npm run playthrough`, has simulated casual and good players go
 from a new profile through all six cups. Aims: cup 1 in about 12 to 20 training
@@ -165,7 +171,7 @@ retries of one race, and no big pile of unspent coins before cup 5.
 
 ## Rewards and economy
 
-- Training (#26): 1, 2, 3 stars give +2, +3, +4, and +4, +5, +6 once the last
+- Training (#26): 1, 2, 3 stars give +2, +3, +5, and +3, +5, +7 once the last
   cup is open (its ceiling jumps by 20). At or above 75% of the ceiling the gain
   is halved, rounded up. Never above the ceiling. At the ceiling a run pays 5
   coins per star. The ceiling is that of the highest open cup.
@@ -239,7 +245,8 @@ interface Profile {
   boxes: number;             // unopened
   pity: { splash: number; sparkle: number };
   racesRun: number; trophies: string[];
-  practice: { terrain: Terrain; runs: number } | null; // after a lost race
+  warmUps: number; // training runs since the last race
+  practice: number; // of those, how many a lost race asks for
   seenHints: string[];
 }
 applyTraining(p, terrain, stars): { profile, gained: number, coins: number }
@@ -305,14 +312,16 @@ a darker bottom edge, thick friendly type, terrain colours as in the race.
    and the four skill bars; arrows to change critter; big Race button, then
    Train, Gadgets, Shop, Boxes (with a count). One button pulses, the next
    sensible step (`src/app/hints.ts`): boxes when there are any, the first level
-   up, two training runs after a lost race on the skill that lost it, else Race.
+   up, training until the critter is ready for the next race (note 10, S1), else Race.
    The Shop has a mark when a gadget can be paid for, and once for each thing for
    the meadow that comes in reach.
 3. **Train:** four big skill tiles with bar against the ceiling and the
-   weakest marked; tap to play; stars and gain at the end; Again or Done.
+   one that helps most in the next race flagged, and that race on top (note 10,
+   S1); tap to play; stars and gain at the end; Again or Done.
 4. **Cup map:** a winding path of five steps with ticks, the prize at the end,
    cup name and ceiling; arrows to earlier cups.
-5. **Race setup:** side-view strip of the track, special rule, rivals' faces,
+5. **Race setup:** side-view strip of the track, special rule, rivals' faces, a flame
+   at that of the challenger (note 10, T2),
    gadget cards with matched ones first and marked, big Go button.
 6. **Race,** then **results:** podium, places, why, coins, box, cup progress.
    Buttons: Next race or Retry, Train (names the skill to train), Home.

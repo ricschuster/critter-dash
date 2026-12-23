@@ -5,7 +5,7 @@ import { settle, settleFamily } from "../../src/core/modes";
 import { emptyModes, type ModesState } from "../../src/core/modes/state";
 import { newCritter, type Profile } from "../../src/core/profile";
 import { createProfile } from "../../src/core/save";
-import type { Terrain } from "../../src/core/types";
+import { goAndWin } from "./winning";
 
 const PHONE = { width: 390, height: 844 };
 const SMALL = { width: 360, height: 640 };
@@ -88,9 +88,13 @@ async function checkFit(page: Page) {
   }
 }
 
-/** Races from the setup; gives the places by lane and the skill that lost. */
+/** Races from the setup; gives the places by lane. */
 async function race(page: Page) {
   await button(page, "Go!").click();
+  return raceResults(page);
+}
+
+async function raceResults(page: Page) {
   await onScreen(page, "results");
   const places = await page.locator(".cd-places li").evaluateAll((rows) =>
     rows.map((li) => ({
@@ -99,11 +103,7 @@ async function race(page: Page) {
       place: Number(li.querySelector("b")?.textContent),
     })),
   );
-  const row = page.locator(".cd-why .why-row:has(.train)");
-  const lost = (await row.count())
-    ? ((await row.getAttribute("data-terrain")) as Terrain)
-    : undefined;
-  return { places, place: places.find((p) => p.lane === 3)?.place ?? 0, lost };
+  return { places, place: places.find((p) => p.lane === 3)?.place ?? 0 };
 }
 
 test("a new player goes straight to the cups", async ({ page }) => {
@@ -146,8 +146,8 @@ test("a wild race: new tracks, a streak, and on", async ({ page }) => {
   await button(page, "New track").click();
   await expect.poll(() => strip.innerHTML()).not.toBe(first);
 
-  const { place, lost } = await race(page);
-  const due = settle(before, { mode: "wild", seed: 1 }, place, lost);
+  const { place } = await race(page);
+  const due = settle(before, { mode: "wild", seed: 1 }, place);
   const [after] = await saved(page);
   expect(after?.modes).toEqual(due.profile.modes);
   expect([coinsOf(after as Profile), after?.boxes, after?.racesRun]).toEqual([
@@ -254,11 +254,14 @@ test("the sixth trail gold brings Hazel", async ({ page }) => {
   await page.getByRole("tab", { name: "Run" }).click();
   await button(page, /^Race 1:/).click();
   await checkFit(page);
+  // The rival to beat has a flame.
+  await expect(page.getByRole("img", { name: "The fastest" })).toHaveCount(1);
 
-  // All skills are far over this race's ceiling.
-  const { place, lost } = await race(page);
   const ref = { mode: "trail", terrain: "run", step: 0 } as const;
-  const due = settle(before, ref, place, lost);
+  await goAndWin(page, before, ref);
+  const { place } = await raceResults(page);
+  expect(place).toBe(1);
+  const due = settle(before, ref, place);
   expect(due.newSpecies).toBe("hedgehog");
   await button(page, "Rename").click();
   const friendName = page.getByLabel("Name", { exact: true });
@@ -382,7 +385,19 @@ test("a family race pays everyone in it", async ({ page }) => {
   await page.getByRole("button", { name: /Leaf Kite/ }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  const { places } = await race(page);
+  await button(page, "Go!").click();
+  // Nobody is "you": each has a button instead of a rank and a gap.
+  // Looked at in one go, as the race is over in a moment.
+  await page.waitForFunction(() => {
+    const all = (css: string) => [...document.querySelectorAll(css)];
+    const names = all(".fam-btn .fam-name").map((e) => e.textContent);
+    return (
+      names.sort().join() === "Ben,Mia" &&
+      all(".fam-btn .fam-place").length === 2 &&
+      all(".hud .place, .gap-chip, .cheer-meter").length === 0
+    );
+  });
+  const { places } = await raceResults(page);
   const placeOf = (name: string) =>
     places.find((p) => p.name === name)?.place ?? 0;
   const due = settleFamily(
@@ -408,4 +423,122 @@ test("a family race pays everyone in it", async ({ page }) => {
   await expect(button(page, "Ada")).toHaveAttribute("aria-pressed", "false");
   await page.goBack();
   await onScreen(page, "races");
+});
+
+test.describe("with fingers", () => {
+  test.use({ hasTouch: true });
+
+  test("two players cheer at the same time, and both get a dash", async ({
+    page,
+  }) => {
+    await page.setViewportSize(SMALL);
+    // Slowly, as a test machine takes long for a tap and the meter drains.
+    const players = [mia(), ben(), createProfile("Ada", "beaver", "ada")];
+    await start(page, players, 0.5);
+    await button(page, "Race").click();
+    await button(page, "Family Race").click();
+    await button(page, "Go!").click();
+    await page.waitForFunction(() => window.__critterDash?.phase === "racing");
+    const of = (name: string) => button(page, `Cheer for ${name}`);
+    const middle = async (name: string, id: number) => {
+      const box = await of(name).boundingBox();
+      if (!box) throw new Error(`No button for ${name}`);
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(48);
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2, id };
+    };
+    const [one, two] = [await middle("Mia", 1), await middle("Ben", 2)];
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (
+      type: "touchStart" | "touchEnd",
+      touchPoints: { x: number; y: number; id: number }[],
+    ) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+    const tapBoth = async (n: number) => {
+      for (let i = 0; i < n; i++) {
+        await touch("touchStart", [one, two]);
+        await touch("touchEnd", []);
+      }
+    };
+
+    // A parent gets out while a child taps; the question stops all buttons.
+    const box = await button(page, "Leave the race").boundingBox();
+    if (!box) throw new Error("No way out");
+    const finger = { x: 180, y: 250, id: 1 };
+    const parent = { x: box.x + 26, y: box.y + 26, id: 2 };
+    await touch("touchStart", [finger]);
+    await touch("touchStart", [finger, parent]);
+    await touch("touchEnd", []);
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await of("Mia").dispatchEvent("pointerdown");
+    await expect(page.locator(".fam-pop")).toHaveCount(0);
+    await button(page, "Keep racing").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    for (const name of ["Mia", "Ben", "Ada"])
+      await expect(of(name)).toHaveAttribute("data-left", "3");
+    await tapBoth(9);
+    await expect(of("Mia")).toHaveAttribute("data-left", "2");
+    await expect(of("Ben")).toHaveAttribute("data-left", "2");
+    await page.screenshot({ path: "review-out/family-cheer.png" });
+
+    // A tap elsewhere is for show, and nobody else has got anything.
+    const hearts = await page.evaluate(async () => {
+      const layer = document.querySelector(".cheer") as HTMLElement;
+      for (let i = 0; i < 12; i++)
+        layer.dispatchEvent(
+          new PointerEvent("pointerdown", { clientX: 180, clientY: 250 }),
+        );
+      await new Promise((done) => requestAnimationFrame(done));
+      return document.querySelectorAll(".cheer-pop").length;
+    });
+    expect(hearts).toBeGreaterThan(5);
+    await expect(of("Ada")).toHaveAttribute("data-left", "3");
+  });
+});
+
+test("the visitor of the day has a present for the first race", async ({
+  page,
+}) => {
+  await start(page, [mia()]);
+  const visitor = button(page, /is visiting/);
+  await expect(visitor).toHaveClass(/waits/);
+  await visitor.click({ force: true });
+  await onScreen(page, "setup");
+  await expect(page.locator(".cd-guest-gift")).toBeVisible();
+  await checkFit(page);
+  const { place } = await race(page);
+  await expect(page.locator(".cd-gains-visit")).toContainText("A present!");
+  const [after] = await saved(page);
+  const day = after?.visitor.day ?? 0;
+  const paid = settle(mia(), { mode: "visit", day }, place);
+  expect(coinsOf(after as Profile)).toBe(paid.coins);
+  expect(after?.visitor.met).toHaveLength(1);
+
+  // Once more for fun: no second present.
+  await button(page, "Again!").click();
+  await onScreen(page, "setup");
+  await expect(page.locator(".cd-guest-gift")).toHaveCount(0);
+  await page.goBack();
+  await onScreen(page, "home");
+  await expect(visitor).not.toHaveClass(/waits/);
+  await button(page, /^Album/).click();
+  await page.getByRole("tab", { name: /^Guests/ }).click();
+  await expect(page.locator(".cd-guests .met")).toHaveCount(1);
+});
+
+test("a lost race leads to training, with a small Retry", async ({ page }) => {
+  const p = mia();
+  const weak = p.critters.map((c) => newCritter(c.speciesId, 1));
+  await start(page, [{ ...p, critters: weak }]);
+  await button(page, "Race").click();
+  await button(page, "Cups").click();
+  await button(page, /^Race 2:/).click();
+  const { place } = await race(page);
+  expect(place).toBeGreaterThan(3);
+  const train = button(page, /^Train: /);
+  await expect(train).toHaveClass(/big/);
+  await expect(train).toHaveClass(/hint/);
+  await expect(button(page, "Retry")).not.toHaveClass(/big/);
+  await checkFit(page);
+  await train.click({ force: true });
+  await onScreen(page, "train");
 });

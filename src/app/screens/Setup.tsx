@@ -10,6 +10,7 @@ import {
   swapTeam,
 } from "../../core/modes";
 import type { Profile } from "../../core/profile";
+import { bestTime } from "../../core/records";
 import { chooseGadget } from "../../core/rewards";
 import type { Team, Terrain } from "../../core/types";
 import {
@@ -29,6 +30,7 @@ import { GadgetList, StreakRow } from "../modeParts";
 import { RULES } from "../rules";
 import type { GameStore } from "../store";
 import { themeVars } from "../themeColours";
+import { VisitorCard } from "../visitorParts";
 import { FamilySetup } from "./FamilySetup";
 import type { ScreenProps } from "./index";
 import { TeamPicker } from "./TeamPicker";
@@ -49,11 +51,26 @@ export function Setup({ store, screen, profile }: ScreenProps<"setup">) {
 }
 
 /** The track from the side with its special rule. */
-export function TrackCard({ plan }: { plan: RacePlan }) {
+export function TrackCard({
+  plan,
+  best,
+}: {
+  plan: RacePlan;
+  /** Your best time here. */
+  best?: number | undefined;
+}) {
   const rule = plan.rule ? RULES[plan.rule] : null;
   return (
     <Card class="cd-track">
-      <TrackStrip track={plan.track} />
+      <div class="cd-track-pic">
+        <TrackStrip track={plan.track} />
+        {best !== undefined && (
+          <span class="cd-best-time">
+            <Icon name="clock" size={16} />
+            Best {best.toFixed(1)}
+          </span>
+        )}
+      </div>
       {rule && (
         <div class={`cd-rule ${rule.good ? "good" : "bad"}`}>
           {rule.terrain ? (
@@ -113,7 +130,7 @@ function OwnSetup({
       />
       <div class="cd-setup-body">
         <div class="cd-setup-race">
-          <TrackCard plan={plan} />
+          <TrackCard plan={plan} best={bestTime(profile, track.id)} />
           {race.mode === "wild" && (
             <Card class="cd-streak-card">
               <StreakRow
@@ -122,16 +139,25 @@ function OwnSetup({
               />
             </Card>
           )}
+          {race.mode === "visit" && (
+            <VisitorCard profile={profile} day={race.day} />
+          )}
           {team && <TeamCard team={team} onPick={setLeg} />}
           <div class="cd-rivals">
             {rivals.map(({ critter }) => (
-              <figure key={critter.id}>
+              <figure key={critter.id} class={critter.hat ? "guest" : ""}>
                 <span>
                   <CritterFace
                     speciesId={critter.speciesId}
                     colour={critter.colour}
+                    hat={critter.hat}
                   />
                 </span>
+                {critter.id === plan.challenger && (
+                  <i class="cd-challenger" role="img" aria-label="The fastest">
+                    <Icon name="flame" size={26} />
+                  </i>
+                )}
                 <figcaption>{critter.name}</figcaption>
               </figure>
             ))}

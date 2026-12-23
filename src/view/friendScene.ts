@@ -22,7 +22,7 @@ import {
   createCritterModel,
   releaseCritterArt,
 } from "./critterModels";
-import { createEffects, type Effects } from "./effects";
+import { createEffects, type Effects, friendTrail, twinkle } from "./effects";
 import { createEnvironment, setupRenderer } from "./environment";
 import { releaseJokeShapes } from "./gadgets/jokeShapes";
 import { buildIsland, type Framing, type PropSpot } from "./homeScene";
@@ -202,10 +202,12 @@ export function createFriendScene(
   let quirk: QuirkPlayer;
   let tricks: (() => void)[] = [];
   let trick = 0;
+  let trail: ReturnType<typeof friendTrail> = null;
   const build = (c: Critter) => {
     quirk?.stop();
     model?.root.removeFromParent();
     model = createCritterModel(c);
+    trail = friendTrail(c);
     model.root.rotation.y = Math.PI - 0.3;
     quirk = createQuirkPlayer(model, near);
     const own = [...(findSpecies(c.speciesId)?.quirks ?? [])];
@@ -364,6 +366,7 @@ export function createFriendScene(
     } else arrive(dt);
     quirk.update(dt);
     model.update(dt, "run", 0, 0);
+    if (trail) twinkle(effects, trail, dt);
     effects.update(dt);
     env.update(dt, focus);
     if (step === "land" || step === "done") {

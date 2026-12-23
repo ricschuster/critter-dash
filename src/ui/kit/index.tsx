@@ -6,6 +6,12 @@ import type { Terrain } from "../../core/types";
 import { TerrainIcon } from "../icons";
 import { Coin, Icon, type IconName, Star } from "./icons";
 
+export {
+  FriendName,
+  HeartLevel,
+  HeartRow,
+  LevelNote,
+} from "./friendship";
 export { Coin, Icon, type IconName, Star } from "./icons";
 export { Modal } from "./Modal";
 export { CritterFace, GadgetPic, HatPic, ItemPic } from "./portraits";
@@ -33,6 +39,8 @@ export interface ButtonProps {
   class?: string;
   /** What a tap sounds like, where it is not the usual one (clicks.ts). */
   sound?: EffectId | "none" | undefined;
+  /** Works while other fingers are on the screen, too. */
+  anyFinger?: boolean;
   onClick: () => void;
   children?: ComponentChildren;
 }
@@ -50,6 +58,10 @@ export function Button(p: ButtonProps) {
       }
       disabled={p.disabled}
       onClick={p.onClick}
+      onPointerUp={(e) => {
+        // A finger that is not the first on the screen makes no click.
+        if (p.anyFinger && !e.isPrimary && !p.disabled) p.onClick();
+      }}
     >
       {p.icon && <Icon name={p.icon} size={iconSize} />}
       {p.children !== undefined && (
@@ -83,6 +95,9 @@ export function CoinPill({ coins }: { coins: number }) {
   );
 }
 
+/** More letters than this and a title may need smaller ones. */
+export const LONG_TITLE = 16;
+
 export function TopBar(p: {
   title?: string;
   /** Left out while the player has no coins to show. */
@@ -98,7 +113,9 @@ export function TopBar(p: {
       ) : (
         p.left
       )}
-      <h1>{p.title}</h1>
+      <h1 class={(p.title?.length ?? 0) > LONG_TITLE ? "long" : ""}>
+        {p.title}
+      </h1>
       {p.coins !== undefined && <CoinPill coins={p.coins} />}
     </header>
   );

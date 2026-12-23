@@ -27,6 +27,7 @@ function modeScreen(ref: RaceRef): Screen {
       return { id: "relays" };
     // Their setup is their only screen.
     case "wild":
+    case "visit":
     case "family":
       return { id: "setup", ref };
   }
@@ -50,6 +51,8 @@ export function parentOf(
     case "relays":
       return { id: "races" };
     case "setup": {
+      // The visitor stands at home, not in the hub.
+      if (screen.ref.mode === "visit") return { id: "home" };
       const to = modeScreen(screen.ref);
       return to.id === "setup" ? { id: "races" } : to;
     }

@@ -8,12 +8,19 @@ import { COSMETIC_IDS } from "../src/core/cosmetics";
 import { STARTER_SPECIES, TERRAINS } from "../src/core/critters";
 import { CUPS, cupRaceInput, PLAYER_LANE } from "../src/core/cups";
 import { findGadget } from "../src/core/gadgets";
-import { nearShare } from "../src/core/harness";
+import {
+  nearShare,
+  type RaceShape,
+  raceShape,
+  steadyCheers,
+  winShape,
+} from "../src/core/harness";
 import {
   GOLD,
   planRace,
   type RaceRef,
   raceInput,
+  raceTeam,
   refOpen,
   settle,
   starCount,
@@ -27,6 +34,8 @@ import {
   buyCosmetic,
   buyGadget,
   ceilingFor,
+  levelCoins,
+  levelOf,
   newProfile,
   openBox,
   type Profile,
@@ -41,7 +50,7 @@ import { sectionType } from "../src/core/sections";
 import { racerFor, simulateRace } from "../src/core/simulation";
 import { countRace } from "../src/core/tally";
 import type { Stars } from "../src/core/training/stars";
-import type { Terrain, Track } from "../src/core/types";
+import type { RaceInput, Terrain, Track } from "../src/core/types";
 
 const SEEDS = Number(process.env.PLAY_SEEDS ?? 50);
 /** Training runs before each race attempt. */
@@ -59,6 +68,8 @@ interface Sim {
   swaps: boolean;
   /** Also races the other modes. */
   mixes?: boolean;
+  /** Cup races a day, with one race with the visitor each day. */
+  perDay?: number;
 }
 
 /** A wild race before every this many cup races. */
@@ -77,6 +88,9 @@ const PLAYERS: Record<string, Sim> = {
   "good, swapping": { odds: GOOD, swaps: true },
   "casual, mixing": { odds: CASUAL, swaps: false, mixes: true },
   "good, mixing": { odds: GOOD, swaps: false, mixes: true },
+  "casual, visited, 3 a day": { odds: CASUAL, swaps: false, perDay: 3 },
+  "good, visited, 3 a day": { odds: GOOD, swaps: false, perDay: 3 },
+  "good, visited, 15 a day": { odds: GOOD, swaps: false, perDay: 15 },
 };
 
 interface CupTally {
@@ -176,10 +190,36 @@ function medalOf(p: Profile, ref: RaceRef): number {
   return ref.mode === "relay" ? (p.modes.relays[ref.step] ?? 0) : 0;
 }
 
+/** The shape of every race, by kind: without cheering and with two dashes. */
+const shapes = new Map<string, { none: RaceShape[]; two: RaceShape[] }>();
+
+function noteShape(kind: string, input: RaceInput) {
+  const both = shapes.get(kind) ?? { none: [], two: [] };
+  shapes.set(kind, both);
+  both.none.push(raceShape(simulateRace(input)));
+  const cheers = steadyCheers(2);
+  const entries = input.entries.map((e) =>
+    e.lane === PLAYER_LANE ? { ...e, cheers } : e,
+  );
+  both.two.push(raceShape(simulateRace({ ...input, entries })));
+}
+
+/** Every trail race and relay once more, by someone who has won all cups. */
+function sideAfterEnding(p: Profile, rng: Rng) {
+  for (const ref of SIDE_REFS) {
+    const team = ref.mode === "relay" ? raceTeam(p, 100) : undefined;
+    const { track } = planRace(p, ref);
+    const gadget = bestOwnedGadget(p, track, undefined, team);
+    const input = raceInput(p, ref, gadget, Math.floor(rng.next() * 2 ** 31));
+    noteShape(`${ref.mode}, after`, input);
+  }
+}
+
 function sideRace(p: Profile, ref: RaceRef, rng: Rng) {
   const { track, rule } = planRace(p, ref);
   const gadget = bestOwnedGadget(p, track, rule);
   const input = raceInput(p, ref, gadget, Math.floor(rng.next() * 2 ** 31));
+  noteShape(ref.mode, input);
   const result = simulateRace(input);
   const out = settle(p, ref, racerFor(result, PLAYER_LANE).place);
   return { ...out, profile: countRace(out.profile, result, PLAYER_LANE) };
@@ -193,7 +233,7 @@ interface FirstTry {
   near: number;
 }
 
-function play(seed: number, { odds, swaps, mixes }: Sim) {
+function play(seed: number, { odds, swaps, mixes, perDay }: Sim) {
   const firsts: FirstTry[] = [];
   const tried = new Map<RaceRef, number>();
   const rng = createRng(hashSeed(seed, 0, "playthrough"));
@@ -244,17 +284,27 @@ function play(seed: number, { odds, swaps, mixes }: Sim) {
         tally.side++;
       }
     }
+    if (perDay) {
+      const day = 20_000 + 100 * seed + Math.floor(total / perDay);
+      const visit: RaceRef = { mode: "visit", day };
+      if (p.visitor.day !== day && refOpen(p, visit)) {
+        const out = sideRace(p, visit, rng);
+        p = out.profile;
+        tally.earned += out.coins;
+        tally.side++;
+      }
+    }
     p = spend(p, cupRace.track);
     const gadget = bestOwnedGadget(p, cupRace.track, cupRace.rule);
-    const result = simulateRace(
-      cupRaceInput(
-        cupIndex,
-        raceIndex,
-        toRaceCritter(p, activeOwned(p)),
-        gadget,
-        Math.floor(rng.next() * 2 ** 31),
-      ),
+    const input = cupRaceInput(
+      cupIndex,
+      raceIndex,
+      toRaceCritter(p, activeOwned(p)),
+      gadget,
+      Math.floor(rng.next() * 2 ** 31),
     );
+    noteShape("cup", input);
+    const result = simulateRace(input);
     const { place } = racerFor(result, PLAYER_LANE);
     if (tries === 0)
       firsts.push({
@@ -295,16 +345,26 @@ function play(seed: number, { odds, swaps, mixes }: Sim) {
       tally.stickers = p.album.earned.length;
     }
   }
+  if (won === CUPS.length)
+    sideAfterEnding(p, createRng(hashSeed(seed, 1, "after")));
   return {
     cups,
     won,
     firsts,
+    friends: friendsOf(p),
     stars:
       won === CUPS.length && seed <= STAR_SEEDS
         ? playStars(p, rng, odds)
         : null,
   };
 }
+
+/** The best friend's level, and what all levels have paid. */
+const friendsOf = (p: Profile) => ({
+  best: Math.max(...p.critters.map(levelOf)),
+  coins: sumOf(p.critters.map((c) => levelCoins(1, levelOf(c)))),
+});
+const sumOf = (list: readonly number[]) => list.reduce((a, b) => a + b, 0);
 
 /** The Star Cups after the ending: races and stickers at each star. */
 function playStars(
@@ -313,7 +373,12 @@ function playStars(
   odds: readonly [number, number, number],
 ) {
   let p = start;
-  const at: { races: number; runs: number; stickers: number }[] = [];
+  const at: {
+    races: number;
+    runs: number;
+    stickers: number;
+    best: number;
+  }[] = [];
   let races = 0;
   let runs = 0;
   while (at.length < CUPS.length && races < RACE_LIMIT) {
@@ -331,7 +396,12 @@ function playStars(
       p = openBox(p, Math.floor(rng.next() * 2 ** 31)).profile;
     p = awardAlbum(p);
     if (starCount(p) > cup)
-      at.push({ races, runs, stickers: p.album.earned.length });
+      at.push({
+        races,
+        runs,
+        stickers: p.album.earned.length,
+        best: friendsOf(p).best,
+      });
   }
   return { at, coins: p.coins };
 }
@@ -410,16 +480,28 @@ for (const [name, sim] of Object.entries(PLAYERS)) {
       )}`,
     );
   });
+  const mean = (f: (r: (typeof runs)[number]) => number) =>
+    sumOf(runs.map(f)) / runs.length;
+  console.log(
+    `  At the ending: best friendship level ${mean((r) => r.friends.best).toFixed(1)}, levels paid ${mean((r) => r.friends.coins).toFixed(0)} coins, ${mean((r) => (100 * r.friends.coins) / sumOf(r.cups.map((c) => c.earned + c.stickerCoins))).toFixed(1)}% on top of the rest`,
+  );
   const ends = runs.flatMap((r) => r.stars ?? []);
   const line = CUPS.map((_, i) => {
     const done = ends.flatMap((e) => e.at[i] ?? []);
     const mean = (f: (x: (typeof done)[number]) => number) =>
       done.reduce((sum, x) => sum + f(x), 0) / Math.max(done.length, 1);
-    return `${mean((x) => x.races).toFixed(0)}/${mean((x) => x.runs).toFixed(0)}/${mean((x) => x.stickers).toFixed(0)}`;
+    return [
+      mean((x) => x.races),
+      mean((x) => x.runs),
+      mean((x) => x.stickers),
+      mean((x) => x.best),
+    ]
+      .map((x) => x.toFixed(0))
+      .join("/");
   }).join("  ");
   const all = ends.filter((e) => e.at.length === CUPS.length).length;
   console.log(
-    `  After the ending, races/runs/stickers at each star: ${line}  (${all} of ${ends.length} got all six)`,
+    `  After the ending, races/runs/stickers/best friendship at each star: ${line}  (${all} of ${ends.length} got all six)`,
   );
 }
 console.log(
@@ -435,4 +517,22 @@ CUPS.forEach((cup, c) => {
   });
   console.log(`  ${cup.name.padEnd(14)} ${cells.join("   ")}`);
 });
+console.log(
+  "\nWins, how many of them without a rival within 1 s for over half the race, how many by more than 2 s,\nand their median lead (aims: cups at most 10% and 15%; trails and relays after the ending 60 to 85% won)",
+);
+console.log(
+  "  mode            races   no cheering                  two dashes",
+);
+for (const [kind, { none, two }] of [...shapes].sort(([a], [b]) =>
+  a.localeCompare(b),
+)) {
+  const cells = [none, two].map((list) => {
+    const w = winShape(list);
+    const pct = (x: number) => `${(100 * x).toFixed(0).padStart(3)}%`;
+    return `${pct(w.wins)} ${pct(w.lonely)} ${pct(w.clear)} ${w.lead.toFixed(1).padStart(4)} s`;
+  });
+  console.log(
+    `  ${kind.padEnd(14)}${String(none.length).padStart(7)}   ${cells.join("      ")}`,
+  );
+}
 console.log(`(${((Date.now() - start) / 1000).toFixed(1)} s)`);

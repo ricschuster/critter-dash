@@ -46,12 +46,13 @@ export const ALBUM_HATS: readonly Hat[] = [
 /** How much of a dye covers the species colour; the rest keeps them apart. */
 const DYE = 0.75;
 
-function mix(base: string, dye: string): string {
+/** A fur colour with some of another over it. */
+export function mix(base: string, dye: string, share = DYE): string {
   const channel = (hex: string, i: number) =>
     Number.parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16);
   return `#${[0, 1, 2]
     .map((i) =>
-      Math.round(channel(base, i) * (1 - DYE) + channel(dye, i) * DYE)
+      Math.round(channel(base, i) * (1 - share) + channel(dye, i) * share)
         .toString(16)
         .padStart(2, "0"),
     )

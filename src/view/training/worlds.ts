@@ -16,10 +16,10 @@ export type Shade = readonly [number, number];
 
 export type RollerKind =
   | "pinecone"
-  | "straw"
+  | "barrel"
   | "beachball"
   | "coconut"
-  | "pumpkin"
+  | "squash"
   | "tumbleweed"
   | "snowball"
   | "moon";
@@ -46,7 +46,7 @@ export interface WorldLook {
   /** Treetops far below a flyer, three kinds, and the ground between them. */
   canopy: readonly [Shade, Shade, Shade];
   floor: Shade;
-  /** The tall treetops and the grumpy clouds in a flyer's way. */
+  /** Treetops in a flyer's way and mushrooms on a trunk; grumpy clouds. */
   tower: Shade;
   storm: Shade;
   /** Tall trees beside a trail, and what stands between and before them. */
@@ -57,12 +57,17 @@ export interface WorldLook {
   roller: RollerKind;
   climbRoller: RollerKind;
   /** Little things on a log. */
-  topper: "mushrooms" | "starfish" | "cactus" | "snow" | "glow" | "acorns";
+  topper: "mushrooms" | "starfish" | "cactus" | "snow" | "glow" | "plums";
 }
 
 type Colours = Omit<WorldLook, "theme">;
 
-const RED_TOWER: Shade = [0xc22a1c, 0xff8a3c];
+/**
+ * Things in the way are plum, dark or stony, never yellow like an acorn or
+ * orange like a fox, and all have the same red line round them (`markDanger`).
+ */
+const PLUM: Shade = [0x5a1c70, 0xb458d8];
+const ROSE: Shade = [0xa8104c, 0xff5a92];
 const GREY_STORM: Shade = [0x3f3c6e, 0x7d78b8];
 const BLUE_PAD: Shade = [0x1257b0, 0x2a86f0];
 
@@ -84,12 +89,12 @@ const WORLDS: Record<ThemeId, Colours> = {
       [0x14694a, 0x58c088],
     ],
     floor: [0x2f8a3c, 0x4fae3e],
-    tower: RED_TOWER,
+    tower: PLUM,
     storm: GREY_STORM,
     trees: ["tree", "birch", "tree"],
     mid: ["bush", "rock", "mushroom"],
     small: ["flowers", "tuft", "flowers"],
-    roller: "straw",
+    roller: "barrel",
     climbRoller: "pinecone",
     topper: "mushrooms",
   },
@@ -110,7 +115,7 @@ const WORLDS: Record<ThemeId, Colours> = {
       [0x0f7a5e, 0x48c08c],
     ],
     floor: [0xe8c074, 0xffe4a3],
-    tower: RED_TOWER,
+    tower: PLUM,
     storm: GREY_STORM,
     trees: ["palm", "palm", "palm"],
     mid: ["umbrella", "sandcastle", "rock"],
@@ -126,9 +131,9 @@ const WORLDS: Record<ThemeId, Colours> = {
     wood: [0x5a3020, 0x8c5030],
     cut: 0xffd08a,
     shrub: [0x8a1f2c, 0xdc4030],
-    bloom: [0xffb52e, 0xffe58a],
+    bloom: [0xffd0dc, 0xffffff],
     rock: [0x5f5f86, 0xbfbbd2],
-    cap: [0xe8662e, 0xffc04a],
+    cap: [0xa8242c, 0xe85a48],
     pad: BLUE_PAD,
     canopy: [
       [0xb83420, 0xf6782e],
@@ -136,14 +141,14 @@ const WORLDS: Record<ThemeId, Colours> = {
       [0x8a5a24, 0xd0a03a],
     ],
     floor: [0xb08428, 0xd8a83a],
-    tower: [0x0b5f66, 0x3fc4b0],
+    tower: PLUM,
     storm: GREY_STORM,
     trees: ["maple", "mapleGold", "maple"],
     mid: ["pumpkin", "leafpile", "rock"],
     small: ["mushroom", "tuft", "leafpile"],
-    roller: "pumpkin",
+    roller: "squash",
     climbRoller: "pinecone",
-    topper: "acorns",
+    topper: "plums",
   },
   canyon: {
     leaf: [0x2a8f5a, 0x86d86a],
@@ -153,7 +158,7 @@ const WORLDS: Record<ThemeId, Colours> = {
     cut: 0xffd9a0,
     shrub: [0x14744a, 0x46b866],
     bloom: [0xff4f8b, 0xffa3c4],
-    rock: [0x96391f, 0xf08a4b],
+    rock: [0x4c3a68, 0xa898c8],
     cap: [0xf08a4b, 0xffc27a],
     pad: BLUE_PAD,
     canopy: [
@@ -162,7 +167,7 @@ const WORLDS: Record<ThemeId, Colours> = {
       [0x96391f, 0xe8763e],
     ],
     floor: [0xc8562e, 0xee8a4c],
-    tower: [0x4a2a8a, 0xb884f0],
+    tower: PLUM,
     storm: [0x2f3f7a, 0x7f9ae0],
     trees: ["cactus", "mesa", "cactus"],
     mid: ["barrel", "rock", "cactus"],
@@ -188,7 +193,7 @@ const WORLDS: Record<ThemeId, Colours> = {
       [0x14694a, 0xdcf0ff],
     ],
     floor: [0xc4dcf2, 0xf4faff],
-    tower: RED_TOWER,
+    tower: PLUM,
     storm: GREY_STORM,
     trees: ["pine", "pine", "pine"],
     mid: ["snowman", "mound", "crystal"],
@@ -214,7 +219,7 @@ const WORLDS: Record<ThemeId, Colours> = {
       [0x1f5f90, 0x5fe0c8],
     ],
     floor: [0x27608c, 0x3f9ea8],
-    tower: RED_TOWER,
+    tower: ROSE,
     storm: [0xa79af0, 0xffffff],
     trees: ["nightTree", "glowshroom", "nightTree"],
     mid: ["glowshroom", "lantern", "crystal"],
@@ -269,8 +274,8 @@ export function paintRoller(p: Paint, kind: RollerKind): void {
   const { ball, bead, dot, post } = SHAPES;
   switch (kind) {
     case "pinecone": {
-      const dark = 0x5a2a18;
-      p.add(ball, [0, 0, 0], [0.84, 0.56, 0.56], dark, 0x8a4626);
+      const dark = 0x3a1c3c;
+      p.add(ball, [0, 0, 0], [0.84, 0.56, 0.56], dark, 0x5c2c50);
       const rows = 6;
       for (let r = 0; r < rows; r++) {
         const x = -0.68 + (r * 1.36) / (rows - 1);
@@ -279,8 +284,8 @@ export function paintRoller(p: Paint, kind: RollerKind): void {
           const a = ((i + (r % 2) / 2) / 7) * Math.PI * 2;
           const at = (k: number) =>
             [x, Math.cos(a) * around * k, Math.sin(a) * around * k] as const;
-          p.add(dot, at(1), [0.2, 0.2, 0.2], mix(dark, 0xb86a38, 0.7));
-          p.add(dot, at(1.22), [0.09, 0.09, 0.09], 0xe8b478);
+          p.add(dot, at(1), [0.2, 0.2, 0.2], mix(dark, 0x8a5078, 0.7));
+          p.add(dot, at(1.22), [0.09, 0.09, 0.09], 0xf0dce8);
         }
       }
       for (const [y, z] of [
@@ -291,38 +296,22 @@ export function paintRoller(p: Paint, kind: RollerKind): void {
         p.add(bead, [0.92, y, z], [0.24, 0.13, 0.13], 0x3fa83f, 0x9ae24c);
       break;
     }
-    case "straw":
-      // A roll of hay: a thick wheel with darker rings on its ends.
-      p.add(
-        post,
-        [-0.7, 0, 0],
-        [0.7, 1.4, 0.7],
-        0xd9962a,
-        0xe8ae3c,
-        [0, 0, -1.5708],
-      );
-      p.add(ball, [0, 0, 0], [0.5, 0.7, 0.7], 0xe8ae3c, 0xffd96a);
-      for (const s of [-1, 1])
-        for (const [r, c] of [
-          [0.6, 0xfff0a8],
-          [0.4, 0xc87f1c],
-          [0.2, 0xfff0a8],
-        ] as const)
-          p.add(
-            ball,
-            [s * (0.72 - r * 0.02), 0, 0],
-            [0.08 - r * 0.05, r, r],
-            c,
-          );
-      for (let i = 0; i < 6; i++) {
-        const a = i * 1.047;
+    case "barrel":
+      // Plum staves between pale hoops.
+      p.add(ball, [0, 0, 0], [0.98, 0.72, 0.72], 0x5a2440, 0x9a4a68);
+      for (const [x, r] of [
+        [-0.42, 0.64],
+        [0, 0.71],
+        [0.42, 0.64],
+      ] as const)
         p.add(
-          SHAPES.box,
-          [0, Math.cos(a) * 0.68, Math.sin(a) * 0.68],
-          [1.2, 0.07, 0.07],
-          0xb8701c,
+          post,
+          [x - 0.06, 0, 0],
+          [r, 0.13, r],
+          0xd8cfe0,
+          0xffffff,
+          [0, 0, -1.5708],
         );
-      }
       break;
     case "beachball": {
       // Six stripes from side to side.
@@ -362,15 +351,15 @@ export function paintRoller(p: Paint, kind: RollerKind): void {
       ] as const)
         p.add(dot, [0.6, y, z], 0.13, 0x24120a);
       break;
-    case "pumpkin":
+    case "squash":
       for (let i = 0; i < 8; i++) {
         const a = i * 0.785;
         p.add(
           ball,
           [0, Math.cos(a) * 0.34, Math.sin(a) * 0.34],
           [0.58, 0.34, 0.34],
-          i % 2 ? 0xd8541a : 0xf07a22,
-          i % 2 ? 0xf07a22 : 0xffa238,
+          i % 2 ? 0x14503c : 0xd8e8b0,
+          i % 2 ? 0x2f8a5a : 0xf8ffe0,
         );
       }
       p.add(
@@ -383,14 +372,14 @@ export function paintRoller(p: Paint, kind: RollerKind): void {
       );
       break;
     case "tumbleweed": {
-      p.add(ball, [0, 0, 0], 0.44, 0x6b3a1c, 0x9a5a2c);
+      p.add(ball, [0, 0, 0], 0.44, 0x4a2430, 0x6e3a40);
       for (let i = 0; i < 9; i++)
         p.add(
           SHAPES.ring,
           [0, 0, 0],
           [0.6, 0.6, 0.24],
-          i % 2 ? 0xb8783a : 0x8a4f24,
-          i % 2 ? 0xf0c078 : 0xd89a50,
+          i % 2 ? 0x7a4048 : 0x5a2c38,
+          i % 2 ? 0xc89098 : 0xa06870,
           [i * 1.3, i * 0.7, i * 0.4],
         );
       break;
@@ -411,8 +400,8 @@ export function paintRoller(p: Paint, kind: RollerKind): void {
       ]);
       break;
     case "moon":
-      p.add(ball, [0, 0, 0], 0.7, 0xf0b428, 0xfff2a0);
-      spots(p, 0.62, 0.15, 14, 0xd8941c, 0xf4c448);
+      p.add(ball, [0, 0, 0], 0.7, 0x9aa4e0, 0xffffff);
+      spots(p, 0.62, 0.15, 14, 0x7078c0, 0xa8b0e8);
       break;
   }
 }
@@ -439,13 +428,13 @@ export function paintTopper(p: Paint, look: WorldLook, top: number): void {
     case "glow":
       caps([0xcfc4ff, 0xf0eaff], [0x1fc8b0, 0x9ffff0], 0xffffff);
       break;
-    case "acorns":
-      caps([0xffe8c0, 0xfff3dc], [0xe88a1c, 0xffd743], 0xfff6d8);
+    case "plums":
+      caps([0xffe8c0, 0xfff3dc], PLUM, 0xffffff);
       break;
     case "starfish":
       for (const [x, c] of [
         [-0.55, 0xff5f6e],
-        [0.65, 0xffd23f],
+        [0.65, 0xffffff],
       ] as const)
         for (let i = 0; i < 5; i++) {
           const a = i * 1.257 + 0.3;

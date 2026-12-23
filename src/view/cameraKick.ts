@@ -14,8 +14,13 @@ export interface Kick {
   y: number;
 }
 
-/** How hard: a dash kicks more than a gadget, a perfect one most. */
-export const KICK_POWER = { gadget: 1, dash: 1.4, perfect: 1.8 } as const;
+/** How hard: a dash kicks more than a gadget, the Final Dash most. */
+export const KICK_POWER = {
+  gadget: 1,
+  dash: 1.4,
+  perfect: 1.8,
+  final: 1.9,
+} as const;
 
 /** The kick `t` seconds after it fired. */
 export function kickAt(t: number, power = 1): Kick {

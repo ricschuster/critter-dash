@@ -35,13 +35,14 @@ export interface PhaseShot {
 }
 /**
  * The shot by path phase. Water sits lower and turns less, so the far
- * shore shows at the top of the frame across a long pool.
+ * shore shows at the top of the frame across a long pool. A wall is seen from
+ * nearly straight behind: so it stands up, and the lanes stay side by side.
  */
 export const PHASE_SHOTS: Record<Phase, PhaseShot> = {
   run: { distance: 16, pitch: BASE_PITCH, yaw: BASE_YAW },
   swim: { distance: 15, pitch: 38 * DEG, yaw: 22 * DEG },
-  climbUp: { distance: 14.5, pitch: BASE_PITCH, yaw: BASE_YAW },
-  lip: { distance: 14.5, pitch: BASE_PITCH, yaw: BASE_YAW },
+  climbUp: { distance: 15.5, pitch: 14 * DEG, yaw: 17 * DEG },
+  lip: { distance: 14.5, pitch: 40 * DEG, yaw: 28 * DEG },
   glide: { distance: 16, pitch: 52 * DEG, yaw: BASE_YAW },
 };
 /** Usual distance to your critter (metres). */
@@ -75,6 +76,9 @@ export const BLEND_PULL = 2.5;
 /** Easing time constants (seconds). */
 const ZOOM_TAU = 0.7;
 const YAW_TAU = 1.2;
+/** From the look down of one section to that of the next. */
+const TILT_TAU = 0.45;
+/** Quick, as something hides your critter; slow on the way back. */
 const PITCH_RISE_TAU = 0.15;
 const PITCH_FALL_TAU = 0.8;
 const HEIGHT_TAU = 0.25;
@@ -188,9 +192,10 @@ export const CAMERA_SIDE = 1;
 /** Shot wanted at path distance `dist` (before easing and crest clearing). */
 export function planShot(path: TrackPath, dist: number, side: 1 | -1): Shot {
   const here = path.pointAt(dist);
-  // Water a little ahead takes over early; otherwise the phase here.
+  // Water or a wall a little ahead takes over early; otherwise the phase here.
   const ahead = path.pointAt(Math.min(path.length, dist + 2)).phase;
-  const phase = ahead === "swim" ? ahead : here.phase;
+  const early = ahead === "swim" || ahead === "climbUp";
+  const phase = early ? ahead : here.phase;
   const base = PHASE_SHOTS[phase];
   const top = phase === "run" && here.y > 1 ? TOP_EXTRA : 0;
   const drift = Math.sin(here.sectionIndex * 2.4) * YAW_DRIFT;
@@ -242,12 +247,34 @@ export const COMPANY_OUT = 14;
 export const COMPANY_PULL = 0.8;
 /** Most the picture's middle moves toward the rival (metres). */
 const COMPANY_SLIDE = 5;
+/** While you lead: the chaser is in the picture up to this many seconds behind. */
+export const CHASE_IN = 1.5;
+export const CHASE_OUT = 1.7;
+const CHASE_PULL = 1.1;
+const CHASE_SLIDE = 10;
+/** Share of the way to the chaser: beyond the middle, so that you stay large. */
+const CHASE_SHARE = 0.7;
+/** On a narrow screen it also looks more along the track, or loses the chaser. */
+const CHASE_TURN = 0.6;
 const COMPANY_TAU = 0.55;
 /** On a wall the picture's middle is this much higher, so that its top shows. */
 const WALL_LIFT = 1.6;
 const WALL_TAU = 0.6;
 /** Where in the picture both have to be, from the middle to the edge. */
 const FRAME = { x: 0.8, top: 0.68, bottom: 0.6 };
+
+/**
+ * A family race: the most the camera backs off for the family, how far its
+ * middle moves to those behind (metres), and how slowly it does so (seconds).
+ */
+const FAMILY_PULL = 1.2;
+const FAMILY_SLIDE = 9;
+const FAMILY_TAU = 0.8;
+/** Those already in the picture may come this much nearer to its edge. */
+const KEEP = 1.15;
+/** In the last stretch only those count who are this near to the first (metres). */
+const LAST_METRES = 30;
+const FIGHTING = 9;
 
 /** A point in the picture of a pose: -1 to 1 both ways when it is in view. */
 export function inPicture(
@@ -276,8 +303,10 @@ export interface Company {
   pull: number;
   y: number;
   z: number;
+  /** Share of the turn off the track's line that is taken back. */
+  turn: number;
 }
-const ALONE: Company = { pull: 0, y: 0, z: 0 };
+const ALONE: Company = { pull: 0, y: 0, z: 0, turn: 0 };
 
 /**
  * The least change of the shot that has you and the rival both in the picture;
@@ -291,22 +320,32 @@ export function companyFor(
   shot: Shot,
   aspect: number,
   surfaceAt: (z: number) => number,
+  /** You lead and the rival chases: there is more room for it. */
+  chased = false,
 ): Company {
-  const toward = (d: number) =>
-    Math.min(COMPANY_SLIDE, Math.max(-COMPANY_SLIDE, d / 2));
+  const most = chased ? CHASE_PULL : COMPANY_PULL;
+  const turn = chased && aspect < NARROW_ASPECT ? CHASE_TURN : 0;
+  const slide = chased ? CHASE_SLIDE : COMPANY_SLIDE;
+  const share = chased ? CHASE_SHARE : 0.5;
+  const toward = (d: number) => Math.min(slide, Math.max(-slide, d * share));
   // Never down: a wall's edge would come between the camera and you.
   const y = Math.max(0, toward(rival.y - mine.y));
   const z = toward(rival.z - mine.z);
   let best = ALONE;
   for (let k = 0; k <= 10; k++) {
     const c = {
-      pull: (COMPANY_PULL * k) / 10,
+      pull: (most * k) / 10,
       y: (y * k) / 10,
       z: (z * k) / 10,
+      turn: (turn * k) / 10,
     };
     const pose = poseFor(
       { x: head.x, y: head.y + c.y, z: head.z + c.z },
-      { ...shot, distance: shot.distance * (1 + c.pull) },
+      {
+        ...shot,
+        distance: shot.distance * (1 + c.pull),
+        yaw: shot.yaw * (1 - c.turn),
+      },
     );
     if (k > 0 && !sightClear(pose, mine, surfaceAt, 0.5)) continue;
     const seen = (p: Vec) => {
@@ -322,6 +361,53 @@ export function companyFor(
   return best;
 }
 
+const inFrame = (at: { x: number; y: number }, room = 1): boolean =>
+  Math.abs(at.x) <= FRAME.x * room &&
+  at.y <= FRAME.top * room &&
+  at.y >= -FRAME.bottom * room;
+
+/**
+ * The same for a family: all of them with the least change, or else as many of
+ * the leading ones as fit. `family` is in race order; its first is always in.
+ * `were` is how many were in the picture until now, who stay a little longer.
+ */
+export function familyCompany(
+  head: Vec,
+  family: readonly Vec[],
+  shot: Shot,
+  aspect: number,
+  surfaceAt: (z: number) => number,
+  were = 0,
+): { company: Company; count: number } {
+  const first = family[0] as Vec;
+  // Alone it counts too: an outer lane is near the edge of a narrow picture.
+  for (let count = family.length; count > 0; count--) {
+    const shown = family.slice(0, count);
+    const room = count <= were ? KEEP : 1;
+    const back = Math.max(...shown.map((p) => p.z)) - first.z;
+    for (let k = 0; k <= 8; k++)
+      for (const share of [0, 0.25, 0.5]) {
+        const z = Math.min(FAMILY_SLIDE, back * share);
+        const pull = (FAMILY_PULL * k) / 8;
+        const pose = poseFor(
+          { x: head.x, y: head.y, z: head.z + z },
+          { ...shot, distance: shot.distance * (1 + pull) },
+        );
+        if (!shown.every((p) => inFrame(inPicture(pose, p, aspect), room)))
+          continue;
+        if ((k > 0 || z > 0) && !sightClear(pose, first, surfaceAt, 0.5))
+          continue;
+        return { company: { pull, y: 0, z, turn: 0 }, count };
+      }
+  }
+  return { company: ALONE, count: 1 };
+}
+
+/** The rival to show, and how many seconds are between you. */
+export interface Rival extends Focus {
+  seconds: number;
+}
+
 export interface RaceCamera extends CameraDirector {
   readonly camera: PerspectiveCamera;
   /** Current distance to the critter, for scaling the marker. */
@@ -334,9 +420,11 @@ export function createRaceCamera(
   path: TrackPath,
   getFocus: () => Focus,
   /** The nearest rival, whom the camera backs off for. */
-  getRival: () => Focus | null = () => null,
+  getRival: () => Rival | null = () => null,
   /** How far it is pushed in for a big moment, as a share of its distance. */
   getPush: () => number = () => 0,
+  /** A family race: all of the family in race order. The focus is on the first. */
+  getFamily: (() => readonly Focus[]) | null = null,
 ): RaceCamera {
   const camera = new PerspectiveCamera(RACE_VFOV, 1, 0.1, 500);
   const surfaceAt = surfaceTable(path.points);
@@ -344,9 +432,13 @@ export function createRaceCamera(
   let dist = RUN_DISTANCE;
   let yaw = BASE_YAW;
   let pitch = BASE_PITCH;
+  /** Look down of the section, before anything in the way. */
+  let tilt = BASE_PITCH;
   let y = 0;
   let company = ALONE;
   let near = false;
+  /** How many of the family are in the picture. */
+  let count = 0;
   let closer = 1;
   let lift = 0;
 
@@ -365,7 +457,14 @@ export function createRaceCamera(
       if (camera.aspect < NARROW_ASPECT) plan.distance *= NARROW_PULL;
       const wantCloser = time < CLOSER_FROM ? 1 : CLOSER;
       closer = first ? wantCloser : ease(closer, wantCloser, dt, CLOSER_TAU);
-      const wantPitch = planPitch(path, f.dist, f.x, plan, surfaceAt);
+      tilt = first ? plan.pitch : ease(tilt, plan.pitch, dt, TILT_TAU);
+      const wantPitch = planPitch(
+        path,
+        f.dist,
+        f.x,
+        { ...plan, pitch: tilt },
+        surfaceAt,
+      );
       if (first) {
         dist = plan.distance;
         yaw = plan.yaw;
@@ -392,9 +491,29 @@ export function createRaceCamera(
       };
       const rival = getRival();
       const away = rival ? Math.abs(rival.dist - f.dist) : 1e9;
-      near = away <= (near ? COMPANY_OUT : COMPANY_IN);
-      const want =
-        near && rival
+      const chased = rival !== null && rival.dist < f.dist;
+      near =
+        away <= (near ? COMPANY_OUT : COMPANY_IN) ||
+        (chased && rival.seconds <= (near ? CHASE_OUT : CHASE_IN));
+      const withFamily = (family: readonly Focus[]) => {
+        const left = path.length - f.dist;
+        const shown = family.filter(
+          (p) => left > LAST_METRES || f.dist - p.dist < FIGHTING,
+        );
+        const next = familyCompany(
+          head,
+          shown.map((p) => ({ x: p.x, y: p.y + CRITTER_MID, z: p.z })),
+          { distance: dist * closer, yaw, pitch },
+          camera.aspect,
+          surfaceAt,
+          count,
+        );
+        count = next.count;
+        return next.company;
+      };
+      const want = getFamily
+        ? withFamily(getFamily())
+        : near && rival
           ? companyFor(
               head,
               { x: f.x, y: f.y + CRITTER_MID, z: f.z },
@@ -402,17 +521,24 @@ export function createRaceCamera(
               { distance: dist * closer, yaw, pitch },
               camera.aspect,
               surfaceAt,
+              chased,
             )
           : ALONE;
+      const tau = getFamily ? FAMILY_TAU : COMPANY_TAU;
       const toward = (key: keyof Company) =>
-        first ? want[key] : ease(company[key], want[key], dt, COMPANY_TAU);
-      company = { pull: toward("pull"), y: toward("y"), z: toward("z") };
+        first ? want[key] : ease(company[key], want[key], dt, tau);
+      company = {
+        pull: toward("pull"),
+        y: toward("y"),
+        z: toward("z"),
+        turn: toward("turn"),
+      };
       first = false;
       const distance = dist * closer * (1 + company.pull) * (1 - getPush());
       director.distance = distance;
       const pose = poseFor(
         { x: head.x, y: head.y + company.y, z: head.z + company.z },
-        { distance, yaw, pitch },
+        { distance, yaw: yaw * (1 - company.turn), pitch },
       );
       // Never within GROUND_CLEARANCE of the ground under the camera.
       const floor = surfaceAt(pose.z) + GROUND_CLEARANCE;

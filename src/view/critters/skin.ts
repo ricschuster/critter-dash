@@ -20,6 +20,7 @@ import {
   Uint8BufferAttribute,
   Vector3,
 } from "three";
+import { PATTERN_SHADER, type Pattern } from "./pattern";
 
 /** Roughness and strength of the soft bright edge, per kind of surface. */
 const FINISH = {
@@ -39,16 +40,36 @@ export interface SkinPiece {
   matrix?: Matrix4;
   /** Left out of the shadow. */
   noShadow?: boolean;
+  /** How much of it a fur pattern covers: all, or only what is behind. */
+  pattern?: "all" | "behind";
 }
 
-function skinMaterial(side: Side): MeshStandardMaterial {
+const PATTERN = { all: 1, behind: 0.5 } as const;
+
+function skinMaterial(side: Side, pattern?: Pattern): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ vertexColors: true, side });
+  m.customProgramCacheKey = () => (pattern ? "skin-pattern" : "skin");
   m.onBeforeCompile = (s) => {
-    s.vertexShader = `attribute vec2 finish;\nvarying vec2 vFinish;\n${s.vertexShader.replace(
+    s.vertexShader = `attribute vec3 finish;\nvarying vec3 vFinish;\n${s.vertexShader.replace(
       "#include <begin_vertex>",
       "#include <begin_vertex>\nvFinish = finish;",
     )}`;
-    s.fragmentShader = `varying vec2 vFinish;\n${s.fragmentShader
+    if (pattern) {
+      s.uniforms.uShape = { value: pattern.shape };
+      s.uniforms.uPattern = { value: pattern.colour };
+      s.vertexShader = `varying vec3 vOwn;\nvarying vec3 vOwnNormal;\n${s.vertexShader.replace(
+        "vFinish = finish;",
+        "vFinish = finish;\nvOwn = position;\nvOwnNormal = normal;",
+      )}`;
+      s.fragmentShader = `${PATTERN_SHADER}\n${s.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+      float covers = vFinish.z > 0.75 ? 1.0
+        : vFinish.z > 0.25 ? smoothstep(-0.02, 0.05, vOwn.z + max(0.0, vOwn.y - 0.08) * 1.8) : 0.0;
+      diffuseColor.rgb = mix(diffuseColor.rgb, uPattern, 0.92 * covers * patternMask());`,
+      )}`;
+    }
+    s.fragmentShader = `varying vec3 vFinish;\n${s.fragmentShader
       .replace(
         "#include <roughnessmap_fragment>",
         "float roughnessFactor = vFinish.x;",
@@ -66,6 +87,19 @@ function skinMaterial(side: Side): MeshStandardMaterial {
 /** Shared by every critter; hats have thin brims, seen from both sides. */
 const BARE = skinMaterial(FrontSide);
 const HATTED = skinMaterial(DoubleSide);
+/** One for each look with a fur pattern. */
+const patterned = new Map<string, MeshStandardMaterial>();
+
+function materialFor(hatted: boolean, pattern?: Pattern) {
+  if (!pattern) return hatted ? HATTED : BARE;
+  const key = `${pattern.shape}|${pattern.colour.getHex()}|${hatted}`;
+  let m = patterned.get(key);
+  if (!m) {
+    m = skinMaterial(hatted ? DoubleSide : FrontSide, pattern);
+    patterned.set(key, m);
+  }
+  return m;
+}
 
 /** Size of the cells that shadow vertices snap to (unit metres). */
 const SHADOW_CELL = 0.05;
@@ -127,12 +161,12 @@ function merge(pieces: readonly SkinPiece[]): Skin {
   const col = new Float32Array(total * 3);
   const bones = new Uint8Array(total * 4);
   const weights = new Uint8Array(total * 4);
-  const finish = new Uint8Array(total * 2);
+  const finish = new Uint8Array(total * 4);
   const shown: number[] = [];
   const shadow: number[] = [];
   const v = new Vector3();
   let base = 0;
-  for (const { geo, bone, finish: kind, matrix, noShadow } of pieces) {
+  for (const { geo, bone, finish: kind, matrix, noShadow, pattern } of pieces) {
     const p = geo.getAttribute("position") as BufferAttribute;
     const n = geo.getAttribute("normal");
     const c = geo.getAttribute("color");
@@ -148,8 +182,10 @@ function merge(pieces: readonly SkinPiece[]): Skin {
       bones[j * 4] = bone;
       weights[j * 4] = 255;
       finish.set(
-        FINISH[kind].map((x) => Math.round(x * 255)),
-        j * 2,
+        [...FINISH[kind], pattern ? PATTERN[pattern] : 0].map((x) =>
+          Math.round(x * 255),
+        ),
+        j * 4,
       );
     }
     const index =
@@ -165,7 +201,7 @@ function merge(pieces: readonly SkinPiece[]): Skin {
   geo.setAttribute("color", new BufferAttribute(col, 3));
   geo.setAttribute("skinIndex", new Uint8BufferAttribute(bones, 4));
   geo.setAttribute("skinWeight", new Uint8BufferAttribute(weights, 4, true));
-  geo.setAttribute("finish", new Uint8BufferAttribute(finish, 2, true));
+  geo.setAttribute("finish", new Uint8BufferAttribute(finish, 4, true));
   geo.setIndex([...shown, ...shadow]);
   geo.setDrawRange(0, shown.length);
   return { geo, shown: shown.length, shadow: shadow.length };
@@ -178,6 +214,8 @@ export function releaseSkins(): void {
   for (const s of cache.values()) s.geo.dispose();
   BARE.dispose();
   HATTED.dispose();
+  for (const m of patterned.values()) m.dispose();
+  patterned.clear();
 }
 
 /** Room round the body's middle for every pose and jump (unit metres). */
@@ -192,6 +230,7 @@ export function createSkin(
   bones: Bone[],
   pieces: () => SkinPiece[],
   hatted: boolean,
+  pattern?: Pattern,
 ): Mesh {
   let skin = cache.get(key);
   if (!skin) {
@@ -199,7 +238,7 @@ export function createSkin(
     cache.set(key, skin);
   }
   const { geo, shown, shadow } = skin;
-  const mesh = new SkinnedMesh(geo, hatted ? HATTED : BARE);
+  const mesh = new SkinnedMesh(geo, materialFor(hatted, pattern));
   // Vertices are in bone space already, so nothing has to be undone.
   mesh.bind(
     new Skeleton(

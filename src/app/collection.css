@@ -249,6 +249,15 @@
   background: var(--green);
   color: #fff;
 }
+.cd-friend-heart {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+}
+.cd-friend-tile > .cd-gold-name {
+  padding: 0 10px 1px;
+  border-radius: 11px;
+}
 .cd-missing-pic {
   --ask: 84px;
   width: 186px;
@@ -822,8 +831,7 @@
     to bottom,
     var(--sky-top),
     var(--sky-mid) 45%,
-    var(--sky-low) 70%,
-    var(--earth-a) 70%
+    var(--sky-low) 80%
   );
 }
 .cd-medal-track .cd-strip {

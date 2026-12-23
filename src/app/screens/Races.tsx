@@ -3,7 +3,6 @@ import type { ComponentChildren } from "preact";
 import { TERRAINS } from "../../core/critters";
 import { CUPS, RACES_PER_CUP } from "../../core/cups";
 import {
-  type ModeId,
   modeOpen,
   relayMedals,
   relayTeam,
@@ -24,7 +23,7 @@ import { randomSeed } from "../../view/raceOptions";
 import { newFamily } from "../family";
 import { Hills } from "../Hills";
 import { homeHint } from "../hints";
-import { isNewMode, markModeSeen, modesFor } from "../modeHints";
+import { type HubMode, isNewMode, markModeSeen, modesFor } from "../modeHints";
 import { MedalCount } from "../modeParts";
 import type { Screen } from "../screen";
 import { themeVars } from "../themeColours";
@@ -50,7 +49,7 @@ export function Races({ store, profile }: ScreenProps<"races">) {
       ))}
     </span>
   );
-  const cards: Record<ModeId, ModeCard> = {
+  const cards: Record<HubMode, ModeCard> = {
     cup: {
       name: "Cups",
       words: cup?.name ?? "",
@@ -109,8 +108,8 @@ export function Races({ store, profile }: ScreenProps<"races">) {
       ),
     },
   };
-  const open = (mode: ModeId) => {
-    const to: Record<ModeId, () => Screen> = {
+  const open = (mode: HubMode) => {
+    const to: Record<HubMode, () => Screen> = {
       cup: () => ({ id: "cups" }),
       star: () => ({ id: "cups", star: true }),
       wild: () => ({ id: "setup", ref: { mode: "wild", seed: randomSeed() } }),

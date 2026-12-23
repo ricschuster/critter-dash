@@ -1,0 +1,233 @@
+/* The visitor of the day: its bubble at home, its cards and its photos. */
+
+.cd-visitor {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  /* Over the guest's head: the scene keeps these two up to date. */
+  transform: translate(
+    calc(var(--x, -400px) / var(--grow)),
+    calc(var(--y, -400px) / var(--grow))
+  );
+}
+.cd-visitor.flat {
+  top: 30%;
+  left: 50%;
+  transform: none;
+}
+.cd-app .cd-visitor button {
+  position: absolute;
+  bottom: 10px;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 58px;
+  min-height: 52px;
+  padding: 4px 10px 7px;
+  border: 3px solid #fff;
+  border-radius: 24px;
+  background: var(--yellow);
+  box-shadow:
+    inset 0 -4px 0 var(--yellow-edge),
+    0 4px 9px rgba(40, 25, 60, 0.3);
+  color: var(--green-edge);
+  translate: -50% 0;
+}
+.cd-visitor button::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 1px);
+  left: calc(50% - 9px);
+  border: 9px solid transparent;
+  border-top-color: #fff;
+  border-bottom-width: 0;
+}
+.cd-app .cd-visitor button:not(.waits) {
+  background: var(--cream);
+  box-shadow:
+    inset 0 -4px 0 var(--edge),
+    0 3px 7px rgba(40, 25, 60, 0.25);
+}
+.cd-visitor .waits .cd-present {
+  animation: cd-gift 2.6s ease-in-out infinite;
+}
+.cd-visitor.flat .cd-pic {
+  width: 56px;
+  height: 56px;
+}
+@keyframes cd-gift {
+  0%,
+  70%,
+  100% {
+    rotate: 0deg;
+  }
+  76%,
+  88% {
+    rotate: -13deg;
+  }
+  82%,
+  94% {
+    rotate: 13deg;
+  }
+}
+
+.cd-visitor-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 14px 10px 10px;
+}
+.cd-guest-face {
+  flex: none;
+  width: 62px;
+  height: 62px;
+  padding: 3px;
+  border-radius: 50%;
+  background: radial-gradient(#fffbe9 30%, #ffd977 74%);
+}
+.cd-guest-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 20px;
+  line-height: 1.2;
+}
+.cd-guest-words small {
+  color: var(--ink-soft);
+  font-size: 16px;
+}
+.cd-guest-gift {
+  display: flex;
+  flex: none;
+}
+.cd-rivals .guest span {
+  background: var(--yellow);
+}
+.cd-gains-visit {
+  justify-content: flex-start;
+  gap: 12px;
+}
+.cd-guest-won {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cd-guest-new {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px 4px 7px;
+  border-radius: 14px;
+  background: var(--cream-low);
+  color: var(--purple-edge);
+  font-weight: 900;
+  font-size: 16px;
+}
+
+/* Photos in the album */
+.cd-app .cd-album.guests {
+  --sky-top: #2f8fc9;
+  --sky-mid: #7cc6ea;
+  --sky-low: #def3fb;
+}
+.guests .cd-album-halves .on .cd-icon {
+  color: var(--blue-edge);
+}
+.cd-guests-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cd-guests {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+  gap: 12px 9px;
+  align-content: start;
+  padding: 6px 4px 12px;
+}
+.cd-guests figure {
+  margin: 0;
+  padding: 7px 7px 3px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.42);
+  text-align: center;
+}
+.cd-guests figure.met {
+  background: #fff;
+  box-shadow: 0 3px 7px rgba(30, 40, 70, 0.25);
+  rotate: -1.6deg;
+}
+.cd-guests figure.met:nth-child(3n + 2) {
+  rotate: 1.8deg;
+}
+.cd-guests figure.met:nth-child(4n + 3) {
+  rotate: 0.6deg;
+}
+.cd-guests figure > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: rgba(47, 143, 201, 0.2);
+  color: rgba(255, 255, 255, 0.85);
+  font-weight: 900;
+  font-size: 34px;
+}
+.cd-guests figure.met > span {
+  background: linear-gradient(to bottom, #a8e0fa 58%, #8edb6d 58%);
+}
+.cd-guests figcaption {
+  min-height: 21px;
+  overflow: hidden;
+  font-weight: 700;
+  font-size: 15px;
+  text-overflow: ellipsis;
+}
+.cd-album-halves.n3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+@media (orientation: portrait) and (max-width: 520px) {
+  /* Three in a row: the count goes under the name. */
+  .cd-app .cd-album-halves.n3 button {
+    flex-wrap: wrap;
+    gap: 0 5px;
+    font-size: 15px;
+    line-height: 1.15;
+  }
+  .cd-album-halves.n3 b {
+    flex-basis: 100%;
+  }
+}
+@media (orientation: landscape) {
+  .cd-album-halves.n3 {
+    grid-template-columns: 1fr;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .cd-guest-face {
+    width: 46px;
+    height: 46px;
+  }
+  /* The card has the guest; the rest would not fit under it. */
+  .cd-setup.visit .cd-rivals {
+    display: none;
+  }
+}
+@media (orientation: portrait) and (max-height: 700px) {
+  .cd-guest-face {
+    width: 52px;
+    height: 52px;
+  }
+  .cd-setup.visit .cd-rivals {
+    display: none;
+  }
+}

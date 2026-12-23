@@ -1,6 +1,7 @@
 /** Building helpers shared by the four training settings. */
 import {
-  type BufferGeometry,
+  BufferAttribute,
+  BufferGeometry,
   DataTexture,
   Euler,
   Group,
@@ -17,7 +18,7 @@ import {
   SRGBColorSpace,
   Vector3,
 } from "three";
-import { mix, type Paint, SHAPES, type Tint, type V3 } from "../paint";
+import { mix, type Paint, SHAPES, type Tint, tint, type V3 } from "../paint";
 import type { TrainingPath } from "./path";
 import type { WorldLook } from "./worlds";
 
@@ -55,7 +56,13 @@ export class Workshop {
   readonly group = new Group();
   readonly lit = new MeshLambertMaterial({ vertexColors: true, side: 2 });
   readonly shine = new MeshBasicMaterial({ vertexColors: true });
-  private readonly owned: { dispose(): void }[] = [this.lit, this.shine];
+  /** For the shells of `outline`. */
+  readonly line = new MeshBasicMaterial({ vertexColors: true, side: 1 });
+  private readonly owned: { dispose(): void }[] = [
+    this.lit,
+    this.shine,
+    this.line,
+  ];
 
   constructor(readonly path: TrainingPath) {}
 
@@ -207,6 +214,66 @@ export function arrowTexture(look: {
   t.anisotropy = 4;
   t.needsUpdate = true;
   return t;
+}
+
+/**
+ * Shells round a shape, seen from the inside only, so each shows as a line round
+ * it: how thick they are, and their colours.
+ */
+export function outline(
+  shape: BufferGeometry,
+  shells: readonly (readonly [number, Tint])[],
+): BufferGeometry {
+  const P = shape.getAttribute("position");
+  const N = shape.getAttribute("normal");
+  const v = new Vector3();
+  // Corners shared by flat faces move as one, or the shell would tear there.
+  const keys: string[] = [];
+  const ways = new Map<string, Vector3>();
+  for (let i = 0; i < P.count; i++) {
+    const key = [P.getX(i), P.getY(i), P.getZ(i)]
+      .map((k) => Math.round(k * 500))
+      .join();
+    keys.push(key);
+    const way = ways.get(key) ?? new Vector3();
+    ways.set(key, way.add(v.fromBufferAttribute(N, i)));
+  }
+  for (const way of ways.values()) way.normalize();
+  const pos = new Float32Array(P.count * 3 * shells.length);
+  const col = new Float32Array(pos.length);
+  shells.forEach(([thick, colour], s) => {
+    const { r, g, b } = tint(colour);
+    keys.forEach((key, i) => {
+      const at = (s * P.count + i) * 3;
+      v.fromBufferAttribute(P, i);
+      v.addScaledVector(ways.get(key) as Vector3, thick).toArray(pos, at);
+      col.set([r, g, b], at);
+    });
+  });
+  const out = new BufferGeometry();
+  out.setAttribute("position", new BufferAttribute(pos, 3));
+  out.setAttribute("color", new BufferAttribute(col, 3));
+  return out;
+}
+
+/** The line round everything to keep away from, in every world. */
+const DANGER = 0xf0123c;
+const DANGER_THICK = 0.075;
+
+/** Draws the danger line round all copies of a shape; it moves with them. */
+export function markDanger(
+  work: Workshop,
+  mesh: InstancedMesh,
+  shape: BufferGeometry,
+): void {
+  const line = new InstancedMesh(
+    work.own(outline(shape, [[DANGER_THICK, DANGER]])),
+    work.line,
+    mesh.count,
+  );
+  line.instanceMatrix = mesh.instanceMatrix;
+  line.frustumCulled = false;
+  mesh.add(work.own(line));
 }
 
 export interface ArchLook {

@@ -7,6 +7,7 @@ import {
   TERRAINS,
 } from "./critters";
 import { CUPS, RACES_PER_CUP } from "./cups";
+import { looksOf } from "./friendship";
 import {
   findGadget,
   GADGETS,
@@ -16,9 +17,19 @@ import {
 } from "./gadgets";
 import { emptyHabitat, type Habitat } from "./habitat";
 import { emptyModes, type ModesState } from "./modes/state";
-import { racerFor, SIM_CONFIG, simulateRace } from "./simulation";
+import type { Records } from "./records";
+import { CALM, racerFor, simulateRace } from "./simulation";
 import { type AlbumState, emptyAlbum } from "./tally";
-import type { Critter, Gadget, RuleId, Team, Terrain, Track } from "./types";
+import type {
+  Critter,
+  Gadget,
+  LookId,
+  RuleId,
+  Team,
+  Terrain,
+  Track,
+} from "./types";
+import { emptyVisitor, type VisitorState } from "./visitor";
 
 export interface OwnedCritter {
   speciesId: string;
@@ -26,13 +37,10 @@ export interface OwnedCritter {
   stats: Record<Terrain, number>;
   hat: string | null;
   colour: string;
-}
-
-/** What the last lost race says to train, until enough runs are done. */
-export interface Practice {
-  terrain: Terrain;
-  /** Training runs left before racing again makes sense. */
-  runs: number;
+  /** Grows with every race and training run together, and never falls. */
+  friendship: number;
+  /** Looks of friendship that are won but not worn. */
+  hidden: LookId[];
 }
 
 export interface Profile {
@@ -63,13 +71,22 @@ export interface Profile {
   /** Gadget draws since the last one of that tier or better. */
   pity: { splash: number; sparkle: number };
   racesRun: number;
-  practice: Practice | null;
+  /** Training runs since the last race. */
+  warmUps: number;
+  /** Of those, how many make sense in any case after a lost race. */
+  practice: number;
+  /** How many races were run when home last sent the player to the gadgets. */
+  gadgetsAt: number;
   trophies: string[];
   seenHints: string[];
   /** Progress in the race modes beside the cups. */
   modes: ModesState;
   /** The sticker album and what it counts. */
   album: AlbumState;
+  /** Best times. */
+  records: Records;
+  /** The visitor of the day, and the guests met. */
+  visitor: VisitorState;
 }
 
 export function newCritter(speciesId: string, skill?: number): OwnedCritter {
@@ -85,6 +102,8 @@ export function newCritter(speciesId: string, skill?: number): OwnedCritter {
     stats,
     hat: null,
     colour: "natural",
+    friendship: 0,
+    hidden: [],
   };
 }
 
@@ -137,11 +156,15 @@ export function newProfile(id: string, name: string, face: string): Profile {
     boxes: 0,
     pity: { splash: 0, sparkle: 0 },
     racesRun: 0,
-    practice: null,
+    warmUps: 0,
+    practice: 0,
+    gadgetsAt: 0,
     trophies: [],
     seenHints: [],
     modes: emptyModes(),
     album: emptyAlbum(),
+    records: {},
+    visitor: emptyVisitor(),
   };
 }
 
@@ -241,6 +264,8 @@ export function toRaceCritter(p: Profile, owned: OwnedCritter): Critter {
     stats: { ...owned.stats },
   };
   if (owned.hat) critter.hat = owned.hat;
+  const looks = looksOf(owned);
+  if (looks.length > 0) critter.looks = looks;
   return critter;
 }
 
@@ -250,16 +275,7 @@ export function weakestSkill(p: Profile, speciesId: string): Terrain {
   return TERRAINS.reduce((low, t) => (stats[t] < stats[low] ? t : low));
 }
 
-/** The asked skill of the active critter, or its weakest when that is full. */
-export function skillToTrain(p: Profile, asked?: Terrain): Terrain {
-  const { stats, speciesId } = activeOwned(p);
-  return asked && stats[asked] < ceilingFor(p)
-    ? asked
-    : weakestSkill(p, speciesId);
-}
-
 /** No wobble or quirks, so gadgets compare fairly. */
-const CALM = { ...SIM_CONFIG, wobble: 0, quirkChance: 0 };
 
 function secondsSaved(
   gadget: Gadget,

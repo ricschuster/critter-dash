@@ -18,6 +18,7 @@ import {
 } from "three";
 import type { RuleId, Track } from "../core/types";
 import type { CloudSpot } from "./environment";
+import { GATE } from "./finishSwing";
 import {
   mix,
   noise2,
@@ -53,6 +54,8 @@ const KERB = 0.42;
 /** Inner edge of the margins beside runs, and half width of a pool basin. */
 const INNER = TRACK_HALF + KERB;
 const POOL_HALF = 5.9;
+/** Metres between the floats that part the lanes of a pool. */
+const FLOATS_EVERY = 2;
 /** Ground before the start line and after the finish. */
 const APRON_START = 17;
 const APRON_END = 30;
@@ -521,7 +524,7 @@ export function createTrackMeshes(
   const gate = (z: number, y: number, finish: boolean) => {
     const p = new Paint();
     const X = INNER + 0.35;
-    const H = finish ? 4.3 : 4.6;
+    const H = finish ? GATE.height : 4.6;
     for (const s of [-1, 1]) {
       p.add(SHAPES.post, [s * X, y, z], [0.62, 0.4, 0.62], WHITE);
       for (let i = 0; i < 5; i++)
@@ -772,13 +775,13 @@ export function createTrackMeshes(
         block(p, zStart, zEnd, y, POOL_HALF);
         basin(p, s);
         flush(p);
-        const n = Math.floor((zStart - zEnd - 4) / 1.25);
+        const n = Math.floor((zStart - zEnd - 4) / FLOATS_EVERY);
         for (let i = 1; i < LANE_COUNT; i++)
           for (let k = 0; k <= n; k++)
             buoys.push([
               (i - LANE_COUNT / 2) * LANE_WIDTH,
               y - 0.58,
-              zStart - 2 - k * 1.25,
+              zStart - 2 - k * FLOATS_EVERY,
             ]);
         break;
       }
@@ -880,7 +883,7 @@ export function createTrackMeshes(
 
   gate(-0.7, 0, false);
   // A little past the line, so it never covers a critter stopped on it.
-  gate(finalZ - 1.9, finalY, true);
+  gate(finalZ - GATE.past, finalY, true);
 
   if (rule === "gadget-fest") {
     // Party flags along both sides of the whole track, in one draw call.
@@ -1040,9 +1043,12 @@ export function createTrackMeshes(
       WHITE,
     );
     const mesh = instances(float, lit, buoys.length, false);
+    // Close to the colour of the water, so that only critters stand out on it.
+    const pale = mix(theme.water.shallow, WHITE, 0.45);
+    const soft = mix(theme.water.shallow, WHITE, 0.15);
     buoys.forEach((b, i) => {
       mesh?.setMatrixAt(i, m.makeTranslation(b[0], b[1], b[2]));
-      mesh?.setColorAt(i, tintC.set(Math.floor(i / 2) % 2 ? 0xff5a4d : WHITE));
+      mesh?.setColorAt(i, tintC.set(i % 2 ? soft : pale));
     });
   }
 

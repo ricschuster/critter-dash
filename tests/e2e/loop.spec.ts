@@ -4,6 +4,7 @@ import { CUPS } from "../../src/core/cups";
 import type { Profile } from "../../src/core/profile";
 import { newCritter } from "../../src/core/profile";
 import { createProfile } from "../../src/core/save";
+import { goAndWin } from "./winning";
 
 const PHONE = { width: 390, height: 844 };
 const SIDEWAYS = { width: 844, height: 390 };
@@ -91,7 +92,8 @@ test("a new player gets from the opening to the results", async ({ page }) => {
   await button(page, "Train").click();
   await onScreen(page, "train");
   await button(page, "Back").click();
-  await expect(button(page, "Race")).toHaveClass(/hint/);
+  // It goes on asking until a run is done; racing is never locked.
+  await expect(button(page, "Train")).toHaveClass(/hint/);
   await button(page, "Next critter").click();
   await expect(page.getByRole("heading", { name: "Sky" })).toBeVisible();
   await button(page, "Rename Sky").click();
@@ -158,6 +160,15 @@ test("two taps lead from the finish to the next setup", async ({ page }) => {
   await page.evaluate(() => history.replaceState(history.state, "", "/"));
   await onScreen(page, "results");
   await expect(page.locator(".cd-results.alone")).toHaveCount(1);
+  // The screen never fades in from nothing, not even once the podium is done.
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Object.assign(window, { __fades: seen });
+    document.addEventListener("animationstart", (e) => {
+      const at = e.target as HTMLElement;
+      if (at.matches(".cd-results")) seen.push(e.animationName);
+    });
+  });
   await button(page, "Next race").click();
   await onScreen(page, "setup");
 
@@ -172,6 +183,12 @@ test("two taps lead from the finish to the next setup", async ({ page }) => {
   await page.waitForTimeout(400);
   await page.mouse.click(195, 300);
   await expect(page.locator(".cd-results.alone")).toHaveCount(0);
+  await page.waitForTimeout(100);
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { __fades: string[] }).__fades,
+    ),
+  ).toEqual([]);
   await onScreen(page, "results");
 });
 
@@ -267,7 +284,7 @@ test("winning a cup brings a trophy and a new friend", async ({ page }) => {
   await shot(page, "setup-small");
   await page.setViewportSize(PHONE);
 
-  await button(page, "Go!").click();
+  await goAndWin(page, almostThere(), { mode: "cup", cup: 0, race: 4 });
   await onScreen(page, "results");
   await shot(page, "cup-won");
   // A double tap still shows the new friend.
@@ -305,7 +322,9 @@ test("winning a cup brings a trophy and a new friend", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("leaving a race early costs nothing", async ({ page }) => {
+test("the race waits while it asks, and leaving early costs nothing", async ({
+  page,
+}) => {
   test.setTimeout(60_000);
   await savedPlayers(page, [almostThere()]);
   await page.setViewportSize(PHONE);
@@ -317,6 +336,11 @@ test("leaving a race early costs nothing", async ({ page }) => {
   await button(page, "Go!").click();
   await page.waitForFunction(() => window.__critterDash?.phase === "countdown");
   await button(page, "Leave the race").click();
+  // Longer than the countdown: the race waits for the answer.
+  await page.waitForTimeout(6_000);
+  expect(await page.evaluate(() => window.__critterDash?.phase)).toBe(
+    "countdown",
+  );
   await button(page, "Leave").click();
   await onScreen(page, "cups");
   const mia = (await saved(page)).profiles[0];
@@ -356,7 +380,7 @@ test("winning the last cup ends in a celebration", async ({ page }) => {
   await button(page, "Race").click();
   await button(page, "Cups").click();
   await button(page, /^Race 5/).click();
-  await button(page, "Go!").click();
+  await goAndWin(page, lastRace(), { mode: "cup", cup: 5, race: 4 });
   await onScreen(page, "results");
   await button(page, "Hooray!").click();
 
@@ -413,7 +437,7 @@ test("the celebration waits for a player who left before it", async ({
   await onScreen(page, "home");
 });
 
-test("after a lost race home asks for the skill that lost it", async ({
+test("after a lost race home asks for what the retry needs", async ({
   page,
 }) => {
   const mia = createProfile("Mia", "fox", "mia");
@@ -422,7 +446,7 @@ test("after a lost race home asks for the skill that lost it", async ({
     racesRun: 3,
     coins: 25,
     steps: [1, 0, 0, 0, 0, 0],
-    practice: { terrain: "climb", runs: 2 },
+    practice: 2,
     seenHints: ["train", "upgrade"],
   };
   await savedPlayers(page, [lost]);
@@ -435,5 +459,13 @@ test("after a lost race home asks for the skill that lost it", async ({
   await page.waitForTimeout(1200);
   await page.screenshot({ path: "review-out/final-home-after-loss.png" });
   await button(page, "Train").click();
-  await expect(button(page, "Climb")).toHaveClass(/hint/);
+  // Duckpond Dash is running and swimming, and the fox swims badly.
+  await expect(button(page, "Swim")).toHaveClass(/hint/);
+  await expect(page.locator(".tr-flag")).toHaveCount(1);
+  await expect(button(page, "Swim").locator(".tr-flag")).toBeVisible();
+  const next = button(page, "Next race: Duckpond Dash");
+  await expect(next).not.toHaveClass(/hint/);
+  await expect(next.locator(".cd-terrain")).toHaveCount(2);
+  await next.click();
+  await onScreen(page, "setup");
 });

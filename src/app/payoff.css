@@ -12,6 +12,13 @@
   min-height: 0;
   pointer-events: none;
 }
+/* White words over pale trees and sky. */
+.cd-players-side > h2 {
+  align-self: center;
+  padding: 3px 16px 5px;
+  background: rgba(40, 25, 60, 0.55);
+  border-radius: 99px;
+}
 /* What the critters run through; it takes all the room that is left. */
 .cd-players-free {
   flex: 1;
@@ -177,6 +184,24 @@
 .cd-foot.away {
   visibility: hidden;
 }
+/* The end of the race stands still, with nothing over it, until the podium is
+   drawn and fades in on top. */
+/* For good, not only while held: it would fade in from nothing after that. */
+.cd-screen.cd-results.from-race {
+  animation: none;
+}
+.cd-held,
+.cd-held canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cd-results.held > .cd-stage:not(.shown) ~ .cd-top,
+.cd-results.held > .cd-stage:not(.shown) ~ .cd-foot {
+  visibility: hidden;
+}
 /* Large while the podium is alone, then the title says it. */
 .cd-results.alone:has(.cd-stage.shown) > .cd-top h1 {
   opacity: 0;
@@ -196,6 +221,11 @@
   text-shadow: 0 5px 0 rgba(45, 30, 70, 0.55);
   pointer-events: none;
   visibility: hidden;
+}
+.cd-screen > .cd-big-word.long {
+  font-size: clamp(28px, 8vw, 62px);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
 }
 .cd-stage.shown + .cd-big-word {
   visibility: visible;
@@ -231,12 +261,36 @@
   font-size: 18px;
   text-shadow: 0 1px 0 rgba(40, 20, 50, 0.3);
 }
+.cd-extras {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 8px;
+  padding-top: 4px;
+}
+.cd-extras + .cd-gains {
+  margin-top: 0;
+}
+.cd-record {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 1px 13px 2px 8px;
+  border-radius: 18px;
+  background: var(--yellow);
+  font-size: 17px;
+  animation: cd-pop 0.6s 0.45s backwards;
+}
+.cd-time.record {
+  padding: 0 9px;
+  border-radius: 11px;
+  background: var(--yellow);
+}
 /* Only once the card is up, so that nobody misses it. */
 .cd-results:not(.alone) .cd-moment {
   animation: cd-pop 0.6s 0.45s backwards;
-}
-.cd-moment + .cd-gains {
-  margin-top: 0;
 }
 .cd-results.with-podium .cd-gains {
   margin-top: 0;
@@ -278,7 +332,8 @@
     padding: 7px 10px 11px;
   }
 }
-@media (orientation: portrait) and (min-height: 701px) {
+@media (orientation: portrait) and (min-height: 701px),
+  (orientation: landscape) and (min-height: 560px) {
   .cd-app .cd-setup-body .few .cd-gadget {
     grid-template-columns: 1fr;
     grid-template-rows: minmax(54px, 1fr) auto auto;
@@ -362,18 +417,63 @@ html.calm .cd-results-side {
 }
 
 /* Everything in the shop is bought */
+.cd-shop-items:has(.cd-shop-empty) {
+  flex: 1;
+  align-content: center;
+}
 .cd-shop-empty {
   display: flex;
   grid-column: 1 / -1;
-  padding: 7vh 10px;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 12px;
+  align-self: center;
+  gap: 4px;
+  padding: 6px 10px;
   color: var(--ink-soft);
-  font-size: 18px;
+  font-size: 17px;
   text-align: center;
 }
-.cd-shop-empty .cd-icon {
-  color: var(--purple);
+.cd-shop-empty h2 {
+  color: var(--ink);
+  font-size: 23px;
+}
+.cd-shop-empty > .cd-btn {
+  margin-top: 8px;
+}
+/* The best four gadgets round their proud owner. */
+.cd-shop-proud {
+  position: relative;
+  flex: none;
+  width: clamp(190px, 34vh, 340px);
+  aspect-ratio: 1.75;
+}
+.cd-app .cd-shop-proud > * {
+  position: absolute;
+  width: 34%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.cd-shop-proud > :nth-child(1) {
+  top: 0;
+  left: 0;
+}
+.cd-shop-proud > :nth-child(2) {
+  top: 0;
+  right: 0;
+}
+.cd-shop-proud > :nth-child(3) {
+  bottom: 0;
+  left: 8%;
+}
+.cd-shop-proud > :nth-child(4) {
+  right: 8%;
+  bottom: 0;
+}
+.cd-app .cd-shop-proud > :last-child {
+  top: 7%;
+  left: 27%;
+  width: 46%;
+  padding: 1%;
+  border-radius: 50%;
+  background: radial-gradient(#fffdf0, #ffe58a);
 }

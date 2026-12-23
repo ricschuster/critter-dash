@@ -5,10 +5,12 @@ import type { RaceResult, SectionKind } from "../core/types";
 import { isCalm } from "../view/calm";
 import {
   type HudGadget,
+  type HudPlayer,
   type HudQuirk,
   type HudRacer,
   type HudRival,
   type HudState,
+  hudFinal,
   hudSpots,
   hudState,
   ordinal,
@@ -16,15 +18,18 @@ import {
 import { createPassWatch, type Pass, type PassWatch } from "../view/passes";
 import { overhead } from "../view/readout";
 import { allFriends, type TeamSlot } from "../view/relay";
-import { Face, KindIcon, SpotStar } from "./icons";
+import { Face, FinishFlag, KindIcon, SpotStar } from "./icons";
 import { GadgetPic } from "./kit/portraits";
 import "./hud.css";
 
 export interface HudProps {
   result: RaceResult;
   mine: number;
-  /** Family race: faces on the strip get a ring in the player's colour. */
-  players?: readonly { lane: number; colour: string }[] | undefined;
+  /**
+   * Family race: nobody has a rank, gap or gadget here, as each has a button that
+   * says so. `mine` is then the one whose finish it is, the best of them.
+   */
+  players?: readonly HudPlayer[] | undefined;
   /** The race clock in seconds. */
   getTime: () => number;
   /** Called once per frame; returns an unsubscribe function. */
@@ -180,7 +185,7 @@ function PassCard({ pass, racer }: { pass: Pass; racer: HudRacer }) {
   );
 }
 
-function Runner({ racer: r }: { racer: HudRacer }) {
+function Runner({ racer: r, lead }: { racer: HudRacer; lead: boolean }) {
   return (
     <span
       class={`runner${r.mine ? " mine" : ""}${r.ring ? " ringed" : ""}`}
@@ -188,7 +193,7 @@ function Runner({ racer: r }: { racer: HudRacer }) {
         ...(r.ring ? { "--ring": r.ring } : {}),
         left: `${Math.round(r.frac / DOT_STEP) * DOT_STEP * 100}%`,
         "--fur": r.colour,
-        zIndex: r.mine ? 9 : 1,
+        zIndex: r.mine || lead ? 9 : r.ring ? 5 : 1,
       }}
     >
       <Face speciesId={r.speciesId} colour={r.colour} hat={r.hat} />
@@ -246,27 +251,31 @@ export function Hud({ result, mine, players, getTime, subscribe }: HudProps) {
     hudState(result, mine, getTime(), players),
   );
   const [muted, setMutedState] = useState(isSilent);
+  const together = !!players?.length;
   const sig = useRef(signature(state));
   const neck = useRef(false);
   const watch = useRef<PassWatch | null>(null);
   watch.current ??= createPassWatch(mine);
   const [pass, setPass] = useState<Pass | null>(null);
   const spots = useMemo(() => hudSpots(result), [result.input.track]);
+  const final = useMemo(() => hudFinal(result), [result.input.track]);
 
   useEffect(() => {
     const tick = () => {
       const time = getTime();
       const next = hudState(result, mine, time, players, neck.current);
       neck.current = next.rival?.neck ?? false;
-      const news = watch.current?.update(result, time) ?? null;
+      const news = players?.length
+        ? null
+        : (watch.current?.update(result, time) ?? null);
       setPass((was) => {
         // A big moment is not cut short by the next small one.
         const shows = was?.first ? FIRST_SHOWS : PASS_SHOWS;
         const over = !was || time > was.time + shows || time < was.time;
         // Nor does it stay when the lead is lost again.
-        const lost = was?.first && news && !news.up;
+        const lost = was?.first && next.place > 1;
         if (news && (over || !was.first || news.first || lost)) return news;
-        return over || next.finished ? null : was;
+        return over || lost || next.finished ? null : was;
       });
       const s = signature(next);
       if (s === sig.current) return;
@@ -277,27 +286,38 @@ export function Hud({ result, mine, players, getTime, subscribe }: HudProps) {
     return subscribe(tick);
   }, [result, mine, players, getTime, subscribe]);
 
-  const g = state.gadget;
-  const rival = state.rival;
+  const g = together ? null : state.gadget;
+  const rival = together ? null : state.rival;
   const beside = rival && state.racers.find((r) => r.lane === rival.lane);
   const passed = pass && state.racers.find((r) => r.lane === pass.lane);
   // The camera takes a close look now, so the rest makes room.
-  const home = state.finished && !players?.length;
+  const home = state.finished && !together;
+  /** The first of the family; its face is on top on the strip. */
+  const first = together
+    ? state.racers
+        .filter((r) => r.ring)
+        .reduce((a, b) => (b.frac > a.frac ? b : a))
+    : null;
   const placeClass = state.place <= 3 ? `p${state.place}` : "p0";
   const [, number, suffix] = ordinal(state.place).match(/^(\d+)(.*)$/) ?? [];
   return (
-    <div class={`hud${home ? " home" : ""}`}>
+    <div
+      class={`hud${home ? " home" : ""}${together ? " together" : ""}`}
+      style={{ "--side": Math.ceil((players?.length ?? 0) / 2) }}
+    >
       <div class="hud-top">
-        <div
-          class={`place ${placeClass}${state.finished ? " final" : ""}`}
-          key={`${state.place}${state.finished}`}
-        >
-          {number}
-          <small>
-            {suffix}
-            {state.finished ? "!" : ""}
-          </small>
-        </div>
+        {!together && (
+          <div
+            class={`place ${placeClass}${state.finished ? " final" : ""}`}
+            key={`${state.place}${state.finished}`}
+          >
+            {number}
+            <small>
+              {suffix}
+              {state.finished ? "!" : ""}
+            </small>
+          </div>
+        )}
         {g && (
           <div
             class={`gadget tier-${g.tier}${g.active ? " active" : ""}${g.idle ? " idle" : ""}`}
@@ -329,7 +349,7 @@ export function Hud({ result, mine, players, getTime, subscribe }: HudProps) {
       {pass && passed && (
         <PassCard pass={pass} racer={passed} key={pass.time} />
       )}
-      {state.quirk && (
+      {state.quirk && !together && (
         <QuirkBubble quirk={state.quirk} key={state.quirk.time} />
       )}
       <button
@@ -360,7 +380,7 @@ export function Hud({ result, mine, players, getTime, subscribe }: HudProps) {
             </div>
           ))}
         </div>
-        {spots.map((s) => (
+        {(together ? [] : spots).map((s) => (
           <span
             key={s.frac0}
             class="spot"
@@ -372,8 +392,11 @@ export function Hud({ result, mine, players, getTime, subscribe }: HudProps) {
             <SpotStar />
           </span>
         ))}
+        <span class="final-flag" style={{ left: `${final * 100}%` }}>
+          <FinishFlag />
+        </span>
         {state.racers.map((r) => (
-          <Runner key={r.lane} racer={r} />
+          <Runner key={r.lane} racer={r} lead={r === first} />
         ))}
       </div>
       {/* Drawn early, so that no face has to be drawn at a swap. Last, so

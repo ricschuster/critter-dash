@@ -11,6 +11,7 @@ import {
 } from "./cosmetics";
 import { findSpecies, TERRAINS } from "./critters";
 import { CUPS, RACES_PER_CUP } from "./cups";
+import { friendshipFromPast, LOOKS } from "./friendship";
 import { findGadget, TIER_INFO } from "./gadgets";
 import { cleanHabitat, findHabitatItem } from "./habitat";
 import {
@@ -30,8 +31,10 @@ import {
   type OwnedCritter,
   type Profile,
 } from "./profile";
+import { cleanRecords } from "./records";
 import { PRACTICE_RUNS, PRIZE_START } from "./rewards";
 import { type AlbumState, emptyAlbum, RULE_IDS } from "./tally";
+import { findGuest } from "./visitor";
 
 export const SAVE_KEY = "critter-dash-save";
 export const BACKUP_KEY = "critter-dash-save-backup";
@@ -180,6 +183,8 @@ function cleanProfile(raw: Raw, id: string): Profile {
   // Kept if owned (the loop below), and given back if earned but missing.
   for (const id of earnedFriends(modes))
     critters.set(id, newCritter(id, Math.round(PRIZE_START * top)));
+  /** Saved before there was friendship. */
+  const strangers: string[] = [];
   for (const entry of list(raw.critters)) {
     const c = object(entry);
     const species = findSpecies(String(c.speciesId));
@@ -191,8 +196,11 @@ function cleanProfile(raw: Raw, id: string): Profile {
         typeof stats[t] === "number" ? whole(stats[t], 0, top) : fresh.stats[t];
     const hat = String(c.hat);
     const colour = String(c.colour);
+    if (typeof c.friendship !== "number") strangers.push(species.id);
     critters.set(species.id, {
       ...fresh,
+      friendship: whole(c.friendship, 0, MAX_COINS),
+      hidden: LOOKS.map((l) => l.id).filter((l) => list(c.hidden).includes(l)),
       name: typeof c.name === "string" ? cleanName(c.name) : fresh.name,
       hat: findHat(hat) && cosmetics.includes(hat) ? hat : null,
       colour: cosmetics.includes(colour) && !findHat(colour) ? colour : NATURAL,
@@ -218,8 +226,6 @@ function cleanProfile(raw: Raw, id: string): Profile {
 
   const last = String(raw.lastGadget);
   const pity = object(raw.pity);
-  const practice = object(raw.practice);
-  const terrain = TERRAINS.find((t) => t === practice.terrain);
   const cleaned: Profile = {
     ...base,
     coins: whole(raw.coins, 0, MAX_COINS),
@@ -238,18 +244,43 @@ function cleanProfile(raw: Raw, id: string): Profile {
       sparkle: whole(pity.sparkle, 0, 100),
     },
     racesRun: whole(raw.racesRun, 0, MAX_COINS),
-    practice: terrain
-      ? { terrain, runs: whole(practice.runs, 1, PRACTICE_RUNS) }
-      : null,
+    warmUps: whole(raw.warmUps, 0, MAX_COINS),
+    // Older saves have the runs beside a skill.
+    practice: whole(
+      object(raw.practice).runs ?? raw.practice,
+      0,
+      PRACTICE_RUNS,
+    ),
+    gadgetsAt: whole(raw.gadgetsAt, 0, MAX_COINS),
     trophies: unique(raw.trophies, (t) => CUPS.some((c) => c.id === t)),
     seenHints: unique(raw.seenHints, (h) => h.length <= 40).slice(0, 100),
     modes,
+    records: cleanRecords(object(raw.records)),
+    visitor: {
+      day: whole(object(raw.visitor).day, 0, MAX_COINS),
+      met: unique(object(raw.visitor).met, (id) => findGuest(id) !== undefined),
+    },
   };
-  return { ...cleaned, album: cleanAlbum(raw.album, cleaned) };
+  const album = cleanAlbum(raw.album, cleaned);
+  return friendshipFromPast({ ...cleaned, album }, strangers);
 }
 
-/** The save in storage, repaired; a fresh one when there is none to use. */
-export function loadSave(storage: SaveStorage): SaveData {
+/** A save, or players in it, that could not be used. */
+export interface Unread {
+  /** As it was in storage. */
+  text: string;
+  /** Written by a newer version of the game. */
+  newer: boolean;
+}
+
+/**
+ * The save in storage, repaired; a fresh one when there is none to use.
+ * `onUnread` is told when something had to be left behind.
+ */
+export function loadSave(
+  storage: SaveStorage,
+  onUnread?: (unread: Unread) => void,
+): SaveData {
   let text: string | null = null;
   try {
     text = storage.getItem(SAVE_KEY);
@@ -257,7 +288,8 @@ export function loadSave(storage: SaveStorage): SaveData {
     return emptySave();
   }
   if (text === null) return emptySave();
-  const backUp = () => {
+  const backUp = (newer = false) => {
+    onUnread?.({ text, newer });
     try {
       storage.setItem(BACKUP_KEY, text);
     } catch {
@@ -271,7 +303,11 @@ export function loadSave(storage: SaveStorage): SaveData {
       data.version !== SAVE_VERSION ||
       !Array.isArray(data.profiles)
     ) {
-      backUp();
+      backUp(
+        isObject(data) &&
+          typeof data.version === "number" &&
+          data.version > SAVE_VERSION,
+      );
       return emptySave();
     }
     const profiles: Profile[] = [];

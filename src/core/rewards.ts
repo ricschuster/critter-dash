@@ -1,5 +1,6 @@
 /** Training and race rewards, and the small choices a player makes. */
 import { CUPS, RACES_PER_CUP } from "./cups";
+import { befriend, RUN_FRIENDSHIP } from "./friendship";
 import {
   activeOwned,
   ceilingFor,
@@ -23,17 +24,24 @@ export const CEILING_COINS = 5;
 /** From this share of the ceiling, training gains are halved. */
 export const HALF_GAIN_FROM = 0.75;
 /**
- * Added to the stars for the gain, by highest open cup. Stars alone left a
- * player behind the rising ceilings, most of all in the last cup's jump of 20.
+ * What 1, 2 and 3 stars add to a skill, by highest open cup: a good run is
+ * worth clearly more than a lazy one. The last cup has the largest jump.
  */
-export const TRAINING_BONUS: readonly number[] = [1, 1, 1, 1, 1, 3];
+export const TRAINING_GAIN: readonly (readonly [number, number, number])[] = [
+  [2, 3, 5],
+  [2, 3, 5],
+  [2, 3, 5],
+  [2, 3, 5],
+  [2, 3, 5],
+  [3, 5, 7],
+];
 /** On top for a special run, times the cup's scale. */
 export const SPECIAL_COINS = 10;
 /** Times the gain of a critter that is behind your best in that skill. */
 export const CATCH_UP = 2;
 /** A species won later starts at this share of the ceiling in every skill. */
 export const PRIZE_START = 0.55;
-/** Training runs that home asks for after a lost race. */
+/** Training runs that home asks for after a lost race, ready or not. */
 export const PRACTICE_RUNS = 2;
 export const BOXES_PER_STEP = 1;
 export const BOXES_PER_CUP_WIN = 2;
@@ -75,6 +83,23 @@ export function catchesUp(
   );
 }
 
+/** What a run adds to a skill of the active critter; nothing at the ceiling. */
+export function trainingGain(
+  p: Profile,
+  terrain: Terrain,
+  stars: Stars,
+): { gained: number; doubled: boolean } {
+  const ceiling = ceilingFor(p);
+  const stat = activeOwned(p).stats[terrain];
+  if (stat >= ceiling) return { gained: 0, doubled: false };
+  const gains = TRAINING_GAIN[p.cup] ?? (TRAINING_GAIN[0] as [2, 3, 5]);
+  const raw = gains[stars - 1] as number;
+  const full = stat >= HALF_GAIN_FROM * ceiling ? Math.ceil(raw / 2) : raw;
+  const doubled = catchesUp(p, terrain);
+  const gained = Math.min(full * (doubled ? CATCH_UP : 1), ceiling - stat);
+  return { gained, doubled };
+}
+
 /** One finished training run by the active critter. */
 export function applyTraining(
   p: Profile,
@@ -85,27 +110,23 @@ export function applyTraining(
   if (![1, 2, 3].includes(stars))
     return { profile: p, gained: 0, coins: 0, bonus: 0, doubled: false };
   const bonus = special ? Math.round(SPECIAL_COINS * cupScale(p.cup)) : 0;
+  p = befriend(p, [p.activeCritter], RUN_FRIENDSHIP);
   const critter = activeOwned(p);
   const { album } = countRun(p, critter.speciesId, terrain, stars);
   const ceiling = ceilingFor(p);
-  const left = (p.practice?.runs ?? 0) - 1;
-  const practice =
-    p.practice && left > 0 ? { ...p.practice, runs: left } : null;
+  const warmUps = p.warmUps + 1;
   const stat = critter.stats[terrain];
   if (stat >= ceiling) {
     const coins = CEILING_COINS * stars + bonus;
     return {
-      profile: { ...p, album, practice, coins: p.coins + coins },
+      profile: { ...p, album, warmUps, coins: p.coins + coins },
       gained: 0,
       coins,
       bonus,
       doubled: false,
     };
   }
-  const raw = stars + (TRAINING_BONUS[p.cup] ?? 1);
-  const full = stat >= HALF_GAIN_FROM * ceiling ? Math.ceil(raw / 2) : raw;
-  const doubled = catchesUp(p, terrain);
-  const gained = Math.min(full * (doubled ? CATCH_UP : 1), ceiling - stat);
+  const { gained, doubled } = trainingGain(p, terrain, stars);
   const trained = {
     ...critter,
     stats: { ...critter.stats, [terrain]: stat + gained },
@@ -114,7 +135,7 @@ export function applyTraining(
     profile: {
       ...p,
       album,
-      practice,
+      warmUps,
       coins: p.coins + bonus,
       critters: p.critters.map((c) => (c === critter ? trained : c)),
     },
@@ -145,16 +166,14 @@ export interface RaceOutcome {
 }
 
 /**
- * Pays out a finished race; a locked race or a bad place changes nothing.
- * `lost` is the skill that lost the most time, for home to ask for after a race
- * that did not clear its step.
+ * Pays out a finished race; a locked race or a bad place changes nothing. When
+ * the next step was not cleared, home asks for some training.
  */
 export function applyRace(
   p: Profile,
   cupIndex: number,
   raceIndex: number,
   place: number,
-  lost?: Terrain,
 ): RaceOutcome {
   const cup = CUPS[cupIndex];
   const none = {
@@ -170,10 +189,7 @@ export function applyRace(
   const final = raceIndex === RACES_PER_CUP - 1;
   const advanced = raceIndex === p.steps[cupIndex] && place <= (final ? 1 : 3);
   const cupWon = advanced && final;
-  let { practice } = p;
-  if (advanced) practice = null;
-  else if (lost && raceIndex === p.steps[cupIndex])
-    practice = { terrain: lost, runs: PRACTICE_RUNS };
+  const missed = !advanced && raceIndex === p.steps[cupIndex];
   const byPlace = PLACE_COINS[
     Math.min(place, PLACE_COINS.length) - 1
   ] as number;
@@ -185,7 +201,8 @@ export function applyRace(
     coins: p.coins + coins,
     boxes: p.boxes + boxes,
     racesRun: p.racesRun + 1,
-    practice,
+    warmUps: 0,
+    practice: missed ? PRACTICE_RUNS : 0,
     steps: advanced
       ? p.steps.map((s, i) => (i === cupIndex ? s + 1 : s))
       : p.steps,

@@ -5,6 +5,45 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.9.0-beta.5] - 2026-12-23
+
+### Added
+
+- A visitor in the meadow every day, dressed up, with a race and a present for you, and a
+  photo of each of the 28 guests in the album.
+- Star Cups with 30 tracks of their own: longer, with more changes of terrain.
+- Best friends: racing and training with a critter fills its hearts, up to level 10. Levels
+  pay coins, and three of them bring a look that only this critter has: a sparkle trail, a
+  fancy pattern and a golden name.
+- Your best time on every cup, star and trail track, and "New record!" when you beat it.
+- The Final Dash: the third dash waits, golden, for the last stretch of the race.
+- In every race one rival has a little flame: the fastest here, who keeps up with you.
+- Family Race is filmed for the whole family. Every player has a cheer button of their own,
+  all at once, with their place on it. Who is outside the picture has their face at its edge.
+- While the Final Dash waits, taps light up to three sparks that make it longer and bigger.
+
+### Changed
+
+- After a lost race the big button leads to training, unless you only just missed.
+- Boxes hold no starting gadgets while there are new ones to win.
+- Clear finish close-ups, walls that stand up, no rival of your own species, and a first
+  look along the track.
+- Training follows the next race: the skill that helps most there has a flag, the race and
+  its terrains are on top, and home points at training until your critter is ready.
+- More stars are worth more: +2, +3 and +5. A run without steering earns one star.
+- Training can be steered with taps and by holding a finger, not only by sliding.
+- The way out of a race asks "Leave the race?", and the race waits.
+- When the device cannot save, a parent is told once, with a button to keep a copy.
+- Critters of the same kind wear their player's colour in a Family Race.
+- Training is easier to read: yellow acorns, a red line round what to avoid, and a ring
+  under your own critter.
+- Races stay close: a strong critter still wins most of them, but no longer alone. This also
+  goes for trails and relays after the ending. While you lead, the camera shows who is
+  chasing you.
+- Pools in races are calmer, and menus use the room of a tablet on its side.
+- The message for a new sticker no longer covers titles, prizes, faces or buttons.
+- No more brown spike in the picture at the end of a climb.
+
 ## [0.9.0-beta.4] - 2026-12-22
 
 ### Added

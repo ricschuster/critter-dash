@@ -12,7 +12,9 @@ import {
   PRACTICE_RUNS,
   type RaceOutcome,
 } from "../rewards";
+import { hashSeed } from "../rng";
 import type { Terrain } from "../types";
+import { meetGuest, presentWaits } from "../visitor";
 import { type FamilyRef, LANES, type RaceRef, refOpen } from "./plan";
 import {
   allTrailMedals,
@@ -35,7 +37,20 @@ export const STAR_COINS = 400;
 export const FAMILY_COINS = 10;
 export const FAMILY_WIN_COINS = 20;
 
+/** Before the cup scale: three times what a third place pays. */
+export const PRESENT_COINS = 45;
+/** One present in this many has a box as well. */
+export const PRESENT_BOX_EVERY = 5;
+
+/** What the visitor of a day brings; a part of the race's coins and boxes. */
+export interface Present {
+  coins: number;
+  boxes: number;
+}
+
 export interface ModeOutcome extends RaceOutcome {
+  /** The first race with the visitor of the day. */
+  present: Present | null;
   /** The medal of this race; always 0 outside trails and relays. */
   medal: Medal;
   /** The medal beats the best one so far. */
@@ -64,16 +79,9 @@ const medalCoins = (medal: Medal, cupIndex: number): number =>
 
 /**
  * Pays out a finished race; a locked race or a bad place changes nothing.
- * `lost` is the skill that lost the most time. After a race out of the top 3
- * home asks for it, except after a relay, where it belongs to a friend who may
- * not be the active critter. Family races use `settleFamily`.
+ * Family races use `settleFamily`.
  */
-export function settle(
-  p: Profile,
-  ref: RaceRef,
-  place: number,
-  lost?: Terrain,
-): ModeOutcome {
+export function settle(p: Profile, ref: RaceRef, place: number): ModeOutcome {
   const { streak } = p.modes;
   const none: ModeOutcome = {
     profile: p,
@@ -87,9 +95,10 @@ export function settle(
     streak,
     streakEnded: false,
     star: false,
+    present: null,
   };
   if (ref.mode === "cup")
-    return { ...none, ...applyRace(p, ref.cup, ref.race, place, lost) };
+    return { ...none, ...applyRace(p, ref.cup, ref.race, place) };
   if (ref.mode === "family" || !refOpen(p, ref)) return none;
   if (!Number.isInteger(place) || place < 1 || place > LANES) return none;
 
@@ -99,10 +108,8 @@ export function settle(
     coins: p.coins + coins,
     boxes: p.boxes + boxes,
     racesRun: p.racesRun + 1,
-    practice:
-      medal === 0 && lost && ref.mode !== "relay"
-        ? { terrain: lost, runs: PRACTICE_RUNS }
-        : p.practice,
+    warmUps: 0,
+    practice: 0,
     modes,
   });
 
@@ -121,6 +128,21 @@ export function settle(
     };
   }
 
+  if (ref.mode === "visit") {
+    const box = hashSeed(ref.day, 0, "present") % PRESENT_BOX_EVERY === 0;
+    const present = presentWaits(p, ref.day)
+      ? {
+          coins: Math.round(PRESENT_COINS * cupScale(p.cup)),
+          boxes: box ? 1 : 0,
+        }
+      : null;
+    const coins = placeCoins(place, p.cup) + (present?.coins ?? 0);
+    const boxes = present?.boxes ?? 0;
+    const visitor = meetGuest(p.visitor, ref.day);
+    const profile = { ...pay(coins, boxes, p.modes), visitor };
+    return { ...none, profile, coins, boxes, present };
+  }
+
   if (ref.mode === "star") {
     const done = p.modes.stars[ref.cup] ?? 0;
     const final = ref.race === RACES_PER_CUP - 1;
@@ -131,7 +153,11 @@ export function settle(
     const stars = p.modes.stars.map((n, i) =>
       advanced && i === ref.cup ? n + 1 : n,
     );
-    const profile = pay(coins, boxes, { ...p.modes, stars });
+    const missed = !advanced && ref.race === done;
+    const profile = {
+      ...pay(coins, boxes, { ...p.modes, stars }),
+      practice: missed ? PRACTICE_RUNS : 0,
+    };
     return { ...none, profile, coins, boxes, advanced, star };
   }
 
@@ -193,6 +219,7 @@ export function settleFamily(
         ...p,
         coins: p.coins + won,
         racesRun: p.racesRun + 1,
+        warmUps: 0,
         modes: { ...p.modes, familyWins },
       };
     }),

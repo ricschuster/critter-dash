@@ -18,8 +18,9 @@ import {
 import { newProfile, type Profile } from "../../src/core/profile";
 import { loadSave, SAVE_KEY } from "../../src/core/save";
 import { sectionType } from "../../src/core/sections";
-import { validateTrack } from "../../src/core/tracks";
+import { STAR_SIZE, validateTrack } from "../../src/core/tracks";
 import type { RuleId, Terrain } from "../../src/core/types";
+import { buildTrackPath } from "../../src/view/trackPath";
 
 const player = (steps: number[], stars = [0, 0, 0, 0, 0, 0]): Profile => {
   const p = newProfile("p", "Mia", "fox");
@@ -40,11 +41,10 @@ describe("the Star Cups", () => {
       "gadget-fest": null,
     };
     expect(STAR_CUPS.map((c) => c.name)).toEqual(CUPS.map((c) => c.name));
-    STAR_CUPS.forEach((cup, i) => {
-      cup.races.forEach(({ track, rule, rivals }, r) => {
-        expect(validateTrack(track)).toEqual([]);
+    STAR_CUPS.forEach((cup) => {
+      cup.races.forEach(({ track, rule, rivals }) => {
+        expect(validateTrack(track, STAR_SIZE)).toEqual([]);
         expect(track.cupCeiling).toBe(STAR_CEILING);
-        expect(track.sections).toEqual(CUPS[i]?.races[r]?.track.sections);
         expect(rule).toBeDefined();
         const on = terrain[rule as RuleId];
         if (on)
@@ -59,6 +59,29 @@ describe("the Star Cups", () => {
         }
       });
     });
+  });
+
+  it("have 30 tracks of their own that stay above the start ground", () => {
+    const tracks = STAR_CUPS.flatMap((c) => c.races.map((r) => r.track));
+    const old = CUPS.flatMap((c) => c.races.map((r) => r.track.name));
+    expect(new Set(tracks.map((t) => t.id)).size).toBe(30);
+    expect(new Set([...old, ...tracks.map((t) => t.name)]).size).toBe(60);
+    for (const t of tracks)
+      for (const p of buildTrackPath(t).points)
+        expect(p.y, t.name).toBeGreaterThanOrEqual(-0.6 - 1e-6);
+  });
+
+  it("use every terrain for at least an eighth of a cup", () => {
+    for (const cup of STAR_CUPS) {
+      const sum = { run: 0, swim: 0, climb: 0, fly: 0 };
+      for (const { track } of cup.races)
+        for (const s of track.sections)
+          sum[sectionType(s.kind).terrain] += s.refSeconds;
+      const all = Object.values(sum).reduce((a, b) => a + b, 0);
+      expect(Math.min(...Object.values(sum)) / all, cup.id).toBeGreaterThan(
+        0.125,
+      );
+    }
   });
 
   it("leave the cups as they were", () => {

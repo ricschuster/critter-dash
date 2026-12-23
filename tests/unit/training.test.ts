@@ -402,8 +402,8 @@ describe("an unbroken line", () => {
 
 describe("stars", () => {
   it("come from the points, at least one", () => {
-    expect(STAR_MARKS).toEqual([45, 73, 95]);
-    expect([0, 45, 72, 73, 94, 95, 100].map(starsFor)).toEqual([
+    expect(STAR_MARKS).toEqual([45, 72, 95]);
+    expect([0, 45, 71, 72, 94, 95, 100].map(starsFor)).toEqual([
       1, 1, 1, 2, 2, 3, 3,
     ]);
   });
@@ -445,7 +445,9 @@ describe("simulated players", () => {
       }
       const { idle, loose, decent, best } = points;
       expect(share(idle, (p) => p < STAR_MARKS[0])).toBeGreaterThan(0.8);
-      expect(share(loose, (p) => p >= STAR_MARKS[0])).toBeGreaterThanOrEqual(0.95);
+      expect(share(loose, (p) => p >= STAR_MARKS[0])).toBeGreaterThanOrEqual(
+        0.95,
+      );
       expect(share(decent, (p) => p >= STAR_MARKS[1])).toBeGreaterThan(0.8);
       expect(Math.min(...best)).toBeGreaterThanOrEqual(90);
     }

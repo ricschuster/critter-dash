@@ -21,6 +21,7 @@ import {
   GROWTH,
   SPECIAL_RUNS,
   type SpecialRun,
+  STAR_MARKS,
   starsFor,
   stepRun,
   TWIST_KINDS,

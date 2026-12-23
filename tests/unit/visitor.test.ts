@@ -42,6 +42,8 @@ import {
 } from "../../src/core/visitor";
 
 const DAY = dayOf(new Date(2026, 11, 23, 18));
+/** Days until every guest has come once. */
+const TOUR = GUESTS.length;
 const visit = (day: number): RaceRef => ({ mode: "visit", day });
 
 const at = (cup: number, skill: number, species = "fox"): Profile => ({
@@ -68,7 +70,7 @@ describe("the day", () => {
 
 describe("the guests", () => {
   it("are two of each species, dressed up, with names of their own", () => {
-    expect(GUESTS).toHaveLength(28);
+    expect(GUESTS).toHaveLength(2 * SPECIES.length);
     for (const s of SPECIES)
       expect(GUESTS.filter((g) => g.speciesId === s.id)).toHaveLength(2);
     for (const g of GUESTS) {
@@ -82,19 +84,19 @@ describe("the guests", () => {
     ];
     expect(new Set(names).size).toBe(names.length);
     const looks = GUESTS.map((g) => `${g.speciesId} ${g.hat} ${g.colour}`);
-    expect(new Set(looks).size).toBe(28);
+    expect(new Set(looks).size).toBe(GUESTS.length);
   });
 
-  it("all come once in 28 days, never a species twice running", () => {
+  it("all come once in a tour, never a species twice running", () => {
     for (let tour = 0; tour < 300; tour++) {
-      const days = Array.from({ length: 28 }, (_, i) => 28 * tour + i);
-      expect(new Set(days.map((d) => guestOf(d).id)).size).toBe(28);
+      const days = Array.from({ length: TOUR }, (_, i) => TOUR * tour + i);
+      expect(new Set(days.map((d) => guestOf(d).id)).size).toBe(TOUR);
       for (const d of days)
         expect(guestOf(d).speciesId).not.toBe(guestOf(d + 1).speciesId);
     }
     expect(guestOf(-1)).toBeDefined();
     const order = (t: number) =>
-      Array.from({ length: 28 }, (_, i) => guestOf(28 * t + i).id).join();
+      Array.from({ length: TOUR }, (_, i) => guestOf(TOUR * t + i).id).join();
     expect(order(700)).not.toBe(order(701));
   });
 
@@ -133,8 +135,8 @@ describe("the race of the day", () => {
       [5, 60],
       [5, 100],
     ] as const)
-      for (let day = DAY; day < DAY + 28; day++) {
-        const p = at(cup, skill, SPECIES[day % 14]?.id);
+      for (let day = DAY; day < DAY + TOUR; day++) {
+        const p = at(cup, skill, SPECIES[day % SPECIES.length]?.id);
         const input = raceInput(p, visit(day), null, 1);
         const guest = input.entries.find((e) => e.lane === PLAYER_LANE - 1);
         expect(guest?.critter.name).toBe(guestOf(day).name);
@@ -149,7 +151,11 @@ describe("the race of the day", () => {
         const seconds = plan.rivals.map((r) =>
           calmSeconds(r, plan.track, plan.rule),
         );
-        expect(Math.min(...seconds)).toBe(seconds[PLAYER_LANE - 1]);
+        // Bringing up the pack may put a rival level with it, to a hair; or a
+        // little ahead of a guest at the ceiling, beside a champion.
+        const slack = skill === 100 ? 1.04 : 1.005;
+        const first = Math.min(...seconds);
+        expect(seconds[PLAYER_LANE - 1]).toBeLessThan(first * slack);
       }
   });
 

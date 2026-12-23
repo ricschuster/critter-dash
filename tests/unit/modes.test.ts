@@ -83,15 +83,16 @@ function expectGoodRivals(p: Profile, ref: RaceRef, profiles?: Profile[]) {
 describe("races without a team", () => {
   it("give exactly the results from before teams existed", () => {
     const input = cupRaceInput(4, 4, M1_CRITTERS[0] as Critter, null, 7);
-    // The player's lane may move; these times are for lane 2.
+    // The player's lane may move; these times are for lane 2. Taken again when
+    // the rivals of this final got stronger (note 10, section A).
     const rivals = input.entries.filter((e) => e.lane !== PLAYER_LANE);
     rivals.splice(2, 0, input.entries[PLAYER_LANE] as (typeof rivals)[0]);
     const entries = rivals.map((e, lane) => ({ ...e, lane }));
     expect(
       simulateRace({ ...input, entries }).racers.map((r) => r.finishTime),
     ).toEqual([
-      28.452144284468467, 24.729039669128138, 49.245043344198805,
-      28.004331379603407, 24.991609910537555, 24.547969667644203,
+      28.21515935003134, 24.47624254317939, 49.245043344198805,
+      27.708629865661116, 24.73159855328896, 24.385909028549545,
     ]);
   });
 });

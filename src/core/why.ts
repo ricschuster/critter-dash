@@ -19,6 +19,11 @@ export interface Why {
   finishGap: number;
   /** My gadget's saving in seconds, or null if I raced without one ("off"). */
   gadget: { saved: number } | null;
+  /**
+   * What my cheer dashes saved, or null without any. Like the gadget's, it is
+   * already in the rows of the terrains where they ran, so it is not added up.
+   */
+  cheer: { saved: number } | null;
 }
 
 /** The terrain that lost the most time; none when nothing was lost. */
@@ -57,5 +62,6 @@ export function raceWhy(result: RaceResult, lane: number): Why {
     gadget: result.input.entries.find((e) => e.lane === lane)?.gadget
       ? { saved: me.gadgetSaved }
       : null,
+    cheer: me.cheerSaved > 0 ? { saved: me.cheerSaved } : null,
   };
 }

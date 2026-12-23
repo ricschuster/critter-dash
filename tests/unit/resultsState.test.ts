@@ -12,6 +12,7 @@ const why = (deltas: number[], saved: number | null): Why => ({
   finishGap: 0,
   rows: deltas.map((delta) => ({ terrain: "run", delta, trainThis: false })),
   gadget: saved === null ? null : { saved },
+  cheer: null,
 });
 
 describe("resultsState", () => {

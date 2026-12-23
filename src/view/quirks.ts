@@ -571,8 +571,8 @@ const JOKES: Record<string, Joke> = {
     move: ([m], u) => {
       // Fixed high above; its loose end goes with the hand.
       const swing = Math.sin(u * Math.PI * 4);
-      m?.position.set(0.12 + 0.36 * swing, 0.34, -0.75);
-      m?.rotation.set(0, 0.42 * swing, 0);
+      m?.position.set(0.2, 0.42, -1.2);
+      m?.rotation.set(0, 0.16 * swing, 0);
       show(m, pop(u, 0.1, 0.9) * 0.9);
     },
     puff: { kind: "leaves", at: [0.12, 0.5, 0.8], amount: 6 },
@@ -654,10 +654,10 @@ const JOKES: Record<string, Joke> = {
         // Right round the clock, each up as the arm on its side slaps.
         const v = (u - 0.08 - 0.1 * i) / 0.3;
         const a = ((i + 0.5) / 8) * Math.PI * 2;
-        const r = 0.6 + 0.08 * arc(v);
-        m.position.set(Math.sin(a) * r, 0.3, -0.05 - Math.cos(a) * r);
+        const r = 0.68 + 0.08 * arc(v);
+        m.position.set(Math.sin(a) * r, 0.42, -0.25 - Math.cos(a) * r);
         m.rotation.set(0, -a, 0);
-        show(m, pop(v, 0.3, 0.7) * 0.8);
+        show(m, pop(v, 0.3, 0.7) * 1.15);
       });
     },
     puff: { kind: "sparkle", at: [0.13, 0.33, 0.53, 0.73], amount: 5 },

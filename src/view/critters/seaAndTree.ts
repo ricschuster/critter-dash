@@ -115,9 +115,9 @@ export const monkey: Builder = (p) => {
         ...[-1, 0, 1].map((i) =>
           sweep(
             [
-              [i * 0.018, 0.2, -0.02],
-              [i * 0.034, 0.255, -0.045],
-              [i * 0.056, 0.275, -0.095],
+              [i * 0.016, 0.17, -0.1],
+              [i * 0.034, 0.215, -0.15],
+              [i * 0.058, 0.205, -0.205],
             ],
             (t) => [0.024 * (1.1 - t), 0.024 * (1.1 - t)],
             p.main,
@@ -203,9 +203,9 @@ export const seal: Builder = (p) => {
   const fluke = blend(
     0.04,
     ball([0.012, 0, 0.03], [0.045, 0.03, 0.07]),
-    ball([0.05, 0.012, 0.11], [0.062, 0.024, 0.075]),
+    ball([0.055, 0.02, 0.11], [0.07, 0.025, 0.08]),
     ...[-1, 0, 1].map((i) =>
-      ball([0.062 + i * 0.043, 0.02, 0.178 - i * 0.02], [0.028, 0.02, 0.036]),
+      ball([0.07 + i * 0.048, 0.036, 0.186 - i * 0.022], [0.031, 0.021, 0.04]),
     ),
   );
   return {
@@ -314,8 +314,8 @@ export const seal: Builder = (p) => {
       jelly: 0.2,
       bounce: 1.7,
       cadence: 0.92,
-      lean: { swim: -0.05, glide: 0.06 },
-      float: 0.06,
+      lean: { swim: -0.12, glide: 0.06 },
+      float: 0.13,
     },
   };
 };
@@ -373,8 +373,8 @@ export const octopus: Builder = (p) => {
   );
   const head = blend(
     0.1,
-    ball([0, 0.075, 0.035], [0.262, 0.245, 0.255]),
-    ...pair((s) => ball([s * 0.1, -0.085, -0.05], [0.145, 0.11, 0.145])),
+    ball([0, 0.055, 0.03], [0.275, 0.238, 0.262]),
+    ...pair((s) => ball([s * 0.105, -0.085, -0.055], [0.155, 0.11, 0.15])),
   );
   const pale = mix(p.main, hex(0xffe9dc), 0.72);
   const fleck = mix(p.main, hex(0xffe0c8), 0.5);
@@ -437,9 +437,9 @@ export const octopus: Builder = (p) => {
       geo: twoArms(112 * degrees, 158 * degrees, 0.88),
     },
     fit: {
-      head: { at: [0, 0.305, 0.025], tilt: 0, scale: 0.98 },
-      phones: { at: [0, 0.3, 0.03], scale: 1.2 },
-      back: { at: [0, 0.12, 0.2], tilt: Math.PI / 2, scale: 0.95 },
+      head: { at: [0, 0.28, 0.02], tilt: 0, scale: 0.98 },
+      phones: { at: [0, 0.285, 0.03], scale: 1.22 },
+      back: { at: [0, 0.27, 0.24], tilt: 0.85, scale: 0.92 },
       hand: { at: spot(20, 0.88), scale: 0.72 },
       hand2: { at: spot(68, 0.88), scale: 0.72 },
       foot: { at: spot(158, 0.88), scale: 0.72 },
@@ -451,7 +451,8 @@ export const octopus: Builder = (p) => {
       jelly: 0.16,
       cadence: 1.25,
       bounce: 0.9,
-      float: 0.04,
+      lean: { swim: -0.4, climb: -0.65 },
+      float: 0.13,
     },
   };
 };

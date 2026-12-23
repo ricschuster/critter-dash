@@ -895,8 +895,8 @@ function react(f: Frame, kind: Reaction, t: number): void {
       const e = smooth(0, 0.12, t) * (1 - smooth(0.88, 1, t));
       const swing = Math.sin(t * Math.PI * 4);
       const drag = Math.sin(t * Math.PI * 4 - 0.7);
-      f.spin = 0.62 * swing * e;
-      f.side += 0.15 * swing * e;
+      f.spin = 0.42 * swing * e;
+      f.side += 0.2 * swing * e;
       f.up += (0.1 - f.up) * e;
       f.roll += (0.2 * swing - f.roll) * e;
       f.headYaw += (0.5 * swing - f.headYaw) * e;
@@ -931,7 +931,7 @@ function react(f: Frame, kind: Reaction, t: number): void {
       const u = (t * 2) % 1;
       const e = smooth(0, 0.08, t) * (1 - smooth(0.93, 1, t));
       const air = bump((u - 0.1) / 0.8);
-      f.up += 0.5 * air * e;
+      f.up += 0.32 * air * e;
       f.rock +=
         (0.75 * Math.cos(clamp01((u - 0.1) / 0.8) * Math.PI) - f.rock) * e;
       f.roll *= 1 - e;
@@ -950,7 +950,7 @@ function react(f: Frame, kind: Reaction, t: number): void {
       const e = smooth(0, 0.14, t) * (1 - smooth(0.88, 1, t));
       const sway = Math.sin(t * 22);
       const clap = Math.sin(t * 50);
-      f.up += (0.16 + 0.03 * Math.abs(clap) - f.up) * e;
+      f.up += (0.07 + 0.03 * Math.abs(clap) - f.up) * e;
       f.rock += (0.62 - f.rock) * e;
       f.roll += (0.12 * sway - f.roll) * e;
       f.headPitch += (0.42 - f.headPitch) * e;

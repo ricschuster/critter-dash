@@ -74,9 +74,9 @@ export const GUESTS: readonly Guest[] = [
   guest("Igloo", "penguin", "party-hat", "sky"),
   guest("Coco", "monkey", "flower-crown", "natural"),
   guest("Bongo", "monkey", "headphones", "golden"),
-  guest("Pebble", "seal", "beanie", "natural"),
-  guest("Skipper", "seal", "pirate-hat", "midnight"),
-  guest("Coral", "octopus", "crown", "natural"),
+  guest("Marble", "seal", "beanie", "natural"),
+  guest("Snorkel", "seal", "pirate-hat", "midnight"),
+  guest("Squiggle", "octopus", "crown", "natural"),
   guest("Inky", "octopus", "wizard-hat", "berry"),
 ];
 

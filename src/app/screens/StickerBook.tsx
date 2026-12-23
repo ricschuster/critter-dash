@@ -390,6 +390,7 @@ function PrizeWindow(p: {
               speciesId={mine.speciesId}
               colour={colourHex(mine.speciesId, findHat(id) ? mine.colour : id)}
               hat={findHat(id) ? id : mine.hat}
+              wear={mine.wear}
             />
           ) : (
             <PrizePic profile={profile} id={id} />

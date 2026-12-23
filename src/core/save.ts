@@ -3,14 +3,18 @@
  * Loading never fails: what cannot be read is kept under a backup key.
  */
 import { findGoal, tallyFromPast } from "./album";
+import { noSpecialBoxes, SPECIAL_KINDS } from "./boxKinds";
 import {
-  ALBUM_COSMETIC_IDS,
-  COSMETIC_IDS,
+  findColour,
   findHat,
+  findWearable,
+  isCosmetic,
   NATURAL,
+  SLOTS,
 } from "./cosmetics";
 import { findSpecies, TERRAINS } from "./critters";
 import { CUPS, RACES_PER_CUP } from "./cups";
+import { cleanFestival } from "./festival";
 import { friendshipFromPast, LOOKS } from "./friendship";
 import { findGadget, TIER_INFO } from "./gadgets";
 import { cleanHabitat, findHabitatItem } from "./habitat";
@@ -25,6 +29,7 @@ import {
 import {
   ceilingFor,
   cleanName,
+  EVENT_ROUNDS,
   findOwned,
   newCritter,
   newProfile,
@@ -34,6 +39,7 @@ import {
 import { cleanRecords } from "./records";
 import { PRACTICE_RUNS, PRIZE_START } from "./rewards";
 import { type AlbumState, emptyAlbum, RULE_IDS } from "./tally";
+import type { Worn } from "./types";
 import { findGuest } from "./visitor";
 
 export const SAVE_KEY = "critter-dash-save";
@@ -110,6 +116,18 @@ function cleanModes(raw: Raw, cup: number, champion: boolean): ModesState {
   return modes;
 }
 
+/** Only what is owned, each in its own place. */
+function cleanWear(raw: Raw, cosmetics: readonly string[]): { wear?: Worn } {
+  const wear: Worn = {};
+  for (const slot of SLOTS) {
+    if (slot === "hat") continue;
+    const id = raw[slot];
+    if (typeof id !== "string" || !cosmetics.includes(id)) continue;
+    if (findWearable(id)?.slot === slot) wear[slot] = id;
+  }
+  return Object.keys(wear).length > 0 ? { wear } : {};
+}
+
 /** A save from before the album starts with what its past shows. */
 function cleanAlbum(raw: unknown, p: Profile): AlbumState {
   if (!isObject(raw)) return { ...emptyAlbum(), tally: tallyFromPast(p) };
@@ -157,9 +175,7 @@ function cleanProfile(raw: Raw, id: string): Profile {
   // Only the last cup can be both open and won.
   if (cup < CUPS.length - 1 && steps[cup] === RACES_PER_CUP)
     steps[cup] = RACES_PER_CUP - 1;
-  const cosmetics = unique(raw.cosmetics, (c) =>
-    [...COSMETIC_IDS, ...ALBUM_COSMETIC_IDS].includes(c),
-  );
+  const cosmetics = unique(raw.cosmetics, isCosmetic);
   const habitatOwned = unique(
     raw.habitatOwned,
     (i) => findHabitatItem(i) !== undefined,
@@ -203,7 +219,9 @@ function cleanProfile(raw: Raw, id: string): Profile {
       hidden: LOOKS.map((l) => l.id).filter((l) => list(c.hidden).includes(l)),
       name: typeof c.name === "string" ? cleanName(c.name) : fresh.name,
       hat: findHat(hat) && cosmetics.includes(hat) ? hat : null,
-      colour: cosmetics.includes(colour) && !findHat(colour) ? colour : NATURAL,
+      colour:
+        cosmetics.includes(colour) && findColour(colour) ? colour : NATURAL,
+      ...cleanWear(object(c.wear), cosmetics),
     });
   }
 
@@ -224,6 +242,10 @@ function cleanProfile(raw: Raw, id: string): Profile {
     if (g) gadgets[gid] = whole(level, 1, TIER_INFO[g.tier].topLevel);
   }
 
+  const specialBoxes = noSpecialBoxes();
+  for (const kind of SPECIAL_KINDS)
+    specialBoxes[kind] = whole(object(raw.specialBoxes)[kind], 0, 999);
+
   const last = String(raw.lastGadget);
   const pity = object(raw.pity);
   const cleaned: Profile = {
@@ -239,6 +261,7 @@ function cleanProfile(raw: Raw, id: string): Profile {
     cup,
     steps,
     boxes: whole(raw.boxes, 0, 999),
+    specialBoxes,
     pity: {
       splash: whole(pity.splash, 0, 100),
       sparkle: whole(pity.sparkle, 0, 100),
@@ -260,6 +283,12 @@ function cleanProfile(raw: Raw, id: string): Profile {
       day: whole(object(raw.visitor).day, 0, MAX_COINS),
       met: unique(object(raw.visitor).met, (id) => findGuest(id) !== undefined),
     },
+    festival: cleanFestival(raw.festival),
+    event: {
+      week: whole(object(raw.event).week, 0, MAX_COINS),
+      done: whole(object(raw.event).done, 0, EVENT_ROUNDS),
+    },
+    eventsWon: whole(raw.eventsWon, 0, MAX_COINS),
   };
   const album = cleanAlbum(raw.album, cleaned);
   return friendshipFromPast({ ...cleaned, album }, strangers);

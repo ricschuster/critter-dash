@@ -1,11 +1,15 @@
 /**
  * Critter gallery for looking at the art, dev server only (not in the build):
  * http://localhost:5173/dev/gallery.html?sheet=front
- *   sheet: front, race, side, phases, hats, react, slots, portraits, gadgets
+ *   sheet: front, race, side, phases, hats, wear, react, slots, portraits, gadgets
  *     (each one idle and active, from the race camera and the front), cards or
  *     quirks (looping; from the race camera and the front)
- *   gadget: only this gadget id; with it the gadgets sheet shows all species
+ *   slot: for the wear sheet, neck, face, back or hat: all things of that place;
+ *     with thing=<id>,<id> those things together, on all species
+ *   gadget: only these gadget ids, with commas between; with it the gadgets
+ *     sheet shows each on all species (or those of `species`)
  *   columns: how many hats in a row
+ *   view: camera of the hats sheet (front, race, side, behind); two with a comma for wear
  *   species: only these species ids, with commas between
  *   phase: pose for front, race and side (idle, run, swim, climbUp, lip, glide)
  *   colour: "rrggbb" for every critter
@@ -26,7 +30,7 @@ import {
 } from "three";
 import { SPECIES } from "../src/core/critters";
 import { findGadget, GADGETS } from "../src/core/gadgets";
-import type { Critter, Terrain } from "../src/core/types";
+import type { Critter, Slot, Terrain } from "../src/core/types";
 import {
   type AttachSlot,
   type CritterModel,
@@ -35,19 +39,25 @@ import {
 } from "../src/view/critterModels";
 import { HAT_IDS } from "../src/view/critters/hats";
 import { SPECIES_IDS } from "../src/view/critters/species";
+import { WEAR_IDS } from "../src/view/critters/wear";
 import { createGadgetModel, type GadgetModel } from "../src/view/gadgetModels";
-import { critterPortrait, gadgetPortrait } from "../src/view/portraits";
+import {
+  critterPortrait,
+  gadgetPortrait,
+  wearPortrait,
+} from "../src/view/portraits";
 import { createQuirkPlayer, type QuirkPlayer } from "../src/view/quirks";
+import { wearing } from "../src/view/raceOptions";
 import type { Phase } from "../src/view/trackPath";
 
-type View = "front" | "race" | "side";
+type View = "front" | "race" | "side" | "behind";
 type Pose = Phase | "idle";
 interface Cell {
   label: string;
   species: string;
   view: View;
   pose: Pose;
-  hat?: string;
+  wear?: string[];
   react?: Reaction;
   slots?: boolean;
   gadget?: string;
@@ -70,6 +80,16 @@ const COLOURS: Record<string, string> = {
   frog: "#7cc63f",
   koala: "#a3a4bd",
   bat: "#8a52a8",
+  pig: "#f7a1b8",
+  cougar: "#e2aa6c",
+  lion: "#f2b23e",
+  penguin: "#25262d",
+  monkey: "#9a5a38",
+  seal: "#a4c0d8",
+  octopus: "#ff7a62",
+  reindeer: "#a8714a",
+  "easter-bunny": "#fbf1e4",
+  spider: "#a884dc",
 };
 const POSES: Pose[] = ["idle", "run", "swim", "climbUp", "lip", "glide"];
 const SHEETS = [
@@ -78,6 +98,7 @@ const SHEETS = [
   "side",
   "phases",
   "hats",
+  "wear",
   "react",
   "slots",
   "portraits",
@@ -93,15 +114,18 @@ const forced = params.get("colour");
 const species = SPECIES_IDS.filter((s) => !only || only.split(",").includes(s));
 const colourOf = (s: string) =>
   forced ? `#${forced}` : (COLOURS[s] ?? "#b07a4a");
-const critterFor = (s: string, hat?: string): Critter => ({
-  id: s,
-  name: s,
-  speciesId: s,
-  colour: colourOf(s),
-  stats: { run: 5, swim: 5, climb: 5, fly: 5 },
-  ...(hat ? { hat } : {}),
-  ...(params.has("pattern") ? { looks: ["pattern" as const] } : {}),
-});
+const critterFor = (s: string, wear: string[] = []): Critter =>
+  wearing(
+    {
+      id: s,
+      name: s,
+      speciesId: s,
+      colour: colourOf(s),
+      stats: { run: 5, swim: 5, climb: 5, fly: 5 },
+      ...(params.has("pattern") ? { looks: ["pattern" as const] } : {}),
+    },
+    wear,
+  );
 
 const nav = document.querySelector("nav") as HTMLElement;
 for (const s of SHEETS) {
@@ -138,14 +162,16 @@ function quirkCells(): { list: Cell[]; columns: number } {
 }
 
 function gadgetCells(): { list: Cell[]; columns: number } {
-  const one = params.get("gadget");
-  const ids = GADGETS.map((g) => g.id).filter((id) => !one || id === one);
+  const some = params.get("gadget")?.split(",");
+  const ids = GADGETS.map((g) => g.id).filter(
+    (id) => some?.includes(id) ?? true,
+  );
   const list = ids.flatMap((id, i) =>
-    (one ? species : [species[i % species.length] as string]).flatMap((s) =>
+    (some ? species : [species[i % species.length] as string]).flatMap((s) =>
       (["race", "front"] as const).flatMap((view) =>
         [false, true].map(
           (active): Cell => ({
-            label: one ? `${s} ${active ? "on" : ""}` : active ? "active" : id,
+            label: some ? `${s} ${active ? "on" : id}` : active ? "active" : id,
             species: s,
             view,
             pose: active ? poseFor(id) : "idle",
@@ -180,14 +206,37 @@ function cells(): { list: Cell[]; columns: number } {
             (hat): Cell => ({
               label: only ? hat : `${s} ${hat}`,
               species: s,
-              view: "front",
+              view: (params.get("view") ?? "front") as View,
               pose: "idle",
-              hat,
+              wear: [hat],
             }),
           ),
         ),
         columns: Number(params.get("columns")) || (only ? 4 : HAT_IDS.length),
       };
+    case "wear": {
+      const slot = (params.get("slot") ?? "neck") as Slot;
+      const things = params.get("thing")?.split(",");
+      const views = params.get("view")?.split(",") ?? ["front", "race"];
+      const sets = things ? [things] : WEAR_IDS[slot].map((id) => [id]);
+      const list = (things || only ? species : ["fox"]).flatMap((s) =>
+        sets.flatMap((wear) =>
+          views.map(
+            (view): Cell => ({
+              label: things ? s : (wear[0] ?? ""),
+              species: s,
+              view: view as View,
+              pose,
+              wear,
+              ...(params.has("gadget")
+                ? { gadget: params.get("gadget") as string }
+                : {}),
+            }),
+          ),
+        ),
+      );
+      return { list, columns: Number(params.get("columns")) || 8 };
+    }
     case "react":
       return {
         list: (["celebrate", "stumble", "hop"] as const).flatMap((react) =>
@@ -232,6 +281,7 @@ const VIEWS: Record<View, { pos: [number, number, number]; aim: number }> = {
   front: { pos: [-2.6, 2.3, -6.4], aim: 0.92 },
   race: { pos: [3.1, 6.6, 4.4], aim: 0.75 },
   side: { pos: [7, 1.6, -0.6], aim: 0.92 },
+  behind: { pos: [0, 4.2, 6.2], aim: 0.92 },
 };
 
 function showSlots(model: CritterModel) {
@@ -256,6 +306,7 @@ function start() {
   const h =
     sheet === "phases" ||
     sheet === "hats" ||
+    sheet === "wear" ||
     sheet === "gadgets" ||
     sheet === "quirks"
       ? w
@@ -297,7 +348,7 @@ function start() {
     ground.receiveShadow = true;
     if (cell.pose === "glide") ground.position.y = -1;
     scene.add(ground);
-    const model = createCritterModel(critterFor(cell.species, cell.hat));
+    const model = createCritterModel(critterFor(cell.species, cell.wear));
     if (cell.slots) showSlots(model);
     let gadget: GadgetModel | null = null;
     const gadgetMeshes: Mesh[] = [];
@@ -401,6 +452,12 @@ if (sheet === "portraits") {
       img.title = `${s} ${hat ?? ""}`;
       box.append(img);
     }
+  for (const id of Object.values(WEAR_IDS).flat()) {
+    const img = new Image();
+    img.src = wearPortrait(id);
+    img.title = id;
+    box.append(img);
+  }
   window.__gallery = { ready: true, stats: {} };
 } else if (sheet === "cards") {
   const box = document.getElementById("portraits") as HTMLElement;

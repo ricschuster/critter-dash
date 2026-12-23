@@ -16,7 +16,7 @@ Needs `uv`, `ffmpeg` and `7z`. Recordings land in `.audio-cache/effects/`.
 
 - **One band.** Marimba, xylophone, woodblock, kalimba, harp and glockenspiel carry nearly
   everything, in one small room. Real water, wood, cloth, claps and steps give the rest.
-  Synthesis is only the "bloop" of a bubble under water sounds.
+  Synthesis is only the "bloop" of a bubble (water sounds, frog, octopus).
 - **Notes** come from C D E G A. What sounds over a race piece (`count`, `go`, `lead`, `swap`,
   `quirk-good`, `cheer`) uses only D and A, which fit C, G, D, F and A major. `count` to `go`
   is a step from A to D, dominant to home.
@@ -44,3 +44,13 @@ Needs `uv`, `ffmpeg` and `7z`. Recordings land in `.audio-cache/effects/`.
 | frog | woodblock | two dry croaks, a gulp, a leap up |
 | koala | clarinet and kalimba | a slow slide down, a soft nod |
 | bat | marimba and glockenspiel | three quick calls and their echoes |
+| pig | harmonica and guiro | two snuffles, two "oinks" that flip up |
+| cougar | violin and cellos | two chirpy "mews", then a trembling purr |
+| lion | trombone | a pickup, a tiny proud "rawr", a marimba plink |
+| penguin | tenor saxophone | two flat feet, one short honk |
+| monkey | large ocarina and bongos | "oo-oo, oo-OO" |
+| seal | open trumpet | "arf, arf ... arf!" |
+| octopus | bubbles and marimba | eight blops, the last one deep |
+| reindeer | cellos, sleigh bells, glockenspiel | two soft grunts, a little bell |
+| easter bunny | soprano recorder and plucked violin | a double squeak, one sliding hop |
+| spider | woodblock, harp, piccolo | eight tip-taps, a thread, a small squeak |

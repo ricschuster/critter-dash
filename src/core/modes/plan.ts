@@ -18,6 +18,8 @@ import {
   activeOwned,
   bestOwnedGadget,
   cupWon,
+  EVENT_ROUNDS,
+  eventDone,
   findOwned,
   isChampion,
   type OwnedCritter,
@@ -45,6 +47,13 @@ import type {
 import { guestOf } from "../visitor";
 import { RELAY_TRACKS, TRAIL_TRACKS } from "./courses";
 import {
+  EVENT_STREAKS,
+  eventEase,
+  eventOf,
+  eventRivals,
+  eventTrack,
+} from "./event";
+import {
   castRival,
   equip,
   likingSpecies,
@@ -56,7 +65,7 @@ import { STAR_CUPS } from "./stars";
 import { RELAY_STEPS, TRAIL_STEPS } from "./state";
 import { keptStats } from "./stats";
 import { relayTeam } from "./team";
-import { visitTrack, withGuest } from "./visit";
+import { GUEST_AT, visitTrack, withGuest } from "./visit";
 import { terrainSeconds, wildTrack } from "./wild";
 
 export interface FamilyPlayer {
@@ -70,6 +79,8 @@ export type RaceRef =
   | { mode: "wild"; seed: number }
   /** The visitor of a day. */
   | { mode: "visit"; day: number }
+  /** The event of a week (`weekOf`); rounds from 0. */
+  | { mode: "event"; week: number; round: number }
   | { mode: "trail"; terrain: Terrain; step: number }
   | { mode: "relay"; step: number }
   | { mode: "family"; seed: number; fair: boolean; players: FamilyPlayer[] };
@@ -94,17 +105,19 @@ export const FAMILY_MIN = 2;
 /* Tuning (docs/design/07_beta.md, "Balance results"). */
 
 /** Wild rivals' average skill against the player's, and its growth. */
-export const WILD_START = 0.975;
+export const WILD_START = 0.9875;
 export const WILD_PER_STREAK = 0.015;
 export const WILD_MOST = 1.2;
 /** Rivals' average skill as a share of the ceiling, by trail race. */
 export const TRAIL_SHARE: Record<Terrain, readonly number[]> = {
-  run: [0.6, 0.64, 0.57, 0.55, 0.585, 0.58],
-  swim: [0.595, 0.575, 0.595, 0.59, 0.62, 0.545],
-  climb: [0.56, 0.58, 0.615, 0.58, 0.585, 0.59],
-  fly: [0.555, 0.57, 0.6, 0.56, 0.51, 0.54],
+  run: [0.595, 0.6325, 0.585, 0.5675, 0.6025, 0.6125],
+  swim: [0.5875, 0.5975, 0.615, 0.61, 0.62, 0.6],
+  climb: [0.56, 0.6025, 0.61, 0.595, 0.6025, 0.59],
+  fly: [0.56, 0.57, 0.615, 0.57, 0.515, 0.5525],
 };
-export const RELAY_SHARE: readonly number[] = [0.52, 0.515, 0.52, 0.51, 0.505];
+export const RELAY_SHARE: readonly number[] = [
+  0.51, 0.5175, 0.53, 0.515, 0.5175,
+];
 /** The friends of a rival team all like their legs, so luck is on their side. */
 export const RELAY_EASE = 0.015;
 /** Average skill in a fair family race, as a share of the ceiling. */
@@ -147,6 +160,8 @@ export function modeOpen(
       return say(isChampion(p), "Win all six cups");
     case "wild":
       return say(cleared(p) >= 1, "Clear your first cup race");
+    case "event":
+      return say(cleared(p) >= 1, "Clear your first cup race");
     case "visit":
       return say(cupWon(p, 0), `Win the ${(CUPS[0] as Cup).name}`);
     case "trail":
@@ -179,6 +194,14 @@ export function refOpen(p: Profile, ref: RaceRef): boolean {
       return modeOpen(p, "wild", 1).open;
     case "visit":
       return modeOpen(p, "visit", 1).open && Number.isSafeInteger(ref.day);
+    case "event":
+      return (
+        modeOpen(p, "event", 1).open &&
+        Number.isSafeInteger(ref.week) &&
+        isStep(ref.round, EVENT_ROUNDS) &&
+        // A race of a week that is over stays a race, for its coins.
+        (ref.round <= eventDone(p, ref.week) || ref.week < p.event.week)
+      );
     case "trail":
       return (
         modeOpen(p, "trail", 1).open &&
@@ -401,6 +424,8 @@ export function planRace(
     title: string,
     { track, rule }: { track: Track; rule?: RuleId },
     cast: Rival[],
+    /** Index of the rival who is the one to beat, whatever the player has. */
+    star?: number,
   ): RacePlan => {
     const field =
       ref.mode === "family"
@@ -411,6 +436,7 @@ export function planRace(
             track,
             rule,
             easeOf(ref),
+            star === undefined ? undefined : cast[star]?.critter.id,
           );
     const made = { ref, title, track, ceiling: track.cupCeiling, ...field };
     return rule ? { ...made, rule } : made;
@@ -474,7 +500,40 @@ export function planRace(
         "Visitor",
         made,
         withGuest(ref.day, guest, others, average, mine, p.cup, made),
+        GUEST_AT,
       );
+    }
+    case "event": {
+      const { week, round } = ref;
+      const made = eventTrack(week, round, p.cup);
+      const mine = clamped(
+        toRaceCritter(p, activeOwned(p)),
+        made.track.cupCeiling,
+      );
+      const average =
+        trackSkill(mine.stats, made.track) *
+        wildFactor(EVENT_STREAKS[round] as number) *
+        eventEase(round, p.cup);
+      const names = p.critters.map((c) => c.name);
+      const { rivals, star } = eventRivals(
+        ref,
+        made,
+        average,
+        mine,
+        p.cup,
+        names,
+        (seed) =>
+          mixedRivals(
+            seed,
+            p.cup,
+            made.track,
+            average,
+            RIVALS_PER_RACE,
+            names,
+            [mine.speciesId],
+          ),
+      );
+      return plan(eventOf(week).name, made, rivals, star);
     }
     case "trail": {
       const track = TRAIL_TRACKS[ref.terrain][ref.step];
@@ -576,7 +635,12 @@ export function raceInput(
     mine.push({ critter, team, gadget, lane: PLAYER_LANE });
   } else {
     const critter = clamped(toRaceCritter(p, activeOwned(p)), ceiling);
-    mine.push({ critter, gadget, lane: PLAYER_LANE });
+    const size = ref.mode === "event" ? eventOf(ref.week).size : undefined;
+    mine.push({
+      critter: size ? { ...critter, size } : critter,
+      gadget,
+      lane: PLAYER_LANE,
+    });
   }
   const used = mine.map((e) => e.lane);
   const free = Array.from({ length: LANES }, (_, i) => i).filter(

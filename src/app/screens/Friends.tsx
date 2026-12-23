@@ -4,15 +4,19 @@ import { colourHex, NATURAL } from "../../core/cosmetics";
 import { type FriendGoal, friendGoals } from "../../core/friends";
 import { levelOf, looksOf } from "../../core/friendship";
 import { activeOwned, findOwned, type Profile } from "../../core/profile";
+import type { FestivalId } from "../../core/season";
 import { Button, CritterFace, HeartLevel, Icon, Modal } from "../../ui/kit";
+import { TokenPic } from "../../ui/kit/festive";
 import { friendWords } from "../friendWords";
 import { MoreBelow } from "../MoreBelow";
 import type { Screen } from "../screen";
 import type { GameStore } from "../store";
+import { useToday } from "../today";
 import { useBack } from "../useBack";
 
 /** How far a friend is; a filled bar with the count on it. */
-export function FriendBar({ goal }: { goal: FriendGoal }) {
+export function FriendBar(p: { goal: FriendGoal; unit?: string | undefined }) {
+  const { goal, unit } = p;
   return (
     <span
       class="cd-friend-bar"
@@ -21,9 +25,28 @@ export function FriendBar({ goal }: { goal: FriendGoal }) {
     >
       <i style={{ width: `${(100 * goal.have) / Math.max(1, goal.need)}%` }} />
       <small>
-        {goal.have}/{goal.need}
+        {unit
+          ? `${goal.have} of ${goal.need} ${unit}`
+          : `${goal.have}/${goal.need}`}
       </small>
     </span>
+  );
+}
+
+/** When a friend of a festival comes, or how many tokens are left to win. */
+function FestivalWay(p: { goal: FriendGoal; festival: FestivalId }) {
+  const { goal, festival } = p;
+  const words = friendWords(goal);
+  return (
+    <>
+      <span class={`cd-friend-when${goal.open ? " now" : ""}`}>
+        {goal.open ? words.short : words.long}
+      </span>
+      <span class="cd-friend-left">
+        {goal.open && `${goal.need - goal.have} more`}
+        <TokenPic festival={festival} size={19} />
+      </span>
+    </>
   );
 }
 
@@ -48,7 +71,11 @@ export function NextFriend(p: { goal: FriendGoal; onOpen: () => void }) {
       <span class="cd-next-words">
         <b>Who comes next?</b>
         <span class="cd-next-way">
-          <Icon name={words.icon} size={22} />
+          {p.goal.festival ? (
+            <TokenPic festival={p.goal.festival} size={24} />
+          ) : (
+            <Icon name={words.icon} size={22} />
+          )}
           <FriendBar goal={p.goal} />
         </span>
       </span>
@@ -63,10 +90,11 @@ export function FriendGrid(p: {
 }) {
   const list = useRef<HTMLDivElement>(null);
   const racer = activeOwned(p.profile).speciesId;
+  const day = useToday();
   return (
     <div class="cd-friends-list">
       <div class="cd-friends cd-scroll" ref={list}>
-        {friendGoals(p.profile).map((goal) => {
+        {friendGoals(p.profile, day).map((goal) => {
           const { speciesId } = goal;
           const mine = findOwned(p.profile, speciesId);
           const words = friendWords(goal);
@@ -91,6 +119,7 @@ export function FriendGrid(p: {
                       speciesId={speciesId}
                       colour={colourHex(speciesId, mine.colour)}
                       hat={mine.hat}
+                      wear={mine.wear}
                       pattern={looksOf(mine).includes("pattern")}
                     />
                   ) : (
@@ -113,14 +142,20 @@ export function FriendGrid(p: {
                 </>
               ) : (
                 <>
-                  <span class="cd-friend-way">
-                    <Icon name={words.icon} size={16} />
-                    {words.short}
-                  </span>
-                  {goal.open ? (
-                    <FriendBar goal={goal} />
+                  {goal.festival ? (
+                    <FestivalWay goal={goal} festival={goal.festival} />
                   ) : (
-                    <Icon name="lock" size={16} />
+                    <>
+                      <span class="cd-friend-way">
+                        <Icon name={words.icon} size={16} />
+                        {words.short}
+                      </span>
+                      {goal.open ? (
+                        <FriendBar goal={goal} />
+                      ) : (
+                        <Icon name="lock" size={16} />
+                      )}
+                    </>
                   )}
                 </>
               )}
@@ -166,8 +201,10 @@ export function MissingFriend(p: {
         </span>
         <h2>Who is it?</h2>
         <p>{words.long}</p>
-        <FriendBar goal={goal} />
-        {goal.open ? (
+        {(goal.open || !goal.festival) && (
+          <FriendBar goal={goal} unit={words.unit} />
+        )}
+        {goal.open || goal.festival ? (
           <Button
             tone="green"
             size="big"

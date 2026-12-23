@@ -34,7 +34,10 @@ const guest = (
   colour: string,
 ): Guest => ({ id: name.toLowerCase(), name, speciesId, hat, colour });
 
-/** Two of each species, in the hats and colours of the shop. */
+/**
+ * Two of each species, in the hats and colours of the shop. The friends of the
+ * festivals are none: they come only while their festival runs.
+ */
 export const GUESTS: readonly Guest[] = [
   guest("Biscuit", "beaver", "straw-hat", "natural"),
   guest("Captain", "beaver", "pirate-hat", "sky"),
@@ -64,6 +67,20 @@ export const GUESTS: readonly Guest[] = [
   guest("Bloom", "koala", "flower-crown", "natural"),
   guest("Echo", "bat", "headphones", "natural"),
   guest("Spooky", "bat", "wizard-hat", "berry"),
+  guest("Truffles", "pig", "flower-crown", "natural"),
+  guest("Hamlet", "pig", "crown", "sky"),
+  guest("Dakota", "cougar", "straw-hat", "natural"),
+  guest("Bandit", "cougar", "pirate-hat", "midnight"),
+  guest("Rumble", "lion", "crown", "natural"),
+  guest("Groove", "lion", "headphones", "berry"),
+  guest("Snowball", "penguin", "beanie", "natural"),
+  guest("Igloo", "penguin", "party-hat", "sky"),
+  guest("Coco", "monkey", "flower-crown", "natural"),
+  guest("Bongo", "monkey", "headphones", "golden"),
+  guest("Marble", "seal", "beanie", "natural"),
+  guest("Snorkel", "seal", "pirate-hat", "midnight"),
+  guest("Squiggle", "octopus", "crown", "natural"),
+  guest("Inky", "octopus", "wizard-hat", "berry"),
 ];
 
 export const findGuest = (id: string): Guest | undefined =>

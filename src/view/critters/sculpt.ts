@@ -272,6 +272,8 @@ export interface SweepOptions {
   span?: [number, number];
   /** Length of the round end caps as a share of the end radius. */
   cap?: number;
+  /** No twist where the path runs along x, for curls in any plane. */
+  carry?: boolean;
 }
 
 /**
@@ -289,11 +291,14 @@ export function sweep(
   const list: { c: Vector3; q: Quaternion; r: [number, number]; t: number }[] =
     [];
   const m = new Matrix4();
+  let before: Vector3 | null = null;
   const ring = (t: number, along: number, shrink: number) => {
     const tan = curve.getTangent(t);
     const side = new Vector3(1, 0, 0);
-    if (Math.abs(tan.x) > 0.95) side.set(0, 0, 1);
+    if (before) side.copy(before);
+    else if (Math.abs(tan.x) > 0.95) side.set(0, 0, 1);
     side.addScaledVector(tan, -side.dot(tan)).normalize();
+    if (opt.carry) before = side;
     const top = new Vector3().crossVectors(tan, side);
     m.makeBasis(side, top, tan);
     const r = radius(t);

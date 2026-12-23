@@ -20,6 +20,8 @@ import {
 import { play } from "../audio/effects";
 import { critterSound } from "../audio/ids";
 import { emptyHabitat, type Habitat, type HabitatSpot } from "../core/habitat";
+import { lookKey } from "../core/look";
+import type { FestivalId } from "../core/season";
 import type { Critter } from "../core/types";
 import {
   CRITTER_MID,
@@ -29,13 +31,16 @@ import {
 } from "./critterModels";
 import { createEffects, friendTrail, twinkle } from "./effects";
 import { createEnvironment, setupRenderer } from "./environment";
+import { createHomeDecor, festiveMeadow, plantOf } from "./festival/home";
+import { snowOn } from "./festival/snow";
 import { createHabitatView } from "./habitat";
 import { groundY, MEADOW, PLACES, skyHeight } from "./habitat/layout";
 import { createStroller, distanceToWay, type Stroller } from "./habitat/stroll";
 import { Paint, SHAPES, sceneryRandom } from "./paint";
 import { createProp, type PropKind } from "./props";
 import { createQuality } from "./quality";
-import { THEMES, type Theme } from "./themes";
+import { createDrawReadout } from "./readout";
+import type { Theme } from "./themes";
 
 export interface HomeScene {
   setCritter(critter: Critter): void;
@@ -46,6 +51,8 @@ export interface HomeScene {
   setGuest(guest: Critter | null): void;
   /** Glides the camera to a habitat spot, or back to the critter. */
   look(spot: HabitatSpot | null): void;
+  /** Turns the critter: its back to the camera, or its face again. */
+  turn(behind: boolean): void;
   celebrate(): void;
   dispose(): void;
 }
@@ -62,6 +69,8 @@ export interface HomeOptions {
   habitat?: Habitat;
   friends?: readonly Critter[];
   guest?: Critter | null;
+  /** The festival that runs; the scene is built again for another. */
+  festival?: FestivalId | null;
   /** The guest was tapped. */
   onGuest?: () => void;
   /** Every frame with a guest: the point over its head, in pixels. */
@@ -89,6 +98,11 @@ function homeFraming(w: number, h: number): Framing {
     share: Math.min(0.27, (0.6 * w) / h),
   };
 }
+
+/** Critters look down -z; this one looks at the camera, or away from it. */
+export const FACING = { front: Math.PI - 0.32, behind: 0.42 } as const;
+/** How fast it turns: the share of the way left goes down by e in 1/TURN s. */
+export const TURN = 7;
 
 /** How far the camera looks down, as height over distance. */
 const LIFT = { tall: 0.2, wide: 0.21 } as const;
@@ -120,6 +134,8 @@ const PROPS: readonly PropSpot[] = [
 export function buildIsland(
   theme: Theme,
   props: readonly PropSpot[],
+  /** Snow lies on the ground and on the plants. */
+  snowy = false,
 ): { group: Group; dispose(): void } {
   const { a, b, rim, layers } = theme.ground;
   const lit = new Paint();
@@ -155,6 +171,7 @@ export function buildIsland(
   ].filter((p) => !p.paint.empty);
   const meshes = parts.map(({ paint, material }) => {
     const m = new Mesh(paint.build(), material);
+    if (snowy && paint === lit) snowOn(m.geometry);
     m.castShadow = true;
     m.receiveShadow = true;
     group.add(m);
@@ -200,19 +217,34 @@ export function createHomeScene(
   setupRenderer(renderer);
   container.appendChild(renderer.domElement);
   const scene = new Scene();
-  const env = createEnvironment(scene, THEMES.meadow, {
+  const festival = options.festival ?? null;
+  const theme = festiveMeadow(festival);
+  const snowy = festival === "winter";
+  const env = createEnvironment(scene, theme, {
     floorY: -9,
     cloudY: -3,
     zRange: [10, -120],
     shadowHalf: 9,
   });
-  const island = buildIsland(THEMES.meadow, PROPS);
+  const island = buildIsland(
+    theme,
+    PROPS.map(([kind, ...at]) => [plantOf(kind, festival), ...at] as const),
+    snowy,
+  );
   const effects = createEffects();
-  const habitat = createHabitatView(effects, options.habitat ?? emptyHabitat());
+  const habitat = createHabitatView(
+    effects,
+    options.habitat ?? emptyHabitat(),
+    snowy,
+  );
   scene.add(island.group, effects.object, habitat.object);
+  const decor = festival && createHomeDecor(festival);
+  if (decor) scene.add(decor.object);
   const camera = new PerspectiveCamera(32, 1, 0.1, 600);
 
   let model: CritterModel;
+  let yaw: number = FACING.front;
+  let facing: number = FACING.front;
   let trail = friendTrail(critter);
   let species = critter.speciesId;
   const setCritter = (c: Critter) => {
@@ -220,16 +252,14 @@ export function createHomeScene(
     trail = friendTrail(c);
     model?.root.removeFromParent();
     model = createCritterModel(c);
-    // Critters look down -z; turn this one to the camera.
-    model.root.rotation.y = Math.PI - 0.32;
+    model.root.rotation.y = yaw;
     scene.add(model.root);
   };
   setCritter(critter);
 
   let friends: Friend[] = [];
   const setFriends = (list: readonly Critter[]) => {
-    const lookOf = (c: Critter) =>
-      `${c.id}|${c.colour}|${c.hat ?? ""}|${c.looks ?? ""}`;
+    const lookOf = (c: Critter) => `${c.id}|${lookKey(c)}`;
     const wanted = list.slice(0, MAX_FRIENDS);
     const stay = friends.filter((f) => wanted.some((c) => lookOf(c) === f.id));
     for (const f of friends)
@@ -349,6 +379,7 @@ export function createHomeScene(
     shot.lift = goal.lift;
   };
   const quality = createQuality(renderer, env.sun, resize);
+  const draws = createDrawReadout(renderer);
   resize();
   window.addEventListener("resize", resize);
 
@@ -396,6 +427,8 @@ export function createHomeScene(
     const dt = last < 0 ? 0 : Math.min((now - last) / 1000, 0.1);
     last = now;
     time += dt;
+    yaw += (facing - yaw) * (1 - Math.exp(-dt * TURN));
+    model.root.rotation.y = yaw;
     model.update(dt, "run", 0, 0);
     if (trail) twinkle(effects, trail, dt);
     const walks = friends.map((f) => f.walk);
@@ -416,6 +449,7 @@ export function createHomeScene(
       }
     }
     habitat.update(time, dt);
+    decor?.update(time, dt);
     effects.update(dt);
     env.update(dt, focus);
 
@@ -434,7 +468,9 @@ export function createHomeScene(
     camera.lookAt(shot.at);
     camera.updateMatrixWorld();
     updateGuest(dt);
+    draws.begin();
     renderer.render(scene, camera);
+    draws.end(now);
     onDrawn?.();
     onDrawn = undefined;
   });
@@ -447,6 +483,9 @@ export function createHomeScene(
     setHabitat: habitat.set,
     setFriends,
     setGuest,
+    turn(behind) {
+      facing = behind ? FACING.behind : FACING.front;
+    },
     look(next) {
       spot = next;
       aim();
@@ -460,6 +499,7 @@ export function createHomeScene(
       renderer.setAnimationLoop(null);
       window.removeEventListener("resize", resize);
       habitat.dispose();
+      decor?.dispose();
       effects.dispose();
       island.dispose();
       env.dispose();

@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { newCritter } from "../../src/core/profile";
 import { createProfile } from "../../src/core/save";
+import { quiet } from "./quietDay";
 
 // Meadow Mix, seed 7, Bodo: 1 run, 7 pool, 11 wall, 13 gap, 26 near the finish.
 const LANDSCAPE = [1, 7, 11, 13, 26];
@@ -117,7 +118,7 @@ async function raceNow(page: Page, racesRun: number, speed = 1) {
       JSON.stringify({ version: 1, profiles: [profile] }),
     );
   }, mia);
-  await page.goto(`/?speed=${speed}`);
+  await page.goto(quiet(`/?speed=${speed}`));
   await page.waitForFunction(() => window.__critterDash?.screen === "home");
   // The next step always pulses, so it never stands still.
   const now = { force: true };

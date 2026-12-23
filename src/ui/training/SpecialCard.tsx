@@ -18,6 +18,7 @@ export function SpecialCard(p: {
             speciesId={p.friend.speciesId}
             colour={p.friend.colour}
             hat={p.friend.hat ?? null}
+            wear={p.friend.wear}
           />
         )}
       </SpecialPicture>

@@ -2,9 +2,16 @@
  * The home habitat (issue #54): a model for each item and each spot's plain
  * default, and the six spots of the home meadow that hold them.
  */
-import { Group } from "three";
+import { Group, Mesh } from "three";
 import { HABITAT_SPOTS, type Habitat, type HabitatSpot } from "../core/habitat";
 import type { Effects } from "./effects";
+import { snowOn } from "./festival/snow";
+import {
+  christmasTree,
+  eggNest,
+  jackLantern,
+  sandCastle,
+} from "./habitat/festive";
 import {
   appleTree,
   blossomTree,
@@ -74,7 +81,17 @@ const BUILDS: Record<string, Build> = {
   kites,
   balloon,
   rainbow,
+  "christmas-tree": christmasTree,
+  "egg-nest": eggNest,
+  "sand-castle": sandCastle,
+  "jack-lantern": jackLantern,
 };
+
+/** Whether an item has a model of its own. */
+export const hasModel = (id: string): boolean => Object.hasOwn(BUILDS, id);
+
+/** Tall spots that get snow on top; the rest lies too low or moves. */
+const SNOWED: readonly HabitatSpot[] = ["house", "tree"];
 
 /** One item on its own, for a picture. Dispose it after drawing. */
 export function habitatItemForDisplay(id: string): {
@@ -122,6 +139,8 @@ interface Shown {
 export function createHabitatView(
   effects: Effects,
   habitat: Habitat,
+  /** Snow lies on the house and the tree. */
+  snowy = false,
 ): HabitatView {
   const object = new Group();
   const art: HabitatArt = createHabitatArt();
@@ -135,6 +154,12 @@ export function createHabitatView(
     const idle = ((id && BUILDS[id]) || DEFAULTS[spot])(kit);
     kit.finish(spot === "path" ? groundY : undefined);
     const { root } = kit;
+    // The Christmas tree brings its own.
+    if (snowy && SNOWED.includes(spot) && id !== "christmas-tree")
+      root.traverse((o) => {
+        if (o instanceof Mesh && o.material === art.lit)
+          snowOn(o.geometry, 0.9);
+      });
     root.position.set(x, spot === "sky" ? sky : groundY(x, z) - 0.02, z);
     root.rotation.y = turn;
     root.scale.setScalar(size);

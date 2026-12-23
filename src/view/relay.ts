@@ -3,9 +3,11 @@
  * races at a time, when the next friend takes over, and how the two look in
  * the moment of the swap. No DOM, no Three.js.
  */
+
 import { TERRAINS } from "../core/critters";
+import { lookKey } from "../core/look";
 import { sectionType } from "../core/sections";
-import type { Critter, Entry, RaceResult, Terrain } from "../core/types";
+import type { Critter, Entry, RaceResult, Terrain, Worn } from "../core/types";
 
 /** Seconds the friend who has finished its part waves beside the edge. */
 export const WAVE_SECONDS = 0.8;
@@ -28,7 +30,7 @@ export interface Leg {
 
 /** Tells two looks apart: one model is made for each. */
 export function friendKey(c: Critter): string {
-  return `${c.id}|${c.speciesId}|${c.colour}|${c.hat ?? ""}`;
+  return `${c.id}|${lookKey(c)}`;
 }
 
 /** The friend who races a terrain; without a team always the same critter. */
@@ -118,8 +120,9 @@ export function arriving(age: number): { up: number; scale: number } {
 
 /** One critter for each different face. */
 function byLook(all: Critter[]): Critter[] {
-  const look = (c: Critter) => `${c.speciesId}${c.colour}${c.hat ?? ""}`;
-  return all.filter((c, i) => all.findIndex((o) => look(o) === look(c)) === i);
+  return all.filter(
+    (c, i) => all.findIndex((o) => lookKey(o) === lookKey(c)) === i,
+  );
 }
 
 /** Every friend of every team, for drawing their faces before the race. */
@@ -139,6 +142,7 @@ export interface TeamSlot {
   speciesId: string;
   colour: string;
   hat?: string | undefined;
+  wear?: Worn | undefined;
   /** True for the terrain being raced now. */
   on: boolean;
 }
@@ -156,6 +160,7 @@ export function teamRow(
       speciesId: c.speciesId,
       colour: c.colour,
       hat: c.hat,
+      wear: c.wear,
       on: terrain === current,
     };
   });

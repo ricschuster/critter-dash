@@ -1,5 +1,6 @@
 import { useMemo, useState } from "preact/hooks";
 import { TERRAINS } from "../../core/critters";
+import { dressRivals } from "../../core/festivalHats";
 import {
   bestTeam,
   planRace,
@@ -12,7 +13,8 @@ import {
 import type { Profile } from "../../core/profile";
 import { bestTime } from "../../core/records";
 import { chooseGadget } from "../../core/rewards";
-import type { Team, Terrain } from "../../core/types";
+import { festivalOf } from "../../core/season";
+import type { Critter, Team, Terrain } from "../../core/types";
 import {
   Button,
   Card,
@@ -24,12 +26,14 @@ import {
 } from "../../ui/kit";
 import { TrackStrip } from "../../ui/TrackStrip";
 import { randomSeed } from "../../view/raceOptions";
+import { EventCard } from "../eventParts";
 import { firstChoice, gadgetCards } from "../gadgetChoice";
 import { Hills } from "../Hills";
 import { GadgetList, StreakRow } from "../modeParts";
 import { RULES } from "../rules";
 import type { GameStore } from "../store";
 import { themeVars } from "../themeColours";
+import { useToday } from "../today";
 import { VisitorCard } from "../visitorParts";
 import { FamilySetup } from "./FamilySetup";
 import type { ScreenProps } from "./index";
@@ -48,6 +52,12 @@ export function Setup({ store, screen, profile }: ScreenProps<"setup">) {
       profile={profile}
     />
   );
+}
+
+/** The visitor stands out, and who is larger or smaller in the race. */
+function rivalClass(mode: RaceRef["mode"], { hat, size = 1 }: Critter): string {
+  if (mode === "visit") return hat ? "guest" : "";
+  return size > 1 ? "giant" : size < 1 ? "tiny" : "";
 }
 
 /** The track from the side with its special rule. */
@@ -76,7 +86,7 @@ export function TrackCard({
           {rule.terrain ? (
             <TerrainBadge terrain={rule.terrain} size={26} />
           ) : (
-            <Icon name="gadgets" size={24} />
+            <Icon name={rule.icon ?? "gadgets"} size={24} />
           )}
           <b>{rule.name}</b> {rule.effect}
         </div>
@@ -106,7 +116,14 @@ function OwnSetup({
   /** The leg of the relay that is being given to another friend. */
   const [leg, setLeg] = useState<Terrain | null>(null);
   const [picked, setPicked] = useState(() => firstChoice(profile, cards));
-  const { track, rivals } = plan;
+  const { track } = plan;
+  const festival = festivalOf(useToday())?.id ?? null;
+  // The hats that they put on in the race, in the same turn.
+  const rivals = dressRivals(
+    plan.rivals.map((r, lane) => ({ ...r, lane })),
+    festival,
+    [],
+  );
   const go = () => {
     store.update((p) => chooseGadget(p, picked));
     store.go({ id: "race", ref: race, gadgetId: picked, seed: randomSeed() });
@@ -142,15 +159,19 @@ function OwnSetup({
           {race.mode === "visit" && (
             <VisitorCard profile={profile} day={race.day} />
           )}
+          {race.mode === "event" && (
+            <EventCard profile={profile} week={race.week} round={race.round} />
+          )}
           {team && <TeamCard team={team} onPick={setLeg} />}
           <div class="cd-rivals">
             {rivals.map(({ critter }) => (
-              <figure key={critter.id} class={critter.hat ? "guest" : ""}>
+              <figure key={critter.id} class={rivalClass(race.mode, critter)}>
                 <span>
                   <CritterFace
                     speciesId={critter.speciesId}
                     colour={critter.colour}
                     hat={critter.hat}
+                    wear={critter.wear}
                   />
                 </span>
                 {critter.id === plan.challenger && (
@@ -238,6 +259,7 @@ function TeamCard(p: { team: Team; onPick: (terrain: Terrain) => void }) {
                 speciesId={c.speciesId}
                 colour={c.colour}
                 hat={c.hat}
+                wear={c.wear}
               />
             </span>
             <span class="cd-team-skill">

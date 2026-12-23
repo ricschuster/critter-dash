@@ -356,6 +356,8 @@ export const frog: Builder = (p) => {
         "propeller-cap": { at: [0, 0.28, 0.02], tilt: 0.06, scale: 0.98 },
         "heart-boppers": { at: [0, 0.225, 0.0], tilt: 0, scale: 1.12 },
       },
+      // Its smile is wide and low; the moustache goes over it.
+      face: { lip: [0, 0.075, 0] },
       back: { at: [0, 0.165, 0.06], tilt: 0, scale: 0.95 },
       hand: { at: [0, -0.13, -0.03], scale: 0.85 },
       foot: { at: [0.015, -0.14, 0.02], scale: 0.95 },

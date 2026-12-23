@@ -1,4 +1,5 @@
 /** The player profile and the questions screens ask of it. Re-exported by progress.ts. */
+import { noSpecialBoxes, type SpecialBoxes } from "./boxKinds";
 import { colourHex } from "./cosmetics";
 import {
   findSpecies,
@@ -18,6 +19,7 @@ import {
 import { emptyHabitat, type Habitat } from "./habitat";
 import { emptyModes, type ModesState } from "./modes/state";
 import type { Records } from "./records";
+import type { FestivalState } from "./season";
 import { CALM, racerFor, simulateRace } from "./simulation";
 import { type AlbumState, emptyAlbum } from "./tally";
 import type {
@@ -28,6 +30,7 @@ import type {
   Team,
   Terrain,
   Track,
+  Worn,
 } from "./types";
 import { emptyVisitor, type VisitorState } from "./visitor";
 
@@ -36,12 +39,29 @@ export interface OwnedCritter {
   name: string;
   stats: Record<Terrain, number>;
   hat: string | null;
+  /** The other places to wear something; left out when nothing is worn. */
+  wear?: Worn;
   colour: string;
   /** Grows with every race and training run together, and never falls. */
   friendship: number;
   /** Looks of friendship that are won but not worn. */
   hidden: LookId[];
 }
+
+/** The event of the week (docs/design/11_playtest_wishes.md, F). */
+export interface EventState {
+  /** `weekOf` a day; 0 before the first. */
+  week: number;
+  /** Rounds cleared in that week, 0 to 3. */
+  done: number;
+}
+export const EVENT_ROUNDS = 3;
+
+export const noEvent = (): EventState => ({ week: 0, done: 0 });
+
+/** Rounds cleared of the event of a week; a new week starts at 0. */
+export const eventDone = (p: Pick<Profile, "event">, week: number): number =>
+  p.event.week === week ? p.event.done : 0;
 
 export interface Profile {
   id: string;
@@ -66,8 +86,9 @@ export interface Profile {
   cup: number;
   /** Races cleared per cup, 0 to 5. */
   steps: number[];
-  /** Unopened boxes. */
+  /** Unopened surprise boxes; `boxCount` has all kinds. */
   boxes: number;
+  specialBoxes: SpecialBoxes;
   /** Gadget draws since the last one of that tier or better. */
   pity: { splash: number; sparkle: number };
   racesRun: number;
@@ -87,6 +108,11 @@ export interface Profile {
   records: Records;
   /** The visitor of the day, and the guests met. */
   visitor: VisitorState;
+  /** The festival last played in; kept after it, until another starts. */
+  festival: FestivalState | null;
+  event: EventState;
+  /** Events won: their last round, once a week at most. */
+  eventsWon: number;
 }
 
 export function newCritter(speciesId: string, skill?: number): OwnedCritter {
@@ -154,6 +180,7 @@ export function newProfile(id: string, name: string, face: string): Profile {
     cup: 0,
     steps: CUPS.map(() => 0),
     boxes: 0,
+    specialBoxes: noSpecialBoxes(),
     pity: { splash: 0, sparkle: 0 },
     racesRun: 0,
     warmUps: 0,
@@ -165,6 +192,9 @@ export function newProfile(id: string, name: string, face: string): Profile {
     album: emptyAlbum(),
     records: {},
     visitor: emptyVisitor(),
+    festival: null,
+    event: noEvent(),
+    eventsWon: 0,
   };
 }
 
@@ -254,7 +284,7 @@ export function canUpgrade(p: Profile, id: string): UpgradeInfo {
   return { ok, reason: ok ? "ok" : "coins", level, top, cost };
 }
 
-/** The core critter for a race, in its colour and hat. */
+/** The core critter for a race, in its colour and all it wears. */
 export function toRaceCritter(p: Profile, owned: OwnedCritter): Critter {
   const critter: Critter = {
     id: `player-${p.id}-${owned.speciesId}`,
@@ -264,6 +294,7 @@ export function toRaceCritter(p: Profile, owned: OwnedCritter): Critter {
     stats: { ...owned.stats },
   };
   if (owned.hat) critter.hat = owned.hat;
+  if (owned.wear) critter.wear = { ...owned.wear };
   const looks = looksOf(owned);
   if (looks.length > 0) critter.looks = looks;
   return critter;

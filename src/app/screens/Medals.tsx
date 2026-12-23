@@ -145,6 +145,7 @@ export function Trails({ store, screen, profile }: ScreenProps<"trails">) {
                 speciesId={me.speciesId}
                 colour={me.colour}
                 hat={me.hat}
+                wear={me.wear}
               />
             </span>
             <span class="cd-who-words">

@@ -3,7 +3,8 @@
  * forty goals on five pages, what they pay, and the friends they bring. Pure:
  * `awardAlbum` hands out all that is due and is safe to call at any time.
  */
-import { findHat, NATURAL } from "./cosmetics";
+import { boxCount } from "./boxKinds";
+import { findHat, findWearable, NATURAL } from "./cosmetics";
 import {
   findSpecies,
   STARTER_SPECIES,
@@ -16,6 +17,7 @@ import { STREAK_BOX_EVERY } from "./modes/settle";
 import { allTrailMedals, countGolds, starCount } from "./modes/state";
 import { cupsWon, findOwned, type Profile } from "./profile";
 import { addFriend } from "./rewards";
+import { type FestivalId, FRIEND_TOKENS } from "./season";
 import { emptyAlbum, RULE_IDS, type Tally } from "./tally";
 
 export type PageId = "racing" | "training" | "collecting" | "friends" | "silly";
@@ -294,7 +296,7 @@ export const GOALS: readonly Goal[] = [
     { item: "rainbow" },
     HABITAT_ITEMS.length,
     300,
-    (p) => p.habitatOwned.length,
+    (p) => count(HABITAT_ITEMS, (i) => p.habitatOwned.includes(i.id)),
   ),
 
   goal(
@@ -483,12 +485,31 @@ export function markPageSeen(p: Profile, page: PageId): Profile {
     : { ...p, album: { ...p.album, fresh } };
 }
 
-/* New friends for stickers and for stars. */
+/* New friends for what a player has done. */
+
+/** What is counted for a friend. */
+export type RewardSource =
+  | "stickers"
+  | "stars"
+  /** Boxes opened, of any kind. */
+  | "boxes"
+  /** Things to wear owned, for any place. */
+  | "wear"
+  | "events"
+  /** Different visitors met. */
+  | "visitors"
+  | "gadgets"
+  /** The best wild streak. */
+  | "streak"
+  /** Tokens of one festival, which only come while it runs. */
+  | "festival";
 
 export interface FriendReward {
-  source: "stickers" | "stars";
+  source: RewardSource;
   count: number;
   speciesId: string;
+  /** Only for the source "festival". */
+  festival?: FestivalId;
 }
 
 /**
@@ -500,7 +521,49 @@ export const FRIEND_REWARDS: readonly FriendReward[] = [
   { source: "stickers", count: 28, speciesId: "frog" },
   { source: "stars", count: 3, speciesId: "koala" },
   { source: "stars", count: 6, speciesId: "bat" },
+  { source: "boxes", count: 10, speciesId: "pig" },
+  { source: "wear", count: 8, speciesId: "monkey" },
+  { source: "events", count: 1, speciesId: "penguin" },
+  { source: "visitors", count: 5, speciesId: "seal" },
+  { source: "gadgets", count: 12, speciesId: "octopus" },
+  { source: "streak", count: 6, speciesId: "cougar" },
+  { source: "events", count: 3, speciesId: "lion" },
+  ...(
+    [
+      ["winter", "reindeer"],
+      ["spring", "easter-bunny"],
+      ["lantern", "spider"],
+    ] as const
+  ).map(([festival, speciesId]) => ({
+    source: "festival" as const,
+    count: FRIEND_TOKENS,
+    speciesId,
+    festival,
+  })),
 ];
+
+function rewardCount(p: Profile, { source, festival }: FriendReward): number {
+  switch (source) {
+    case "stickers":
+      return p.album.earned.length;
+    case "stars":
+      return starCount(p);
+    case "boxes":
+      return p.album.tally.boxes;
+    case "wear":
+      return count(p.cosmetics, (id) => findWearable(id) !== undefined);
+    case "events":
+      return p.eventsWon;
+    case "visitors":
+      return p.visitor.met.length;
+    case "gadgets":
+      return Object.keys(p.gadgets).length;
+    case "streak":
+      return p.modes.bestStreak;
+    case "festival":
+      return p.festival?.id === festival ? (p.festival?.tokens ?? 0) : 0;
+  }
+}
 
 export interface FriendProgress extends FriendReward {
   have: number;
@@ -515,7 +578,7 @@ export function friendProgress(
 ): FriendProgress[] {
   return rewards.map((r) => ({
     ...r,
-    have: r.source === "stickers" ? p.album.earned.length : starCount(p),
+    have: rewardCount(p, r),
     known: findSpecies(r.speciesId) !== undefined,
     owned: findOwned(p, r.speciesId) !== undefined,
   }));
@@ -615,6 +678,6 @@ export function tallyFromPast(p: Profile): Tally {
     trained,
     wins: Math.min(p.racesRun, cupsWon(p) + golds),
     raced: p.racesRun > 0 ? [p.activeCritter] : [],
-    boxes: Math.max(0, won - p.boxes),
+    boxes: Math.max(0, won - boxCount(p)),
   };
 }

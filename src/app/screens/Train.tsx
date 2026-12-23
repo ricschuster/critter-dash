@@ -19,6 +19,7 @@ import { TrainMenu } from "../../ui/training/TrainMenu";
 import { TrainRun } from "../../ui/training/TrainRun";
 import { randomSeed } from "../../view/raceOptions";
 import { raceSpeed, trainingBot, trainingOptions } from "../options";
+import { today } from "../today";
 import { useBack } from "../useBack";
 import type { ScreenProps } from "./index";
 
@@ -101,6 +102,7 @@ export function Train({ store, screen, profile }: ScreenProps<"train">) {
         speciesId={mine.speciesId}
         colour={critter.colour}
         hat={mine.hat}
+        wear={mine.wear}
         stats={mine.stats}
         ceiling={ceiling}
         coins={profile.coins}
@@ -140,13 +142,15 @@ export function Train({ store, screen, profile }: ScreenProps<"train">) {
       doubled: false,
       ceiling,
       friend: null,
+      festival: null,
     };
     store.update((p) => {
-      const out = applyTraining(p, terrain, stars, run.plan.special);
+      const out = applyTraining(p, terrain, stars, run.plan.special, today());
       gain.gained = out.gained;
       gain.coins = out.coins;
       gain.bonus = out.bonus;
       gain.doubled = out.doubled;
+      gain.festival = out.festival;
       gain.friend = levelUps(p, out.profile)[0] ?? null;
       return out.profile;
     });

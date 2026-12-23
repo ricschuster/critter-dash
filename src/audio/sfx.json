@@ -90,5 +90,15 @@
   "critter-turtle": [{ "start": 41.96, "duration": 1.1637, "gain": 1 }],
   "critter-frog": [{ "start": 43.22, "duration": 0.9939, "gain": 1 }],
   "critter-koala": [{ "start": 44.3, "duration": 0.9531, "gain": 1 }],
-  "critter-bat": [{ "start": 45.34, "duration": 0.9669, "gain": 1 }]
+  "critter-bat": [{ "start": 45.34, "duration": 0.9669, "gain": 1 }],
+  "critter-pig": [{ "start": 46.4, "duration": 0.961, "gain": 1 }],
+  "critter-cougar": [{ "start": 47.46, "duration": 1.1056, "gain": 1 }],
+  "critter-lion": [{ "start": 48.66, "duration": 1.0017, "gain": 1 }],
+  "critter-penguin": [{ "start": 49.76, "duration": 0.731, "gain": 1 }],
+  "critter-monkey": [{ "start": 50.58, "duration": 0.9721, "gain": 1 }],
+  "critter-seal": [{ "start": 51.64, "duration": 0.788, "gain": 1 }],
+  "critter-octopus": [{ "start": 52.52, "duration": 1.0838, "gain": 1 }],
+  "critter-reindeer": [{ "start": 53.7, "duration": 0.984, "gain": 1 }],
+  "critter-easter-bunny": [{ "start": 54.78, "duration": 0.8689, "gain": 1 }],
+  "critter-spider": [{ "start": 55.74, "duration": 1.1547, "gain": 1 }]
 }

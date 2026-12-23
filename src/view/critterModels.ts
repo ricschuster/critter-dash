@@ -1,5 +1,5 @@
 /**
- * Critter models: fourteen species of smooth, chunky toy animals built from code
+ * Critter models: species of smooth, chunky toy animals built from code
  * (src/view/critters/). A critter faces -z with its feet at y = 0 on the path
  * point, about 0.55 wide and 0.8 tall in unit metres, scaled by CRITTER_SCALE.
  *
@@ -20,9 +20,14 @@
  *   "hands" the birds wear them near their wing tips. Anything else in the
  *   object stays at the body's middle, at sole height (y = 0 on the ground):
  *   it leans and hops with the body but does not swing with the legs.
+ *   Octopus and spider have two limbs on each leg bone: the second wears a
+ *   copy that follows the paw mesh, so all eight are dressed.
  * - "under": origin on the ground below the body's middle, for things ridden
  *   on. Set `object.userData.rideHeight` (unit metres) to lift the critter
  *   that far; it then sits still instead of running.
+ * What the critter wears (Critter.hat and Critter.wear) is part of its mesh. A
+ * gadget in "back" hides the thing worn on the back, and one in "head" the
+ * glasses; both return on detach(). Hats, neck things and moustaches stay.
  * attach() replaces what was in the slot. detach() puts moved children back in
  * the object, so the caller can keep and animate references to its own parts.
  */
@@ -40,7 +45,7 @@ import {
 import type { Critter } from "../core/types";
 import { createAnimator, type Reaction } from "./critters/animate";
 import { hatGeometry } from "./critters/hats";
-import type { Part } from "./critters/parts";
+import type { Fit, Part } from "./critters/parts";
 import { patternFor } from "./critters/pattern";
 import { clamp01, mirror } from "./critters/sculpt";
 import {
@@ -50,6 +55,7 @@ import {
   type SkinPiece,
 } from "./critters/skin";
 import { partsFor } from "./critters/species";
+import { hatFit, wearGeometry } from "./critters/wear";
 import type { Phase } from "./trackPath";
 
 export type { Reaction } from "./critters/animate";
@@ -126,7 +132,7 @@ export function createCritterModel(critter: Critter): CritterModel {
   const root = new Group();
   /** Scale and track pitch. */
   const body = new Group();
-  body.scale.setScalar(CRITTER_SCALE);
+  body.scale.setScalar(CRITTER_SCALE * (critter.size ?? 1));
   root.add(body);
   /** Whole-critter hop, spin and squash, about the feet. */
   const jump = new Group();
@@ -162,7 +168,7 @@ export function createCritterModel(critter: Critter): CritterModel {
   head.rotation.order = "YXZ";
   const eyes = bone(head, parts.eyes, 1, "gloss");
   const ears = parts.ear
-    ? [bone(head, parts.ear, -1), bone(head, parts.ear)]
+    ? [bone(head, parts.leftEar ?? parts.ear, -1), bone(head, parts.ear)]
     : [];
   const legs = [
     bone(inner, parts.front, -1),
@@ -176,11 +182,40 @@ export function createCritterModel(critter: Critter): CritterModel {
   const shins = parts.shin
     ? [bone(legs[2], parts.shin, -1), bone(legs[3], parts.shin)]
     : [];
-  const tail = bone(inner, parts.tail);
-  const tip = parts.tip ? bone(tail, parts.tip) : null;
+  const tail = parts.tail ? bone(inner, parts.tail) : null;
+  const tip = tail && parts.tip ? bone(tail, parts.tip) : null;
   const flaps = parts.flap
     ? [bone(torso, parts.flap, -1), bone(torso, parts.flap)]
     : [];
+
+  // What is worn on the face and the back has a bone of its own, so that it can
+  // step aside for a gadget and still be part of the one mesh.
+  const wear = critter.wear ?? {};
+  const wearPieces: { geo: BufferGeometry; bone: Bone }[] = [];
+  const caped = wear.back?.endsWith("-cape") ?? false;
+  const dress = (slot: "neck" | "face" | "back"): Bone | null => {
+    const id = wear[slot];
+    const geo = id && wearGeometry(slot, id, critter.speciesId, parts, caped);
+    if (!geo) return null;
+    const b = new Bone();
+    (slot === "face" ? head : torso).add(b);
+    bones.push(b);
+    wearPieces.push({ geo, bone: b });
+    return b;
+  };
+  dress("neck");
+  const faceBone = dress("face");
+  const backBone = dress("back");
+  /** A mask goes where glasses are; a moustache can stay. */
+  const giveWay = (slot: AttachSlot, on: boolean) => {
+    const b =
+      slot === "back"
+        ? backBone
+        : slot === "head" && wear.face !== "moustache"
+          ? faceBone
+          : null;
+    b?.scale.setScalar(on ? 1e-4 : 1);
+  };
 
   const headSlot = anchor(head, fit.head);
   const backSlot = anchor(torso, fit.back);
@@ -195,6 +230,16 @@ export function createCritterModel(critter: Critter): CritterModel {
     footL: anchor(shins[0] ?? legs[2], fit.foot, -1),
     footR: anchor(shins[1] ?? legs[3], fit.foot),
   };
+  /** The second limbs of octopus and spider, by the limb they copy. */
+  const seconds = new Map<Group, Group>();
+  const second = (first: Group, fit2: Fit["hand2"], side: number) => {
+    const bone = first.parent;
+    if (fit2 && bone) seconds.set(first, anchor(bone, fit2, side));
+  };
+  second(paws.handL, fit.hand2, -1);
+  second(paws.handR, fit.hand2, 1);
+  second(paws.footL, fit.foot2, -1);
+  second(paws.footR, fit.foot2, 1);
   const spots: Record<
     AttachSlot,
     { base: Group; limbs: Record<string, Group> }
@@ -238,10 +283,7 @@ export function createCritterModel(critter: Critter): CritterModel {
       }),
     );
     if (hat) {
-      const own =
-        fit.hats?.[critter.hat ?? ""] ??
-        (critter.hat === "headphones" ? fit.phones : undefined);
-      const place = own ? anchor(head, { ...fit.head, ...own }) : headSlot;
+      const place = anchor(head, hatFit(critter.hat ?? "", fit));
       place.updateMatrix();
       list.push({
         geo: hat,
@@ -249,25 +291,37 @@ export function createCritterModel(critter: Critter): CritterModel {
         finish: "hat",
         matrix: new Matrix4().copy(place.matrix),
       });
-      if (place !== headSlot) place.removeFromParent();
+      place.removeFromParent();
     }
+    for (const { geo, bone: b } of wearPieces)
+      list.push({ geo, bone: bones.indexOf(b), finish: "hat" });
     return list;
   };
   body.add(
     createSkin(
-      [critter.speciesId, critter.colour, hat ? critter.hat : ""]
+      [
+        critter.speciesId,
+        critter.colour,
+        hat ? critter.hat : "",
+        wear.neck ?? "",
+        wear.face ?? "",
+        wear.back ?? "",
+      ]
         .join("|")
         .toLowerCase(),
       bones,
       pieces,
-      hat !== null,
+      hat !== null || wearPieces.length > 0,
       critter.looks?.includes("pattern")
         ? patternFor(critter.speciesId, critter.colour)
         : undefined,
     ),
   );
 
-  const worn = new Map<AttachSlot, { object: Object3D; moved: Object3D[] }>();
+  const worn = new Map<
+    AttachSlot,
+    { object: Object3D; moved: Object3D[]; twins: [Mesh, Mesh][] }
+  >();
   const detach = (slot: AttachSlot) => {
     const w = worn.get(slot);
     if (!w) return;
@@ -275,8 +329,10 @@ export function createCritterModel(critter: Critter): CritterModel {
       m.visible = true;
       w.object.add(m);
     }
+    for (const [, copy] of w.twins) copy.removeFromParent();
     w.object.removeFromParent();
     worn.delete(slot);
+    giveWay(slot, false);
   };
 
   const animator = createAnimator(traits, seedOf(critter.id));
@@ -293,15 +349,23 @@ export function createCritterModel(critter: Critter): CritterModel {
       const { base, limbs } = spots[slot];
       base.add(object);
       const moved: Object3D[] = [];
+      const twins: [Mesh, Mesh][] = [];
       for (const child of [...object.children]) {
         const limb = limbs[child.name];
         if (!limb) continue;
         limb.add(child);
         moved.push(child);
+        const other = seconds.get(limb);
+        if (other && child instanceof Mesh) {
+          const copy = child.clone();
+          other.add(copy);
+          twins.push([child, copy]);
+        }
         if (traits.biped && child.name.startsWith("front"))
           child.visible = false;
       }
-      worn.set(slot, { object, moved });
+      worn.set(slot, { object, moved, twins });
+      giveWay(slot, true);
     },
     detach,
     react: (kind, size) => animator.react(kind, size),
@@ -321,6 +385,13 @@ export function createCritterModel(critter: Critter): CritterModel {
         f.squash,
         1 / Math.sqrt(f.squash),
       );
+      for (const { twins } of worn.values())
+        for (const [paw, copy] of twins) {
+          copy.scale.copy(paw.scale);
+          copy.quaternion.copy(paw.quaternion);
+          copy.position.copy(paw.position);
+          copy.material = paw.material;
+        }
       rig.position.y = mid + rideNow;
       rig.rotation.set(f.rock, 0, f.roll);
       const thin = 1 / Math.sqrt(f.stretch);
@@ -339,7 +410,7 @@ export function createCritterModel(critter: Critter): CritterModel {
       head.position.y += (mid + 0.02 - head.position.y) * f.tuck;
       head.position.z += (-0.04 - head.position.z) * f.tuck;
       head.scale.setScalar(1 - 0.62 * f.tuck);
-      tail.scale.setScalar(1 - 0.97 * f.tuck);
+      tail?.scale.setScalar(1 - 0.97 * f.tuck);
       ears.forEach((e, i) => {
         e.rotation.x = f.ear[i as 0 | 1];
       });
@@ -387,7 +458,7 @@ export function createCritterModel(critter: Critter): CritterModel {
       for (const s of sails)
         s.scale.set(1, 0.8 + 0.2 * wide, 0.6 + 0.4 * Math.max(wide, f.wrap));
 
-      tail.rotation.set(f.tail.x - (traits.tailRest ?? 0), f.tail.y, 0);
+      tail?.rotation.set(f.tail.x - (traits.tailRest ?? 0), f.tail.y, 0);
       tip?.rotation.set(f.tip.x, f.tip.y, 0);
       flaps.forEach((m, i) => {
         const side = i ? 1 : -1;

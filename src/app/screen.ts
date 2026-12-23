@@ -1,6 +1,6 @@
 /** Every screen of the game and what it needs to open. */
 import type { RaceRef } from "../core/modes";
-import type { Terrain } from "../core/types";
+import type { Slot, Terrain } from "../core/types";
 import type { ShopTab } from "./collect";
 import type { Settlement } from "./raceRun";
 
@@ -16,6 +16,10 @@ export type Screen =
   /** The trail of the active critter's best skill when left out. */
   | { id: "trails"; terrain?: Terrain }
   | { id: "relays" }
+  /** The event of the week, whichever week it is. */
+  | { id: "event" }
+  /** The festival that runs, or the next one. */
+  | { id: "festival"; from?: "event" }
   | { id: "setup"; ref: RaceRef }
   /** `gadgetId` is not used in a family race, where the ref has them all. */
   | { id: "race"; ref: RaceRef; gadgetId: string; seed: number }
@@ -30,7 +34,7 @@ export type Screen =
   | { id: "album"; tab?: "friends" | "stickers" | "guests" }
   | { id: "gadgets" }
   /** Where there is something to buy when left out. */
-  | { id: "shop"; tab?: ShopTab }
+  | { id: "shop"; tab?: ShopTab; place?: Slot }
   | { id: "box" }
   | { id: "settings" };
 

@@ -1,7 +1,7 @@
 /**
- * The ten species of the beta; the four after them are in newSpecies.ts, and
- * partsFor below knows them all. Units: before CRITTER_SCALE, y = 0 at the feet, facing
- * -z. Heads are modelled about their own centre, torsos about theirs, limbs
+ * The ten species of the beta; the later ones are in newSpecies.ts,
+ * wildSpecies.ts, seaAndTree.ts and festiveSpecies.ts, and partsFor below knows
+ * them all. Units: before CRITTER_SCALE, y = 0 at the feet, facing -z. Heads are modelled about their own centre, torsos about theirs, limbs
  * and tails about their joint. Only right-hand (+x) ears and limbs are built.
  */
 import {
@@ -16,6 +16,7 @@ import {
   torsoShape,
   tucked,
 } from "./common";
+import { easterBunny, reindeer, spider } from "./festiveSpecies";
 import { bat, frog, koala, turtle } from "./newSpecies";
 import { hex, mix, paletteFor } from "./palette";
 import { type CritterParts, cheek, ear, eyes, leg, nose, smile } from "./parts";
@@ -37,6 +38,8 @@ import {
   sweep,
   type V3,
 } from "./sculpt";
+import { monkey, octopus, seal } from "./seaAndTree";
+import { cougar, lion, penguin, pig } from "./wildSpecies";
 
 const beaver: Builder = (p) => {
   const body = torsoShape(0.215, 0.195, 0.27);
@@ -1254,6 +1257,16 @@ const BUILDERS: Record<string, Builder> = {
   frog,
   koala,
   bat,
+  pig,
+  cougar,
+  lion,
+  penguin,
+  monkey,
+  seal,
+  octopus,
+  reindeer,
+  "easter-bunny": easterBunny,
+  spider,
 };
 
 export const SPECIES_IDS: readonly string[] = Object.keys(BUILDERS);

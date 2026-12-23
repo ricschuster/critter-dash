@@ -40,6 +40,16 @@ const STYLES: Record<string, FriendStyle> = {
   frog: { world: "meadow", shape: "rings", colour: 0xfff27a },
   koala: { world: "canyon", shape: "hearts", colour: 0xff7f9f },
   bat: { world: "night", shape: "stars", colour: 0x9ff0ff },
+  pig: { world: "meadow", shape: "hearts", colour: 0xfff0f4 },
+  cougar: { world: "canyon", shape: "dots", colour: 0x8a4a2c },
+  lion: { world: "canyon", shape: "stars", colour: 0xfff3b8 },
+  penguin: { world: "snow", shape: "zigzag", colour: 0x8fdcff },
+  monkey: { world: "canyon", shape: "zigzag", colour: 0xffd45e },
+  seal: { world: "snow", shape: "stars", colour: 0xfff6c8 },
+  octopus: { world: "meadow", shape: "rings", colour: 0xffe08a },
+  reindeer: { world: "snow", shape: "flakes", colour: 0xfff6e2 },
+  "easter-bunny": { world: "meadow", shape: "flowers", colour: 0xff8fc0 },
+  spider: { world: "autumn", shape: "stars", colour: 0xffe58a },
 };
 
 const PLAIN: FriendStyle = {

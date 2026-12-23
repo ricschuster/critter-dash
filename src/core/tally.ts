@@ -8,6 +8,7 @@ import type { Profile } from "./profile";
 import { racerFor } from "./simulation";
 import type { RaceResult, RuleId, Terrain } from "./types";
 
+/** Those of the album; a rule that only an event has is not among them. */
 export const RULE_IDS: readonly RuleId[] = [
   "rain",
   "tailwind",
@@ -131,6 +132,9 @@ export function countRace(
         .length,
     raced: withAll(tally.raced, mine),
     gadgets: withAll(tally.gadgets, entry.gadget ? [entry.gadget.id] : []),
-    rules: withAll(tally.rules, input.rule ? [input.rule] : []),
+    rules: withAll(
+      tally.rules,
+      RULE_IDS.filter((r) => r === input.rule),
+    ),
   });
 }

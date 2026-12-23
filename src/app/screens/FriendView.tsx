@@ -1,8 +1,8 @@
-/** One friend, large: its power, skills and hats, and "Choose". */
+/** One friend, large: its power and skills, what it wears, and "Choose". */
 import { useState } from "preact/hooks";
 import { play } from "../../audio/effects";
 import { critterSound } from "../../audio/ids";
-import { colourHex, findHat } from "../../core/cosmetics";
+import { colourHex, findWearable } from "../../core/cosmetics";
 import { power, TERRAINS } from "../../core/critters";
 import { toggleLook } from "../../core/friendship";
 import {
@@ -13,19 +13,21 @@ import {
   toRaceCritter,
 } from "../../core/profile";
 import { selectCritter } from "../../core/rewards";
-import { wear } from "../../core/shop";
+import { takeOff, wear, wornIn } from "../../core/shop";
+import type { Slot } from "../../core/types";
 import {
   Button,
   Card,
   CritterFace,
   FriendName,
-  HatPic,
   HeartRow,
   Icon,
   StatBar,
   TopBar,
+  WearPic,
 } from "../../ui/kit";
 import type { Framing } from "../../view/homeScene";
+import { PLACES, wardrobe } from "../collect";
 import { useFriendStage } from "../friendStage";
 import { kindOf } from "../NewFriend";
 import { RenameCritter } from "../RenameCritter";
@@ -54,32 +56,36 @@ export function FriendView(p: {
   const critter = toRaceCritter(profile, friend);
   const chosen = activeOwned(profile).speciesId === speciesId;
   const [renaming, setRenaming] = useState(false);
-  useBack(store, p.onBack);
+  /** The place that is being dressed; its things take the room of the skills. */
+  const [place, setPlace] = useState<Slot | null>(null);
+  const back = place ? () => setPlace(null) : p.onBack;
+  useBack(store, back);
   const say = (id = speciesId) => {
     const motif = critterSound(id);
     if (motif) play(motif);
   };
   const { stage, scene, shown, no3d } = useFriendStage(critter, {
     framing,
+    behind: place === "back",
     onTap: () => {
       scene.current?.act();
       say();
     },
   });
-  const hats = profile.cosmetics.filter((id) => findHat(id));
   const other = (by: 1 | -1) => {
     p.onOther(by);
   };
   return (
     <div class="cd-screen cd-friend">
       <div class={`cd-stage${shown ? " shown" : ""}`} ref={stage} />
-      <TopBar title={`The ${kindOf(speciesId)}`} onBack={p.onBack} />
+      <TopBar title={`The ${kindOf(speciesId)}`} onBack={back} />
       {no3d && (
         <span class="cd-friend-flat">
           <CritterFace
             speciesId={speciesId}
             colour={colourHex(speciesId, friend.colour)}
             hat={friend.hat}
+            wear={friend.wear}
           />
         </span>
       )}
@@ -115,69 +121,68 @@ export function FriendView(p: {
             Power <b>{power(critter)}</b>
           </span>
         </div>
-        <HeartRow
-          friend={friend}
-          onLook={(look) => store.update((q) => toggleLook(q, speciesId, look))}
-        />
-        <div class="cd-stats">
-          {TERRAINS.map((t) => (
-            <StatBar
-              key={t}
-              terrain={t}
-              value={friend.stats[t]}
-              ceiling={ceilingFor(profile)}
+        {!place && (
+          <>
+            <HeartRow
+              friend={friend}
+              onLook={(look) =>
+                store.update((q) => toggleLook(q, speciesId, look))
+              }
             />
-          ))}
+            <div class="cd-stats">
+              {TERRAINS.map((t) => (
+                <StatBar
+                  key={t}
+                  terrain={t}
+                  value={friend.stats[t]}
+                  ceiling={ceilingFor(profile)}
+                />
+              ))}
+            </div>
+          </>
+        )}
+        <div class="cd-friend-places">
+          {PLACES.map(({ slot, name, icon }) => {
+            const id = wornIn(friend, slot);
+            return (
+              <button
+                type="button"
+                key={slot}
+                class={`cd-hat${slot === place ? " on" : ""}`}
+                aria-label={`${name}: ${(id && findWearable(id)?.name) || "nothing"}`}
+                aria-expanded={slot === place}
+                data-sound="select"
+                onClick={() => setPlace(slot === place ? null : slot)}
+              >
+                {id ? <WearPic id={id} /> : <Icon name={icon} size={28} />}
+              </button>
+            );
+          })}
         </div>
-        <div class="cd-friend-hats">
-          {hats.length > 0 && (
-            <HatButton
-              name="No hat"
-              on={friend.hat === null}
-              onPick={() => store.update((q) => wear(q, speciesId, null))}
-            >
-              <Icon name="close" size={22} />
-            </HatButton>
-          )}
-          {hats.map((id) => (
-            <HatButton
-              key={id}
-              name={findHat(id)?.name ?? ""}
-              on={friend.hat === id}
-              onPick={() => store.update((q) => wear(q, speciesId, id))}
-            >
-              <HatPic id={id} />
-            </HatButton>
-          ))}
+        {place && (
+          <Dressing
+            {...{ store, profile, friend }}
+            slot={place}
+            onDone={() => setPlace(null)}
+          />
+        )}
+        {!place && (
           <Button
-            icon="hat"
-            tone="blue"
-            class="cd-more-hats"
-            label="Hats in the shop"
+            tone={chosen ? "white" : "green"}
+            size="big"
+            icon="tick"
+            class="cd-choose"
+            disabled={chosen}
             onClick={() => {
               store.update((q) => selectCritter(q, speciesId));
-              store.go({ id: "shop", tab: "hats" });
+              scene.current?.celebrate();
+              play("cheer");
+              say();
             }}
           >
-            {hats.length > 0 ? "" : "Get a hat"}
-            <Icon name="plus" size={16} />
+            {chosen ? "Your racer" : "Choose"}
           </Button>
-        </div>
-        <Button
-          tone={chosen ? "white" : "green"}
-          size="big"
-          icon="tick"
-          class="cd-choose"
-          disabled={chosen}
-          onClick={() => {
-            store.update((q) => selectCritter(q, speciesId));
-            scene.current?.celebrate();
-            play("cheer");
-            say();
-          }}
-        >
-          {chosen ? "Your racer" : "Choose"}
-        </Button>
+        )}
       </Card>
       {renaming && (
         <RenameCritter
@@ -190,7 +195,62 @@ export function FriendView(p: {
   );
 }
 
-function HatButton(p: {
+/** What there is for one place: a tap puts it on, no prices here. */
+function Dressing(p: {
+  store: GameStore;
+  profile: Profile;
+  friend: OwnedCritter;
+  slot: Slot;
+  onDone: () => void;
+}) {
+  const { store, friend, slot } = p;
+  const { speciesId } = friend;
+  const worn = wornIn(friend, slot);
+  const things = wardrobe(p.profile, slot);
+  return (
+    <>
+      <div class="cd-wardrobe cd-scroll" key={slot}>
+        {things.length > 0 && (
+          <WearButton
+            name="Nothing"
+            on={worn === null}
+            onPick={() => store.update((q) => takeOff(q, speciesId, slot))}
+          >
+            <Icon name="close" size={26} />
+          </WearButton>
+        )}
+        {things.map(({ id, name }) => (
+          <WearButton
+            key={id}
+            name={name}
+            on={worn === id}
+            onPick={() => store.update((q) => wear(q, speciesId, id))}
+          >
+            <WearPic id={id} />
+          </WearButton>
+        ))}
+        <Button
+          icon="shop"
+          tone="blue"
+          class="cd-more-hats"
+          label="More in the shop"
+          onClick={() => {
+            store.update((q) => selectCritter(q, speciesId));
+            store.go({ id: "shop", tab: "wear", place: slot });
+          }}
+        >
+          {things.length > 0 ? "" : "Get one"}
+          <Icon name="plus" size={16} />
+        </Button>
+      </div>
+      <Button tone="green" size="big" icon="tick" onClick={p.onDone}>
+        Done
+      </Button>
+    </>
+  );
+}
+
+function WearButton(p: {
   name: string;
   on: boolean;
   onPick: () => void;

@@ -11,10 +11,11 @@ const quirk = (
 
 /**
  * The species: eight from the prototype (docs/design/06_prototype.md) and two
- * won outside the cups (docs/design/07_beta.md, "New friends"), and four won
- * with stickers and stars (docs/design/10_release_quality.md, section E).
- * Rivals only come from species in the cups, so these last six never race
- * against the player (`RIVAL_SPECIES`).
+ * won outside the cups (docs/design/07_beta.md, "New friends"), four won
+ * with stickers and stars (docs/design/10_release_quality.md, section E), and
+ * the friends of docs/design/11_playtest_wishes.md, section D. Rivals only come
+ * from species in the cups, so all but the first eight never race against the
+ * player as made-up rivals (`RIVAL_SPECIES`).
  */
 export const SPECIES: readonly Species[] = [
   {
@@ -183,6 +184,127 @@ export const SPECIES: readonly Species[] = [
     quirks: [
       quirk("echo-dash", "Echo dash", "fly", true),
       quirk("upside-down", "Upside down", "climb", false),
+    ],
+  },
+  {
+    id: "pig",
+    name: "Paula",
+    colour: "#f7a1b8",
+    strong: "run",
+    second: "swim",
+    weak: "climb",
+    quirks: [
+      quirk("mud-slide", "Mud slide", "run", true),
+      quirk("truffle-hunt", "Truffle hunt", "run", false),
+    ],
+  },
+  {
+    id: "cougar",
+    name: "Cora",
+    colour: "#e2aa6c",
+    strong: "climb",
+    second: "run",
+    weak: "swim",
+    quirks: [
+      quirk("giant-leap", "Giant leap", "climb", true),
+      quirk("yarn-ball", "Yarn ball", "run", false),
+    ],
+  },
+  {
+    id: "lion",
+    name: "Leo",
+    colour: "#f2b23e",
+    strong: "run",
+    second: "climb",
+    weak: "fly",
+    quirks: [
+      quirk("mighty-roar", "Mighty roar", "run", true),
+      quirk("mane-check", "Mane check", "run", false),
+    ],
+  },
+  {
+    id: "penguin",
+    name: "Pablo",
+    colour: "#25262d",
+    strong: "swim",
+    second: "run",
+    weak: "fly",
+    quirks: [
+      quirk("torpedo", "Torpedo", "swim", true),
+      quirk("waddle", "Waddle", "run", false),
+    ],
+  },
+  {
+    id: "monkey",
+    name: "Momo",
+    colour: "#9a5a38",
+    strong: "climb",
+    second: "run",
+    weak: "swim",
+    quirks: [
+      quirk("vine-swing", "Vine swing", "climb", true),
+      quirk("banana-break", "Banana break", "climb", false),
+    ],
+  },
+  {
+    id: "seal",
+    name: "Selma",
+    colour: "#a4c0d8",
+    strong: "swim",
+    second: "fly",
+    weak: "climb",
+    quirks: [
+      quirk("wave-hop", "Wave hop", "swim", true),
+      quirk("ball-trick", "Ball trick", "swim", false),
+    ],
+  },
+  {
+    id: "octopus",
+    name: "Olga",
+    colour: "#ff7a62",
+    strong: "swim",
+    second: "climb",
+    weak: "fly",
+    quirks: [
+      quirk("ink-jet", "Ink jet", "swim", true),
+      quirk("eight-high-fives", "Eight high fives", "climb", false),
+    ],
+  },
+  // The friends of the festivals stand last; they are no guests either.
+  {
+    id: "reindeer",
+    name: "Rune",
+    colour: "#a8714a",
+    strong: "fly",
+    second: "run",
+    weak: "climb",
+    quirks: [
+      quirk("sky-trot", "Sky trot", "fly", true),
+      quirk("tangled-lights", "Tangled lights", "run", false),
+    ],
+  },
+  {
+    id: "easter-bunny",
+    name: "Flops",
+    colour: "#fbf1e4",
+    strong: "run",
+    second: "climb",
+    weak: "swim",
+    quirks: [
+      quirk("egg-roll", "Egg roll", "run", true),
+      quirk("hides-an-egg", "Hides an egg", "run", false),
+    ],
+  },
+  {
+    id: "spider",
+    name: "Wilma",
+    colour: "#a884dc",
+    strong: "climb",
+    second: "fly",
+    weak: "run",
+    quirks: [
+      quirk("web-zip", "Web zip", "climb", true),
+      quirk("sock-trouble", "Sock trouble", "run", false),
     ],
   },
 ];

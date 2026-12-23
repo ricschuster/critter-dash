@@ -21,7 +21,7 @@ const TRAIL = new CatmullRomCurve3(
 const CLEARING = 0.95;
 
 /** Lamp posts: x, z and which way they lean. The last two are for pictures. */
-const LAMPS: readonly (readonly [number, number, number])[] = [
+export const LAMPS: readonly (readonly [number, number, number])[] = [
   [-1.2, 0.4, 1],
   [1.25, 0.55, -1],
   [-1, -1.4, 1],
@@ -38,7 +38,7 @@ interface Step {
   sz: number;
 }
 
-function trail(k: Kit, gap: number): Step[] {
+export function trail(k: Kit, gap: number): Step[] {
   const n = Math.round(TRAIL.getLength() / gap);
   const out: Step[] = [];
   for (let i = 0; i <= n; i++) {

@@ -12,13 +12,14 @@ here; the handoffs hold that.
 
 ## FOCUS NOW
 
-Set 2026-12-23: `0.9.0-beta.6` fixes the four medium findings of the last independent review,
-which was 75% sure the game is on a par with popular ones (goal: 95%). Most of the rest needs
-children and real devices.
+Set 2026-12-23: `0.9.0-beta.7` answers all comments of the first family playtests
+(`docs/design/11_playtest_wishes.md`).
 
-1. Family playtests: M2 (#32) and M3 (#46), plus one Family Race with everyone cheering.
-   Install beta.6 on the devices first. What to watch for: `2026-12-23.md`, "Next actions".
-2. More variety inside the four training games (long term pull scored 6.5): design first.
+1. Install beta.7 on the devices soon: the winter festival, with the reindeer, ends on 6 January.
+2. Listen to the ten new voices (`/dev/audio.html`): nobody has heard them yet.
+3. Second round of family playtests: M2 (#32), M3 (#46) and one Family Race with everyone cheering.
+   What to watch for: `2026-12-23c.md`, "Next actions".
+4. More variety inside the four training games (long term pull scored 6.5): design first.
 
 ## NOW: after that
 

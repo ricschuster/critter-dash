@@ -1,5 +1,5 @@
 /**
- * One mesh per critter. The parts a critter is built from (fur, eyes, hat)
+ * One mesh per critter. The parts a critter is built from (fur, eyes, what it wears)
  * are merged into one geometry; every vertex follows exactly one bone, so a
  * critter is one draw call, and one more in the shadow pass. The shadow uses a
  * much coarser outline kept at the end of the same index buffer.

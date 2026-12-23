@@ -2,10 +2,16 @@
  * URL options for the race view (docs/design/04_race_slice.md, "Race view").
  * Pure: no DOM access, takes a query string or URLSearchParams.
  */
+
+import { findWearable } from "../core/cosmetics";
 import { findSpecies, M1_CRITTERS, SPECIES, TERRAINS } from "../core/critters";
 import { CUPS, PLAYER_LANE } from "../core/cups";
+import { dressRivals } from "../core/festivalHats";
 import { findGadget, PUFF_FLOATIES } from "../core/gadgets";
+import { EVENTS, raceInput } from "../core/modes";
 import { STAR_CUPS } from "../core/modes/stars";
+import { newCritter, newProfile } from "../core/profile";
+import type { FestivalId } from "../core/season";
 import { sectionType } from "../core/sections";
 import { TRACKS } from "../core/tracks";
 import type { Critter, Entry, RaceInput, Team, Track } from "../core/types";
@@ -20,6 +26,8 @@ export interface RaceOptions {
   gadget: boolean;
   /** Your gadget, from `?gadget=<id>`; Puff Floaties when left out. */
   gadgetId?: string;
+  /** Your critter is one of this species, from `?species=<id>`. */
+  species?: string;
   /** Null means a random seed per race. */
   seed: number | null;
   /** Skip the first tap. */
@@ -32,6 +40,12 @@ export interface RaceOptions {
   relay?: boolean;
   /** `?family=<n>`: this many made-up players, 2 to 6. */
   family?: number;
+  /** `?wear=red-cape.beanie,backpack`: what the lanes wear, in turn. */
+  wear?: readonly (readonly string[])[];
+  /** `?event=<id>&round=<1 to 3>`: a race of an event, by a player of cup 3. */
+  event?: { week: number; round: number };
+  /** The festival of the day; the caller looks at the calendar. */
+  festival?: FestivalId | null;
 }
 
 /** What `?track=<id>` finds: the test tracks and those of all cups. */
@@ -69,6 +83,7 @@ export function parseRaceOptions(
     camRaw === "side" || camRaw === "start" ? camRaw : "chase";
 
   const gadgetId = findGadget(p.get("gadget") ?? "")?.id;
+  const species = findSpecies(p.get("species") ?? "")?.id;
   const autoRaw = p.get("auto");
   const relayRaw = p.get("relay");
   const familyRaw = Number(p.get("family"));
@@ -76,17 +91,29 @@ export function parseRaceOptions(
     Number.isInteger(familyRaw) && familyRaw >= 2 && familyRaw <= 6
       ? familyRaw
       : null;
+  const week = EVENTS.findIndex((e) => e.id === p.get("event"));
+  const round = Math.min(
+    3,
+    Math.max(1, Math.floor(Number(p.get("round")) || 1)),
+  );
+  const wear = p
+    .get("wear")
+    ?.split(",")
+    .map((set) => set.split("."));
   return {
     trackId,
     critterId,
     gadget: p.get("gadget") !== "0",
     ...(gadgetId ? { gadgetId } : {}),
+    ...(species ? { species } : {}),
     seed,
     auto: autoRaw !== null && autoRaw !== "0" && autoRaw !== "false",
     at: atSec,
     cam,
     ...(relayRaw !== null && relayRaw !== "0" ? { relay: true } : {}),
     ...(family ? { family } : {}),
+    ...(wear ? { wear } : {}),
+    ...(week < 0 ? {} : { event: { week, round: round - 1 } }),
   };
 }
 
@@ -168,24 +195,54 @@ function reviewTeam(critter: Critter, lane: number, hats: boolean): Team {
   return { run, swim, climb, fly };
 }
 
+/** A critter with things on, by their ids; unknown ones are left out. */
+export function wearing(critter: Critter, ids: readonly string[]): Critter {
+  let out = critter;
+  for (const id of ids) {
+    const slot = findWearable(id)?.slot;
+    if (slot === "hat") out = { ...out, hat: id };
+    else if (slot) out = { ...out, wear: { ...out.wear, [slot]: id } };
+  }
+  return out;
+}
+
 /**
  * All six racers in lanes 0 to 5; only your critter carries the gadget (and in
  * a family race the other players' too).
  */
 export function buildRaceInput(opts: RaceOptions, seed: number): RaceInput {
+  if (opts.event) {
+    const speciesId =
+      opts.species ??
+      (laneOrder(opts.critterId)[YOUR_LANE] as Critter).speciesId;
+    const p = {
+      ...newProfile("review", "You", speciesId),
+      cup: 2,
+      steps: [5, 5, 2, 0, 0, 0],
+      critters: [newCritter(speciesId, 32)],
+      activeCritter: speciesId,
+    };
+    const gadget = findGadget(opts.gadgetId ?? "") ?? PUFF_FLOATIES;
+    return raceInput(p, { mode: "event", ...opts.event }, gadget, seed);
+  }
   const mine = yourLane(opts);
   const gadget = findGadget(opts.gadgetId ?? "") ?? PUFF_FLOATIES;
   const track = trackFor(opts);
   const first = sectionType(at(track.sections, 0).kind).terrain;
   const players = new Set([mine, ...reviewPlayers(opts).map((p) => p.lane)]);
-  return {
-    track,
-    seed,
-    entries: laneOrder(opts.critterId).map((critter, lane): Entry => {
-      const carried = opts.gadget && players.has(lane) ? gadget : null;
-      if (!opts.relay) return { critter, lane, gadget: carried };
-      const team = reviewTeam(critter, lane, lane === mine);
-      return { critter: team[first], team, lane, gadget: carried };
-    }),
-  };
+  const mySpecies = findSpecies(opts.species ?? "");
+  const entries = laneOrder(opts.critterId).map((known, lane): Entry => {
+    const sets = opts.wear;
+    const plain =
+      mySpecies && lane === mine
+        ? { ...known, speciesId: mySpecies.id, colour: mySpecies.colour }
+        : known;
+    const critter = sets ? wearing(plain, at(sets, lane % sets.length)) : plain;
+    const carried = opts.gadget && players.has(lane) ? gadget : null;
+    if (!opts.relay) return { critter, lane, gadget: carried };
+    const team = reviewTeam(critter, lane, lane === mine);
+    return { critter: team[first], team, lane, gadget: carried };
+  });
+  const dressed = dressRivals(entries, opts.festival ?? null, [...players]);
+  return { track, seed, entries: dressed };
 }

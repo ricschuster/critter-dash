@@ -1,16 +1,17 @@
 /**
  * All the friends there are, and how each is won: for the friends page
- * (docs/design/10_release_quality.md, "Collection you love"). Pure.
+ * (docs/design/10_release_quality.md, "Collection you love", and
+ * docs/design/11_playtest_wishes.md, D). Pure.
  */
-import { friendProgress } from "./album";
+import { friendProgress, type RewardSource } from "./album";
 import { SPECIES } from "./critters";
 import { CUPS, RACES_PER_CUP } from "./cups";
 import { modeOpen, prizeProgress } from "./modes";
 import { findOwned, type Profile } from "./profile";
+import { type FestivalId, festivalOf } from "./season";
 
 /** What brings a friend; the starters are there from the first day. */
-export type FriendSource =
-  "start" | "cup" | "trail" | "relay" | "stickers" | "stars";
+export type FriendSource = "start" | "cup" | "trail" | "relay" | RewardSource;
 
 export interface FriendGoal {
   speciesId: string;
@@ -18,6 +19,8 @@ export interface FriendGoal {
   source: FriendSource;
   /** The cup it is the prize of. */
   cup?: number;
+  /** The festival it comes with; `open` says whether that runs now. */
+  festival?: FestivalId;
   /** Steps done, never more than `need`; 0 of 0 for a starter. */
   have: number;
   need: number;
@@ -25,7 +28,35 @@ export interface FriendGoal {
   open: boolean;
 }
 
-export function friendGoal(p: Profile, speciesId: string): FriendGoal {
+/** Can the player work on it? `day` is needed for the festivals only. */
+function rewardOpen(
+  p: Profile,
+  source: RewardSource,
+  festival: FestivalId | undefined,
+  day: number | undefined,
+): boolean {
+  switch (source) {
+    case "stars":
+      return modeOpen(p, "star", 1).open;
+    case "visitors":
+      return modeOpen(p, "visit", 1).open;
+    case "streak":
+      return modeOpen(p, "wild", 1).open;
+    case "events":
+      return modeOpen(p, "event", 1).open;
+    case "festival":
+      return day !== undefined && festivalOf(day)?.id === festival;
+    default:
+      return true;
+  }
+}
+
+/** Without the day no festival is taken to run. */
+export function friendGoal(
+  p: Profile,
+  speciesId: string,
+  day?: number,
+): FriendGoal {
   const owned = findOwned(p, speciesId) !== undefined;
   const goal = (
     source: FriendSource,
@@ -52,19 +83,18 @@ export function friendGoal(p: Profile, speciesId: string): FriendGoal {
       return goal(mode, prize.golds, prize.needed, modeOpen(p, mode, 1).open);
   }
   const reward = friendProgress(p).find((f) => f.speciesId === speciesId);
-  if (reward)
-    return goal(
-      reward.source,
-      reward.have,
-      reward.count,
-      reward.source === "stickers" || modeOpen(p, "star", 1).open,
-    );
+  if (reward) {
+    const { source, have, count, festival } = reward;
+    const open = rewardOpen(p, source, festival, day);
+    const made = goal(source, have, count, open);
+    return festival ? { ...made, festival } : made;
+  }
   return goal("start", 0, 0, true);
 }
 
 /** Every friend of the game, in the order of its places on the page. */
-export function friendGoals(p: Profile): FriendGoal[] {
-  return SPECIES.map((s) => friendGoal(p, s.id));
+export function friendGoals(p: Profile, day?: number): FriendGoal[] {
+  return SPECIES.map((s) => friendGoal(p, s.id, day));
 }
 
 /** The missing friend that is closest: the one to point at. */

@@ -107,6 +107,7 @@ export function FamilySetup(p: {
                         speciesId={c.speciesId}
                         colour={furs[player.id] ?? c.colour}
                         hat={c.hat}
+                        wear={c.wear}
                       />
                     </span>
                     <span class="cd-family-names">

@@ -96,6 +96,10 @@
   .cd-node {
     transform: translate(-50%, -43px);
   }
+  .cd-node-box {
+    top: 40px;
+    right: calc(50% + 32px);
+  }
   .cd-node .cd-icon {
     scale: 1.2;
   }

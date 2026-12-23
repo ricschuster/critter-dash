@@ -25,7 +25,13 @@ import {
 import { createEffects, type Effects, friendTrail, twinkle } from "./effects";
 import { createEnvironment, setupRenderer } from "./environment";
 import { releaseJokeShapes } from "./gadgets/jokeShapes";
-import { buildIsland, type Framing, type PropSpot } from "./homeScene";
+import {
+  buildIsland,
+  FACING,
+  type Framing,
+  type PropSpot,
+  TURN,
+} from "./homeScene";
 import { Paint, SHAPES, sceneryRandom } from "./paint";
 import { createQuality } from "./quality";
 import { createQuirkPlayer, type QuirkPlayer } from "./quirks";
@@ -39,6 +45,8 @@ export interface FriendScene {
   setCritter(critter: Critter): void;
   /** The next of its tricks: its quirks, a hop, a cheer. */
   act(): void;
+  /** Turns the friend: its back to the camera, or its face again. */
+  turn(behind: boolean): void;
   celebrate(): void;
   /** Straight to the end of the arrival. */
   skip(): void;
@@ -198,6 +206,8 @@ export function createFriendScene(
     scene.add(bush);
   }
 
+  let yaw: number = FACING.front;
+  let facing: number = FACING.front;
   let model: CritterModel;
   let quirk: QuirkPlayer;
   let tricks: (() => void)[] = [];
@@ -208,7 +218,7 @@ export function createFriendScene(
     model?.root.removeFromParent();
     model = createCritterModel(c);
     trail = friendTrail(c);
-    model.root.rotation.y = Math.PI - 0.3;
+    model.root.rotation.y = yaw;
     quirk = createQuirkPlayer(model, near);
     const own = [...(findSpecies(c.speciesId)?.quirks ?? [])];
     if (SILLY_FIRST.has(c.speciesId)) own.reverse();
@@ -364,6 +374,8 @@ export function createFriendScene(
         } else enter("rustle");
       }
     } else arrive(dt);
+    yaw += (facing - yaw) * (1 - Math.exp(-dt * TURN));
+    model.root.rotation.y = yaw;
     quirk.update(dt);
     model.update(dt, "run", 0, 0);
     if (trail) twinkle(effects, trail, dt);
@@ -395,6 +407,9 @@ export function createFriendScene(
       model.react("hop");
     },
     act,
+    turn(behind) {
+      facing = behind ? FACING.behind : FACING.front;
+    },
     celebrate() {
       model.react("celebrate");
       if (!isCalm()) confetti();

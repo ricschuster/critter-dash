@@ -7,8 +7,11 @@ import {
 } from "preact/hooks";
 import { play } from "../../audio/effects";
 import { playStinger } from "../../audio/music";
+import { boxCount, wonKinds } from "../../core/boxKinds";
 import { CUPS, PLAYER_LANE, RACES_PER_CUP } from "../../core/cups";
 import { levelUps } from "../../core/friendship";
+import { eventOf } from "../../core/modes";
+import { EVENT_ROUNDS, eventDone } from "../../core/profile";
 import { isRecord } from "../../core/records";
 import { selectCritter } from "../../core/rewards";
 import { racerFor } from "../../core/simulation";
@@ -32,11 +35,13 @@ import {
   TopBar,
   useCountUp,
 } from "../../ui/kit";
+import { PresentCards, TokenLine, TokenPic } from "../../ui/kit/festive";
 import { WhyTable } from "../../ui/WhyTable";
 import { podiumCast, podiumWords } from "../../view/podium";
 import { randomSeed } from "../../view/raceOptions";
 import { podiumOrder } from "../../view/resultsState";
 import { themeFor } from "../../view/themes";
+import { BoxBadge, BoxGains } from "../eventParts";
 import { fly, flyersFor } from "../flight";
 import { Hills } from "../Hills";
 import { MoreBelow } from "../MoreBelow";
@@ -82,7 +87,10 @@ export function ResultsView({
   const body = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const [party, setParty] = useState(
-    outcome.cupWon || outcome.star || outcome.newSpecies !== null,
+    outcome.cupWon ||
+      outcome.star ||
+      outcome.eventWon ||
+      outcome.newSpecies !== null,
   );
   const [seed] = useState(randomSeed);
 
@@ -144,15 +152,16 @@ export function ResultsView({
           if (outcome.coins > 0) play("coins");
         },
       );
-      const stopBoxes = fly(
-        find(".cd-gains .cd-gain-box"),
-        find(".cd-home-btn"),
-        outcome.boxes,
-        () => setPaid((was) => ({ ...was, boxes: true })),
+      const landed = () => setPaid((was) => ({ ...was, boxes: true }));
+      const kinds = wonKinds(outcome.boxes, outcome.special);
+      const boxes = root.current?.querySelectorAll(".cd-gains .cd-gain-box");
+      if (kinds.length === 0) landed();
+      const stops = kinds.map(({ n }, i) =>
+        fly(boxes?.[i], find(".cd-home-btn"), n, landed),
       );
       stop = () => {
         stopCoins();
-        stopBoxes();
+        for (const stopBoxes of stops) stopBoxes();
       };
     }, CARD_MS);
     return () => {
@@ -161,12 +170,17 @@ export function ResultsView({
     };
   }, [open]);
   const coins = useCountUp(before.coins, paid.coins ? purse : before.coins, 0);
-  const boxes = paid.boxes ? outcome.profile.boxes : before.boxes;
+  const boxes = boxCount(paid.boxes ? outcome.profile : before);
 
   const face = (r: RacerResult) => {
     const c = critterOf(r);
     return (
-      <CritterFace speciesId={c.speciesId} colour={c.colour} hat={c.hat} />
+      <CritterFace
+        speciesId={c.speciesId}
+        colour={c.colour}
+        hat={c.hat}
+        wear={c.wear}
+      />
     );
   };
   /** Yours, or in a family race the colour of the player. */
@@ -269,6 +283,13 @@ export function ResultsView({
                 </div>
               )}
               {!family && <Gains settlement={s} />}
+              {!family && outcome.festival && (
+                <>
+                  <PresentCards gain={outcome.festival} />
+                  <TokenLine gain={outcome.festival} />
+                </>
+              )}
+              {family && <FamilyTokens family={family} />}
               <Card>
                 <ol class="cd-places">
                   {[...result.racers]
@@ -376,11 +397,7 @@ function Gains({ settlement: s }: { settlement: Settlement }) {
       <span class="cd-gain">
         <Coin size={30} />+{outcome.coins}
       </span>
-      {outcome.boxes > 0 && (
-        <span class="cd-gain cd-gain-box">
-          <Icon name="box" size={32} />+{outcome.boxes}
-        </span>
-      )}
+      <BoxGains boxes={outcome.boxes} special={outcome.special} size={36} />
     </>
   );
   if (race.mode === "cup" || race.mode === "star")
@@ -394,6 +411,17 @@ function Gains({ settlement: s }: { settlement: Settlement }) {
             ] ?? 0
           }
           of={RACES_PER_CUP}
+          fresh={outcome.advanced}
+        />
+      </Card>
+    );
+  if (race.mode === "event")
+    return (
+      <Card class="cd-gains">
+        {won}
+        <StepDots
+          done={eventDone(profile, race.week)}
+          of={EVENT_ROUNDS}
           fresh={outcome.advanced}
         />
       </Card>
@@ -426,6 +454,31 @@ function Gains({ settlement: s }: { settlement: Settlement }) {
         <span class="cd-medal-gains">{won}</span>
       </span>
     </Card>
+  );
+}
+
+/** In a family race each has a count of their own, in the colour they have. */
+function FamilyTokens(p: { family: NonNullable<Settlement["family"]> }) {
+  const all = p.family.racers.flatMap((racer) => {
+    const gain = p.family.festival[racer.profileId];
+    return gain ? [{ racer, gain }] : [];
+  });
+  if (all.length === 0) return null;
+  return (
+    <>
+      <div class="cd-token-line cd-token-family">
+        {all.map(({ racer: { profileId, name, colour }, gain }) => (
+          <span key={profileId} style={{ "--who": colour }}>
+            <small>{name}</small>
+            <b>+{gain.tokens}</b>
+            <TokenPic festival={gain.id} size={24} />
+          </span>
+        ))}
+      </div>
+      {all.map(({ racer, gain }) => (
+        <PresentCards key={racer.profileId} gain={gain} who={racer.name} />
+      ))}
+    </>
   );
 }
 
@@ -483,7 +536,7 @@ function TrainButton({
   );
 }
 
-/** The trophy first, if a cup was won, then the new friend if there is one. */
+/** The trophy first, if a cup or the event was won, then the new friend if there is one. */
 function Party(p: {
   store: GameStore;
   settlement: Settlement;
@@ -491,8 +544,11 @@ function Party(p: {
 }) {
   const { ref: race, outcome } = p.settlement;
   const cup = race.mode === "cup" || race.mode === "star" ? race.cup : null;
-  const [page, setPage] = useState<"cup" | "friend">(
-    cup === null ? "friend" : "cup",
+  const event =
+    race.mode === "event" && outcome.eventWon ? eventOf(race.week) : null;
+  const prize = cup !== null || event !== null;
+  const [page, setPage] = useState<"prize" | "friend">(
+    prize ? "prize" : "friend",
   );
   const friend = outcome.profile.critters.find(
     (c) => c.speciesId === outcome.newSpecies,
@@ -500,7 +556,7 @@ function Party(p: {
   const showFriend = page === "friend" && friend !== undefined;
   const hooray = () => (friend ? setPage("friend") : p.onDone());
   useEffect(() => {
-    if (cup !== null) playStinger("st-cup");
+    if (prize) playStinger("st-cup");
   }, []);
   // The friend's window answers back itself, as it holds the name.
   useBack(p.store, showFriend ? null : hooray);
@@ -509,10 +565,12 @@ function Party(p: {
       {showFriend ? (
         <NewFriend store={p.store} friend={friend} onDone={p.onDone} />
       ) : (
-        <Modal label="Cup won" quiet>
+        <Modal label={event ? "Event won" : "Cup won"} quiet>
           <div class="cd-party">
             <span class="cd-party-pic">
-              {outcome.star ? (
+              {event ? (
+                <BoxBadge kind="legendary" size={120} />
+              ) : outcome.star ? (
                 <Star on size={160} />
               ) : (
                 <Icon
@@ -521,8 +579,14 @@ function Party(p: {
                 />
               )}
             </span>
-            <h2>{CUPS[cup ?? 0]?.name}</h2>
-            <p>{outcome.star ? "You won the star!" : "You won the cup!"}</p>
+            <h2>{event?.name ?? CUPS[cup ?? 0]?.name}</h2>
+            <p>
+              {event
+                ? "Event won!"
+                : outcome.star
+                  ? "You won the star!"
+                  : "You won the cup!"}
+            </p>
             <Button tone="green" size="big" hint onClick={hooray}>
               Hooray!
             </Button>

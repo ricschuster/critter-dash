@@ -23,6 +23,24 @@ const factors = (id: string) =>
     leaningFactor(sp(id), t),
   );
 
+/** Won outside the cups, in the order they joined. */
+const LATER = [
+  "turtle",
+  "frog",
+  "koala",
+  "bat",
+  "pig",
+  "cougar",
+  "lion",
+  "penguin",
+  "monkey",
+  "seal",
+  "octopus",
+  "reindeer",
+  "easter-bunny",
+  "spider",
+];
+
 describe("species leanings", () => {
   it("beaver: run 1.03, swim 1.08, climb 0.92, fly 1", () => {
     expect(factors("beaver")).toEqual([1.03, 1.08, 0.92, 1]);
@@ -35,9 +53,9 @@ describe("species leanings", () => {
   });
 });
 
-describe("the four later species", () => {
+describe("the later species", () => {
   it("lean as the design note says", () => {
-    const leanings = ["turtle", "frog", "koala", "bat"].map((id) => {
+    const leanings = LATER.map((id) => {
       const s = sp(id);
       return [s.strong, s.second, s.weak];
     });
@@ -46,17 +64,28 @@ describe("the four later species", () => {
       ["run", "swim", "fly"],
       ["climb", "swim", "fly"],
       ["fly", "climb", "run"],
+      ["run", "swim", "climb"],
+      ["climb", "run", "swim"],
+      ["run", "climb", "fly"],
+      ["swim", "run", "fly"],
+      ["climb", "run", "swim"],
+      ["swim", "fly", "climb"],
+      ["swim", "climb", "fly"],
+      ["fly", "run", "climb"],
+      ["run", "climb", "swim"],
+      ["climb", "fly", "run"],
     ]);
+    // The three of the festivals stand last.
+    expect(SPECIES.slice(-3).map((s) => s.id)).toEqual(LATER.slice(-3));
   });
   it("never race as made-up rivals, so the balance stays as tuned", () => {
     const pool = RIVAL_SPECIES.map((s) => s.id);
     expect(pool).toHaveLength(8);
-    for (const id of ["turtle", "frog", "koala", "bat"])
-      expect(pool).not.toContain(id);
+    for (const id of LATER) expect(pool).not.toContain(id);
   });
 });
 
-describe("the fourteen species", () => {
+describe("all species", () => {
   it("have names, colours and one helpful and one silly quirk", () => {
     expect(SPECIES.map((s) => s.name)).toEqual([
       "Bodo",
@@ -73,6 +102,16 @@ describe("the fourteen species", () => {
       "Fred",
       "Kiki",
       "Bruno",
+      "Paula",
+      "Cora",
+      "Leo",
+      "Pablo",
+      "Momo",
+      "Selma",
+      "Olga",
+      "Rune",
+      "Flops",
+      "Wilma",
     ]);
     for (const s of SPECIES) {
       expect(s.colour).toMatch(/^#[0-9a-f]{6}$/);
@@ -80,7 +119,7 @@ describe("the fourteen species", () => {
       expect(s.quirks.map((q) => q.helpful)).toEqual([true, false]);
     }
     const quirks = SPECIES.flatMap((s) => s.quirks.map((q) => q.id));
-    expect(new Set(quirks).size).toBe(28);
+    expect(new Set(quirks).size).toBe(2 * SPECIES.length);
     // Every quirk has its joke in the race view, and no joke is left over.
     expect([...QUIRK_IDS].sort()).toEqual([...quirks].sort());
     expect([...SPECIES_IDS].sort()).toEqual(SPECIES.map((s) => s.id).sort());

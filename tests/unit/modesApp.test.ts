@@ -8,6 +8,7 @@ import { headline, nextUp, trainTip } from "../../src/app/nextUp";
 import { createRaceRun, type Settlement } from "../../src/app/raceRun";
 import type { Screen } from "../../src/app/screen";
 import { GameStore } from "../../src/app/store";
+import { today } from "../../src/app/today";
 import { goalCoins } from "../../src/core/album";
 import { CUPS, PLAYER_LANE } from "../../src/core/cups";
 import {
@@ -141,7 +142,7 @@ describe("a race of any mode", () => {
     expect(saved()).toEqual(store.profiles);
     if (ref.mode !== "family") {
       expect(raced(store.profile as Profile)).toEqual(
-        raced(settle(before, ref, first.place).profile),
+        raced(settle(before, ref, first.place, today()).profile),
       );
       return;
     }
@@ -152,7 +153,7 @@ describe("a race of any mode", () => {
       ]),
     );
     expect(store.profiles.map(raced)).toEqual(
-      settleFamily([...others], ref, places).profiles.map(raced),
+      settleFamily([...others], ref, places, today()).profiles.map(raced),
     );
     expect(first.family?.racers[0]?.lane).toBe(PLAYER_LANE);
   });
@@ -401,6 +402,7 @@ describe("after a race", () => {
         family: {
           winner: "ben",
           coins: {},
+          festival: {},
           racers: [{ profileId: "ben", lane: 2, name: "Ben", colour: "" }],
         },
       });

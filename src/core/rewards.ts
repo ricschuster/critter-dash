@@ -1,5 +1,7 @@
 /** Training and race rewards, and the small choices a player makes. */
+import { addWon, type WonSpecial } from "./boxKinds";
 import { CUPS, RACES_PER_CUP } from "./cups";
+import { earnTokens, type FestivalGain, RUN_TOKENS } from "./festival";
 import { befriend, RUN_FRIENDSHIP } from "./friendship";
 import {
   activeOwned,
@@ -45,6 +47,24 @@ export const PRIZE_START = 0.55;
 export const PRACTICE_RUNS = 2;
 export const BOXES_PER_STEP = 1;
 export const BOXES_PER_CUP_WIN = 2;
+/** One of the boxes of a cup win and of a Star Cup win. */
+export const WIN_SPECIAL: WonSpecial = { legendary: 1 };
+/** This race of a cup (from 0) brings a Cute Box for its surprise box. */
+export const CUTE_RACE = 2;
+
+/**
+ * The boxes for clearing a race of a cup, or of a Star Cup, for the first time;
+ * races from 0.
+ */
+export function clearBoxes(
+  raceIndex: number,
+  star = false,
+): { boxes: number; special: WonSpecial } {
+  if (raceIndex === RACES_PER_CUP - 1)
+    return { boxes: BOXES_PER_CUP_WIN, special: WIN_SPECIAL };
+  const cute = !star && raceIndex === CUTE_RACE;
+  return { boxes: BOXES_PER_STEP, special: cute ? { cute: 1 } : {} };
+}
 
 /** Race and box coins grow by a quarter per cup. */
 export function cupScale(cupIndex: number): number {
@@ -60,6 +80,8 @@ export interface TrainingOutcome {
   bonus: number;
   /** The gain was doubled, to catch up with a friend. */
   doubled: boolean;
+  /** Tokens and presents of a festival; its coins are not in `coins`. */
+  festival: FestivalGain | null;
 }
 
 /**
@@ -100,13 +122,29 @@ export function trainingGain(
   return { gained, doubled };
 }
 
-/** One finished training run by the active critter. */
+/**
+ * One finished training run by the active critter. With the day it also counts
+ * for the festival that runs on it.
+ */
 export function applyTraining(
   p: Profile,
   terrain: Terrain,
   stars: Stars,
   special: SpecialRun | null = specialRun(p),
+  day?: number,
 ): TrainingOutcome {
+  const run = payTraining(p, terrain, stars, special);
+  if (run.profile === p) return { ...run, festival: null };
+  const { profile, gain } = earnTokens(run.profile, RUN_TOKENS, day);
+  return { ...run, profile, festival: gain };
+}
+
+function payTraining(
+  p: Profile,
+  terrain: Terrain,
+  stars: Stars,
+  special: SpecialRun | null,
+): Omit<TrainingOutcome, "festival"> {
   if (![1, 2, 3].includes(stars))
     return { profile: p, gained: 0, coins: 0, bonus: 0, doubled: false };
   const bonus = special ? Math.round(SPECIAL_COINS * cupScale(p.cup)) : 0;
@@ -156,8 +194,10 @@ export function addFriend(p: Profile, speciesId: string): Profile {
 export interface RaceOutcome {
   profile: Profile;
   coins: number;
-  /** Boxes won by this race. */
+  /** Boxes won by this race, of all kinds together. */
   boxes: number;
+  /** Those of them that are no surprise boxes. */
+  special: WonSpecial;
   /** A race step was cleared for the first time. */
   advanced: boolean;
   /** The cup was won for the first time. */
@@ -180,6 +220,7 @@ export function applyRace(
     profile: p,
     coins: 0,
     boxes: 0,
+    special: {},
     advanced: false,
     cupWon: false,
     newSpecies: null,
@@ -195,11 +236,12 @@ export function applyRace(
   ] as number;
   let coins = Math.round(byPlace * cupScale(cupIndex));
   if (cupWon) coins += CUP_WIN_COINS * (cupIndex + 1);
-  const boxes = cupWon ? BOXES_PER_CUP_WIN : advanced ? BOXES_PER_STEP : 0;
+  const { boxes, special } = advanced
+    ? clearBoxes(raceIndex)
+    : { boxes: 0, special: {} };
   let next: Profile = {
-    ...p,
+    ...addWon(p, boxes, special),
     coins: p.coins + coins,
-    boxes: p.boxes + boxes,
     racesRun: p.racesRun + 1,
     warmUps: 0,
     practice: missed ? PRACTICE_RUNS : 0,
@@ -220,7 +262,15 @@ export function applyRace(
       next = addFriend(next, prize);
     }
   }
-  return { profile: next, coins, boxes, advanced, cupWon, newSpecies };
+  return {
+    profile: next,
+    coins,
+    boxes,
+    special,
+    advanced,
+    cupWon,
+    newSpecies,
+  };
 }
 
 export function selectCritter(p: Profile, speciesId: string): Profile {

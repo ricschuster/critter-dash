@@ -39,6 +39,7 @@ describe("the Star Cups", () => {
       tailwind: "fly",
       mud: "run",
       "gadget-fest": null,
+      turbo: null,
     };
     expect(STAR_CUPS.map((c) => c.name)).toEqual(CUPS.map((c) => c.name));
     STAR_CUPS.forEach((cup) => {

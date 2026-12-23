@@ -62,7 +62,9 @@ the boost. Level cost in coins from level n: 40, 60, 80, 100 times n for the
 four tiers.
 
 Fly sections are short, so three gadgets are tuned off the table: Leaf Kite
-boosts 22%, Dandelion Puff 23%, and Beetle Wings 40% with no charge.
+boosts 22%, Dandelion Puff 26.7%, and Beetle Wings 40% with no charge. With nine
+more gadgets (note 11, section C) Bubble Snorkel went to 27.5% and Firefly Boots to
+38.5%; the nine and their numbers are in that note.
 
 | id | Name | Tier | Terrains | Look |
 | --- | --- | --- | --- | --- |

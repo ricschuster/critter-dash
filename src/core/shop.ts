@@ -3,12 +3,18 @@ import {
   COSMETIC_IDS,
   cosmeticPrice,
   findColour,
-  findHat,
+  findWearable,
   NATURAL,
 } from "./cosmetics";
 import { findGadget, GADGETS, type Tier, tierOpenFrom } from "./gadgets";
-import { canUpgrade, findOwned, type Profile } from "./profile";
+import {
+  canUpgrade,
+  findOwned,
+  type OwnedCritter,
+  type Profile,
+} from "./profile";
 import { hashSeed } from "./rng";
+import type { Slot } from "./types";
 
 export const GADGET_PRICES: Record<Tier, number> = {
   sprout: 120,
@@ -61,24 +67,51 @@ export function buyCosmetic(p: Profile, id: string): Profile {
   return { ...p, coins: p.coins - cost, cosmetics: [...p.cosmetics, id] };
 }
 
-/** Puts an owned hat or colour on an owned critter; null takes the hat off. */
+/** A critter with a wearable or colour on, owned or not: also for trying on. */
+export function dressed(critter: OwnedCritter, id: string): OwnedCritter {
+  const thing = findWearable(id);
+  if (!thing) return findColour(id) ? { ...critter, colour: id } : critter;
+  const { slot } = thing;
+  return slot === "hat"
+    ? { ...critter, hat: id }
+    : { ...critter, wear: { ...critter.wear, [slot]: id } };
+}
+
+/** What a critter wears in a place. */
+export const wornIn = (critter: OwnedCritter, slot: Slot): string | null =>
+  (slot === "hat" ? critter.hat : critter.wear?.[slot]) ?? null;
+
+/** It has this wearable or colour on. */
+export function isWorn(critter: OwnedCritter, id: string): boolean {
+  const slot = findWearable(id)?.slot;
+  return slot ? wornIn(critter, slot) === id : critter.colour === id;
+}
+
+const changed = (p: Profile, from: OwnedCritter, to: OwnedCritter): Profile =>
+  from === to
+    ? p
+    : { ...p, critters: p.critters.map((c) => (c === from ? to : c)) };
+
+/** Puts an owned wearable or colour on an owned critter; null: no hat. */
 export function wear(
   p: Profile,
   speciesId: string,
   cosmeticId: string | null,
 ): Profile {
+  if (cosmeticId === null) return takeOff(p, speciesId, "hat");
   const critter = findOwned(p, speciesId);
   if (!critter) return p;
-  if (
-    cosmeticId !== null &&
-    cosmeticId !== NATURAL &&
-    !p.cosmetics.includes(cosmeticId)
-  )
-    return p;
-  let next = critter;
-  if (cosmeticId === null) next = { ...critter, hat: null };
-  else if (findHat(cosmeticId)) next = { ...critter, hat: cosmeticId };
-  else if (findColour(cosmeticId)) next = { ...critter, colour: cosmeticId };
-  else return p;
-  return { ...p, critters: p.critters.map((c) => (c === critter ? next : c)) };
+  if (cosmeticId !== NATURAL && !p.cosmetics.includes(cosmeticId)) return p;
+  return changed(p, critter, dressed(critter, cosmeticId));
+}
+
+/** Nothing in this place any more; the thing stays owned. */
+export function takeOff(p: Profile, speciesId: string, slot: Slot): Profile {
+  const critter = findOwned(p, speciesId);
+  if (!critter || wornIn(critter, slot) === null) return p;
+  if (slot === "hat") return changed(p, critter, { ...critter, hat: null });
+  const { wear: worn, ...bare } = critter;
+  const { [slot]: _, ...rest } = worn ?? {};
+  const some = Object.keys(rest).length > 0;
+  return changed(p, critter, some ? { ...bare, wear: rest } : bare);
 }

@@ -581,6 +581,20 @@ html.calm .cd-app .tr-call {
 .tr-end .cd-stat b {
   font-size: 24px;
 }
+.tr-festival {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  visibility: hidden;
+}
+.tr-festival.on {
+  visibility: visible;
+  animation: cd-pop 0.45s;
+}
+.tr-festival .cd-token-line {
+  background: var(--cream-low);
+  box-shadow: none;
+}
 .tr-end-buttons {
   display: flex;
   gap: 12px;
@@ -626,5 +640,36 @@ html.calm .cd-app .tr-call {
   }
   .tr-count {
     padding-top: 12vh;
+  }
+}
+/* Tokens and a present too, on a phone on its side: everything a bit lower. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .cd-app .tr-end.festive {
+    padding-block: 8px 12px;
+  }
+  .festive .tr-end-stars {
+    height: 58px;
+  }
+  .festive .tr-end-stars svg {
+    width: 50px;
+    height: 50px;
+  }
+  .festive .tr-end-stars span:nth-child(2) svg {
+    width: 60px;
+    height: 60px;
+  }
+  .festive .tr-gain {
+    min-height: 40px;
+    margin-top: 0;
+  }
+  .festive .tr-friend {
+    margin-bottom: 2px;
+  }
+  .festive .tr-festival {
+    gap: 7px;
+    margin-top: 7px;
+  }
+  .festive .tr-end-buttons {
+    margin-top: 11px;
   }
 }

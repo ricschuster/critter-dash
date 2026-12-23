@@ -22,7 +22,9 @@ import {
   devices,
   type Page,
 } from "playwright";
+import { dayOf } from "../src/app/today";
 import { awardAlbum } from "../src/core/album";
+import { boxCount } from "../src/core/boxKinds";
 import { cosmeticPrice } from "../src/core/cosmetics";
 import { CUPS } from "../src/core/cups";
 import {
@@ -37,6 +39,7 @@ import { activeOwned, newCritter, type Profile } from "../src/core/profile";
 import { applyTraining } from "../src/core/rewards";
 import { createRng } from "../src/core/rng";
 import { createProfile } from "../src/core/save";
+import { weekOf } from "../src/core/season";
 import type { Stars } from "../src/core/training";
 import type { Terrain } from "../src/core/types";
 
@@ -297,7 +300,13 @@ class Player {
       .getAttribute("aria-label");
     const stars = Number.parseInt(label ?? "", 10) as Stars;
     if (picture) await this.shot(`${picture}-end`);
-    const due = applyTraining(before, skill, stars);
+    const due = applyTraining(
+      before,
+      skill,
+      stars,
+      undefined,
+      dayOf(new Date()),
+    );
     const after = await this.save();
     check(
       same(withStickers(due.profile, after), {
@@ -357,7 +366,7 @@ class Player {
     await this.screen("results");
     const text = await page.locator(".cd-places li.mine > b").innerText();
     const place = Number(text);
-    const due = settle(before, ref, place);
+    const due = settle(before, ref, place, dayOf(new Date()));
     const after = await this.save();
     check(
       same(withRace(due.profile, after, ref.mode === "relay"), {
@@ -401,11 +410,14 @@ class Player {
       await this.tap("Open the box");
       await this.page.locator(".cd-prize-card").waitFor({ timeout: 20_000 });
       const after = await this.save();
-      check(after.boxes === before.boxes - 1, "a box was not taken once");
+      check(
+        boxCount(after) === boxCount(before) - 1,
+        "a box was not taken once",
+      );
       const prize = await this.page.locator(".cd-prize-card h2").innerText();
       log(`box: ${prize}, ${before.coins} to ${after.coins} coins`);
       if (picture) await this.shot(`${picture}-prize`, 1200);
-      if (after.boxes === 0) break;
+      if (boxCount(after) === 0) break;
       await this.tap(/Next box/);
     }
     await this.tap("Done");
@@ -528,7 +540,7 @@ async function play(browser: Browser): Promise<void> {
     const before = await me.save();
     await me.tap(/^Shop/);
     await me.screen("shop");
-    await page.getByRole("tab", { name: "Hats" }).tap();
+    await page.getByRole("tab", { name: "Wear" }).tap();
     // A box may have given one already, so take one that has a price.
     await page.locator(".cd-shop-items .cd-item:has(.cd-price)").first().tap();
     await me.shot("shop-hats");
@@ -890,6 +902,15 @@ async function modes(browser: Browser): Promise<void> {
     await me.tap("Back");
     await me.tap("Back");
 
+    await enter("Special event");
+    await me.screen("event");
+    await me.tap(/^Round 1:/);
+    await me.screen("setup");
+    const week = weekOf(dayOf(new Date()));
+    await me.raceOf({ mode: "event", week, round: 0 });
+    await me.tap("Home");
+    await me.screen("home");
+
     await enter("Skill Trails");
     for (const [i, terrain] of (
       ["run", "swim", "climb", "fly"] as const
@@ -948,6 +969,7 @@ async function modes(browser: Browser): Promise<void> {
           players: ids.map((profileId) => ({ profileId, gadgetId: null })),
         },
         places,
+        dayOf(new Date()),
       );
       const saved = await me.saves();
       check(due.winner !== "", `${name}: family places are incomplete`);

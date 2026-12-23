@@ -29,13 +29,30 @@ export interface Fit {
   head: { at: V3; tilt: number; scale: number };
   /** Middle of the back, in torso space, with the turn about x. */
   back: { at: V3; tilt: number; scale: number };
-  /** Paw centres, in leg space, with a size factor. */
   /** Headphones, which wrap the whole skull; the head fit when left out. */
   phones?: { at: V3; scale: number };
   /** Hats that need a place of their own; what is left out is as `head`. */
   hats?: Readonly<Record<string, { at?: V3; tilt?: number; scale?: number }>>;
+  /**
+   * Things round the neck. Left out, the ring goes where the way round between
+   * head and body is shortest (measure.ts). `at` is its middle in torso space,
+   * `tilt` how far it leans to the front, `grow` widens it.
+   */
+  neck?: { at?: V3; tilt?: number; grow?: number };
+  /**
+   * Glasses and the like. Left out, they sit on the eyes. `at` moves them from
+   * there, `scale` is their size, `turn` how far each lens turns outward, and
+   * `lip` moves the moustache from its place under the nose.
+   */
+  face?: { at?: V3; scale?: number; turn?: number; lip?: V3 };
+  /** Things on the back that need a place of their own, as `hats`. */
+  backs?: Readonly<Record<string, { at?: V3; tilt?: number; scale?: number }>>;
+  /** Paw centres, in leg space, with a size factor. */
   hand: { at: V3; scale: number };
   foot: { at: V3; scale: number };
+  /** A second limb on the same bone (octopus, spider): it wears a copy. */
+  hand2?: { at: V3; scale: number };
+  foot2?: { at: V3; scale: number };
 }
 
 export interface Traits {
@@ -54,6 +71,12 @@ export interface Traits {
   bounce?: number;
   /** Steps faster (above 1) or slower than usual. */
   cadence?: number;
+  /** Swings and spreads its limbs less (below 1), for flippers and arms. */
+  limbs?: number;
+  /** 1 gallops, 0 moves its limbs in diagonal pairs (1 is usual). */
+  gallop?: number;
+  /** Squashes on landing and stretches in the air when running. */
+  jelly?: number;
 }
 
 export interface CritterParts {
@@ -63,6 +86,8 @@ export interface CritterParts {
   eyes: Part;
   /** Right-hand parts; the left ones are mirror images. */
   ear?: Part;
+  /** A left ear unlike the right one, built on the right like the rest. */
+  leftEar?: Part;
   front: Part;
   /** Wing skin on the front limb, in its space: small folded, wide in flight. */
   sail?: Part;
@@ -72,7 +97,7 @@ export interface CritterParts {
    * rests knee forward and unfolds backwards to kick; feet hang on this part.
    */
   shin?: Part;
-  tail: Part;
+  tail?: Part;
   /** In tail space. */
   tip?: Part;
   /** Gliding skin, in torso space. */

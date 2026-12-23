@@ -17,12 +17,13 @@ and text are our own. See `docs/design/00_project_brief.md`.
 
 ## Project status
 
-Beta 0.9.0-beta.6 (2026-12-23): the whole game works, from a new player to the
-ending, with six race modes (cups, Wild Race, Skill Trails, Relay, Family Race, Star
-Cups), cheering in races, fourteen species, a sticker album, a visitor every day, offline
-play, settings, music and sound, and is an Android app. Rulings and contracts:
-`docs/design/07_beta.md`, `08_load_screen_and_app.md`, `09_sound_and_music.md` and
-`10_release_quality.md`, on top of `06_prototype.md`.
+Beta 0.9.0-beta.7 (2026-12-23): the whole game works, from a new player to the
+ending, with seven race modes (cups, a special event each week, Wild Race, Skill Trails,
+Relay, Family Race, Star Cups), cheering in races, 24 species, 23 gadgets, four kinds of box,
+things to wear in four places, four festivals a year, a sticker album, a visitor every day,
+offline play, settings, music and sound, and is an Android app. Rulings and contracts:
+`docs/design/07_beta.md`, `08_load_screen_and_app.md`, `09_sound_and_music.md`,
+`10_release_quality.md` and `11_playtest_wishes.md`, on top of `06_prototype.md`.
 Next: family playtests (#7, #32, #46).
 Open GitHub issues, grouped by GitHub milestones M0 to M5, are the live task
 tracker; `docs/design/03_milestones.md` is the shape of the plan.
@@ -80,8 +81,8 @@ All are quick; the whole `check` runs in a few seconds.
 several worktrees can run at once.
 
 Review URLs: `?test` opens the old race test menu, `?auto&seed=7&at=<s>` freezes a
-race, `?theme=<id>` and `?gadget=<id>` override it, `?relay` makes every lane a
-team, `?family=<2 to 6>` adds named players, `?train=<skill>&bot=<kind>&speed=<n>`
+race, `?theme=<id>` and `?gadget=<id>` override it, `?species=<id>` changes your critter, `?event=<id>&round=<1 to 3>` runs a race of an event, `?date=YYYY-MM-DD` sets the day (festivals, events), `?relay` makes every lane a
+team, `?family=<2 to 6>` adds named players, `?wear=red-cape.beanie,backpack` dresses the lanes in turn, `?train=<skill>&bot=<kind>&speed=<n>`
 opens a mini-game (`&world=<theme>&level=<1 to 6>&special=<rush|chase|night>`), `?fps` shows frame rate and draw calls. Art gallery (dev server
 only): `/dev/gallery.html`; sound and music audition: `/dev/audio.html`.
 

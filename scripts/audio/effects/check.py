@@ -43,6 +43,8 @@ WANTED = {
         for c in ("beaver", "fox", "flying-squirrel", "otter", "hare", "goat")
         + ("red-panda", "puffin", "hedgehog", "barn-owl")
         + ("turtle", "frog", "koala", "bat")
+        + ("pig", "cougar", "lion", "penguin", "monkey")
+        + ("seal", "octopus", "reindeer", "easter-bunny", "spider")
     },
 }  # fmt: skip
 
@@ -60,6 +62,7 @@ TUNED = {
     "critter-hedgehog": [(0.02, 0.07, 84), (0.72, 0.85, 81)],
     "critter-barn-owl": [(0.08, 0.18, 74), (0.65, 0.88, 72)],
     "critter-flying-squirrel": [(0.02, 0.08, 76), (0.25, 0.31, 84)],
+    "critter-penguin": [(0.38, 0.5, 69)], "critter-reindeer": [(0.54, 0.66, 86)],
 }  # fmt: skip
 
 

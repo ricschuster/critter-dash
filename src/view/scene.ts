@@ -1,5 +1,6 @@
 import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
 import { setMusicDip } from "../audio/music";
+import type { FestivalId } from "../core/season";
 import { racerFor } from "../core/simulation";
 import type { RaceInput, RaceResult } from "../core/types";
 import { isCalm } from "./calm";
@@ -10,6 +11,8 @@ import { CRITTER_MID, releaseCritterArt } from "./critterModels";
 import { createEffects } from "./effects";
 import { createEnvironment, setupRenderer } from "./environment";
 import { bestLane } from "./family";
+import { createFlakes } from "./festival/flakes";
+import { raceSnow } from "./festival/track";
 import { SWING_AFTER, swingPose } from "./finishSwing";
 import { releaseGadgetArt } from "./gadgetModels";
 import { photoSpan, playRate } from "./photoFinish";
@@ -25,7 +28,6 @@ import {
   buildRaceInput,
   type RaceOptions,
   reviewPlayers,
-  trackFor,
   yourLane,
 } from "./raceOptions";
 import { RacePlayer } from "./racePlayer";
@@ -97,6 +99,8 @@ export interface RaceSetup {
   mine?: number;
   /** Family race: these lanes get a marker with a name. */
   players?: { lane: number; name: string; colour: string }[];
+  /** The festival that runs: its arches, decor and snow. */
+  festival?: FestivalId | null;
 }
 
 export function createScene(
@@ -108,14 +112,15 @@ export function createScene(
   setupRenderer(renderer);
   container.appendChild(renderer.domElement);
 
-  const track = setup?.input.track ?? trackFor(opts);
+  const input = setup?.input ?? buildRaceInput(opts, 0);
+  const { track, rule, entries } = input;
   const path = buildTrackPath(track);
 
-  const rule = setup?.input.rule;
   const usual = themeFor(track, window.location.search);
   const theme = rule === "rain" ? rainy(usual) : usual;
   const scene = new Scene();
-  const world = createTrackMeshes(path, track, theme, rule);
+  const festival = (setup ? setup.festival : opts.festival) ?? null;
+  const world = createTrackMeshes(path, track, theme, rule, festival);
   scene.add(world.group);
   const env = createEnvironment(scene, theme, {
     floorY: world.bottom - 15,
@@ -128,8 +133,10 @@ export function createScene(
   scene.add(effects.object);
   const weather = createWeather(rule, path);
   if (weather) scene.add(weather.object);
+  const snow = rule === "rain" ? null : raceSnow(festival, theme.id);
+  const flakes = snow && createFlakes(snow);
+  if (flakes) scene.add(flakes.object);
 
-  const { entries } = setup?.input ?? buildRaceInput(opts, 0);
   const mine = setup?.mine ?? yourLane(opts);
   const players = setup ? setup.players : reviewPlayers(opts);
   /** The lanes of a family race; empty without one. */
@@ -146,6 +153,7 @@ export function createScene(
           () => player.rival,
           () => (isCalm() ? 0 : player.pusher.value),
           family.length ? () => player.family : null,
+          player.fieldSize,
         )
       : null;
   const sounds = createRaceSounds(mine, theme.id, family);
@@ -281,6 +289,7 @@ export function createScene(
       effects.dispose();
       player.dispose();
       weather?.dispose();
+      flakes?.dispose();
       world.dispose();
       env.dispose();
       releaseCritterArt();
@@ -308,7 +317,13 @@ export function createScene(
     swing.t += dt;
     player.closeUp(swing.lane, swing.t);
     const spot = player.spotOf(swing.lane);
-    const p = swingPose(swing.t, swing.from, spot, camera.aspect);
+    const p = swingPose(
+      swing.t,
+      swing.from,
+      spot,
+      camera.aspect,
+      player.sizeOf(swing.lane),
+    );
     camera.position.set(p.x, p.y, p.z);
     camera.lookAt(p.aimX, p.aimY, p.aimZ);
   };
@@ -399,6 +414,8 @@ export function createScene(
         FEST[Math.floor(Math.random() * FEST.length)],
       );
     weather?.update(dt, f);
+    // Toward the camera, which looks down from behind.
+    flakes?.update(dt, { x: f.x + 2, y: f.y + 4.5, z: f.z - 1 }, isCalm());
     effects.update(dt);
     world.update(dt, isCalm() ? 0 : player.glee);
     // Water, clouds, and the sun's shadow box, which follows your critter.

@@ -1,5 +1,11 @@
 import type { Terrain } from "../types";
-import { buildCourse, type Course, PICKUP_POINTS, type Pickup } from "./course";
+import {
+  buildCourse,
+  type Course,
+  PICKUP_POINTS,
+  type Pickup,
+  type PickupKind,
+} from "./course";
 import type { CourseOptions } from "./growth";
 import { CRITTER_LIMIT, type ObstacleKind, obstacleDepth } from "./pieces";
 import { STAR_MARKS, STEER_FOR_STARS, type Stars, starsFor } from "./stars";
@@ -28,18 +34,22 @@ export const BUMP_SECONDS = 0.8;
 /** Time after a bump starts during which the critter cannot bump again. */
 export const BUMP_IMMUNE_SECONDS = 1.5;
 export const MAGNET_RADIUS = 4;
-/** Sideways reach of the critter for picking things up. */
-export const COLLECT_REACH = 0.7;
-/** In a chase you see the acorns later, so they are easier to get. */
-const CHASE_REACH = 0.76;
-/** For a golden acorn on the easy line: it is big, and worth a whole swing. */
-const PRIZE_REACH = 1.1;
-/** With golden acorns everywhere they need not be that easy. */
-const RUSH_REACH = 0.9;
+/**
+ * What touches is taken (docs/design/11_playtest_wishes.md, G): how far from
+ * the critter's middle a pickup's middle can be, in metres, while the two are
+ * still drawn overlapping. The critter is about 1.3 m wide and, without a long
+ * tail, 2 m from nose to tail; golden acorns and magnets are drawn larger.
+ */
+export const PICKUP_REACH: Record<
+  PickupKind,
+  { side: number; along: number; height: number }
+> = {
+  acorn: { side: 1, along: 1.3, height: 1.2 },
+  golden: { side: 1.25, along: 1.5, height: 1.4 },
+  magnet: { side: 1.15, along: 1.4, height: 1.3 },
+};
 /** Sideways size of the critter for bumping, smaller so near misses pass. */
 export const BUMP_REACH = 0.3;
-/** How far above or below the critter an acorn can be to be picked up. */
-const HEIGHT_REACH = 1;
 /** Acorns in an unbroken line that are called out; for show only. */
 export const LINE_MARKS = [10, 20, 30] as const;
 /** Share of a current's extra speed gained or lost each second. */
@@ -272,26 +282,27 @@ function takePickups(
     const flying =
       state.pulled.length > 0 && state.pulled.some((q) => q.id === p.id);
     if (!state.collected[p.id] && !flying) {
-      const crossed = p.distance > previous && p.distance <= state.distance;
-      const level =
-        Math.abs((p.h ?? 0) - heightAt(state, p.distance)) <= HEIGHT_REACH;
-      const reach =
-        p.kind === "golden" && !p.loose
-          ? state.course.special === "rush"
-            ? RUSH_REACH
-            : PRIZE_REACH
-          : state.course.special === "chase"
-            ? CHASE_REACH
-            : COLLECT_REACH;
-      if (crossed && level && Math.abs(p.x - state.x) <= reach) {
+      const reach = PICKUP_REACH[p.kind];
+      const ahead = p.distance - state.distance;
+      // Every step from nose to tail counts, so one can swipe into it.
+      const touching =
+        Math.abs(ahead) <= reach.along &&
+        Math.abs(p.x - state.x) <= reach.side &&
+        Math.abs((p.h ?? 0) - heightAt(state, state.distance)) <= reach.height;
+      if (touching) {
         collect(state, p, events);
       } else if (
         state.magnetLeft > 0 &&
         p.kind !== "magnet" &&
-        Math.hypot(p.x - state.x, p.distance - state.distance) <= MAGNET_RADIUS
+        Math.hypot(p.x - state.x, ahead) <= MAGNET_RADIUS
       ) {
         state.pulled.push({ id: p.id, x: p.x, distance: p.distance });
-      } else if (crossed && p.kind === "acorn") {
+      } else if (
+        p.kind === "acorn" &&
+        ahead < -reach.along &&
+        p.distance + reach.along >= previous
+      ) {
+        // Missed only now that it has wholly passed.
         state.streak = 0;
       }
     }

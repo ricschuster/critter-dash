@@ -20,8 +20,11 @@ export interface TrackSection {
 export type ThemeId =
   "meadow" | "beach" | "autumn" | "canyon" | "snow" | "night";
 
-/** Special cup race rules, shown in the preview (docs/design/06_prototype.md). */
-export type RuleId = "rain" | "tailwind" | "gadget-fest" | "mud";
+/**
+ * Special race rules, shown in the preview (docs/design/06_prototype.md).
+ * `turbo` is only for the event of a week.
+ */
+export type RuleId = "rain" | "tailwind" | "gadget-fest" | "mud" | "turbo";
 
 export interface Track {
   id: string;
@@ -53,6 +56,11 @@ export interface Species {
 /** What a critter may wear once you are good friends (friendship.ts). */
 export type LookId = "trail" | "pattern" | "plate";
 
+/** The four places to wear something; the hat has a field of its own. */
+export type Slot = "hat" | "neck" | "face" | "back";
+/** Ids of the wearables in the places beside the hat. */
+export type Worn = Partial<Record<Exclude<Slot, "hat">, string>>;
+
 export interface Critter {
   id: string;
   name: string;
@@ -62,8 +70,12 @@ export interface Critter {
   stats: Record<Terrain, number>;
   /** Cosmetic only, used by the view. */
   hat?: string;
+  /** Cosmetic too; left out when there is nothing in it. */
+  wear?: Worn;
   /** Cosmetic too. */
   looks?: readonly LookId[];
+  /** Drawn this many times as large (events); the simulation never looks. */
+  size?: number;
 }
 
 export interface Gadget {

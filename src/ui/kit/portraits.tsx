@@ -1,11 +1,17 @@
 /** Pictures of critters and gadgets, drawn a few per frame so screens open fast. */
+
 import { useEffect, useState } from "preact/hooks";
+import type { BoxKind } from "../../core/boxKinds";
 import { findSpecies } from "../../core/critters";
+import { lookKey } from "../../core/look";
+import type { FestivalId } from "../../core/season";
+import type { Worn } from "../../core/types";
 import {
+  boxPortrait,
   critterPortrait,
   gadgetPortrait,
-  hatPortrait,
   itemPortrait,
+  wearPortrait,
 } from "../../view/portraits";
 import "./portraits.css";
 
@@ -48,16 +54,27 @@ interface Look {
   /** "#rrggbb"; the species' own colour when left out. */
   colour?: string;
   hat?: string | null | undefined;
+  wear?: Worn | undefined;
   /** With the fur pattern of a best friend. */
   pattern?: boolean;
+  /** All of it from behind, to show what is on its back. */
+  behind?: boolean;
 }
 
-function faceOf({ speciesId, colour, hat, pattern = false }: Look) {
+function faceOf({
+  speciesId,
+  colour,
+  hat,
+  wear,
+  pattern = false,
+  behind = false,
+}: Look) {
   const hex = colour ?? findSpecies(speciesId)?.colour ?? "#888888";
   return {
     hex,
-    key: `${speciesId}|${hex}|${hat ?? ""}|${pattern}`,
-    draw: () => critterPortrait(speciesId, hex, hat ?? undefined, pattern),
+    key: `${lookKey({ speciesId, colour: hex, hat, ...(wear ? { wear } : {}) })}|${pattern}|${behind}`,
+    draw: () =>
+      critterPortrait(speciesId, hex, hat ?? undefined, pattern, wear, behind),
   };
 }
 
@@ -134,8 +151,9 @@ export function GadgetPic({ id }: { id: string }) {
   );
 }
 
-export function HatPic({ id }: { id: string }) {
-  const url = usePicture(`hat|${id}`, () => hatPortrait(id));
+/** Anything to wear, in any of the four places, on its own. */
+export function WearPic({ id }: { id: string }) {
+  const url = usePicture(`wear|${id}`, () => wearPortrait(id));
   return (
     <span class="cd-pic">
       {url && <img src={url} alt="" draggable={false} />}
@@ -143,11 +161,43 @@ export function HatPic({ id }: { id: string }) {
   );
 }
 
+/** The older name. */
+export const HatPic = WearPic;
+
 /** A habitat item. */
 export function ItemPic({ id }: { id: string }) {
   const url = usePicture(`habitat|${id}`, () => itemPortrait(id));
   return (
     <span class="cd-pic">
+      {url && <img src={url} alt="" draggable={false} />}
+    </span>
+  );
+}
+
+/**
+ * A closed box of a kind. Pass `boxFestival(today())` as the festival, so that
+ * a Festival Box has the look of what is in it.
+ */
+export function BoxPic({
+  kind,
+  size,
+  festival = "winter",
+}: {
+  kind: BoxKind;
+  /** Pixels per side; as large as its place when left out. */
+  size?: number;
+  festival?: FestivalId;
+}) {
+  const url = usePicture(
+    kind === "festival" ? `box|${kind}|${festival}` : `box|${kind}`,
+    () => boxPortrait(kind, festival),
+  );
+  return (
+    <span
+      class="cd-pic cd-box-pic"
+      // Preact 11 adds no unit to a number.
+      style={size ? { width: `${size}px`, height: `${size}px` } : undefined}
+    >
       {url && <img src={url} alt="" draggable={false} />}
     </span>
   );

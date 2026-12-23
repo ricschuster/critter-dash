@@ -891,13 +891,15 @@
     height: 62px;
   }
   /* What was won stands beside the podium, in sight at once. */
-  .cd-results:is(.wild, .trail, .relay) .cd-results-body {
+  .cd-results:is(.wild, .trail, .relay, .event) .cd-results-body {
     grid-template-rows: auto 1fr;
   }
-  .cd-results:is(.wild, .trail, .relay) .cd-results-body > div:first-child {
+  .cd-results:is(.wild, .trail, .relay, .event)
+    .cd-results-body
+    > div:first-child {
     display: contents;
   }
-  .cd-results:is(.wild, .trail, .relay) .cd-gains {
+  .cd-results:is(.wild, .trail, .relay, .event) .cd-gains {
     grid-area: 1 / 2;
     margin: 0;
   }

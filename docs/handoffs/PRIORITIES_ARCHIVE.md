@@ -3,6 +3,12 @@
 Finished items and built-status detail moved out of `PRIORITIES.md`, newest first. Not
 read at session start; search it when you need the history of an item.
 
+## 2026-12-23, third session
+
+- Comments of the first family playtests answered in `0.9.0-beta.7`: four kinds of box, 44 things to
+  wear in four places, nine gadgets, ten friends with voices, four festivals, weekly events, and
+  acorns that are picked up when touched (`docs/design/11_playtest_wishes.md`).
+
 ## 2026-12-23
 
 - `0.9.0-beta.6`: the four medium findings of the fourth review, all reproduced and fixed

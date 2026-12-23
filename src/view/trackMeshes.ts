@@ -16,8 +16,11 @@ import {
   Quaternion,
   Vector3,
 } from "three";
+import type { FestivalId } from "../core/season";
 import type { RuleId, Track } from "../core/types";
 import type { CloudSpot } from "./environment";
+import { FESTIVE } from "./festival/colours";
+import { festiveShapes, festiveSign } from "./festival/track";
 import { GATE } from "./finishSwing";
 import {
   mix,
@@ -28,7 +31,12 @@ import {
   type Tint,
   type V3,
 } from "./paint";
-import { bakeProps, createPropMaterial, type ShapeCache } from "./propBake";
+import {
+  bakeProps,
+  createPropMaterial,
+  type PropPlace,
+  type ShapeCache,
+} from "./propBake";
 import { createBird, createProp, type PropKind, type PropShape } from "./props";
 import type { Theme } from "./themes";
 import {
@@ -72,6 +80,10 @@ const KEEL_END = 0.45;
 /** Props are drawn in stretches of track this long (metres). */
 const STRETCH = 16;
 
+/** Decor of a festival: metres from one to the next, and its half width. */
+const DECOR_EVERY = 10;
+const DECOR_REACH = 0.9;
+
 const DARK = 0x2b2d42;
 const WHITE = 0xffffff;
 const MUD = 0x8a5a34;
@@ -103,6 +115,7 @@ export function createTrackMeshes(
   _track: Track,
   theme: Theme,
   rule?: RuleId,
+  festival: FestivalId | null = null,
 ): TrackWorld {
   const group = new Group();
   const lit = new MeshLambertMaterial({ vertexColors: true, side: 2 });
@@ -472,7 +485,10 @@ export function createTrackMeshes(
   };
 
   /** Bunting: a sagging string with small flags in party colours. */
-  const party = [theme.accent, theme.accent2, 0x4fc3f7, WHITE, 0x7be07b];
+  const festive = festival && FESTIVE[festival];
+  const party: readonly number[] = festive
+    ? festive.party
+    : [theme.accent, theme.accent2, 0x4fc3f7, WHITE, 0x7be07b];
   const bunting = (
     p: Paint,
     a: V3,
@@ -525,6 +541,8 @@ export function createTrackMeshes(
     const p = new Paint();
     const X = INNER + 0.35;
     const H = finish ? GATE.height : 4.6;
+    const beam = festive?.beam ?? theme.accent2;
+    const post = festive?.post ?? (finish ? theme.track.kerbA : theme.accent);
     for (const s of [-1, 1]) {
       p.add(SHAPES.post, [s * X, y, z], [0.62, 0.4, 0.62], WHITE);
       for (let i = 0; i < 5; i++)
@@ -532,7 +550,7 @@ export function createTrackMeshes(
           SHAPES.post,
           [s * X, y + 0.3 + i * (H / 5), z],
           [0.36, H / 5, 0.36],
-          i % 2 ? WHITE : finish ? theme.track.kerbA : theme.accent,
+          i % 2 ? WHITE : post,
         );
       balloons(p, s * X, y + H + 0.25, z);
     }
@@ -562,16 +580,24 @@ export function createTrackMeshes(
         [-0.62, 0.38],
         [0.58, -0.48],
       ] as const)
-        p.add(
-          SHAPES.box,
-          [0, y + H + dy, z + dz],
-          [X * 2, 0.16, 0.16],
-          theme.accent2,
-        );
+        p.add(SHAPES.box, [0, y + H + dy, z + dz], [X * 2, 0.16, 0.16], beam);
       bunting(p, [-X, y + H - 0.7, z + 0.4], [X, y + H - 0.7, z + 0.4], 0.25);
     } else {
-      p.add(SHAPES.box, [0, y + H, z], [X * 2, 0.3, 0.3], theme.accent2);
+      p.add(SHAPES.box, [0, y + H, z], [X * 2, 0.3, 0.3], beam);
       bunting(p, [-X, y + H - 0.1, z + 0.2], [X, y + H - 0.1, z + 0.2], 0.4);
+    }
+    if (festival) {
+      // Leaned back like the banner, for the high camera.
+      const [up, back] = finish ? [1.45, -0.75] : [0.95, 0.1];
+      festiveSign(p, festival, [0, y + H + up, z + back], 0.95, 0.55);
+      for (const s of [-1, 1])
+        festiveSign(
+          p,
+          festival,
+          [s * X * 0.52, y + H + up * 0.86, z + back],
+          0.6,
+          0.55,
+        );
     }
     flush(p, true);
   };
@@ -963,6 +989,7 @@ export function createTrackMeshes(
   }
   /** Keyed by stretch of track, so off-screen stretches are skipped. */
   const places = new Map<number, (Place & { kind: PropKind })[]>();
+  const stretchOf = (z: number) => Math.floor(-z / STRETCH);
   const taken: { x: number; z: number; r: number }[] = [];
   const RADIUS = { big: 1.15, mid: 0.8, small: 0.35 } as const;
   const drop = (
@@ -981,7 +1008,7 @@ export function createTrackMeshes(
     taken.push({ x: px, z, r });
     const set = theme.props[tier];
     const kind = at(set, Math.floor(rand() * set.length));
-    const key = Math.floor(-z / STRETCH);
+    const key = stretchOf(z);
     const spot = places.get(key) ?? [];
     spot.push({
       kind,
@@ -994,6 +1021,38 @@ export function createTrackMeshes(
     });
     places.set(key, spot);
   };
+  /** Decor of the festival, close to the kerb and baked with the props. */
+  const decor = new Map<number, PropPlace[]>();
+  if (festival) {
+    const shapes = festiveShapes(festival);
+    let n = 0;
+    for (const g of grounds) {
+      const count = Math.max(1, Math.round((g.z0 - g.z1) / DECOR_EVERY));
+      for (let i = 0; i < count; i++) {
+        const z = g.z0 - ((g.z0 - g.z1) * (i + 0.5)) / count;
+        for (const side of [-1, 1]) {
+          const x = side * (Math.max(g.inner, INNER) + DECOR_REACH + 0.25);
+          if (Math.abs(x) > Math.abs(edge(side, z)) - DECOR_REACH) continue;
+          if (g.z0 - g.z1 < DECOR_REACH * 2) continue;
+          taken.push({ x, z, r: DECOR_REACH });
+          const key = stretchOf(z);
+          const list = decor.get(key) ?? [];
+          decor.set(key, list);
+          list.push({
+            shape: at(shapes, n++ % shapes.length),
+            x,
+            y: g.y,
+            z,
+            size: 1,
+            // Toward the camera, which comes from the start.
+            turn: -side * 0.3,
+            tone: 1,
+            castShadow: true,
+          });
+        }
+      }
+    }
+  }
   for (const g of grounds) {
     const len = g.z0 - g.z1;
     for (const side of [-1, 1]) {
@@ -1020,14 +1079,17 @@ export function createTrackMeshes(
   const propMaterial = createPropMaterial();
   const baked: ShapeCache = new Map();
   owned.push(propMaterial);
-  for (const list of places.values()) {
+  for (const key of new Set([...places.keys(), ...decor.keys()])) {
     const mesh = bakeProps(
-      list.map((p, i) => ({
-        ...p,
-        shape: shapeOf(p.kind),
-        tone: 0.9 + ((i * 0.37) % 1) * 0.14,
-        castShadow: !isSmall(p.kind),
-      })),
+      [
+        ...(places.get(key) ?? []).map((p, i) => ({
+          ...p,
+          shape: shapeOf(p.kind),
+          tone: 0.9 + ((i * 0.37) % 1) * 0.14,
+          castShadow: !isSmall(p.kind),
+        })),
+        ...(decor.get(key) ?? []),
+      ],
       propMaterial,
       baked,
     );

@@ -465,6 +465,61 @@
     line-height: 1.1;
   }
 }
+/* The four places to wear something */
+.cd-wear-places {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.cd-app .cd-wear-places button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 50px;
+  padding: 0 2px;
+  border-radius: 25px;
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--edge);
+  color: var(--ink-soft);
+  font-weight: 900;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.cd-app .cd-wear-places button.on {
+  background: #fff0b8;
+  box-shadow: inset 0 0 0 4px var(--yellow);
+  color: var(--ink);
+}
+.cd-won-mark {
+  position: absolute;
+  top: -6px;
+  left: -4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 2px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(40, 25, 60, 0.35);
+  color: var(--purple-edge);
+}
+.cd-shop-more {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 0 2px;
+  color: var(--ink-soft);
+}
+.cd-shop-more > .cd-icon {
+  color: var(--purple-edge);
+}
 .cd-shop-items {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -498,6 +553,59 @@
   --sky-top: #4a2f9c;
   --sky-mid: #8a5fe0;
   --sky-low: #f0c9ff;
+}
+.cd-box.cute {
+  --sky-top: #e2659f;
+  --sky-mid: #ff9fc9;
+  --sky-low: #ffe6f1;
+}
+.cd-box.legendary {
+  --sky-top: #0a1036;
+  --sky-mid: #25348c;
+  --sky-low: #8a7fd6;
+}
+.cd-box.winter {
+  --sky-top: #2c6bb3;
+  --sky-mid: #7cc0ee;
+  --sky-low: #eef9ff;
+}
+.cd-box.spring {
+  --sky-top: #3f9fd6;
+  --sky-mid: #9fe0f0;
+  --sky-low: #fff6c9;
+}
+.cd-box.summer {
+  --sky-top: #f2803f;
+  --sky-mid: #ffc067;
+  --sky-low: #fff0c4;
+}
+.cd-box.lantern {
+  --sky-top: #24124f;
+  --sky-mid: #7a3f8f;
+  --sky-low: #ff9f55;
+}
+/* The kinds that wait, to pick from */
+.cd-box-kinds {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+.cd-app .cd-box-kinds button {
+  position: relative;
+  width: 74px;
+  height: 74px;
+  padding: 5px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.4);
+  transition: transform 0.2s;
+}
+.cd-app .cd-box-kinds button.on {
+  background: #fff;
+  box-shadow: 0 0 0 4px var(--yellow);
+  transform: scale(1.08);
 }
 .cd-app .cd-box-tap {
   position: absolute;
@@ -552,6 +660,54 @@
     transform: translateY(45vh) scale(0.1) rotate(-25deg);
   }
 }
+/* A Legendary Box: a wider card in blue and gold, with light behind it. */
+.cd-prize-card.legend {
+  --tier: #ffb52e;
+  width: min(320px, 100%);
+  background: linear-gradient(#24338f, #101948);
+  box-shadow:
+    inset 0 0 0 5px #ffc93d,
+    inset 0 -10px 0 #e09412,
+    0 0 0 6px rgba(255, 224, 122, 0.4),
+    0 0 60px 12px rgba(255, 201, 61, 0.65);
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(8, 12, 44, 0.6);
+  animation: cd-legend-in 0.9s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.cd-prize-card.legend .cd-btn {
+  text-shadow: none;
+}
+.cd-legend-rays {
+  position: absolute;
+  z-index: 1;
+  top: 200px;
+  left: 50%;
+  width: 640px;
+  height: 640px;
+  margin: -320px;
+  background: repeating-conic-gradient(
+    rgba(255, 224, 122, 0.5) 0 9deg,
+    transparent 9deg 24deg
+  );
+  mask: radial-gradient(closest-side, #000 45%, transparent);
+  pointer-events: none;
+  animation: cd-legend-rays 26s linear infinite;
+}
+@keyframes cd-legend-in {
+  from {
+    opacity: 0;
+    transform: translateY(40vh) scale(0.1);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(0) scale(1.12);
+  }
+}
+@keyframes cd-legend-rays {
+  to {
+    rotate: 1turn;
+  }
+}
 .cd-prize-pic {
   position: relative;
   display: flex;
@@ -596,7 +752,7 @@
 }
 .cd-box-foot {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   margin-top: auto;
 }
 .cd-no-boxes {
@@ -609,8 +765,29 @@
   color: var(--ink);
   text-align: center;
 }
-.cd-no-boxes > .cd-icon {
-  color: #c9bfd0;
+.cd-box-ways {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cd-box-ways li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 6px 10px;
+  border-radius: 18px;
+  background: var(--cream-low);
+  font-size: 15px;
+  line-height: 1.15;
+}
+.cd-box-ways .cd-box-pic {
+  width: 84px;
+  height: 84px;
 }
 
 /* Changing a player */
@@ -685,6 +862,10 @@
   .cd-app .cd-box-tap {
     padding-top: 19vh;
   }
+  .cd-app .cd-box-tap:has(+ .cd-box-kinds) {
+    padding-top: 26vh;
+    font-size: 30px;
+  }
 }
 
 /* Phones on their side */
@@ -708,6 +889,24 @@
     padding: 0 6vw 0 50vw;
     justify-content: center;
   }
+  .cd-box-kinds {
+    width: 50%;
+    margin: 4px 0 0 auto;
+    padding-right: 6vw;
+  }
+  .cd-app .cd-box-tap:has(+ .cd-box-kinds) {
+    padding-top: 74px;
+  }
+  .cd-legend-rays {
+    top: 46%;
+    left: calc(92% - 160px);
+  }
+  .cd-no-boxes {
+    width: min(620px, 100%);
+  }
+  .cd-box-ways {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
   .cd-prize-card {
     margin: auto 8vw auto auto;
   }
@@ -717,6 +916,13 @@
   }
 }
 @media (orientation: landscape) and (max-height: 480px) {
+  /* The places take a row: lower cards, so that one still fits. */
+  .cd-shop-items.wear .cd-item-pic {
+    height: 50px;
+  }
+  .cd-shop-items.wear .cd-item b {
+    min-height: 1.1em;
+  }
   .cd-prize-card {
     gap: 6px;
     padding: 10px 16px 14px;

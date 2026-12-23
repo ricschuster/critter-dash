@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import { wonKinds } from "../../core/boxKinds";
 import { CUPS, RACES_PER_CUP } from "../../core/cups";
 import {
   modeOpen,
@@ -14,6 +15,7 @@ import {
   type Profile,
   toRaceCritter,
 } from "../../core/profile";
+import { clearBoxes } from "../../core/rewards";
 import {
   Button,
   Card,
@@ -23,6 +25,7 @@ import {
   TerrainBadge,
   TopBar,
 } from "../../ui/kit";
+import { BoxBadge } from "../eventParts";
 import { Hills } from "../Hills";
 import { RULES } from "../rules";
 import { themeVars } from "../themeColours";
@@ -153,6 +156,7 @@ export function CupMap({ store, screen, profile }: ScreenProps<"cups">) {
                     speciesId={me.speciesId}
                     colour={me.colour}
                     hat={me.hat}
+                    wear={me.wear}
                   />
                 </span>
               )}
@@ -176,6 +180,11 @@ export function CupMap({ store, screen, profile }: ScreenProps<"cups">) {
                   </span>
                 )}
               </button>
+              {open && !won && (
+                <span class="cd-node-box">
+                  <ClearBoxes race={i} star={star} size={30} />
+                </span>
+              )}
               <span class="cd-node-name">{race.track.name}</span>
             </div>
           );
@@ -198,6 +207,18 @@ export function CupMap({ store, screen, profile }: ScreenProps<"cups">) {
         </div>
       </div>
     </div>
+  );
+}
+
+/** The boxes that the first time through a race brings. */
+function ClearBoxes(p: { race: number; star: boolean; size: number }) {
+  const { boxes, special } = clearBoxes(p.race, p.star);
+  return (
+    <>
+      {wonKinds(boxes, special).map(({ kind }) => (
+        <BoxBadge key={kind} kind={kind} size={p.size} />
+      ))}
+    </>
   );
 }
 

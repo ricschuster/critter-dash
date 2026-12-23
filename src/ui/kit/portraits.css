@@ -19,3 +19,6 @@
   border-radius: 50%;
   opacity: 0.35;
 }
+.cd-box-pic {
+  flex: none;
+}

@@ -152,7 +152,12 @@ describe("settleFamily", () => {
 
   it("changes nothing when a place is missing", () => {
     const out = settleFamily(all, ref, { a: 1 });
-    expect(out).toEqual({ profiles: all, coins: {}, winner: "" });
+    expect(out).toEqual({
+      profiles: all,
+      coins: {},
+      winner: "",
+      festival: {},
+    });
   });
 });
 

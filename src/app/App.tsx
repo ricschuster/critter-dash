@@ -30,6 +30,8 @@ import "./album.css";
 import "./payoff.css";
 import "./collection.css";
 import "./visitor.css";
+import "./event.css";
+import "./festival.css";
 import "./tablet.css";
 
 const showFps = new URLSearchParams(location.search).has("fps");

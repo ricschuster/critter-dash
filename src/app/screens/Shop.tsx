@@ -2,46 +2,68 @@ import { useEffect, useState } from "preact/hooks";
 import { play } from "../../audio/effects";
 import {
   ALBUM_COLOURS,
-  ALBUM_HATS,
   COLOURS,
   colourHex,
   cosmeticPrice,
-  findHat,
-  HATS,
+  findWearable,
   NATURAL,
 } from "../../core/cosmetics";
 import { findGadget, GADGETS } from "../../core/gadgets";
 import {
   buyHabitatItem,
   clearHabitatSpot,
+  FESTIVAL_ITEMS,
   findHabitatItem,
   HABITAT_ITEMS,
   placeHabitatItem,
 } from "../../core/habitat";
 import { activeOwned, type Profile, toRaceCritter } from "../../core/profile";
-import { buyCosmetic, price, shopGadgets, wear } from "../../core/shop";
+import { boxFestival } from "../../core/season";
 import {
+  buyCosmetic,
+  dressed,
+  isWorn,
+  price,
+  shopGadgets,
+  takeOff,
+  wear,
+} from "../../core/shop";
+import type { Slot } from "../../core/types";
+import {
+  BoxPic,
   Button,
   CritterFace,
   GadgetPic,
-  HatPic,
   Icon,
   type IconName,
   ItemPic,
   Price,
   TerrainBadge,
   TopBar,
+  WearPic,
 } from "../../ui/kit";
 import type { Framing } from "../../view/homeScene";
 import { CritterArrows } from "../CritterArrows";
-import { markReachSeen, newInReach, type ShopTab, shopTab } from "../collect";
+import {
+  markReachSeen,
+  morePlaces,
+  newInReach,
+  PLACES,
+  type ShopTab,
+  shopPlace,
+  shopTab,
+  wearCount,
+  wearShelf,
+  wonFrom,
+} from "../collect";
 import { useCritterStage } from "../critterStage";
 import { CoinsShort, GadgetSheet } from "../GadgetSheet";
+import { today } from "../today";
 import type { ScreenProps } from "./index";
 
 const TABS: readonly { id: ShopTab; name: string; icon: IconName }[] = [
   { id: "gadgets", name: "Gadgets", icon: "gadgets" },
-  { id: "hats", name: "Hats", icon: "hat" },
+  { id: "wear", name: "Wear", icon: "wear" },
   { id: "colours", name: "Colours", icon: "colour" },
   { id: "home", name: "Home", icon: "home" },
 ];
@@ -56,7 +78,11 @@ function shopFraming(w: number, h: number): Framing {
 export function Shop({ store, screen, profile }: ScreenProps<"shop">) {
   const mine = activeOwned(profile);
   const [tab, setTab] = useState<ShopTab>(() => screen.tab ?? shopTab(profile));
-  /** The hat, colour or habitat item being tried on, bought or not. */
+  /** The place whose things to wear are on the shelf. */
+  const [place, setPlace] = useState<Slot>(
+    () => screen.place ?? shopPlace(profile),
+  );
+  /** The wearable, colour or habitat item being tried on, bought or not. */
   const [tried, setTried] = useState<string | null>(null);
   const [offer, setOffer] = useState<string | null>(null);
   /** After the first level up, the way out glows until the shop is left. */
@@ -68,19 +94,20 @@ export function Shop({ store, screen, profile }: ScreenProps<"shop">) {
   );
   useEffect(() => store.update(markReachSeen), [store]);
   const item = tried ? findHabitatItem(tried) : undefined;
-  const isHat = tried !== null && findHat(tried) !== undefined;
-  const critter = toRaceCritter(profile, mine);
-  const look = { ...critter };
-  if (tried && isHat) look.hat = tried;
-  else if (tried && !item) look.colour = colourHex(mine.speciesId, tried);
+  const thing = tried ? findWearable(tried) : undefined;
+  const look = toRaceCritter(
+    profile,
+    tried && !item ? dressed(mine, tried) : mine,
+  );
   const { stage, scene, shown } = useCritterStage(profile, look, {
     framing: shopFraming,
     tried: item ?? null,
+    behind: tab === "wear" && place === "back",
   });
 
-  /** What the album gives is only here to wear. */
-  const mineFrom = <T extends { id: string }>(album: readonly T[]) =>
-    album.filter((c) => profile.cosmetics.includes(c.id));
+  /** What is not for sale is only here once it is theirs. */
+  const mineFrom = <T extends { id: string }>(special: readonly T[]) =>
+    special.filter((c) => owns(c.id));
   const owns = (id: string) =>
     id === NATURAL ||
     profile.cosmetics.includes(id) ||
@@ -89,22 +116,23 @@ export function Shop({ store, screen, profile }: ScreenProps<"shop">) {
     const spot = findHabitatItem(id)?.spot;
     return spot !== undefined && profile.habitat[spot] === id;
   };
-  const worn = (id: string) =>
-    mine.hat === id || mine.colour === id || placed(id);
+  const worn = (id: string) => isWorn(mine, id) || placed(id);
   const cost = (id: string) =>
     findHabitatItem(id)?.price ?? cosmeticPrice(id) ?? 0;
-  /** Wears an owned hat or colour, or places an owned habitat item. */
+  /** Wears an owned thing or colour, or places an owned habitat item. */
   const put = (id: string) =>
     store.update((p) =>
       findHabitatItem(id)
         ? placeHabitatItem(p, id)
         : wear(p, mine.speciesId, id),
     );
-  const takeOff = () => {
+  const undress = () => {
     store.update((p) =>
       item
         ? clearHabitatSpot(p, item.spot)
-        : wear(p, mine.speciesId, isHat ? null : NATURAL),
+        : thing
+          ? takeOff(p, mine.speciesId, thing.slot)
+          : wear(p, mine.speciesId, NATURAL),
     );
     setTried(null);
   };
@@ -144,6 +172,7 @@ export function Shop({ store, screen, profile }: ScreenProps<"shop">) {
           <Icon name="tick" size={16} />
         </span>
       )}
+      <WonMark id={id} />
     </button>
   );
 
@@ -186,7 +215,41 @@ export function Shop({ store, screen, profile }: ScreenProps<"shop">) {
             </button>
           ))}
         </div>
-        <div class={`cd-shop-items cd-scroll ${tab}`} key={tab}>
+        {tab === "wear" && (
+          <div
+            class="cd-wear-places"
+            role="tablist"
+            aria-label="Where to wear it"
+          >
+            {PLACES.map(({ slot, name, icon }) => {
+              const { have, of } = wearCount(profile, slot);
+              return (
+                <button
+                  type="button"
+                  role="tab"
+                  data-sound="select"
+                  key={slot}
+                  class={slot === place ? "on" : ""}
+                  aria-selected={slot === place}
+                  aria-label={`${name}, ${have} of ${of}`}
+                  onClick={() => {
+                    setPlace(slot);
+                    setTried(null);
+                  }}
+                >
+                  <Icon name={icon} size={28} />
+                  <span>
+                    {have}/{of}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <div
+          class={`cd-shop-items cd-scroll ${tab}`}
+          key={tab === "wear" ? place : tab}
+        >
           {tab === "gadgets" && offers.length === 0 && (
             <AllGadgets
               profile={profile}
@@ -219,10 +282,14 @@ export function Shop({ store, screen, profile }: ScreenProps<"shop">) {
                 )
               );
             })}
-          {tab === "hats" &&
-            [...HATS, ...mineFrom(ALBUM_HATS)].map((h) =>
-              card(h.id, h.name, <HatPic id={h.id} />),
-            )}
+          {tab === "wear" && (
+            <>
+              {wearShelf(profile, place).map((w) =>
+                card(w.id, w.name, <WearPic id={w.id} />),
+              )}
+              <MoreWays profile={profile} slot={place} />
+            </>
+          )}
           {tab === "colours" &&
             [...COLOURS, ...mineFrom(ALBUM_COLOURS)].map((c) =>
               card(
@@ -235,7 +302,9 @@ export function Shop({ store, screen, profile }: ScreenProps<"shop">) {
               ),
             )}
           {tab === "home" &&
-            HABITAT_ITEMS.map((i) => card(i.id, i.name, <ItemPic id={i.id} />))}
+            [...mineFrom(FESTIVAL_ITEMS), ...HABITAT_ITEMS].map((i) =>
+              card(i.id, i.name, <ItemPic id={i.id} />),
+            )}
         </div>
         {tab === "gadgets" ? (
           offers.length > 0 && (
@@ -265,7 +334,7 @@ export function Shop({ store, screen, profile }: ScreenProps<"shop">) {
               <Button
                 sound={calm ? "none" : undefined}
                 disabled={calm || tried === NATURAL}
-                onClick={takeOff}
+                onClick={undress}
               >
                 {item ? "Put away" : "Take off"}
               </Button>
@@ -298,6 +367,46 @@ export function Shop({ store, screen, profile }: ScreenProps<"shop">) {
         />
       )}
     </div>
+  );
+}
+
+/** In the corner of what was won and never bought: where it is from. */
+function WonMark({ id }: { id: string }) {
+  const from = wonFrom(id);
+  if (!from) return null;
+  return (
+    <span class="cd-won-mark" aria-hidden="true">
+      {from === "album" ? (
+        <Icon name="album" size={22} />
+      ) : from === "cute" || from === "legendary" ? (
+        <BoxPic kind={from} />
+      ) : (
+        <BoxPic kind="festival" festival={from} />
+      )}
+    </span>
+  );
+}
+
+/** At the end of a shelf: how to win what the shop does not sell. */
+function MoreWays({ profile, slot }: { profile: Profile; slot: Slot }) {
+  const ways = morePlaces(profile, slot);
+  if (ways.length === 0) return null;
+  return (
+    <p class="cd-shop-more">
+      <span>More to win:</span>
+      {ways.map((way) =>
+        way === "album" ? (
+          <Icon key={way} name="album" size={34} />
+        ) : (
+          <BoxPic
+            key={way}
+            kind={way}
+            size={42}
+            festival={boxFestival(today())}
+          />
+        ),
+      )}
+    </p>
   );
 }
 

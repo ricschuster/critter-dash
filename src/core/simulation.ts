@@ -64,11 +64,15 @@ export const QUIRK_SILLY = 0.94;
 /** Gadget boosts are multiplied by this under the gadget-fest rule. */
 export const GADGET_FEST = 1.5;
 
+/** All that the turbo rule does, on every terrain. */
+export const TURBO = 1.25;
+
 const RULE_SPEED: Record<RuleId, Partial<Record<Terrain, number>>> = {
   rain: { swim: 0.9 },
   tailwind: { fly: 1.15 },
   mud: { run: 0.9 },
   "gadget-fest": {},
+  turbo: { run: TURBO, swim: TURBO, climb: TURBO, fly: TURBO },
 };
 
 /** Slack for floating point when a use or a charge ends on a section edge. */

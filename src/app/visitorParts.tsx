@@ -1,5 +1,6 @@
 /** The visitor of the day on the screens (styles in visitor.css). */
 import { useRef } from "preact/hooks";
+import { presentBox } from "../core/modes";
 import type { Profile } from "../core/profile";
 import {
   GUESTS,
@@ -9,12 +10,15 @@ import {
   presentWaits,
 } from "../core/visitor";
 import { Card, Coin, CritterFace, Icon } from "../ui/kit";
+import { BoxBadge, BoxGains } from "./eventParts";
 import { MoreBelow } from "./MoreBelow";
 import type { Settlement } from "./raceRun";
 
 export function GuestFace({ guest }: { guest: Guest }) {
-  const { speciesId, colour, hat } = guestCritter(guest);
-  return <CritterFace speciesId={speciesId} colour={colour} hat={hat} />;
+  const { speciesId, colour, hat, wear } = guestCritter(guest);
+  return (
+    <CritterFace speciesId={speciesId} colour={colour} hat={hat} wear={wear} />
+  );
 }
 
 /** A wrapped present with a bow. */
@@ -39,6 +43,12 @@ export function PresentPic({ size }: { size: number }) {
   );
 }
 
+/** The present of a day: a box if it has one, else wrapped. */
+export function DayPresent({ day, size }: { day: number; size: number }) {
+  const box = presentBox(day);
+  return box ? <BoxBadge kind={box} size={size} /> : <PresentPic size={size} />;
+}
+
 /** Who is there, and whether there is a present for the race. */
 export function VisitorCard({
   profile,
@@ -60,7 +70,7 @@ export function VisitorCard({
       </span>
       {waits && (
         <span class="cd-guest-gift" role="img" aria-label="A present for you">
-          <PresentPic size={46} />
+          <DayPresent day={day} size={48} />
         </span>
       )}
     </Card>
@@ -70,7 +80,7 @@ export function VisitorCard({
 /** The present on its own, so it is clear that it is not for the place. */
 export function VisitGains({ settlement: s }: { settlement: Settlement }) {
   if (s.ref.mode !== "visit") return null;
-  const { present, coins, boxes } = s.outcome;
+  const { present, coins, boxes, special } = s.outcome;
   const guest = guestOf(s.ref.day);
   const { met } = s.outcome.profile.visitor;
   const fresh = !s.before.visitor.met.includes(guest.id);
@@ -86,11 +96,7 @@ export function VisitGains({ settlement: s }: { settlement: Settlement }) {
           <span class="cd-gain">
             <Coin size={28} />+{coins}
           </span>
-          {boxes > 0 && (
-            <span class="cd-gain cd-gain-box">
-              <Icon name="box" size={30} />+{boxes}
-            </span>
-          )}
+          <BoxGains boxes={boxes} special={special} size={34} />
         </span>
       </span>
       {fresh && (

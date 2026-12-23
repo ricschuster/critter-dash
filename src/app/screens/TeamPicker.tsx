@@ -58,6 +58,7 @@ export function TeamPicker(p: {
                     speciesId={c.speciesId}
                     colour={c.colour}
                     hat={c.hat}
+                    wear={c.wear}
                   />
                 </span>
                 <b>{c.name}</b>

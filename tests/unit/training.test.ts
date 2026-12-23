@@ -257,7 +257,7 @@ describe("run", () => {
 
   it("reports each star as the bar passes its mark", () => {
     const state = bare(
-      Array.from({ length: 80 }, (_, i) => ({
+      Array.from({ length: 95 }, (_, i) => ({
         kind: "acorn" as const,
         x: 0,
         distance: 5 + i,
@@ -402,8 +402,8 @@ describe("an unbroken line", () => {
 
 describe("stars", () => {
   it("come from the points, at least one", () => {
-    expect(STAR_MARKS).toEqual([25, 55, 80]);
-    expect([0, 25, 54, 55, 79, 80, 100].map(starsFor)).toEqual([
+    expect(STAR_MARKS).toEqual([45, 73, 95]);
+    expect([0, 45, 72, 73, 94, 95, 100].map(starsFor)).toEqual([
       1, 1, 1, 2, 2, 3, 3,
     ]);
   });
@@ -439,14 +439,14 @@ describe("simulated players", () => {
             share(p, (v) => starsFor(v) === n).toFixed(2),
           );
           process.stdout.write(
-            `${terrain} ${name}: mean ${mean(p).toFixed(1)} min ${Math.min(...p)} max ${Math.max(...p)}, mean stars ${mean(p.map(starsFor)).toFixed(2)}, shares ${stars}, 25+ ${share(p, (v) => v >= 25).toFixed(2)}\n`,
+            `${terrain} ${name}: mean ${mean(p).toFixed(1)} min ${Math.min(...p)} max ${Math.max(...p)}, mean stars ${mean(p.map(starsFor)).toFixed(2)}, shares ${stars}, ${STAR_MARKS[0]}+ ${share(p, (v) => v >= STAR_MARKS[0]).toFixed(2)}\n`,
           );
         }
       }
       const { idle, loose, decent, best } = points;
-      expect(share(idle, (p) => p < 25)).toBeGreaterThan(0.8);
-      expect(share(loose, (p) => p >= 25)).toBeGreaterThanOrEqual(0.95);
-      expect(share(decent, (p) => p >= 55)).toBeGreaterThan(0.8);
+      expect(share(idle, (p) => p < STAR_MARKS[0])).toBeGreaterThan(0.8);
+      expect(share(loose, (p) => p >= STAR_MARKS[0])).toBeGreaterThanOrEqual(0.95);
+      expect(share(decent, (p) => p >= STAR_MARKS[1])).toBeGreaterThan(0.8);
       expect(Math.min(...best)).toBeGreaterThanOrEqual(90);
     }
     for (const kind of ["loose", "decent", "best"]) {

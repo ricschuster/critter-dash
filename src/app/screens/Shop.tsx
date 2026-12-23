@@ -59,6 +59,8 @@ export function Shop({ store, screen, profile }: ScreenProps<"shop">) {
   /** The hat, colour or habitat item being tried on, bought or not. */
   const [tried, setTried] = useState<string | null>(null);
   const [offer, setOffer] = useState<string | null>(null);
+  /** After the first level up, the way out glows until the shop is left. */
+  const [wayOut, setWayOut] = useState(false);
   const [calm, setCalm] = useState(false);
   /** The home tab has something new in reach: why the shop had its badge. */
   const [fresh, setFresh] = useState(
@@ -150,7 +152,12 @@ export function Shop({ store, screen, profile }: ScreenProps<"shop">) {
   return (
     <div class="cd-screen cd-shop">
       <div class={`cd-stage${shown ? " shown" : ""}`} ref={stage} />
-      <TopBar title="Shop" coins={profile.coins} onBack={() => store.back()} />
+      <TopBar
+        title="Shop"
+        coins={profile.coins}
+        onBack={() => store.back()}
+        backHint={wayOut && !offer}
+      />
       {/* The camera visits the meadow on the home tab, not the critter. */}
       {tab !== "home" && <CritterArrows store={store} />}
       <div class="cd-shop-panel cd-card">
@@ -283,7 +290,11 @@ export function Shop({ store, screen, profile }: ScreenProps<"shop">) {
           store={store}
           profile={profile}
           id={offer}
-          onClose={() => setOffer(null)}
+          guide={wayOut}
+          onClose={(guided) => {
+            setOffer(null);
+            setWayOut(guided);
+          }}
         />
       )}
     </div>

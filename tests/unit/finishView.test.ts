@@ -8,13 +8,14 @@ import {
   PLAYER_LANE,
 } from "../../src/core/cups";
 import { positionAt, racerFor, simulateRace } from "../../src/core/simulation";
-import type { RaceResult, Species } from "../../src/core/types";
+import type { RaceResult, Species, Track } from "../../src/core/types";
 import {
   GATE,
   inTheWay,
   runOn,
   runOut,
   SWING_AFTER,
+  SWING_SECONDS,
   swingPose,
 } from "../../src/view/finishSwing";
 import { photoSpan, playRate } from "../../src/view/photoFinish";
@@ -28,7 +29,7 @@ import {
   type Vec,
 } from "../../src/view/raceCamera";
 import { nearestRival } from "../../src/view/rival";
-import { buildTrackPath, laneX } from "../../src/view/trackPath";
+import { buildTrackPath, LANE_COUNT, laneX } from "../../src/view/trackPath";
 
 const DT = 1 / 30;
 /** Feet, middle and head of the critter (metres). */
@@ -147,6 +148,58 @@ describe.each(CUPS.map((c, i) => [c.name, i] as const))(
     });
   },
 );
+
+describe("the close-up of a family's winner", () => {
+  const path = buildTrackPath(CUPS[0]?.races[0]?.track as Track);
+  const line = path.pointAt(path.length);
+  const lanes = Array.from({ length: LANE_COUNT }, (_, lane) => lane);
+  const spot = (lane: number) => ({
+    x: laneX(lane),
+    y: line.y,
+    z: line.z,
+    dist: path.length,
+  });
+
+  describe.each([
+    ["phone upright", 360 / 640],
+    ["phone sideways", 640 / 360],
+    ["tablet", 1280 / 800],
+  ])("on a %s", (_, aspect) => {
+    it.each(lanes)(
+      "keeps off its body and has it in the picture (lane %i)",
+      (hero) => {
+        const family = [hero, ...lanes.filter((l) => l !== hero)].map(spot);
+        const race = createRaceCamera(
+          path,
+          () => spot(hero),
+          undefined,
+          undefined,
+          () => family,
+        );
+        race.resize(aspect * 1000, 1000);
+        for (let t = 0; t < 2; t += DT) race.update(t, DT);
+        const { x, y, z } = race.camera.position;
+        const feet = spot(hero);
+        const from = { x, y, z, aimX: feet.x, aimY: feet.y + 1, aimZ: feet.z };
+        for (let t = 0; t <= SWING_SECONDS + 1; t += DT) {
+          const at = { ...feet, z: feet.z - runOut(9) - runOn(t) };
+          const pose = swingPose(t, from, at, aspect);
+          // From the middle of its body, which is about a metre to each side.
+          const off = Math.hypot(
+            pose.x - at.x,
+            pose.y - at.y - 1,
+            pose.z - at.z,
+          );
+          expect(off).toBeGreaterThan(3.5);
+          for (const h of HEIGHTS) {
+            const p = inPicture(pose, { ...at, y: at.y + h }, aspect);
+            expect(Math.max(Math.abs(p.x), Math.abs(p.y))).toBeLessThan(0.95);
+          }
+        }
+      },
+    );
+  });
+});
 
 describe("in the way", () => {
   const camera = { x: 0, y: 1, z: 6 };

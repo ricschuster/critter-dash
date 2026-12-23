@@ -27,6 +27,8 @@ import {
   buyCosmetic,
   buyGadget,
   ceilingFor,
+  levelCoins,
+  levelOf,
   newProfile,
   openBox,
   type Profile,
@@ -299,12 +301,20 @@ function play(seed: number, { odds, swaps, mixes }: Sim) {
     cups,
     won,
     firsts,
+    friends: friendsOf(p),
     stars:
       won === CUPS.length && seed <= STAR_SEEDS
         ? playStars(p, rng, odds)
         : null,
   };
 }
+
+/** The best friend's level, and what all levels have paid. */
+const friendsOf = (p: Profile) => ({
+  best: Math.max(...p.critters.map(levelOf)),
+  coins: sumOf(p.critters.map((c) => levelCoins(1, levelOf(c)))),
+});
+const sumOf = (list: readonly number[]) => list.reduce((a, b) => a + b, 0);
 
 /** The Star Cups after the ending: races and stickers at each star. */
 function playStars(
@@ -313,7 +323,12 @@ function playStars(
   odds: readonly [number, number, number],
 ) {
   let p = start;
-  const at: { races: number; runs: number; stickers: number }[] = [];
+  const at: {
+    races: number;
+    runs: number;
+    stickers: number;
+    best: number;
+  }[] = [];
   let races = 0;
   let runs = 0;
   while (at.length < CUPS.length && races < RACE_LIMIT) {
@@ -331,7 +346,12 @@ function playStars(
       p = openBox(p, Math.floor(rng.next() * 2 ** 31)).profile;
     p = awardAlbum(p);
     if (starCount(p) > cup)
-      at.push({ races, runs, stickers: p.album.earned.length });
+      at.push({
+        races,
+        runs,
+        stickers: p.album.earned.length,
+        best: friendsOf(p).best,
+      });
   }
   return { at, coins: p.coins };
 }
@@ -410,16 +430,28 @@ for (const [name, sim] of Object.entries(PLAYERS)) {
       )}`,
     );
   });
+  const mean = (f: (r: (typeof runs)[number]) => number) =>
+    sumOf(runs.map(f)) / runs.length;
+  console.log(
+    `  At the ending: best friendship level ${mean((r) => r.friends.best).toFixed(1)}, levels paid ${mean((r) => r.friends.coins).toFixed(0)} coins, ${mean((r) => (100 * r.friends.coins) / sumOf(r.cups.map((c) => c.earned + c.stickerCoins))).toFixed(1)}% on top of the rest`,
+  );
   const ends = runs.flatMap((r) => r.stars ?? []);
   const line = CUPS.map((_, i) => {
     const done = ends.flatMap((e) => e.at[i] ?? []);
     const mean = (f: (x: (typeof done)[number]) => number) =>
       done.reduce((sum, x) => sum + f(x), 0) / Math.max(done.length, 1);
-    return `${mean((x) => x.races).toFixed(0)}/${mean((x) => x.runs).toFixed(0)}/${mean((x) => x.stickers).toFixed(0)}`;
+    return [
+      mean((x) => x.races),
+      mean((x) => x.runs),
+      mean((x) => x.stickers),
+      mean((x) => x.best),
+    ]
+      .map((x) => x.toFixed(0))
+      .join("/");
   }).join("  ");
   const all = ends.filter((e) => e.at.length === CUPS.length).length;
   console.log(
-    `  After the ending, races/runs/stickers at each star: ${line}  (${all} of ${ends.length} got all six)`,
+    `  After the ending, races/runs/stickers/best friendship at each star: ${line}  (${all} of ${ends.length} got all six)`,
   );
 }
 console.log(

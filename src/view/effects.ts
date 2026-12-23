@@ -65,6 +65,14 @@ export interface EffectsOptions {
   dust?: number;
 }
 
+/** The trail of a critter that stands still at the origin, all round it. */
+export function twinkle(fx: Effects, kind: FriendTrail, dt: number): void {
+  const a = Math.random() * Math.PI * 2;
+  const y = 0.4 + Math.random() * 1.3;
+  // Behind it more than before its face.
+  fx.trail(kind, { x: Math.cos(a) * 1.25, y, z: Math.sin(a) * 0.8 - 0.75 }, dt);
+}
+
 /** Shape numbers in the fragment shader. */
 const DISC = 0;
 const LEAF = 1;

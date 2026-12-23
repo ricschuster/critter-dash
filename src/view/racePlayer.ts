@@ -171,9 +171,8 @@ export class RacePlayer {
   /** The arrow over your critter. */
   readonly marker: ReturnType<typeof createMarker>;
   private readonly marks: Mark[] = [];
-  /** The golden name of a best friend, over your critter. */
+  /** The golden name of a best friend; it comes and goes with the arrow. */
   private plate: NameTag | null = null;
-  private plateShown = 1;
   /** Seconds since your gadget or a cheer dash last fired, on the clock of the picture. */
   sinceBoost = Number.POSITIVE_INFINITY;
   /** How hard that kicked. */
@@ -275,7 +274,7 @@ export class RacePlayer {
   get overheadLift(): number {
     const own = this.marks.find((m) => m.lane === this.mine);
     if (own) return TAG_Y + own.lift + 0.65;
-    return this.plate ? 0.1 + 1.6 * this.plateShown : 0.1 + this.arrow;
+    return 0.1 + (this.plate ? 1.6 : 1) * this.arrow;
   }
 
   /** A spot just over your critter's head, wherever its jump takes it. */
@@ -432,8 +431,8 @@ export class RacePlayer {
       const { mesh } = this.plate;
       mesh.position.y = y + TAG_Y * s;
       mesh.scale.setScalar(s * PLATE_SIZE);
-      mesh.visible = this.plateShown > 0.02;
-      (mesh.material as MeshBasicMaterial).opacity = this.plateShown;
+      mesh.visible = this.arrow > 0.02;
+      (mesh.material as MeshBasicMaterial).opacity = this.arrow;
     }
     if (this.marks.length) return;
     this.marker.visible = this.arrow > 0.02;
@@ -467,9 +466,6 @@ export class RacePlayer {
       : !result;
     const ease = this.frozenAt === null ? 1 - Math.exp(-dt / 0.18) : 1;
     this.arrow += (Number(shown) - this.arrow) * ease;
-    // It is back once your critter is home.
-    const proud = shown || !racing;
-    this.plateShown += (Number(proud) - this.plateShown) * ease;
 
     const puffed = this.clock < this.bigUntil ? 1 : 0;
     this.big += (puffed - this.big) * (1 - Math.exp(-dt / 0.12));
@@ -805,7 +801,12 @@ export class RacePlayer {
     }
     const friend = friendTrail((this.lanes[lane] as Lane).active.critter);
     if (friend && speed > 0)
-      fx.trail(friend, { x: root.x, y: root.y + 0.7, z: root.z + 0.8 }, dt);
+      fx.trail(
+        friend,
+        { x: root.x, y: root.y + 0.7, z: root.z + 0.8 },
+        // Yours is the richest; the others' leave a clear view.
+        dt * (lane === this.mine ? 1.5 : 0.8),
+      );
     this.celebrate(lane, root);
   }
 

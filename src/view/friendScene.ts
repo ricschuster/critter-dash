@@ -22,7 +22,7 @@ import {
   createCritterModel,
   releaseCritterArt,
 } from "./critterModels";
-import { createEffects, type Effects, friendTrail } from "./effects";
+import { createEffects, type Effects, friendTrail, twinkle } from "./effects";
 import { createEnvironment, setupRenderer } from "./environment";
 import { releaseJokeShapes } from "./gadgets/jokeShapes";
 import { buildIsland, type Framing, type PropSpot } from "./homeScene";
@@ -366,7 +366,7 @@ export function createFriendScene(
     } else arrive(dt);
     quirk.update(dt);
     model.update(dt, "run", 0, 0);
-    if (trail) effects.trail(trail, { x: 0, y: 0.9, z: -0.7 }, dt * 0.8);
+    if (trail) twinkle(effects, trail, dt);
     effects.update(dt);
     env.update(dt, focus);
     if (step === "land" || step === "done") {

@@ -27,7 +27,7 @@ import {
   createCritterModel,
   releaseCritterArt,
 } from "./critterModels";
-import { createEffects, friendTrail } from "./effects";
+import { createEffects, friendTrail, twinkle } from "./effects";
 import { createEnvironment, setupRenderer } from "./environment";
 import { createHabitatView } from "./habitat";
 import { groundY, MEADOW, PLACES, skyHeight } from "./habitat/layout";
@@ -345,8 +345,7 @@ export function createHomeScene(
     last = now;
     time += dt;
     model.update(dt, "run", 0, 0);
-    // Round the critter, not before its face.
-    if (trail) effects.trail(trail, { x: 0, y: 0.9, z: -0.7 }, dt * 0.8);
+    if (trail) twinkle(effects, trail, dt);
     const walks = friends.map((f) => f.walk);
     for (const f of friends) {
       const { model: m, walk } = f;

@@ -70,9 +70,14 @@ describe("the day", () => {
 
 describe("the guests", () => {
   it("are two of each species, dressed up, with names of their own", () => {
-    expect(GUESTS).toHaveLength(2 * SPECIES.length);
+    // These come only with their festival.
+    const festive = ["reindeer", "easter-bunny", "spider"];
     for (const s of SPECIES)
-      expect(GUESTS.filter((g) => g.speciesId === s.id)).toHaveLength(2);
+      expect(
+        GUESTS.filter((g) => g.speciesId === s.id),
+        s.id,
+      ).toHaveLength(festive.includes(s.id) ? 0 : 2);
+    expect(GUESTS).toHaveLength(2 * (SPECIES.length - festive.length));
     for (const g of GUESTS) {
       expect(findHat(g.hat)?.price).toBeGreaterThan(0);
       expect(guestCritter(g).colour).toMatch(/^#[0-9a-f]{6}$/);

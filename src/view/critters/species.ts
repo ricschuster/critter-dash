@@ -1,7 +1,7 @@
 /**
  * The ten species of the beta; the later ones are in newSpecies.ts,
- * wildSpecies.ts and seaAndTree.ts, and partsFor below knows them all. Units: before CRITTER_SCALE, y = 0 at the feet, facing
- * -z. Heads are modelled about their own centre, torsos about theirs, limbs
+ * wildSpecies.ts, seaAndTree.ts and festiveSpecies.ts, and partsFor below knows
+ * them all. Units: before CRITTER_SCALE, y = 0 at the feet, facing -z. Heads are modelled about their own centre, torsos about theirs, limbs
  * and tails about their joint. Only right-hand (+x) ears and limbs are built.
  */
 import {
@@ -16,6 +16,7 @@ import {
   torsoShape,
   tucked,
 } from "./common";
+import { easterBunny, reindeer, spider } from "./festiveSpecies";
 import { bat, frog, koala, turtle } from "./newSpecies";
 import { hex, mix, paletteFor } from "./palette";
 import { type CritterParts, cheek, ear, eyes, leg, nose, smile } from "./parts";
@@ -1263,6 +1264,9 @@ const BUILDERS: Record<string, Builder> = {
   monkey,
   seal,
   octopus,
+  reindeer,
+  "easter-bunny": easterBunny,
+  spider,
 };
 
 export const SPECIES_IDS: readonly string[] = Object.keys(BUILDERS);

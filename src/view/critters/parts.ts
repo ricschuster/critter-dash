@@ -50,7 +50,7 @@ export interface Fit {
   /** Paw centres, in leg space, with a size factor. */
   hand: { at: V3; scale: number };
   foot: { at: V3; scale: number };
-  /** A second limb on the same bone (octopus): it wears a copy. */
+  /** A second limb on the same bone (octopus, spider): it wears a copy. */
   hand2?: { at: V3; scale: number };
   foot2?: { at: V3; scale: number };
 }
@@ -86,6 +86,8 @@ export interface CritterParts {
   eyes: Part;
   /** Right-hand parts; the left ones are mirror images. */
   ear?: Part;
+  /** A left ear unlike the right one, built on the right like the rest. */
+  leftEar?: Part;
   front: Part;
   /** Wing skin on the front limb, in its space: small folded, wide in flight. */
   sail?: Part;

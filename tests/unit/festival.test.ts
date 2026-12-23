@@ -1,5 +1,5 @@
 /** Tokens, presents and the friends that come with them (11, D and E). */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { awardAlbum, GOALS } from "../../src/core/album";
 import { boxCount } from "../../src/core/boxKinds";
 import { CUPS } from "../../src/core/cups";
@@ -27,25 +27,6 @@ import {
   findFestival,
 } from "../../src/core/season";
 import { wear } from "../../src/core/shop";
-import type { Species } from "../../src/core/types";
-
-/** Stand-ins for the new friends, for as long as the game has no such species. */
-vi.mock("../../src/core/critters", async (original) => {
-  const real = await original<typeof import("../../src/core/critters")>();
-  const ids = [
-    ...["pig", "monkey", "penguin", "seal", "octopus", "cougar", "lion"],
-    ...["reindeer", "easter-bunny", "spider"],
-  ];
-  const fox = real.SPECIES[1] as Species;
-  const SPECIES = [
-    ...real.SPECIES,
-    ...ids
-      .filter((id) => !real.findSpecies(id))
-      .map((id) => ({ ...fox, id, name: id })),
-  ];
-  const findSpecies = (id: string) => SPECIES.find((s) => s.id === id);
-  return { ...real, SPECIES, findSpecies };
-});
 
 const DAYS: Record<FestivalId, readonly [number, number]> = {
   winter: [12, 24],

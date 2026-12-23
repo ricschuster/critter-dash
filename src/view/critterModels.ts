@@ -20,8 +20,8 @@
  *   "hands" the birds wear them near their wing tips. Anything else in the
  *   object stays at the body's middle, at sole height (y = 0 on the ground):
  *   it leans and hops with the body but does not swing with the legs.
- *   The octopus has two arms on each leg bone: the second wears a copy that
- *   follows the paw mesh, so all eight are dressed.
+ *   Octopus and spider have two limbs on each leg bone: the second wears a
+ *   copy that follows the paw mesh, so all eight are dressed.
  * - "under": origin on the ground below the body's middle, for things ridden
  *   on. Set `object.userData.rideHeight` (unit metres) to lift the critter
  *   that far; it then sits still instead of running.
@@ -168,7 +168,7 @@ export function createCritterModel(critter: Critter): CritterModel {
   head.rotation.order = "YXZ";
   const eyes = bone(head, parts.eyes, 1, "gloss");
   const ears = parts.ear
-    ? [bone(head, parts.ear, -1), bone(head, parts.ear)]
+    ? [bone(head, parts.leftEar ?? parts.ear, -1), bone(head, parts.ear)]
     : [];
   const legs = [
     bone(inner, parts.front, -1),
@@ -230,7 +230,7 @@ export function createCritterModel(critter: Critter): CritterModel {
     footL: anchor(shins[0] ?? legs[2], fit.foot, -1),
     footR: anchor(shins[1] ?? legs[3], fit.foot),
   };
-  /** The second arms of the octopus, by the limb they copy. */
+  /** The second limbs of octopus and spider, by the limb they copy. */
   const seconds = new Map<Group, Group>();
   const second = (first: Group, fit2: Fit["hand2"], side: number) => {
     const bone = first.parent;

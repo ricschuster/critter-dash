@@ -35,6 +35,9 @@ describe("ids", () => {
       "monkey",
       "seal",
       "octopus",
+      "reindeer",
+      "easter-bunny",
+      "spider",
     ];
     const voiced = SPECIES.filter((s) => !waiting.includes(s.id));
     const species = voiced.map((s) => `critter-${s.id}`);

@@ -744,7 +744,7 @@ First races from cup 2 are won in 62, 70, 81, 74 and 85%, with a top 3 in 91 to 
   a quarter of runs. A finger still for 0.25 s does the same and goes on until the critter is
   under it. A drag counts from its first pixel, as before; past 10 pixels it is never a tap.
 - **Measured** with 0.6 s delay and 15% stray taps. In the rules, 300 runs each, two stars or
-  more: 86 to 99% in the first cup, and later 89 to 99% for run, swim and climb, 50 to 59% for
+  more: 86 to 100% in the first cup, and later 89 to 97% for run, swim and climb, 50 to 59% for
   fly. With real touches in the browser (28 pixels off): 42 of 44 runs, 11 of them three
   stars. Wild tapping: one star in 90% or more, never three.
 - **The rule about steering** counts metres that the critter's goal moved, so pushing on at

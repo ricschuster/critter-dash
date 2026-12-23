@@ -4,6 +4,7 @@ import { CUPS } from "../../src/core/cups";
 import type { Profile } from "../../src/core/profile";
 import { newCritter } from "../../src/core/profile";
 import { createProfile } from "../../src/core/save";
+import { goAndWin } from "./winning";
 
 const PHONE = { width: 390, height: 844 };
 const SIDEWAYS = { width: 844, height: 390 };
@@ -268,7 +269,7 @@ test("winning a cup brings a trophy and a new friend", async ({ page }) => {
   await shot(page, "setup-small");
   await page.setViewportSize(PHONE);
 
-  await button(page, "Go!").click();
+  await goAndWin(page, almostThere(), { mode: "cup", cup: 0, race: 4 });
   await onScreen(page, "results");
   await shot(page, "cup-won");
   // A double tap still shows the new friend.
@@ -357,7 +358,7 @@ test("winning the last cup ends in a celebration", async ({ page }) => {
   await button(page, "Race").click();
   await button(page, "Cups").click();
   await button(page, /^Race 5/).click();
-  await button(page, "Go!").click();
+  await goAndWin(page, lastRace(), { mode: "cup", cup: 5, race: 4 });
   await onScreen(page, "results");
   await button(page, "Hooray!").click();
 

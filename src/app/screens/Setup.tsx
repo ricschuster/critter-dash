@@ -148,6 +148,11 @@ function OwnSetup({
                     colour={critter.colour}
                   />
                 </span>
+                {critter.id === plan.challenger && (
+                  <i class="cd-challenger" role="img" aria-label="The fastest">
+                    <Icon name="flame" size={26} />
+                  </i>
+                )}
                 <figcaption>{critter.name}</figcaption>
               </figure>
             ))}

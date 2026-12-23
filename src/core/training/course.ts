@@ -248,7 +248,7 @@ export function buildCourse(
     rings: [],
     length: LEAD_IN + plan.count * PIECE_LENGTH + RUN_OUT,
     speed: RUN_SPEED * growth.speed,
-    magnet: growth.magnet,
+    magnet: growth.magnet + (level > 0 && terrain === "climb" ? 1 : 0),
     special,
   };
   sources.forEach((source, index) => {

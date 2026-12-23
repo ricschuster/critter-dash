@@ -121,6 +121,10 @@ export function createPickups(
   const rush = special === "rush";
   // The magnet keeps its own colours.
   const plain = lit.clone();
+  if (dark) {
+    plain.emissive.set(0xff8090);
+    plain.emissiveIntensity = 0.35;
+  }
   if (rush) {
     lit.emissive.set(0xffa600);
     lit.emissiveIntensity = 0.45;

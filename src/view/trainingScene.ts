@@ -472,7 +472,11 @@ export function createTrainingScene(
       );
       effects.trail(theme.ambient, at, dt * 2);
     }
-    if (lantern) path.place(lantern.position, x * 0.8, d + 3.5, 5.5);
+    // Low in front at the end, to light the happy face.
+    if (lantern) {
+      const low = Math.min(1, over);
+      path.place(lantern.position, x * 0.8, d - 1 - low * 3.5, 5.5 - low * 2);
+    }
     friend?.update(run, d, dt, over);
     pickups.update(
       run,
@@ -484,7 +488,7 @@ export function createTrainingScene(
     twists.update(run, dt, time, cam.camera.quaternion);
     setting.update(dt, focus);
     crowd.update(time, over > 0);
-    ring.update(run.magnetLeft / magnet, time);
+    ring.update(over > 0 ? 0 : run.magnetLeft / magnet, time);
     if (ring.object.visible) {
       path.place(ring.object.position, x, d, 0.25);
       path.turn(ring.object.quaternion, d);

@@ -178,7 +178,7 @@ const PLACES: Record<Terrain, (c: Palette) => ComponentChildren> = {
     <>
       <path d="M0 30q30-10 100 0v50H0z" fill={c.land} />
       <path
-        d="M46 29q24 8 4 17T30 80h62q0-18-18-28T58 29z"
+        d="M54 26C70 34 34 38 34 50S14 66 12 84h74c0-16 0-20-10-28S72 34 62 26z"
         fill="#2fc7dc"
         stroke="#f2feff"
         stroke-width="3"

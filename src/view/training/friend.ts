@@ -15,9 +15,9 @@ const WAIT = 6.5;
 /** How fast it runs off, and how gently it lets you come nearer. */
 const RUN_OFF = 1.5;
 const NEARER = 0.8;
-/** Where it cheers: metres past the line, and beside you. */
-const HOME = 9.4;
-const BESIDE = 2.1;
+/** Where it cheers: metres past the line, a little farther than you to stay in view. */
+const HOME = 12.6;
+const BESIDE = 1.5;
 const TURN = 7;
 const BIG = 1.35;
 

@@ -48,7 +48,7 @@ export interface RaceRun {
   readonly result: RaceResult;
   /** Start times of your cheer dashes. */
   readonly dashes: readonly number[];
-  /** Seconds at which the player's critter crosses the line. */
+  /** Seconds at which your critter, or the best of the family, is home. */
   readonly finishTime: number;
   /** Only in a family race. */
   readonly family: FamilyRacer[] | undefined;
@@ -128,7 +128,8 @@ export function createRaceRun(
       return dashes;
     },
     get finishTime() {
-      return racerFor(result, PLAYER_LANE).finishTime;
+      const lanes = family?.map((r) => r.lane) ?? [PLAYER_LANE];
+      return Math.min(...lanes.map((l) => racerFor(result, l).finishTime));
     },
     family,
     cheer(time) {

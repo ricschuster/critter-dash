@@ -353,16 +353,100 @@
 .runner.ringed {
   border: 4px solid var(--ring);
   box-shadow: 0 0 0 1px #3b2f4a;
-  width: 32px;
-  height: 32px;
-  margin: -16px 0 0 -16px;
+  width: 40px;
+  height: 40px;
+  margin: -24px 0 0 -20px;
 }
-.runner.mine.ringed {
-  width: 50px;
-  height: 50px;
-  margin: -31px 0 0 -25px;
-  border-width: 6px;
-  box-shadow: 0 0 0 2px #3b2f4a;
+
+/* A family race: everyone's face in race order, clear of the round buttons. */
+.family-row {
+  --slot: min(76px, 100% / var(--n));
+  position: absolute;
+  top: var(--pad-t);
+  left: var(--pad-l);
+  right: calc(var(--pad-r) + 58px);
+}
+.family-face {
+  position: absolute;
+  left: calc(var(--slot) * var(--i));
+  width: var(--slot);
+  box-sizing: border-box;
+  padding: 0 2px;
+  z-index: calc(9 - var(--i));
+  transition: left 0.45s cubic-bezier(0.3, 1.45, 0.5, 1);
+}
+.family-pic {
+  position: relative;
+  display: block;
+  max-width: 60px;
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border: 5px solid var(--ring);
+  border-radius: 50%;
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--fur) 35%, #fff);
+  box-shadow:
+    0 0 0 2px #3b2f4a,
+    0 4px 3px 1px rgba(59, 47, 74, 0.45);
+}
+.family-place {
+  --face: #fff;
+  position: absolute;
+  top: -7px;
+  left: 0;
+  font:
+    900 27px var(--font, system-ui),
+    sans-serif;
+  line-height: 1;
+  color: var(--face);
+  text-shadow:
+    2px 0 0 #3b2f4a,
+    -2px 0 0 #3b2f4a,
+    0 2px 0 #3b2f4a,
+    0 -2px 0 #3b2f4a,
+    1.5px 1.5px 0 #3b2f4a,
+    -1.5px 1.5px 0 #3b2f4a,
+    1.5px -1.5px 0 #3b2f4a,
+    -1.5px -1.5px 0 #3b2f4a;
+  animation: bounce 0.4s ease-out;
+}
+.family-place.p1 {
+  --face: #ffd23f;
+}
+.family-place.p2 {
+  --face: #d9ecff;
+}
+.family-place.p3 {
+  --face: #ffab6b;
+}
+.family-flag {
+  position: absolute;
+  right: -9px;
+  bottom: -1px;
+  line-height: 0;
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);
+}
+.family-name {
+  display: block;
+  margin-top: -4px;
+  padding: 1px 3px 2px;
+  position: relative;
+  border-radius: 8px;
+  background: #3b2f4a;
+  color: #fff;
+  font:
+    800 12px var(--font, system-ui),
+    sans-serif;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+}
+@media (max-width: 480px) {
+  .family-name {
+    padding: 1px 1px 2px;
+    font-size: 11px;
+    letter-spacing: -0.02em;
+  }
 }
 
 /* The relay team, above the left end of the strip. */
@@ -408,6 +492,9 @@
 }
 
 @media (orientation: landscape) {
+  .family-row {
+    right: calc(var(--pad-r) + 118px);
+  }
   .team {
     bottom: var(--pad-b);
     gap: 2px;
@@ -778,6 +865,15 @@ html.calm .quirk-bubble span {
   .cd-app .cd-race .cd-leave,
   .cd-app .cd-race .cd-skip {
     zoom: 1.3;
+  }
+  .family-row {
+    --slot: min(94px, 100% / var(--n));
+  }
+  .family-pic {
+    max-width: 78px;
+  }
+  .family-name {
+    font-size: 14px;
   }
 }
 @media (orientation: landscape) and (max-height: 480px) {

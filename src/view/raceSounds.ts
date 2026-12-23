@@ -19,6 +19,7 @@ import {
 import { CHEER_MAX } from "../core/cheers";
 import { racerFor } from "../core/simulation";
 import type { RaceResult, ThemeId } from "../core/types";
+import { bestLane } from "./family";
 import type { Pass } from "./passes";
 import { relayLegs } from "./relay";
 import type { Phase } from "./trackPath";
@@ -49,20 +50,43 @@ export function gadgetEndTimes(result: RaceResult, mine: number): number[] {
   );
 }
 
+/** Whose race is heard: yours, or that of the best of the family. */
+const starOf = (
+  result: RaceResult,
+  mine: number,
+  family: readonly number[],
+): number => (family.length ? bestLane(result, family) : mine);
+
 /** By your place, or in a family race the best place of the family. */
 export function finishStinger(
   result: RaceResult,
   mine: number,
   family: readonly number[] = [],
 ): StingerId {
-  const lanes = family.length ? family : [mine];
-  const place = Math.min(...lanes.map((l) => racerFor(result, l).place));
+  const { place } = racerFor(result, starOf(result, mine, family));
   return place === 1 ? "st-win" : place <= 3 ? "st-podium" : "st-finish";
 }
 
 interface Cue {
   time: number;
   id: EffectId;
+}
+
+/** Sounds of the family less than this apart are one (seconds). */
+const APART = 0.7;
+
+/** Those of all the family, without a din. */
+function familyCues(result: RaceResult, family: readonly number[]): Cue[] {
+  let last = Number.NEGATIVE_INFINITY;
+  return family
+    .flatMap((lane) => cuesFor(result, lane))
+    .filter((c) => c.id !== "whoosh-end")
+    .sort((a, b) => a.time - b.time)
+    .filter((c) => {
+      if (c.time - last < APART) return false;
+      last = c.time;
+      return true;
+    });
 }
 
 /** Gadget, quirk, cheer dash and relay swap sounds of your critter, in time order. */
@@ -142,7 +166,11 @@ export function createRaceSounds(
       stop();
       if (wantedMusic() === "results") stopMusic(STOP);
       result = next;
-      cues = next ? cuesFor(next, mine) : [];
+      cues = !next
+        ? []
+        : family.length
+          ? familyCues(next, family)
+          : cuesFor(next, mine);
       fired = 0;
       home = false;
       lastPhase = null;
@@ -173,7 +201,10 @@ export function createRaceSounds(
         play(c.id);
         if (c.id === "whoosh") whooshed = time;
       }
-      const { finishTime, segments } = racerFor(result, mine);
+      const { finishTime, segments } = racerFor(
+        result,
+        starOf(result, mine, family),
+      );
       if (home) return;
       if (time >= finishTime) {
         home = true;

@@ -4,8 +4,9 @@ import { finalFrom, perfectSpots, type SpotKind } from "../core/cheers";
 import { findSpecies } from "../core/critters";
 import type { Tier } from "../core/gadgets";
 import { sectionType } from "../core/sections";
-import { GADGET_FEST, positionAt } from "../core/simulation";
+import { GADGET_FEST, positionAt, racerFor } from "../core/simulation";
 import type { RaceResult, SectionKind } from "../core/types";
+import { raceOrder } from "./family";
 import { photoSpan } from "./photoFinish";
 import { friendFor, sectionAt, type TeamSlot, teamRow } from "./relay";
 import { rivalToWatch } from "./rival";
@@ -37,6 +38,20 @@ export interface HudRacer {
   mine: boolean;
   /** Family race: the player's colour round the face. */
   ring?: string | undefined;
+}
+
+/** Someone of the family, for the race and on its row of faces. */
+export interface HudPlayer {
+  lane: number;
+  colour: string;
+  name: string;
+}
+
+/** One face of the family's row, which is in race order. */
+export interface FamilyFace extends HudPlayer {
+  /** Among all six. */
+  place: number;
+  home: boolean;
 }
 
 export interface HudSection {
@@ -245,7 +260,8 @@ export function hudState(
       speciesId: friend.speciesId,
       hat: friend.hat,
       frac: stripFrac(result, dist.get(e.lane) ?? 0),
-      mine: e.lane === mine,
+      // Nobody is "you" in a family race.
+      mine: e.lane === mine && !ring,
       ...(ring ? { ring } : {}),
     };
   });
@@ -267,6 +283,20 @@ export function hudState(
     photo: finished && photoSpan(result, mine) !== null,
     team: entry ? teamRow(entry, terrainOf(mine)) : null,
   };
+}
+
+/** The family in race order. */
+export function familyRow(
+  result: RaceResult,
+  players: readonly HudPlayer[],
+  time: number,
+): FamilyFace[] {
+  const all = result.racers.map((r) => r.lane);
+  return raceOrder(result, all, time).flatMap((lane, i) => {
+    const player = players.find((p) => p.lane === lane);
+    const home = time >= racerFor(result, lane).finishTime;
+    return player ? [{ ...player, place: i + 1, home }] : [];
+  });
 }
 
 export function ordinal(n: number): string {

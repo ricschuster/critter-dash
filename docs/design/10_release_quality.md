@@ -548,3 +548,55 @@ Aim: 8 or more in every area from a new reviewer who built none of it.
   picture. A test checks that no ground hides the start line on any cup track.
 - **Cost:** 49 draw calls on average over six races with walls, before 48; at most 86,
   before 84.
+
+### S3. The last dash is for the last stretch (2026-12-23)
+
+- **Before:** five taps a second spent the three dashes at 1.8, 6.8 and 11.8 s. A cup
+  final takes 23 to 29 s at 75% skills.
+- **Rule** (`finalFrom` and `canCheer`, `src/core/cheers.ts`): the third dash starts where
+  the last 8 s of the track at base speed begin. That is a place, not a time, so it never
+  depends on what comes later, and the strip can show it with a flag. It takes a new
+  critter in the first cup, or one with 75% skills in a final, about 7 s to the line. What is asked for too early is
+  passed over without a trace in the race.
+- **Saved dashes** may still go in the last stretch, five seconds apart as always. The
+  Final Dash is always the third, so who saved two of them does not get to it.
+- **Meter:** two hearts and a flag. The third load is golden, does not drain once it is
+  full, and pulses when the stretch begins. It goes off at the next tap, or by itself
+  within a second of the last one. Taps before it make the crowd hop.
+- **Final Dash:** the largest words, golden light round the picture, fireworks, a harder
+  kick and a crowd that stays up to the line. It lasts as long as any other dash.
+- **Balance** (`npm run tune`): finals at 75% with two dashes are as before, 59 to 64%.
+  With three they moved by at most 1.1 points (Snowflake 65.2 to 66.3%, highest Red Rock
+  at 70.0%); the best cheerer has 63 to 70% as before. The race modes are measured with two
+  dashes and did not move.
+- **S6:** the countdown stands in the upper part of the picture, clear of the critters.
+  "You lead!" goes as soon as your place is not the first.
+
+### S4. A Family Race for the family (2026-12-23)
+
+- **Camera** (`familyCompany`, `raceCamera.ts`): it looks at whoever of the family is first.
+  The first changes only where two are side by side, so it never jumps. It backs off by up
+  to 120% and moves its middle back by up to 9 m to have all in the picture, or else as many of
+  the first ones as fit. In the last 30 m only those within 9 m of the first count.
+- **Measured** in 240 races with 2 to 6 players in all six worlds, until the best is home,
+  on five screens. Before is 60 races, with the camera on the child who opened the race.
+
+| Share of the time | Before | Now |
+| --- | --- | --- |
+| The first of the family in the picture | 84 to 94% | 99.9 to 100% |
+| The best of the family, at the line | 77 to 87% | 100% |
+| All of the family in the picture | 33 to 51% | 45 to 56% |
+| Members in the picture, on average | 69 to 76% | 75 to 79% |
+
+- **All of them** is as low as that because some are 20 m and more behind, or at the foot of
+  a wall whose top the first has reached. Backing off by 240% gained 6 to 8 points and made
+  the critters too small. The camera turns no faster than before (53 degrees a second).
+- **Row of faces** in place of rank, gap and gadget, with the place among all six. A flag
+  marks who is home. No meter: a tap makes all of the family hop, with hearts over each.
+- **Nobody is "you":** confetti, slow motion, stinger and close-up are for the best of the
+  family. Overtake cards, quirk names, push-ins and the buzz for a gadget are gone there.
+  Gadgets and quirks of all are heard, at most one sound in 0.7 s.
+- **Paid** when the best of the family is home; the "Results" button comes 1 s later.
+- **Not solved:** from there until the last is home it takes 2.2 s as a median in a fair
+  race, and 7.8 s without the fair rule (one in ten over 16 s). The camera waits at the
+  line meanwhile.

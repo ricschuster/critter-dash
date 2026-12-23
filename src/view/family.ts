@@ -1,7 +1,10 @@
 /**
  * The pure side of a family race on screen (docs/design/07_beta.md, "Family
- * Race"): the players' colours and keeping their name tags apart.
+ * Race"): the players' colours, their order in the race (note 10, S4) and
+ * keeping their name tags apart.
  */
+import { positionAt, racerFor } from "../core/simulation";
+import type { RaceResult } from "../core/types";
 
 /**
  * One colour for each of up to six players, from the Okabe and Ito set, which
@@ -15,6 +18,28 @@ export const FAMILY_COLOURS: readonly string[] = [
   "#0072b2", // blue
   "#cc79a7", // pink
 ];
+
+/** Of these lanes the one that ends up best. */
+export function bestLane(result: RaceResult, lanes: readonly number[]): number {
+  const placeOf = (lane: number) => racerFor(result, lane).place;
+  return lanes.reduce((a, b) => (placeOf(b) < placeOf(a) ? b : a));
+}
+
+/** These lanes in race order, first one first; who is home goes by place. */
+export function raceOrder(
+  result: RaceResult,
+  lanes: readonly number[],
+  time: number,
+): number[] {
+  const at = new Map(
+    lanes.map((lane) => {
+      const { finishTime, place } = racerFor(result, lane);
+      const dist = positionAt(result, lane, time);
+      return [lane, time >= finishTime ? 1e9 - place : dist];
+    }),
+  );
+  return [...lanes].sort((a, b) => (at.get(b) ?? 0) - (at.get(a) ?? 0));
+}
 
 /** A rectangle by its middle, y up. */
 export interface Box {

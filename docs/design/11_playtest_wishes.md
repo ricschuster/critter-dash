@@ -225,10 +225,7 @@ Pig, cougar, lion and penguin (2026-12-23), in this order after the bat in `SPEC
 - **Voices:** none yet. `critterSound` gives `undefined` for a species without one, and screens
   then stay silent or play "select".
 - **Rivals:** unchanged, as `RIVAL_SPECIES` comes from the cast of the cups.
-- **Open, the guest as the strongest rival:** beside a champion (all skills 100) the guest is at the
-  ceiling, and on some days another rival is brought up past it and is the challenger. It happens with
-  the old guests too; the 28 days of the old test had none. The rule is unchanged. The test now checks
-  this only below the ceiling, and lets a rival be level with the guest within 0.5%.
+- **The guest as the strongest rival:** holds for champions too since package F (see there).
 
 ### A, B, D, E. Rules
 
@@ -359,3 +356,42 @@ All 56 things have a shape. Hats are in `hats.ts` and `moreHats.ts`; the rest in
 - **Known:** ears come through hats, as before. The upright tail of the flying squirrel covers most of
   what is on its back. Balloons reach higher than the "you" arrow, which is drawn over them. A neck
   thing on the lion is half under its mane in front.
+
+### F. An event every week
+
+Rules in `src/core/modes/event.ts`, payment in `settle.ts`, screens in `src/app/screens/Event.tsx`,
+`src/app/eventParts.tsx` and `event.css`.
+
+- **Ref:** `{ mode: "event", week, round }`, rounds from 0. `eventOf(week)`, `eventTrack(week, round, cup)`,
+  `eventDaysLeft(week, day)`, `eventDone(p, week)`. `outcome.advanced` is a round cleared for the first
+  time, `outcome.eventWon` the last one.
+- **Tracks** are wild tracks, drawn again until the event's rule matters on them. Without a world of its own
+  an event takes the worlds the player has reached in turn.
+- **Over midnight:** a race counts for the week it was planned for, unless the player has begun a newer one;
+  then it only pays coins. A stored week after today comes from a clock that ran ahead and blocks nothing.
+- **Fair rivals:** five of a kind would be far too fast on a track they like. Parades and the ball therefore get just the
+  skill that makes them as fast as the usual rivals would be. In the Gadget Storm rivals have less skill
+  for their top gadgets (sunburst and sparkle, level 5, five different ones).
+- **The star of a race:** `withChallenger(..., star)` makes one rival the challenger and the fastest on paper, for the
+  giant and for the visitor. Where skill and a gadget like yours do not get it there, it takes
+  one that does, and whoever would still be faster is held back.
+- **Looks:** each parade has six furs, and the one most like the player's critter stays away. Beside rivals of its own
+  species the "you" arrow stays all race. At the ball festival things and friends come only in a
+  week that lies in their festival as a whole.
+- **`Critter.size`** scales the drawn critter with all it wears, its gadget and its jokes. The giant races in the
+  lane beside you, away from the camera, and is at most 1.25 on a wall. When all are tiny the camera is
+  20% nearer. On the podium sizes stay between 0.78 and 1.35.
+- **Turbo** has a bolt as its icon and golden streaks of wind along the track.
+- **Hub:** seven cards. Three columns on a wide screen, two on a small phone on its side, and on a small
+  upright phone the list scrolls with the usual arrow. "New" is one hint per week (`event-week-<n>`), replaced each week.
+- **To look at it:** `?test&auto&event=giant-race&round=2&at=6`, or the whole app with `?date=`.
+- **Balance** (`eventRate` in `harness.ts`, two turns of events, wins in percent, by cup):
+
+| | 1 | 2 | 3 | 4 | 5 | 6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Round 1, skills at 60% | 41 | 47 | 52 | 37 | 31 | 28 |
+| Wild Race, the same player | 33 | 45 | 41 | 28 | 32 | 23 |
+| Round 3, skills at 85% | 26 | 40 | 30 | 36 | 27 | 40 |
+
+  From the fourth cup on the rivals of round 3 are 3.5% weaker than a streak of 3 would make them; without
+  that only 16 to 23% of the tries there were won.

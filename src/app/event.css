@@ -354,6 +354,12 @@
   .cd-mode-words > b {
     font-size: 18px;
   }
+  .cd-mode .cd-new-mark {
+    top: -8px;
+    right: 4px;
+    padding: 2px 8px 3px;
+    font-size: 13px;
+  }
   .cd-mode-line {
     font-size: 15px;
   }

@@ -1,7 +1,7 @@
 export type Stars = 1 | 2 | 3;
 
 /** Points at which the star bar pops its first, second and third star. */
-export const STAR_MARKS = [25, 55, 80] as const;
+export const STAR_MARKS = [45, 68, 92] as const;
 
 /**
  * Metres of steering in a run before the second star can be won. Even a clumsy

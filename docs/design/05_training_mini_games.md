@@ -74,8 +74,8 @@ The gain then goes through the cup ceiling and soft slowdown (#26,
 ### Screen during a run
 
 - Top centre: a star bar that fills with each acorn, with three star marks at
-  25, 55 and 80. A star pops when the bar passes its mark. A run that ends
-  under 25 gets its first star at the finish.
+  45, 68 and 92 (see note 11, G). A star pops when the bar passes its mark. A run that ends
+  under 45 gets its first star at the finish.
 - Top right: the sound button, as in races. Top left: a leave button, which
   goes back to the training screen with no gain.
 - A small magnet timer ring around the critter while the magnet works.

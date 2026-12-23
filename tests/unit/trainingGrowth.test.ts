@@ -21,6 +21,7 @@ import {
   GROWTH,
   SPECIAL_RUNS,
   type SpecialRun,
+  STAR_MARKS,
   starsFor,
   stepRun,
   TWIST_KINDS,
@@ -224,7 +225,7 @@ describe("the next run", () => {
 describe("chase", () => {
   it("comes nearer with every acorn and is never caught", () => {
     expect(chaseGap(40)).toBeLessThan(chaseGap(0));
-    expect(chaseGap(100)).toBe(chaseGap(80));
+    expect(chaseGap(100)).toBe(chaseGap(STAR_MARKS[2]));
     expect(chaseGap(100)).toBeGreaterThan(8);
   });
 

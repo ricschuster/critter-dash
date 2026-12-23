@@ -2,6 +2,8 @@
  * URL options for the race view (docs/design/04_race_slice.md, "Race view").
  * Pure: no DOM access, takes a query string or URLSearchParams.
  */
+
+import { findWearable } from "../core/cosmetics";
 import { findSpecies, M1_CRITTERS, SPECIES, TERRAINS } from "../core/critters";
 import { CUPS, PLAYER_LANE } from "../core/cups";
 import { findGadget, PUFF_FLOATIES } from "../core/gadgets";
@@ -32,6 +34,8 @@ export interface RaceOptions {
   relay?: boolean;
   /** `?family=<n>`: this many made-up players, 2 to 6. */
   family?: number;
+  /** `?wear=red-cape.beanie,backpack`: what the lanes wear, in turn. */
+  wear?: readonly (readonly string[])[];
 }
 
 /** What `?track=<id>` finds: the test tracks and those of all cups. */
@@ -76,6 +80,10 @@ export function parseRaceOptions(
     Number.isInteger(familyRaw) && familyRaw >= 2 && familyRaw <= 6
       ? familyRaw
       : null;
+  const wear = p
+    .get("wear")
+    ?.split(",")
+    .map((set) => set.split("."));
   return {
     trackId,
     critterId,
@@ -87,6 +95,7 @@ export function parseRaceOptions(
     cam,
     ...(relayRaw !== null && relayRaw !== "0" ? { relay: true } : {}),
     ...(family ? { family } : {}),
+    ...(wear ? { wear } : {}),
   };
 }
 
@@ -168,6 +177,17 @@ function reviewTeam(critter: Critter, lane: number, hats: boolean): Team {
   return { run, swim, climb, fly };
 }
 
+/** A critter with things on, by their ids; unknown ones are left out. */
+export function wearing(critter: Critter, ids: readonly string[]): Critter {
+  let out = critter;
+  for (const id of ids) {
+    const slot = findWearable(id)?.slot;
+    if (slot === "hat") out = { ...out, hat: id };
+    else if (slot) out = { ...out, wear: { ...out.wear, [slot]: id } };
+  }
+  return out;
+}
+
 /**
  * All six racers in lanes 0 to 5; only your critter carries the gadget (and in
  * a family race the other players' too).
@@ -181,7 +201,11 @@ export function buildRaceInput(opts: RaceOptions, seed: number): RaceInput {
   return {
     track,
     seed,
-    entries: laneOrder(opts.critterId).map((critter, lane): Entry => {
+    entries: laneOrder(opts.critterId).map((plain, lane): Entry => {
+      const sets = opts.wear;
+      const critter = sets
+        ? wearing(plain, at(sets, lane % sets.length))
+        : plain;
       const carried = opts.gadget && players.has(lane) ? gadget : null;
       if (!opts.relay) return { critter, lane, gadget: carried };
       const team = reviewTeam(critter, lane, lane === mine);

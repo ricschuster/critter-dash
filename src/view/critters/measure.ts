@@ -163,10 +163,15 @@ function neckOf(parts: CritterParts): NeckLine {
       for (let j = 0; j <= 8; j++) {
         const t = 0.32 + 0.05 * j;
         const c: V3 = own?.at ?? [0, at[1] * t, at[2] * t];
-        const m = frameOf(c, -tilt).invert();
-        const v = new Vector3();
-        for (let k = 0; k < flat.length; k += 3)
-          v.fromArray(flat, k).applyMatrix4(m).toArray(point, k);
+        // Into the frame of `frameOf(c, -tilt)`, written out as it runs often.
+        const [cos, sin] = [Math.cos(tilt), Math.sin(tilt)];
+        for (let k = 0; k < flat.length; k += 3) {
+          const y = (flat[k + 1] as number) - c[1];
+          const z = (flat[k + 2] as number) - c[2];
+          point[k] = flat[k] as number;
+          point[k + 1] = cos * y - sin * z;
+          point[k + 2] = sin * y + cos * z;
+        }
         const r = slice(point, 0, 24);
         const size = r.reduce((sum, x) => sum + (x || 1), 0);
         if (size < best.size) best = { size, at: c, tilt };

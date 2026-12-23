@@ -27,10 +27,9 @@ import {
   Scene,
   WebGLRenderer,
 } from "three";
-import { SLOTS } from "../src/core/cosmetics";
 import { SPECIES } from "../src/core/critters";
 import { findGadget, GADGETS } from "../src/core/gadgets";
-import type { Critter, Slot, Terrain, Worn } from "../src/core/types";
+import type { Critter, Slot, Terrain } from "../src/core/types";
 import {
   type AttachSlot,
   type CritterModel,
@@ -47,6 +46,7 @@ import {
   wearPortrait,
 } from "../src/view/portraits";
 import { createQuirkPlayer, type QuirkPlayer } from "../src/view/quirks";
+import { wearing } from "../src/view/raceOptions";
 import type { Phase } from "../src/view/trackPath";
 
 type View = "front" | "race" | "side" | "behind";
@@ -107,25 +107,18 @@ const forced = params.get("colour");
 const species = SPECIES_IDS.filter((s) => !only || only.split(",").includes(s));
 const colourOf = (s: string) =>
   forced ? `#${forced}` : (COLOURS[s] ?? "#b07a4a");
-/** Things by id, each in its own place. */
-function wornFrom(ids: readonly string[]): Pick<Critter, "hat" | "wear"> {
-  const out: { hat?: string; wear: Worn } = { wear: {} };
-  for (const slot of SLOTS) {
-    const id = ids.find((i) => WEAR_IDS[slot].includes(i));
-    if (id && slot === "hat") out.hat = id;
-    else if (id && slot !== "hat") out.wear[slot] = id;
-  }
-  return out;
-}
-const critterFor = (s: string, wear: string[] = []): Critter => ({
-  id: s,
-  name: s,
-  speciesId: s,
-  colour: colourOf(s),
-  stats: { run: 5, swim: 5, climb: 5, fly: 5 },
-  ...wornFrom(wear),
-  ...(params.has("pattern") ? { looks: ["pattern" as const] } : {}),
-});
+const critterFor = (s: string, wear: string[] = []): Critter =>
+  wearing(
+    {
+      id: s,
+      name: s,
+      speciesId: s,
+      colour: colourOf(s),
+      stats: { run: 5, swim: 5, climb: 5, fly: 5 },
+      ...(params.has("pattern") ? { looks: ["pattern" as const] } : {}),
+    },
+    wear,
+  );
 
 const nav = document.querySelector("nav") as HTMLElement;
 for (const s of SHEETS) {

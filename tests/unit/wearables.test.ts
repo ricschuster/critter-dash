@@ -131,30 +131,36 @@ describe("wearing", () => {
 describe("art", () => {
   const triangles = (g: BufferGeometry) =>
     (g.getIndex()?.count ?? g.getAttribute("position").count) / 3;
+  /** Every number in it is one: a single NaN would spoil the sum. */
   const sound = (g: BufferGeometry) =>
-    ["position", "normal", "color"].every((name) =>
-      Array.from(g.getAttribute(name).array).every(Number.isFinite),
-    );
+    ["position", "normal", "color"].every((name) => {
+      let sum = 0;
+      for (const x of g.getAttribute(name).array) sum += Math.abs(x);
+      return Number.isFinite(sum);
+    });
 
-  it("exists for every wearable, on every species, and is light", () => {
-    for (const slot of SLOTS)
-      expect([...WEAR_IDS[slot]].sort()).toEqual(
-        wearablesFor(slot)
-          .map((w) => w.id)
-          .sort(),
-      );
-    for (const { id, slot } of WEARABLES) {
-      const alone = wearAlone(id);
-      expect(alone && triangles(alone.geometry), id).toBeGreaterThan(50);
-      for (const species of slot === "hat" ? ["fox"] : SPECIES_IDS) {
-        const g =
-          slot === "hat"
-            ? hatGeometry(id)
-            : wearGeometry(slot, id, species, partsFor(species, "#a08060"));
-        expect(g && sound(g), `${id} on ${species}`).toBe(true);
-        if (g && !isOld(id)) expect(triangles(g), id).toBeLessThanOrEqual(1600);
+  it.each(SLOTS)(
+    "exists for every %s, on every species, and is light",
+    (slot) => {
+      const all = wearablesFor(slot).map((w) => w.id);
+      expect([...WEAR_IDS[slot]].sort()).toEqual([...all].sort());
+      for (const id of all) {
+        const alone = wearAlone(id);
+        expect(alone && triangles(alone.geometry), id).toBeGreaterThan(50);
+        for (const species of slot === "hat" ? ["fox"] : SPECIES_IDS) {
+          const g =
+            slot === "hat"
+              ? hatGeometry(id)
+              : wearGeometry(slot, id, species, partsFor(species, "#a08060"));
+          if (!g) throw new Error(`No ${id} on ${species}`);
+          expect(sound(g), `${id} on ${species}`).toBe(true);
+          if (!isOld(id)) expect(triangles(g), id).toBeLessThanOrEqual(1600);
+        }
       }
-    }
+    },
+  );
+
+  it("is nothing for an unknown id", () => {
     expect(hatGeometry("nope")).toBeNull();
     expect(wearAlone("nope")).toBeNull();
   });

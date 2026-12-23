@@ -241,7 +241,7 @@ const BACKS: Record<string, (b: BackLine) => BufferGeometry> = {
       ...RAINBOW.map((c, i) =>
         cloth(spot, [-1, 1], [i / n, (i + 1) / n], [14, 2], c),
       ),
-      cloth(spot, [-1, 1], [0, 1], [14, 5], hex(0xfff0fa), -0.007),
+      cloth(spot, [-1, 1], [0, 1], [12, 3], hex(0xfff0fa), -0.007),
       line(spot, 1, 1, 0.014, GOLD),
       ...[-1, 1].map((u) =>
         sweep(
@@ -279,16 +279,16 @@ const BACKS: Record<string, (b: BackLine) => BufferGeometry> = {
     );
     // A high collar that stands up behind the neck.
     const wall = (u: number, t: number): V3 =>
-      spot(u * 0.95, 0.02, 0.012 + 0.05 * t + 0.03 * t * Math.abs(u));
+      spot(u * 0.95, 0.02, 0.012 + 0.085 * t + 0.045 * t * Math.abs(u));
     return fuse(
       cloth(spot, [-1, 1], [0, 1], [30, 8], dark),
       cloth(spot, [-1, 1], [0, 1], [20, 5], orange, -0.007),
       ...bones,
-      cloth(wall, [-1, 1], [0, 1], [14, 2], orange),
+      cloth(wall, [-1, 1], [0, 1], [14, 2], hex(0x7a55b8)),
       sweep(
         Array.from({ length: 11 }, (_, i) => wall(i / 5 - 1, 1)),
         () => [0.01, 0.01],
-        dark,
+        orange,
         { rings: 14, segments: 5 },
       ),
     );
@@ -550,7 +550,7 @@ const BACKS: Record<string, (b: BackLine) => BufferGeometry> = {
             ],
             () => [0.0055, 0.0055],
             WHITE,
-            { rings: 3, segments: 3 },
+            { rings: 2, segments: 3 },
           ),
         ];
       }),

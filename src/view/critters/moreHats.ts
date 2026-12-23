@@ -35,7 +35,7 @@ const headband = (c: Color, r = 0.014) =>
     ],
     () => [r, r * 1.8],
     c,
-    { rings: 16, segments: 7 },
+    { rings: 11, segments: 6 },
   );
 
 /** A pointed drop standing on the origin. */
@@ -443,7 +443,7 @@ export const MORE_HATS: Record<string, () => BufferGeometry> = {
         twist([0, 0, 0], [0, 0.31, 0], 5, 0.036, 0.03),
         (t) => [0.03 * (1 - t) + 0.006, 0.03 * (1 - t) + 0.006],
         c,
-        { rings: 30, segments: 5 },
+        { rings: 28, segments: 5 },
       ).rotateY(phase);
     return fuse(
       headband(hex(0xffc2dc), 0.012),
@@ -526,13 +526,7 @@ export const MORE_HATS: Record<string, () => BufferGeometry> = {
             ]),
             [0, 0.005, 0],
           ),
-          place(
-            plate(flame(0.021, h * 0.46), 0.05, reds[2] as Color, 0.004, [
-              0,
-              h * 0.18,
-            ]),
-            [0, 0.01, 0],
-          ),
+          bead([0, h * 0.24, 0], [0.018, h * 0.2, 0.027], reds[2] as Color, 0),
         ).rotateX(-lean),
         a,
         0.178,
@@ -569,13 +563,13 @@ export const MORE_HATS: Record<string, () => BufferGeometry> = {
           [0.186, -0.012],
         ],
         GOLD,
-        28,
+        20,
       ),
       hoop(0.186, 0.014, -0.075, PALE_GOLD),
       ...crest,
       ...tails,
       bead([0, -0.035, -0.205], [0.036, 0.042, 0.02], hex(0x2fd0c8), 1),
-      ...both(bead([0.09, -0.04, -0.185], 0.018, hex(0xff4f6d), 1)),
+      ...both(bead([0.09, -0.04, -0.185], 0.018, hex(0xff4f6d), 0)),
     );
   },
   "santa-hat": () => {

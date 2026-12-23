@@ -293,7 +293,7 @@ function decorate(k: Kit, festival: FestivalId): Halo[] {
         [by("right", 0.02), 0.27, -0.35, true],
         [by("right", -0.33, 0.16), 0.15, -0.2, false],
         [on(...SIDE), 0.62, -0.3, false],
-        [on(SIDE[0] - 0.75, SIDE[1] + 0.55), 0.3, 0, true],
+        [on(SIDE[0] - 0.35, SIDE[1] + 0.95), 0.3, 0, true],
         [on(-3.3, -2.2), 0.5, 0.35, false],
       ];
       for (const [at, r, turn, wink] of lit)

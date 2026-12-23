@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { goalCoins } from "../../src/core/album";
 import { CUPS } from "../../src/core/cups";
 import type { Profile } from "../../src/core/profile";
 import { newCritter } from "../../src/core/profile";
@@ -242,7 +243,9 @@ test("leaving a race early costs nothing", async ({ page }) => {
   await button(page, "Leave").click();
   await onScreen(page, "cups");
   const mia = (await saved(page)).profiles[0];
-  expect([mia.racesRun, mia.coins]).toEqual([9, 345]);
+  expect([mia.racesRun, mia.coins - goalCoins(mia.album.earned)]).toEqual([
+    9, 345,
+  ]);
 });
 
 /** Everyone trained to the top, one race from winning the last cup. */

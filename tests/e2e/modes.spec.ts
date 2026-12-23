@@ -1,5 +1,6 @@
 /** The race modes in the real game: each opened, raced and paid. */
 import { expect, type Page, test } from "@playwright/test";
+import { goalCoins } from "../../src/core/album";
 import { settle, settleFamily } from "../../src/core/modes";
 import { emptyModes, type ModesState } from "../../src/core/modes/state";
 import { newCritter, type Profile } from "../../src/core/profile";
@@ -56,6 +57,9 @@ async function start(page: Page, players: Profile[], speed = 25) {
   }
   await onScreen(page, "home");
 }
+
+/** Coins without what the stickers paid. */
+const coinsOf = (p: Profile): number => p.coins - goalCoins(p.album.earned);
 
 /** Buttons are big enough, and only lists may go past the edge. */
 async function checkFit(page: Page) {
@@ -120,6 +124,7 @@ test("locked modes say what opens them", async ({ page }) => {
     "Skill Trails: Clear two cup races",
     "Relay: Win the Meadow Cup",
     "Family Race: Add a second player",
+    "Star Cups: Win all six cups",
   ])
     await expect(button(page, name)).toBeDisabled();
   await checkFit(page);
@@ -145,7 +150,7 @@ test("a wild race: new tracks, a streak, and on", async ({ page }) => {
   const due = settle(before, { mode: "wild", seed: 1 }, place, lost);
   const [after] = await saved(page);
   expect(after?.modes).toEqual(due.profile.modes);
-  expect([after?.coins, after?.boxes, after?.racesRun]).toEqual([
+  expect([coinsOf(after as Profile), after?.boxes, after?.racesRun]).toEqual([
     due.coins,
     due.boxes,
     9,
@@ -268,7 +273,10 @@ test("the sixth trail gold brings Hazel", async ({ page }) => {
   expect(after?.modes.trails.run[0]).toBe(3);
   const hedgehog = after?.critters.find((c) => c.speciesId === "hedgehog");
   expect(hedgehog?.name).toBe("Pine");
-  expect([after?.coins, after?.boxes]).toEqual([due.coins, due.boxes]);
+  expect([coinsOf(after as Profile), after?.boxes]).toEqual([
+    due.coins,
+    due.boxes,
+  ]);
   await checkFit(page);
   await page.goBack();
   await onScreen(page, "trails");
@@ -307,7 +315,7 @@ test("a relay with a team picked by hand", async ({ page }) => {
   const due = settle(before, { mode: "relay", step: 0 }, place);
   const [after] = await saved(page);
   expect(after?.modes.relays).toEqual(due.profile.modes.relays);
-  expect(after?.coins).toBe(due.coins);
+  expect(coinsOf(after as Profile)).toBe(due.coins);
   await checkFit(page);
   // The tip names a friend, and makes them the one who trains.
   const tip = button(page, /^Train /);
@@ -317,6 +325,44 @@ test("a relay with a team picked by hand", async ({ page }) => {
   const [now] = await saved(page);
   const active = now?.critters.find((c) => c.speciesId === now.activeCritter);
   expect(active?.name).toBe(name?.[1]);
+});
+
+test("a star for the final of a Star Cup", async ({ page }) => {
+  const p = mia({ stars: [4, 0, 0, 0, 0, 0] });
+  // The best there is: it wins about two finals in three.
+  const champion: Profile = {
+    ...p,
+    cup: 5,
+    steps: [5, 5, 5, 5, 5, 5],
+    seenHints: [...p.seenHints, "ending"],
+    critters: p.critters.map((c) => newCritter(c.speciesId, 100)),
+    gadgets: { ...p.gadgets, "cloud-whale": 10, "comet-carrot": 10 },
+  };
+  await start(page, [champion]);
+  await button(page, "Race").click();
+  await onScreen(page, "races");
+  await checkFit(page);
+  await button(page, "Star Cups").click();
+  await onScreen(page, "cups");
+  await expect(page.getByRole("heading", { name: "Meadow Cup" })).toBeVisible();
+  await button(page, "Next cup").click();
+  await expect(button(page, /^Race 1:/)).toBeEnabled();
+  await expect(button(page, /^Race 2:/)).toBeDisabled();
+  await button(page, "Cup before").click();
+  await checkFit(page);
+  await button(page, /^Race 5:/).click();
+  await onScreen(page, "setup");
+  await expect(page.getByText("Slower swimming")).toBeVisible();
+  const { place } = await race(page);
+  const [after] = await saved(page);
+  expect(after?.modes.stars[0]).toBe(place === 1 ? 5 : 4);
+  if (place === 1) {
+    await expect(page.getByText("You won the star!")).toBeVisible();
+    await page.screenshot({ path: "review-out/modes-star-won.png" });
+    await button(page, "Hooray!").click();
+    await button(page, "Star Cups").click();
+  } else await button(page, "Retry").click();
+  await onScreen(page, place === 1 ? "cups" : "setup");
 });
 
 test("a family race pays everyone in it", async ({ page }) => {
@@ -353,7 +399,7 @@ test("a family race pays everyone in it", async ({ page }) => {
   );
   const after = await saved(page);
   const paid = (all: Profile[]) =>
-    all.map((p) => [p.coins, p.racesRun, p.modes.familyWins]);
+    all.map((p) => [coinsOf(p), p.racesRun, p.modes.familyWins]);
   expect(paid(after)).toEqual(paid(due.profiles));
   await checkFit(page);
   await button(page, "Again!").click();

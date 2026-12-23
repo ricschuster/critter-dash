@@ -8,6 +8,7 @@ import { headline, nextUp, trainTip } from "../../src/app/nextUp";
 import { createRaceRun, type Settlement } from "../../src/app/raceRun";
 import type { Screen } from "../../src/app/screen";
 import { GameStore } from "../../src/app/store";
+import { goalCoins } from "../../src/core/album";
 import { CUPS, PLAYER_LANE } from "../../src/core/cups";
 import {
   emptyModes,
@@ -105,6 +106,12 @@ describe("the way back", () => {
   });
 });
 
+/** Without the album, and without what its stickers paid. */
+const raced = ({ album, ...p }: Profile) => ({
+  ...p,
+  coins: p.coins - goalCoins(album.earned),
+});
+
 describe("a race of any mode", () => {
   it.each(REFS)("pays $mode once and saves at once", (ref) => {
     const { store, saved, writes } = storeWith(mia(), ben());
@@ -122,13 +129,18 @@ describe("a race of any mode", () => {
     expect(run.settle()).toBe(first);
     expect(writes()).toBe(start + 1);
     expect(first.outcome.coins).toBeGreaterThan(0);
-    expect(store.profile?.coins).toBe(before.coins + first.outcome.coins);
+    const stickers = store.profile?.album.earned.slice(
+      before.album.earned.length,
+    );
+    expect(store.profile?.coins).toBe(
+      before.coins + first.outcome.coins + goalCoins(stickers ?? []),
+    );
     expect(store.profile?.racesRun).toBe(before.racesRun + 1);
     expect(saved()).toEqual(store.profiles);
     if (ref.mode !== "family") {
       const lost = store.profile?.practice?.terrain;
-      expect(store.profile).toEqual(
-        settle(before, ref, first.place, lost).profile,
+      expect(raced(store.profile as Profile)).toEqual(
+        raced(settle(before, ref, first.place, lost).profile),
       );
       return;
     }
@@ -138,8 +150,8 @@ describe("a race of any mode", () => {
         racerFor(run.result, r.lane).place,
       ]),
     );
-    expect(store.profiles).toEqual(
-      settleFamily([...others], ref, places).profiles,
+    expect(store.profiles.map(raced)).toEqual(
+      settleFamily([...others], ref, places).profiles.map(raced),
     );
     expect(first.family?.racers[0]?.lane).toBe(PLAYER_LANE);
   });

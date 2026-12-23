@@ -219,6 +219,7 @@ describe("modes in the save", () => {
     const none: Medal[] = [0, 0, 0, 0, 0, 0];
     // Only the first cup is open: one trail race each and no relay.
     expect(modes).toEqual({
+      stars: none,
       streak: 4,
       bestStreak: 4,
       trails: { run: [3, 0, 0, 0, 0, 0], swim: none, climb: none, fly: none },

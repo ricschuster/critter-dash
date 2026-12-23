@@ -3,6 +3,7 @@ import { CUPS, type Cup } from "../src/core/cups";
 import {
   balance,
   closeness,
+  familyOdds,
   familyRate,
   finalPerfect,
   finalWins,
@@ -90,10 +91,10 @@ console.log(
   "\nCup finals by cheer dashes (targets at 75%: 2 dashes 50-65, none 42 or more, perfect 71 at most; ! misses)",
 );
 console.log(
-  "  cup            75%: 0 / 2 / 3 dashes, perfect (dashes a race)      100%: 0 / 2 / 3",
+  "  cup            75%: 0 / 2 / 3 dashes / 3 with sparks, perfect (dashes a race)      100%: the same",
 );
 CUPS.forEach((cup, i) => {
-  const [a, b, c] = finalWins(i, 0.75, RACES, SEED);
+  const [a, b, c, d] = finalWins(i, 0.75, RACES, SEED);
   // More races than the rest: one cup is within a point of the bound.
   const best = finalPerfect(i, 0.75, RACES, SEED);
   const full = finalWins(i, 1, RACES, SEED);
@@ -104,7 +105,7 @@ CUPS.forEach((cup, i) => {
     best.wins <= 0.71 &&
     Math.min(...full) >= 0.75;
   console.log(
-    `  ${cup.name.padEnd(14)} ${pct(a)} ${pct(b)} ${pct(c)}  ${pct(best.wins)} (${best.dashes.toFixed(1)})        ${full.map(pct).join(" ")} ${hit ? "" : "!"}`,
+    `  ${cup.name.padEnd(14)} ${pct(a)} ${pct(b)} ${pct(c)} ${pct(d)}  ${pct(best.wins)} (${best.dashes.toFixed(1)})        ${full.map(pct).join(" ")} ${hit ? "" : "!"}`,
   );
 });
 
@@ -217,5 +218,22 @@ for (const cup of [1, 3, 5]) {
     return `${pct(r.newerFirst)} ${pct(r.familyWins)}`;
   });
   console.log(`  ${cupName(cup)} ${cells.join("     ")}`);
+}
+
+console.log(
+  "\nA fair Family Race of equals: how often each is the best of the family",
+);
+for (const n of [2, 4, 6]) {
+  const odds = (dashes: (i: number) => number) =>
+    familyOdds(
+      Array.from({ length: n }, (_, i) => dashes(i)),
+      RACES,
+      SEED,
+    )
+      .map(pct)
+      .join(" ");
+  console.log(`  ${n} players, all cheer        ${odds(() => 3)}`);
+  console.log(`  ${n} players, only one cheers  ${odds((i) => (i ? 0 : 3))}`);
+  console.log(`  ${n} players, one does not     ${odds((i) => (i ? 3 : 0))}`);
 }
 console.log(`(${((Date.now() - start) / 1000).toFixed(1)} s)`);

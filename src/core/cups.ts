@@ -93,7 +93,7 @@ const SPECS: readonly CupSpec[] = [
     ceiling: 20,
     theme: "meadow",
     prizeSpecies: "otter",
-    share: [0.26, 0.7],
+    share: [0.26, 0.71],
     kit: [
       ["sprout", 1],
       ["sprout", 1],
@@ -188,7 +188,7 @@ const SPECS: readonly CupSpec[] = [
     ceiling: 50,
     theme: "autumn",
     prizeSpecies: "goat",
-    share: [0.54, 0.685],
+    share: [0.54, 0.695],
     kit: [
       ["splash", 2],
       ["sparkle", 1],
@@ -285,7 +285,7 @@ const SPECS: readonly CupSpec[] = [
     ceiling: 80,
     theme: "snow",
     prizeSpecies: "puffin",
-    share: [0.54, 0.69],
+    share: [0.54, 0.7],
     kit: [
       ["sparkle", 4],
       ["sunburst", 2],

@@ -227,6 +227,90 @@ export function poseFor(head: Vec, s: Shot): CameraPose {
   };
 }
 
+/** The nearest rival gets into the picture from this near, and out from that far. */
+export const COMPANY_IN = 12;
+export const COMPANY_OUT = 14;
+/** Most the camera backs off for a rival, as a share of its distance. */
+export const COMPANY_PULL = 0.45;
+/** Most the picture's middle moves toward the rival (metres). */
+const COMPANY_SLIDE = 5;
+const COMPANY_TAU = 0.8;
+/** Where in the picture both have to be, from the middle to the edge. */
+const FRAME = { x: 0.8, top: 0.68, bottom: 0.6 };
+
+/** A point in the picture of a pose: -1 to 1 both ways when it is in view. */
+export function inPicture(
+  pose: CameraPose,
+  p: Vec,
+  aspect: number,
+): { x: number; y: number } {
+  const f = {
+    x: pose.aimX - pose.x,
+    y: pose.aimY - pose.y,
+    z: pose.aimZ - pose.z,
+  };
+  const len = Math.hypot(f.x, f.y, f.z);
+  const flat = Math.hypot(f.x, f.z);
+  const d = { x: p.x - pose.x, y: p.y - pose.y, z: p.z - pose.z };
+  const depth = Math.max(0.01, (d.x * f.x + d.y * f.y + d.z * f.z) / len);
+  // Right is level: forward crossed with straight up.
+  const right = (-d.x * f.z + d.z * f.x) / flat;
+  const up = (d.y * flat * flat - f.y * (d.x * f.x + d.z * f.z)) / (flat * len);
+  const half = Math.tan((RACE_VFOV * DEG) / 2) * depth;
+  return { x: right / (half * aspect), y: up / half };
+}
+
+/** How far the camera backs off (a share) and its middle moves for a rival. */
+export interface Company {
+  pull: number;
+  y: number;
+  z: number;
+}
+const ALONE: Company = { pull: 0, y: 0, z: 0 };
+
+/**
+ * The least change of the shot that has you and the rival both in the picture;
+ * as much as there is when even that is not enough. `head` is what the camera
+ * looks at, `mine` and `rival` are the two critters.
+ */
+export function companyFor(
+  head: Vec,
+  mine: Vec,
+  rival: Vec,
+  shot: Shot,
+  aspect: number,
+  surfaceAt: (z: number) => number,
+): Company {
+  const toward = (d: number) =>
+    Math.min(COMPANY_SLIDE, Math.max(-COMPANY_SLIDE, d / 2));
+  // Never down: a wall's edge would come between the camera and you.
+  const y = Math.max(0, toward(rival.y - mine.y));
+  const z = toward(rival.z - mine.z);
+  let best = ALONE;
+  for (let k = 0; k <= 10; k++) {
+    const c = {
+      pull: (COMPANY_PULL * k) / 10,
+      y: (y * k) / 10,
+      z: (z * k) / 10,
+    };
+    const pose = poseFor(
+      { x: head.x, y: head.y + c.y, z: head.z + c.z },
+      { ...shot, distance: shot.distance * (1 + c.pull) },
+    );
+    if (k > 0 && !sightClear(pose, mine, surfaceAt, 0.5)) continue;
+    const seen = (p: Vec) => {
+      const at = inPicture(pose, p, aspect);
+      return (
+        Math.abs(at.x) <= FRAME.x && at.y <= FRAME.top && at.y >= -FRAME.bottom
+      );
+    };
+    if (k > 0 && !seen(mine)) continue;
+    best = c;
+    if (seen(rival)) break;
+  }
+  return best;
+}
+
 export interface RaceCamera extends CameraDirector {
   readonly camera: PerspectiveCamera;
   /** Current distance to the critter, for scaling the marker. */
@@ -238,6 +322,8 @@ export interface RaceCamera extends CameraDirector {
 export function createRaceCamera(
   path: TrackPath,
   getFocus: () => Focus,
+  /** The nearest rival, whom the camera backs off for. */
+  getRival: () => Focus | null = () => null,
 ): RaceCamera {
   const camera = new PerspectiveCamera(RACE_VFOV, 1, 0.1, 500);
   const surfaceAt = surfaceTable(path.points);
@@ -246,6 +332,8 @@ export function createRaceCamera(
   let yaw = BASE_YAW;
   let pitch = BASE_PITCH;
   let y = 0;
+  let company = ALONE;
+  let near = false;
 
   const ease = (from: number, to: number, dt: number, tau: number) =>
     from + (to - from) * (1 - Math.exp(-dt / tau));
@@ -277,12 +365,31 @@ export function createRaceCamera(
         );
         y = ease(y, f.y, dt, HEIGHT_TAU);
       }
+      // The track's middle is at x = 0.
+      const head = { x: f.x * (1 - MIDDLE_SHARE), y: y + CRITTER_MID, z: f.z };
+      const rival = getRival();
+      const away = rival ? Math.abs(rival.dist - f.dist) : 1e9;
+      near = away <= (near ? COMPANY_OUT : COMPANY_IN);
+      const want =
+        near && rival
+          ? companyFor(
+              head,
+              { x: f.x, y: f.y + CRITTER_MID, z: f.z },
+              { x: rival.x, y: rival.y + CRITTER_MID, z: rival.z },
+              { distance: dist, yaw, pitch },
+              camera.aspect,
+              surfaceAt,
+            )
+          : ALONE;
+      const toward = (key: keyof Company) =>
+        first ? want[key] : ease(company[key], want[key], dt, COMPANY_TAU);
+      company = { pull: toward("pull"), y: toward("y"), z: toward("z") };
       first = false;
-      director.distance = dist;
+      const distance = dist * (1 + company.pull);
+      director.distance = distance;
       const pose = poseFor(
-        // The track's middle is at x = 0.
-        { x: f.x * (1 - MIDDLE_SHARE), y: y + CRITTER_MID, z: f.z },
-        { distance: dist, yaw, pitch },
+        { x: head.x, y: head.y + company.y, z: head.z + company.z },
+        { distance, yaw, pitch },
       );
       // Never within GROUND_CLEARANCE of the ground under the camera.
       const floor = surfaceAt(pose.z) + GROUND_CLEARANCE;

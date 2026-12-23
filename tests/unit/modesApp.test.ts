@@ -153,6 +153,58 @@ describe("a race of any mode", () => {
   });
 });
 
+describe("cheering in a race", () => {
+  const open = (ref: RaceRef) => {
+    const { store } = storeWith(mia(), ben());
+    const run = createRaceRun(store, {
+      id: "race",
+      ref,
+      gadgetId: "acorn-skates",
+      seed: 3,
+    });
+    return { store, run };
+  };
+
+  it.each(REFS.filter((r) => r.mode !== "family"))(
+    "counts in the result that $mode pays",
+    (ref) => {
+      const { run } = open(ref);
+      const plain = run.finishTime;
+      expect(run.cheer(4)).toBe(true);
+      expect(run.cheer(8)).toBe(false);
+      expect(run.cheer(9)).toBe(true);
+      expect(run.dashes).toEqual([4, 9]);
+      expect(run.finishTime).toBeLessThan(plain);
+      const { result, place } = run.settle();
+      expect(result).toBe(run.result);
+      expect(result.input.entries[PLAYER_LANE]?.cheers).toEqual([4, 9]);
+      expect(place).toBe(racerFor(result, PLAYER_LANE).place);
+      // Paid is paid.
+      expect(run.cheer(15)).toBe(false);
+      run.restart();
+      expect(run.result).toBe(result);
+    },
+  );
+
+  it("is over at the line, and starts anew with the race", () => {
+    const { run } = open({ mode: "cup", cup: 1, race: 1 });
+    const plain = run.result;
+    expect(run.cheer(run.finishTime)).toBe(false);
+    run.cheer(3);
+    run.restart();
+    expect(run.dashes).toEqual([]);
+    expect(run.result.racers).toEqual(plain.racers);
+    expect(run.cheer(1)).toBe(true);
+  });
+
+  it("is for show in a family race", () => {
+    const { run } = open(family());
+    const before = run.result;
+    expect(run.cheer(4)).toBe(false);
+    expect(run.result).toBe(before);
+  });
+});
+
 describe("a wild race left after Go", () => {
   const leave = (ref: RaceRef, finished = false) => {
     const p = {

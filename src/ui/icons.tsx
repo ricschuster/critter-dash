@@ -73,6 +73,19 @@ export function Face(p: {
   return <CritterFace {...p} />;
 }
 
+/** A cheer. */
+export function Heart({ size = 18 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+      <title>Cheer</title>
+      <path
+        d="M12 21C5 15.4 2 12 2 8a5.3 5.3 0 0 1 10-2.6A5.3 5.3 0 0 1 22 8c0 4-3 7.4-10 13z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
 /** Terrain icon: fly uses the glide icon. */
 export function TerrainIcon({
   terrain,

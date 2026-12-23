@@ -7,7 +7,22 @@ import { type Camera, type Object3D, Vector3, type WebGLRenderer } from "three";
  */
 export const overhead = { x: 0.5, y: 0.4, shown: false };
 
+/** The same just below your critter's feet, for the cheer meter. */
+export const underfoot = { x: 0.5, y: 0.5, shown: false };
+
 const spot = new Vector3();
+
+/** `root` is where the critter stands; the spot is `drop` metres below. */
+export function trackUnderfoot(
+  root: { x: number; y: number; z: number },
+  camera: Camera,
+  drop: number,
+): void {
+  spot.set(root.x, root.y - drop, root.z).project(camera);
+  underfoot.x = (spot.x + 1) / 2;
+  underfoot.y = (1 - spot.y) / 2;
+  underfoot.shown = Math.abs(spot.x) < 1 && Math.abs(spot.y) < 1 && spot.z < 1;
+}
 
 export function trackOverhead(
   over: Object3D,

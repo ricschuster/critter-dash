@@ -35,6 +35,15 @@ describe("hudState", () => {
     expect(hudState(result, MINE, 0.01).finished).toBe(false);
   });
 
+  it("names the nearest rival until you are home", () => {
+    const near = hudState(result, MINE, 8).rival;
+    expect(near?.lane).not.toBe(MINE);
+    expect(near?.gap).toBeGreaterThanOrEqual(0);
+    expect(hudState(result, MINE, 0).rival).toBeNull();
+    expect(hudState(result, MINE, (me?.finishTime ?? 0) + 1).rival).toBeNull();
+    expect(hudState(result, MINE, 8).photo).toBe(false);
+  });
+
   it("counts gadget uses and flags active", () => {
     const g0 = hudState(result, MINE, 0).gadget;
     expect(g0).toMatchObject({ uses: PUFF_FLOATIES.uses, used: 0 });

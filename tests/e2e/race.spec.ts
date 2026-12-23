@@ -1,4 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+import { newCritter } from "../../src/core/profile";
+import { createProfile } from "../../src/core/save";
 
 // Meadow Mix, seed 7, Bodo: 1 run, 7 pool, 11 wall, 13 gap, 26 near the finish.
 const LANDSCAPE = [1, 7, 11, 13, 26];
@@ -98,4 +100,93 @@ test("menu picks a track and critter, then races", async ({ page }) => {
   await page.screenshot({ path: "review-out/menu-portrait.png" });
   await page.getByRole("button", { name: "Race", exact: true }).click();
   await page.waitForFunction(() => window.__critterDash?.phase === "countdown");
+});
+
+/** The real game, a race of the first cup under way. */
+async function raceNow(page: Page, racesRun: number, speed = 1) {
+  const p = createProfile("Mia", "fox", "mia");
+  const mia = {
+    ...p,
+    racesRun,
+    seenHints: ["train", "upgrade"],
+    critters: p.critters.map((c) => newCritter(c.speciesId, 14)),
+  };
+  await page.addInitScript((profile) => {
+    localStorage.setItem(
+      "critter-dash-save",
+      JSON.stringify({ version: 1, profiles: [profile] }),
+    );
+  }, mia);
+  await page.goto(`/?speed=${speed}`);
+  await page.waitForFunction(() => window.__critterDash?.screen === "home");
+  // The next step always pulses, so it never stands still.
+  const now = { force: true };
+  await page.getByRole("button", { name: "Race", exact: true }).click(now);
+  await page.getByRole("button", { name: /^Race 1:/ }).click(now);
+  await page.getByRole("button", { name: "Go!", exact: true }).click(now);
+  await page.waitForFunction(() => window.__critterDash?.phase === "racing");
+}
+
+/** Taps with several fingers at once, faster than a test can click. */
+const mash = (page: Page, taps: number) =>
+  page.evaluate(async (n) => {
+    const layer = document.querySelector(".cheer") as HTMLElement;
+    for (let i = 0; i < n; i++) {
+      layer.dispatchEvent(
+        new PointerEvent("pointerdown", {
+          bubbles: true,
+          pointerId: 1 + (i % 4),
+          pointerType: "touch",
+          clientX: 120 + 40 * (i % 4),
+          clientY: 380 + 30 * (i % 3),
+        }),
+      );
+      await new Promise((r) => setTimeout(r, 30));
+    }
+  }, taps);
+
+test("cheering fills the meter, and a full one is a dash", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await raceNow(page, 0);
+  const meter = page.locator(".cheer-meter");
+  await expect(meter).toHaveAttribute("data-left", "3");
+  await expect(page.locator(".cheer-hint b")).toBeVisible();
+  await expect(page.locator(".gap-chip")).toBeVisible();
+
+  // The buttons do their own work and do not cheer.
+  await page.getByRole("button", { name: "Sound" }).click();
+  await page.getByRole("button", { name: "Leave the race" }).click();
+  await page.keyboard.press("Space");
+  await expect(page.locator(".cheer-pop")).toHaveCount(0);
+  await page.getByRole("button", { name: "Keep racing" }).click();
+  await expect(page.locator(".cheer-hint b")).toBeVisible();
+
+  await mash(page, 5);
+  await expect(page.locator(".cheer-pop").first()).toBeVisible();
+  await expect(page.locator(".cheer-hint")).toHaveCount(0);
+  await expect(meter).toHaveAttribute("data-left", "3");
+  await mash(page, 4);
+  await expect(meter).toHaveAttribute("data-left", "2");
+  await expect(page.locator(".cheer-burst")).toHaveCount(1);
+  await page.screenshot({ path: "review-out/race-cheer.png" });
+
+  // At once again: too soon, whatever the fingers do.
+  await mash(page, 12);
+  await expect(meter).toHaveAttribute("data-left", "2");
+});
+
+test("dashes count in the results", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await raceNow(page, 3, 2);
+  await expect(page.locator(".cheer-hint")).toHaveCount(0);
+  // The space bar cheers too.
+  await page.evaluate(() => {
+    for (let i = 0; i < 9; i++)
+      document.body.dispatchEvent(
+        new KeyboardEvent("keydown", { key: " ", bubbles: true }),
+      );
+  });
+  await expect(page.locator(".cheer-meter")).toHaveAttribute("data-left", "2");
+  await page.waitForFunction(() => window.__critterDash?.screen === "results");
+  await expect(page.locator('[data-terrain="cheer"]')).toBeAttached();
 });

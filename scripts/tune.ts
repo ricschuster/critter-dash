@@ -2,7 +2,9 @@ import { TERRAINS } from "../src/core/critters";
 import { CUPS, type Cup } from "../src/core/cups";
 import {
   balance,
+  closeness,
   familyRate,
+  finalWins,
   gadgetBestShare,
   gadgetWeight,
   headToHead,
@@ -72,7 +74,7 @@ console.log(
 );
 const pctOr = (x: number | null) => (x === null ? "    -" : pct(x));
 console.log(
-  `\nBalance targets, ${RACES} races per starter species (targets: new 45-65, 75% 50-65, 100% 75+, entry 70+)`,
+  `\nBalance targets, ${RACES} races per starter species (targets: new 45-65, 75% with two dashes 50-65, 100% 75+, entry 70+)`,
 );
 console.log("  cup          new top3  75% wins 100% wins entry top3");
 CUPS.forEach((cup, i) => {
@@ -80,6 +82,32 @@ CUPS.forEach((cup, i) => {
   console.log(
     `  ${cup.name.padEnd(14)} ${pctOr(b.newTop3).padStart(6)} ${pct(b.finalAt75).padStart(9)} ${pct(b.finalAt100).padStart(9)} ${pctOr(b.entryTop3).padStart(10)}`,
   );
+});
+
+console.log(
+  "\nCup finals by cheer dashes (targets at 75%: 2 dashes 50-65, none 42 or more; ! misses)",
+);
+console.log("  cup            75%: 0 / 2 / 3 dashes      100%: 0 / 2 / 3");
+CUPS.forEach((cup, i) => {
+  const [a, b, c] = finalWins(i, 0.75, RACES, SEED);
+  const full = finalWins(i, 1, RACES, SEED);
+  const hit = b >= 0.5 && b <= 0.65 && a >= 0.42 && Math.min(...full) >= 0.75;
+  console.log(
+    `  ${cup.name.padEnd(14)} ${pct(a)} ${pct(b)} ${pct(c)}        ${full.map(pct).join(" ")} ${hit ? "" : "!"}`,
+  );
+});
+
+console.log(
+  "\nCloseness at 75%, no dashes: 1st to 2nd at the finish, and time with a rival within 12 m",
+);
+console.log("  cup            race  gap s   near  leading chasing");
+CUPS.forEach((cup, i) => {
+  cup.races.forEach((_, r) => {
+    const c = closeness(i, r, 0.75, Math.round(RACES / 12), SEED);
+    console.log(
+      `  ${cup.name.padEnd(14)} ${r + 1}    ${c.topGap.toFixed(2).padStart(5)}  ${pct(c.near)}  ${pct(c.nearLeading)}  ${pct(c.nearChasing)}`,
+    );
+  });
 });
 
 console.log(

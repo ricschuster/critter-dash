@@ -4,10 +4,11 @@
  */
 import type { Why } from "../core/why";
 
-/** The largest absolute row delta or gadget saving; bars scale against it. */
+/** The largest absolute row delta, gadget or cheer saving; bars scale against it. */
 export function barScale(why: Why): number {
   const values = why.rows.map((r) => Math.abs(r.delta));
   if (why.gadget) values.push(Math.abs(why.gadget.saved));
+  if (why.cheer) values.push(why.cheer.saved);
   return Math.max(0, ...values);
 }
 

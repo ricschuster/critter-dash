@@ -23,6 +23,7 @@ export type IconName =
   | "up"
   | "sound"
   | "mute"
+  | "buzz"
   | "music"
   | "edit"
   | "bin"
@@ -113,6 +114,12 @@ const SHAPES: Record<IconName, ComponentChildren> = {
     </>
   ),
   bolt: <path d="M14 1.5 3.5 14H11l-1.5 8.5L20.5 10H13z" />,
+  buzz: (
+    <>
+      <rect x="7" y="2.5" width="10" height="19" rx="2.6" />
+      <path d="M3.4 8v8M20.6 8v8" class="line thin" />
+    </>
+  ),
   clock: (
     <path
       fill-rule="evenodd"

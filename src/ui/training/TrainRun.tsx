@@ -1,5 +1,6 @@
 /** One training run: the 3D scene, its HUD, and the end panel. */
 import { useEffect, useRef, useState } from "preact/hooks";
+import { buzz } from "../../app/haptics";
 import { play } from "../../audio/effects";
 import { isSilent, toggleSilence } from "../../audio/mixer";
 import type { Stars } from "../../core/training";
@@ -159,6 +160,10 @@ export function TrainRun(p: TrainRunProps) {
                   break;
                 case "twist":
                   props.current.onTwist();
+                  break;
+                case "bump":
+                case "golden":
+                  buzz(e.type);
                   break;
                 case "steered":
                   setSteered(true);

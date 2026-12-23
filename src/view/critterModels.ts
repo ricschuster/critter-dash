@@ -1,5 +1,5 @@
 /**
- * Critter models: fourteen species of smooth, chunky toy animals built from code
+ * Critter models: species of smooth, chunky toy animals built from code
  * (src/view/critters/). A critter faces -z with its feet at y = 0 on the path
  * point, about 0.55 wide and 0.8 tall in unit metres, scaled by CRITTER_SCALE.
  *

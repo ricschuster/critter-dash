@@ -1,6 +1,6 @@
 /**
- * The ten species of the beta; the four after them are in newSpecies.ts, and
- * partsFor below knows them all. Units: before CRITTER_SCALE, y = 0 at the feet, facing
+ * The ten species of the beta; the later ones are in newSpecies.ts and
+ * wildSpecies.ts, and partsFor below knows them all. Units: before CRITTER_SCALE, y = 0 at the feet, facing
  * -z. Heads are modelled about their own centre, torsos about theirs, limbs
  * and tails about their joint. Only right-hand (+x) ears and limbs are built.
  */
@@ -37,6 +37,7 @@ import {
   sweep,
   type V3,
 } from "./sculpt";
+import { cougar, lion, penguin, pig } from "./wildSpecies";
 
 const beaver: Builder = (p) => {
   const body = torsoShape(0.215, 0.195, 0.27);
@@ -1254,6 +1255,10 @@ const BUILDERS: Record<string, Builder> = {
   frog,
   koala,
   bat,
+  pig,
+  cougar,
+  lion,
+  penguin,
 };
 
 export const SPECIES_IDS: readonly string[] = Object.keys(BUILDERS);

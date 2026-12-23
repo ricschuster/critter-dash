@@ -9,6 +9,7 @@ import {
 import { bead, tint, turned } from "../critters/hats";
 import { hex, mix } from "../critters/palette";
 import {
+  ball,
   blend,
   both,
   fuse,
@@ -542,6 +543,167 @@ const SHAPES = {
       bead([0.012, 0, -0.1], [0.034, 0.016, 0.055], hex(0xe0a452), 1),
       stick([0, 0.012, -0.12], [0, 0, 0.17], 0.006, 0.01, hex(0xe8c08a), 5),
     ),
+  /** A puddle of mud with a wave of it thrown up on both sides. */
+  mud: () => {
+    const mud = hex(0x8a5530);
+    const wet = hex(0xb27843);
+    return fuse(
+      disc([0, 0.012, 0.1], [0.46, 0.012, 0.85], mud, 26),
+      ...both(
+        fuse(
+          sweep(
+            [
+              [0.14, 0.05, -0.66],
+              [0.38, 0.16, -0.32],
+              [0.54, 0.13, 0.1],
+              [0.6, 0.03, 0.55],
+            ],
+            (t) => {
+              const r = 0.025 + 0.08 * Math.sin(Math.PI * (0.05 + 0.9 * t));
+              return [r, r];
+            },
+            (t) => mix(wet, mud, smooth(0.3, 1, t)),
+            { rings: 9, segments: 8 },
+          ),
+          bead([0.5, 0.27, -0.2], 0.05, mud),
+          bead([0.66, 0.2, 0.06], 0.04, wet),
+          bead([0.4, 0.31, -0.42], 0.034, wet),
+        ),
+      ),
+    );
+  },
+  /** A small heap of earth with a hole in it. */
+  mound: () =>
+    fuse(
+      ...Array.from({ length: 7 }, (_, i) => {
+        const a = (i / 7) * Math.PI * 2;
+        return bead(
+          [Math.cos(a) * 0.15, 0.02, Math.sin(a) * 0.13],
+          [0.09, 0.065, 0.08],
+          i % 2 ? hex(0x9a6236) : hex(0x7e4c2a),
+          1,
+        );
+      }),
+      bead([0, 0.01, 0], [0.12, 0.03, 0.1], hex(0x4a2a1a), 1),
+    ),
+  /** A knobbly truffle with a face of gold flecks. */
+  truffle: () =>
+    fuse(
+      skin(
+        blend(
+          0.03,
+          ball([0, 0, 0], [0.12, 0.108, 0.115]),
+          ...Array.from({ length: 11 }, (_, i) => {
+            const y = 1 - (2 * (i + 0.5)) / 11;
+            const a = i * 2.39996;
+            const s = Math.sqrt(1 - y * y) * 0.1;
+            return ball([Math.cos(a) * s, y * 0.09, Math.sin(a) * s], 0.038);
+          }),
+        ),
+        7,
+        hex(0x6b4230),
+      ),
+      ...[0.4, 1.9, 3.3, 4.8].map((a, i) =>
+        bead(
+          [Math.cos(a) * 0.13, 0.03 + 0.04 * (i % 2), Math.sin(a) * 0.13],
+          0.022,
+          hex(0xffd98a),
+          0,
+        ),
+      ),
+    ),
+  /** One golden paw print lying flat, toes to the front. */
+  print: () =>
+    fuse(
+      bead([0, 0, 0.04], [0.08, 0.02, 0.068], YELLOW, 2),
+      ...[-1.5, -0.5, 0.5, 1.5].map((i) =>
+        bead(
+          [i * 0.062, 0, -0.095 + Math.abs(i) * 0.035],
+          [0.028, 0.018, 0.036],
+          hex(0xffeb8a),
+          1,
+        ),
+      ),
+    ),
+  /** A ball of wool with a loose end. */
+  yarn: () => {
+    const wool = hex(0xff5f8f);
+    const pale = hex(0xff9dbb);
+    const turn = (x: number, y: number, r: number, c: typeof wool) =>
+      place(tint(new TorusGeometry(r, 0.021, 5, 20), c), [0, 0, 0], [x, y, 0]);
+    return fuse(
+      bead([0, 0, 0], 0.142, wool, 3),
+      turn(0, 0, 0.138, pale),
+      turn(0.5, 0.3, 0.138, wool),
+      turn(1.5, 0.2, 0.139, pale),
+      turn(1.1, 0.9, 0.138, wool),
+      turn(0.3, 1.5, 0.139, pale),
+      turn(2.2, 0.6, 0.138, pale),
+      sweep(
+        [
+          [0.1, -0.1, 0.04],
+          [0.24, -0.13, 0.1],
+          [0.3, -0.11, 0.22],
+          [0.2, -0.13, 0.33],
+        ],
+        () => [0.018, 0.018],
+        pale,
+        { rings: 9, segments: 5 },
+      ),
+    );
+  },
+  /** A golden ring of sound with a wavy edge, facing forward. */
+  roar: () =>
+    fuse(
+      ...[0, 1].map((k) =>
+        sweep(
+          Array.from({ length: 41 }, (_, i): V3 => {
+            const a = (i / 40) * Math.PI * 2 + 0.4;
+            const r = 0.3 - 0.075 * k + 0.02 * Math.cos(a * 8);
+            return [Math.cos(a) * r, Math.sin(a) * r, 0];
+          }),
+          () => [0.03 - 0.008 * k, 0.03 - 0.008 * k],
+          k ? hex(0xfff0a0) : hex(0xffa62e),
+          { rings: 80, segments: 5 },
+        ),
+      ),
+    ),
+  /** A hand mirror standing up, its glass to the back. */
+  mirror: () => {
+    const frame = hex(0xff7ab8);
+    return fuse(
+      place(
+        fuse(
+          disc([0, 0, 0], [0.17, 0.026, 0.2], frame, 24),
+          disc([0, 0.02, 0], [0.135, 0.014, 0.162], hex(0xaeeaff), 24),
+          place(
+            bead([0, 0, 0], [0.022, 0.006, 0.075], WHITE, 1),
+            [-0.05, 0.034, -0.05],
+            [0, -0.5, 0],
+          ),
+        ),
+        [0, 0, 0],
+        [Math.PI / 2, 0, 0],
+      ),
+      stick([0, -0.18, 0], [0, -0.4, 0], 0.034, 0.042, frame, 8),
+      bead([0, 0.215, 0], 0.036, YELLOW, 1),
+    );
+  },
+  /** Two notes of a tune, standing up. */
+  notes: () => {
+    const note = (c: ReturnType<typeof hex>, at: V3, k: number) =>
+      fuse(
+        bead([0, 0, 0], [0.07, 0.052, 0.045], c, 2),
+        stick([0.055, 0.01, 0], [0.055, 0.25, 0], 0.017, 0.017, c, 6),
+        stick([0.055, 0.25, 0], [0.15, 0.17, 0], 0.028, 0.014, c, 6),
+      )
+        .scale(k, k, k)
+        .translate(...at);
+    return fuse(
+      note(hex(0x7a5cff), [-0.05, 0, 0], 1),
+      note(hex(0xff5f9f), [0.2, 0.2, 0], 0.8),
+    );
+  },
 } satisfies Record<string, () => BufferGeometry>;
 
 export type JokeShape = keyof typeof SHAPES;

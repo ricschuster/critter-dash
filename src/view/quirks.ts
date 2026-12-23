@@ -447,6 +447,122 @@ const JOKES: Record<string, Joke> = {
     },
     puff: { kind: "leaves", at: [0.12], amount: 5 },
   },
+  "mud-slide": {
+    react: "slide",
+    seconds: 1.4,
+    props: ["mud"],
+    move: ([m], u, t) => {
+      m?.position.set(0, 0.01, 0);
+      show(m, pop(u));
+      m?.scale.multiply(new Vector3(1, 1 + 0.25 * Math.sin(t * 18), 1));
+    },
+    puff: { kind: "mud", at: [0, 0.3, 0.6] },
+  },
+  "truffle-hunt": {
+    react: "dig",
+    seconds: 1.5,
+    props: ["mound", "truffle"],
+    move: ([mound, truffle], u, t) => {
+      // The heap grows with the digging; then the find hops out of it.
+      const dug = Math.min(1, u / 0.5);
+      mound?.position.set(0.46, 0, -0.62);
+      show(mound, pop(u, 0.1, 0.9) * (0.6 + 0.6 * dug));
+      const v = Math.min(1, Math.max(0, (u - 0.52) / 0.2));
+      truffle?.position.set(0.46, 0.1 + 0.62 * v + 0.3 * arc(v), -0.62);
+      truffle?.rotation.set(0, t * 4, 0.2 * Math.sin(t * 13));
+      show(truffle, v > 0 ? pop((u - 0.52) / 0.48, 0.2, 0.86) * 1.2 : 0);
+    },
+    puff: { kind: "mud", at: [0.12, 0.3, 0.48], amount: 5 },
+  },
+  "giant-leap": {
+    react: "bound",
+    seconds: 1.3,
+    props: ["print", "print", "print"],
+    move: (props, u) => {
+      // Left on the wall below, one after the other.
+      props.forEach((m, i) => {
+        const v = (u - 0.32 - 0.1 * i) / 0.55;
+        m.position.set(i % 2 ? -0.3 : 0.3, 0.05, 0.35 + 0.34 * i + 0.3 * u);
+        m.rotation.set(0, i % 2 ? 0.25 : -0.25, 0);
+        show(m, pop(v, 0.2, 0.7) * 1.15);
+      });
+    },
+    puff: { kind: "sparkle", at: [0.32, 0.55, 0.8] },
+  },
+  "yarn-ball": {
+    react: "paw",
+    seconds: 1.5,
+    props: ["yarn"],
+    held: true,
+    move: ([m], u, t) => {
+      // Batted from paw to paw; high enough to be seen from behind.
+      const bat = Math.sin((t / 1.5) * 28);
+      const x = 0.6 * bat;
+      m?.position.set(x, 0.3 + 0.55 * (1 - bat * bat), -0.72);
+      m?.rotation.set(0, 0.4, -x * 5);
+      show(m, pop(u) * 0.95);
+    },
+    puff: { kind: "dust", at: [0.2, 0.6], amount: 5 },
+  },
+  "mighty-roar": {
+    react: "roar",
+    seconds: 1.5,
+    props: ["roar", "roar", "roar"],
+    move: (props, u) => {
+      props.forEach((m, i) => {
+        const v = (u - 0.3 - 0.14 * i) / 0.4;
+        m.position.set(0, 0.55 + 0.12 * v, -0.55 - 1.1 * v);
+        m.rotation.z = 0.35 * i;
+        show(m, v > 0 && v < 1 ? (0.4 + 1.2 * v) * Math.min(1, 5 - 5 * v) : 0);
+      });
+    },
+    puff: { kind: "sparkle", at: [0.32, 0.5, 0.7] },
+  },
+  "mane-check": {
+    react: "preen",
+    seconds: 1.6,
+    props: ["mirror"],
+    held: true,
+    move: ([m], u, t) => {
+      // Turned to the lion, so the camera behind sees the glass too.
+      m?.position.set(0.6, 0.72, -0.5);
+      m?.rotation.set(-0.35, 0.65, 0.09 * Math.sin(t * 9), "YXZ");
+      show(m, pop(u) * 0.85);
+    },
+    puff: { kind: "sparkle", at: [0.35, 0.68], amount: 7 },
+  },
+  torpedo: {
+    react: "torpedo",
+    seconds: 1.3,
+    props: ["gust", "waves"],
+    move: ([gust, waves], u, t) => {
+      gust?.position.set(0, -0.12, 0);
+      show(gust, pop(u) * 0.72);
+      waves?.position.set(0, 0, 0.05);
+      show(waves, pop(u));
+      waves?.scale.multiply(new Vector3(1, 1 + 0.3 * Math.sin(t * 22), 1));
+    },
+    puff: { kind: "splash", at: [0, 0.25, 0.5, 0.75] },
+  },
+  waddle: {
+    react: "waddle",
+    seconds: 1.6,
+    props: ["notes", "notes"],
+    move: (props, u, t) => {
+      props.forEach((m, i) => {
+        const s = i ? -1 : 1;
+        const v = (u - 0.08 - 0.22 * i) / 0.66;
+        m.position.set(
+          s * 0.44 + 0.06 * Math.sin(t * 9 + i),
+          0.62 + 0.4 * v,
+          -0.2,
+        );
+        m.rotation.set(0, 0, 0.3 * Math.sin(t * 12 + i * 2));
+        show(m, pop(v) * 0.72);
+      });
+    },
+    puff: { kind: "snow", at: [0.15, 0.45, 0.75], amount: 5 },
+  },
 };
 
 export const QUIRK_IDS = Object.keys(JOKES);

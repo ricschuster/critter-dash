@@ -33,6 +33,13 @@ export type Reaction =
   | "savour"
   | "echo"
   | "hang"
+  | "dig"
+  | "roar"
+  | "preen"
+  | "paw"
+  | "bound"
+  | "torpedo"
+  | "waddle"
   /** A look over the shoulder at a critter that dashes. */
   | "peek-left"
   | "peek-right"
@@ -64,6 +71,13 @@ const REACTION_SECONDS: Record<Reaction, number> = {
   savour: 1.6,
   echo: 1.4,
   hang: 1.6,
+  dig: 1.5,
+  roar: 1.5,
+  preen: 1.6,
+  paw: 1.5,
+  bound: 1.3,
+  torpedo: 1.3,
+  waddle: 1.6,
   "peek-left": 1,
   "peek-right": 1,
   clap: 1.5,
@@ -739,6 +753,115 @@ function react(f: Frame, kind: Reaction, t: number): void {
       f.headRoll += (0.15 * swing - f.headRoll) * e;
       f.legs = f.legs.map((a) => a * (1 - e)) as Frame["legs"];
       f.eyes *= 1 - 0.93 * smooth(0.3, 0.7, e) * (1 - bump((t - 0.52) / 0.2));
+      break;
+    }
+    case "dig": {
+      // Nose to the ground, rump up and wagging, then up with a grin.
+      const e = smooth(0, 0.12, t) * (1 - smooth(0.58, 0.68, t));
+      const proud = bump((t - 0.62) / 0.36);
+      f.up *= 1 - e;
+      f.rock += (-0.42 - f.rock) * e + 0.34 * proud;
+      f.roll += 0.2 * Math.sin(t * 40) * e;
+      f.headPitch += 0.14 * Math.sin(t * 60) * e + 0.3 * proud;
+      f.headYaw += 0.3 * Math.sin(t * 24) * e - 0.35 * proud;
+      f.squash *= 1 + 0.06 * Math.sin(t * 40) * e + 0.08 * proud;
+      f.legs[0] += (0.35 + 0.8 * Math.sin(t * 50) - f.legs[0]) * e;
+      f.legs[1] += (0.35 - 0.8 * Math.sin(t * 50) - f.legs[1]) * e;
+      f.tail.y += 0.8 * Math.sin(t * 50) * Math.max(e, proud);
+      break;
+    }
+    case "roar": {
+      // A deep breath, then the whole body goes into it.
+      const breath = bump(t / 0.36);
+      const e = smooth(0.26, 0.36, t) * (1 - smooth(0.82, 0.96, t));
+      f.up *= 1 - Math.max(breath, e);
+      f.rock += 0.36 * breath + (0.2 - f.rock) * e;
+      f.roll *= 1 - e;
+      f.squash *= 1 + 0.13 * breath;
+      f.stretch *= 1 - 0.1 * breath + 0.16 * e;
+      f.headPitch += 0.3 * breath + (0.42 - f.headPitch) * e;
+      f.headRoll += 0.12 * Math.sin(t * 90) * e;
+      f.headYaw *= 1 - e;
+      for (const i of [0, 1] as const) f.legs[i] += (0.35 - f.legs[i]) * e;
+      for (const i of [2, 3] as const) f.legs[i] += (-0.35 - f.legs[i]) * e;
+      f.eyes *= 1 - 0.8 * e;
+      f.tail.x -= 0.5 * e;
+      break;
+    }
+    case "preen": {
+      // One paw up, a good look from both sides, then a proud toss.
+      const e = smooth(0, 0.13, t) * (1 - smooth(0.88, 1, t));
+      const toss = bump((t - 0.64) / 0.26);
+      f.up *= 1 - e;
+      f.roll *= 1 - e;
+      f.headYaw += (-0.85 + 0.3 * Math.sin(t * 15) - f.headYaw) * e;
+      f.headPitch += (0.14 - f.headPitch) * e;
+      f.headRoll += (0.42 * Math.sin(t * 15) - f.headRoll) * e * (1 - toss);
+      f.headRoll += 0.4 * Math.sin(t * 70) * toss;
+      f.squash *= 1 + 0.07 * e;
+      for (const i of [0, 2, 3] as const) f.legs[i] *= 1 - e;
+      f.legs[1] += (1.9 + 0.25 * Math.sin(t * 30) - f.legs[1]) * e;
+      f.eyes *= 1 - 0.55 * bump((t - 0.3) / 0.3);
+      break;
+    }
+    case "paw": {
+      // Up on its haunches, batting left and right.
+      const e = smooth(0, 0.14, t) * (1 - smooth(0.86, 1, t));
+      const bat = Math.sin(t * 28);
+      f.up += (0.05 * Math.abs(bat) - f.up) * e;
+      f.rock += (0.42 - f.rock) * e;
+      f.roll += (0.16 * bat - f.roll) * e;
+      f.headPitch += (-0.35 - f.headPitch) * e;
+      f.headYaw += (0.5 * bat - f.headYaw) * e;
+      f.legs[0] += (0.9 + 0.8 * bat - f.legs[0]) * e;
+      f.legs[1] += (0.9 - 0.8 * bat - f.legs[1]) * e;
+      for (const i of [2, 3] as const) f.legs[i] += (-0.4 - f.legs[i]) * e;
+      f.tail.y += 0.7 * Math.sin(t * 20) * e;
+      f.eyes = Math.max(f.eyes, 1 + 0.14 * e);
+      break;
+    }
+    case "bound": {
+      // Low with a wiggle of the rump, then one huge stretched leap.
+      const low = smooth(0, 0.1, t) * (1 - smooth(0.3, 0.36, t));
+      const air = bump((t - 0.32) / 0.52);
+      const land = bump((t - 0.82) / 0.18);
+      f.squash *= 1 - 0.24 * low - 0.18 * land;
+      f.roll = f.roll * (1 - air) + 0.2 * Math.sin(t * 62) * low;
+      f.up += 0.42 * air;
+      f.stretch *= 1 + 0.32 * air;
+      f.headPitch += 0.25 * air;
+      for (const i of [0, 1] as const) f.legs[i] += (2 - f.legs[i]) * air;
+      for (const i of [2, 3] as const) f.legs[i] += (-1.5 - f.legs[i]) * air;
+      f.tail.x += 0.3 * air;
+      break;
+    }
+    case "torpedo": {
+      // Flippers in, thin and long, two turns about its nose.
+      const e = smooth(0, 0.14, t) * (1 - smooth(0.86, 1, t));
+      f.roll = f.roll * (1 - e) + smooth(0.08, 0.94, t) * Math.PI * 4;
+      f.rock += (-1.25 - f.rock) * e;
+      f.headPitch += (0.95 - f.headPitch) * e;
+      f.up += 0.16 * e;
+      f.squash *= 1 + 0.12 * e;
+      f.flutter *= 1 - e;
+      f.pose.frontOut += (-0.08 - f.pose.frontOut) * e;
+      for (const i of [2, 3] as const)
+        f.legs[i] += (-0.7 + 0.4 * Math.sin(t * 70 + i * 3) - f.legs[i]) * e;
+      break;
+    }
+    case "waddle": {
+      // A little dance from foot to foot, flippers out.
+      const e = smooth(0, 0.12, t) * (1 - smooth(0.88, 1, t));
+      const s = Math.sin(t * 25);
+      f.roll += (0.34 * s - f.roll) * e;
+      f.side += 0.07 * s * e;
+      f.up += (0.07 * Math.abs(Math.cos(t * 25)) - f.up) * e;
+      f.spin = 0.45 * Math.sin(t * 12.5) * e;
+      f.headRoll += (-0.3 * s - f.headRoll) * e;
+      f.arms = (0.55 + 0.25 * s) * e;
+      f.legs[2] += (0.7 * Math.max(0, s) - f.legs[2]) * e;
+      f.legs[3] += (0.7 * Math.max(0, -s) - f.legs[3]) * e;
+      f.tail.y += 0.6 * s * e;
       break;
     }
   }

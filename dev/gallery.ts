@@ -6,6 +6,7 @@
  *     quirks (looping; from the race camera and the front)
  *   gadget: only this gadget id; with it the gadgets sheet shows all species
  *   columns: how many hats in a row
+ *   view: camera of the hats sheet (front, race, side)
  *   species: only these species ids, with commas between
  *   phase: pose for front, race and side (idle, run, swim, climbUp, lip, glide)
  *   colour: "rrggbb" for every critter
@@ -70,6 +71,10 @@ const COLOURS: Record<string, string> = {
   frog: "#7cc63f",
   koala: "#a3a4bd",
   bat: "#8a52a8",
+  pig: "#f7a1b8",
+  cougar: "#e2aa6c",
+  lion: "#f2b23e",
+  penguin: "#25262d",
 };
 const POSES: Pose[] = ["idle", "run", "swim", "climbUp", "lip", "glide"];
 const SHEETS = [
@@ -180,7 +185,7 @@ function cells(): { list: Cell[]; columns: number } {
             (hat): Cell => ({
               label: only ? hat : `${s} ${hat}`,
               species: s,
-              view: "front",
+              view: (params.get("view") ?? "front") as View,
               pose: "idle",
               hat,
             }),

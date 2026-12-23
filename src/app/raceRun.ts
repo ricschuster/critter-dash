@@ -12,6 +12,7 @@ import {
   settleFamily,
 } from "../core/modes";
 import type { Profile } from "../core/profile";
+import { recordTime } from "../core/records";
 import { racerFor, simulateRace } from "../core/simulation";
 import { countRace } from "../core/tally";
 import type { RaceResult } from "../core/types";
@@ -172,7 +173,17 @@ export function createRaceRun(
         return settled;
       }
       settled = { ref, result, place, before, outcome, family: shared };
-      store.update(() => countRace(outcome.profile, result, PLAYER_LANE));
+      store.update(() =>
+        countRace(
+          recordTime(
+            outcome.profile,
+            result.input.track.id,
+            racerFor(result, PLAYER_LANE).finishTime,
+          ),
+          result,
+          PLAYER_LANE,
+        ),
+      );
       return settled;
     },
     forfeit() {

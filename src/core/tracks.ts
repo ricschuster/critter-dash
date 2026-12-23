@@ -60,14 +60,26 @@ export function trackLength(t: Track): number {
   return t.sections.reduce((sum, s) => sum + sectionLength(s), 0);
 }
 
+/** Least and most sections, and reference seconds, of a track. */
+export interface TrackSize {
+  sections: readonly [number, number];
+  seconds: readonly [number, number];
+}
+/** docs/design/04_race_slice.md. */
+const USUAL_SIZE: TrackSize = { sections: [4, 10], seconds: [28, 32] };
+/** The Star Cups run about a quarter longer, with more changes of terrain. */
+export const STAR_SIZE: TrackSize = { sections: [9, 12], seconds: [36, 40] };
+
 /** Returns a list of problems; empty means valid. */
-export function validateTrack(t: Track): string[] {
+export function validateTrack(t: Track, size = USUAL_SIZE): string[] {
   const errors: string[] = [];
   if (!t.id) errors.push("id is empty");
   if (!t.name) errors.push("name is empty");
-  // 4 to 10 sections (docs/design/04_race_slice.md).
-  if (t.sections.length < 4 || t.sections.length > 10) {
-    errors.push(`needs 4 to 10 sections, has ${t.sections.length}`);
+  const [fewest, most] = size.sections;
+  if (t.sections.length < fewest || t.sections.length > most) {
+    errors.push(
+      `needs ${fewest} to ${most} sections, has ${t.sections.length}`,
+    );
   }
   if (!(t.cupCeiling > 0)) errors.push("cupCeiling must be above 0");
   t.sections.forEach((s, i) => {
@@ -79,7 +91,8 @@ export function validateTrack(t: Track): string[] {
       errors.push(`section ${i}: a glide must follow a run`);
   });
   const total = trackRefSeconds(t);
-  if (total < 28 || total > 32)
-    errors.push(`total refSeconds ${total} is outside 28 to 32`);
+  const [low, high] = size.seconds;
+  if (total < low || total > high)
+    errors.push(`total refSeconds ${total} is outside ${low} to ${high}`);
   return errors;
 }

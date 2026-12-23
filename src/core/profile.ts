@@ -7,6 +7,7 @@ import {
   TERRAINS,
 } from "./critters";
 import { CUPS, RACES_PER_CUP } from "./cups";
+import { looksOf } from "./friendship";
 import {
   findGadget,
   GADGETS,
@@ -16,9 +17,18 @@ import {
 } from "./gadgets";
 import { emptyHabitat, type Habitat } from "./habitat";
 import { emptyModes, type ModesState } from "./modes/state";
+import type { Records } from "./records";
 import { racerFor, SIM_CONFIG, simulateRace } from "./simulation";
 import { type AlbumState, emptyAlbum } from "./tally";
-import type { Critter, Gadget, RuleId, Team, Terrain, Track } from "./types";
+import type {
+  Critter,
+  Gadget,
+  LookId,
+  RuleId,
+  Team,
+  Terrain,
+  Track,
+} from "./types";
 
 export interface OwnedCritter {
   speciesId: string;
@@ -26,6 +36,10 @@ export interface OwnedCritter {
   stats: Record<Terrain, number>;
   hat: string | null;
   colour: string;
+  /** Grows with every race and training run together, and never falls. */
+  friendship: number;
+  /** Looks of friendship that are won but not worn. */
+  hidden: LookId[];
 }
 
 /** What the last lost race says to train, until enough runs are done. */
@@ -70,6 +84,8 @@ export interface Profile {
   modes: ModesState;
   /** The sticker album and what it counts. */
   album: AlbumState;
+  /** Best times. */
+  records: Records;
 }
 
 export function newCritter(speciesId: string, skill?: number): OwnedCritter {
@@ -85,6 +101,8 @@ export function newCritter(speciesId: string, skill?: number): OwnedCritter {
     stats,
     hat: null,
     colour: "natural",
+    friendship: 0,
+    hidden: [],
   };
 }
 
@@ -142,6 +160,7 @@ export function newProfile(id: string, name: string, face: string): Profile {
     seenHints: [],
     modes: emptyModes(),
     album: emptyAlbum(),
+    records: {},
   };
 }
 
@@ -241,6 +260,8 @@ export function toRaceCritter(p: Profile, owned: OwnedCritter): Critter {
     stats: { ...owned.stats },
   };
   if (owned.hat) critter.hat = owned.hat;
+  const looks = looksOf(owned);
+  if (looks.length > 0) critter.looks = looks;
   return critter;
 }
 

@@ -3,6 +3,7 @@
  * (docs/design/10_release_quality.md, "Long-term goals"). Kept apart from the
  * goals themselves, so that profile.ts and rewards.ts can use it.
  */
+import { befriend, RACE_FRIENDSHIP, TEAM_FRIENDSHIP } from "./friendship";
 import type { Profile } from "./profile";
 import { racerFor } from "./simulation";
 import type { RaceResult, RuleId, Terrain } from "./types";
@@ -113,18 +114,22 @@ export function countRace(
   const second = racers.find((r) => r.place === 2);
   const close =
     won && !!second && second.finishTime - finishTime < WHISKER_SECONDS;
-  const mine = entry.team ? Object.values(entry.team) : [entry.critter];
-  return counted(p, {
+  const mine = (entry.team ? Object.values(entry.team) : [entry.critter]).map(
+    (c) => c.speciesId,
+  );
+  const friends = befriend(
+    p,
+    mine,
+    entry.team ? TEAM_FRIENDSHIP : RACE_FRIENDSHIP,
+  );
+  return counted(friends, {
     wins: tally.wins + (won ? 1 : 0),
     whiskers: tally.whiskers + (close ? 1 : 0),
     silly:
       tally.silly +
       events.filter((e) => e.type === "quirk" && e.lane === lane && !e.helpful)
         .length,
-    raced: withAll(
-      tally.raced,
-      mine.map((c) => c.speciesId),
-    ),
+    raced: withAll(tally.raced, mine),
     gadgets: withAll(tally.gadgets, entry.gadget ? [entry.gadget.id] : []),
     rules: withAll(tally.rules, input.rule ? [input.rule] : []),
   });

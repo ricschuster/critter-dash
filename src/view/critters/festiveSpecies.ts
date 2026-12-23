@@ -171,9 +171,9 @@ export const reindeer: Builder = (p) => {
         ...[-1, 0, 1].map((i) =>
           sweep(
             [
-              [i * 0.02, 0.2, -0.05],
-              [i * 0.045, 0.215, -0.13],
-              [i * 0.06, 0.165, -0.185],
+              [i * 0.02, 0.15, -0.115],
+              [i * 0.045, 0.165, -0.17],
+              [i * 0.06, 0.115, -0.2],
             ],
             (t) => [0.04 * (1.1 - t), 0.03 * (1.1 - t)],
             p.light,
@@ -235,7 +235,7 @@ export const reindeer: Builder = (p) => {
       ...FIT,
       hand: { ...FIT.hand, scale: 0.9 },
       foot: { ...FIT.foot, scale: 0.9 },
-      head: { at: [0, 0.205, 0.0], tilt: 0, scale: 0.74 },
+      head: { at: [0, 0.215, 0.0], tilt: 0, scale: 0.76 },
       phones: { at: [0, 0.2, 0.02], scale: 0.86 },
     },
     traits: { tailRest: 0.1, tailSway: 0.9, earSwing: 0.7, bounce: 1.15 },

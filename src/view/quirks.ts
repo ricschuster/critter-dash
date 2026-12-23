@@ -759,11 +759,12 @@ const JOKES: Record<string, Joke> = {
       const wag = u < 0.48 ? Math.sin(t * 33) : 0;
       m?.position.set(
         -0.36 * (1 - v) + 0.5 * off,
-        0.24 + 0.05 * wag + 0.62 * v + 0.75 * arc(v) - 0.5 * off ** 2,
+        0.22 + 0.05 * wag + 0.66 * v + 0.75 * arc(v) - 0.5 * off ** 2,
         0.42 - 0.6 * v,
       );
-      m?.rotation.set(1.2 * (1 - v) + v * 6.28, 0.6 * v, 0.25 * wag - 3 * off);
-      show(m, pop(u, 0.08, 0.92) * 1.1);
+      // It lands with its opening down, like a hat.
+      m?.rotation.set(1.2 * (1 - v) + v * Math.PI * 3, 0, 0.25 * wag - 3 * off);
+      show(m, pop(u, 0.08, 0.92) * 0.85);
       if (m?.visible && u < 0.48) m.scale.y *= 1.1 + 0.25 * wag;
     },
     puff: { kind: "dust", at: [0.12, 0.3, 0.74], amount: 5 },

@@ -2,7 +2,13 @@
  * The save file (docs/design/06_prototype.md, "Save"). Storage is injected.
  * Loading never fails: what cannot be read is kept under a backup key.
  */
-import { COSMETIC_IDS, findHat, NATURAL } from "./cosmetics";
+import { findGoal, tallyFromPast } from "./album";
+import {
+  ALBUM_COSMETIC_IDS,
+  COSMETIC_IDS,
+  findHat,
+  NATURAL,
+} from "./cosmetics";
 import { findSpecies, TERRAINS } from "./critters";
 import { CUPS, RACES_PER_CUP } from "./cups";
 import { findGadget, TIER_INFO } from "./gadgets";
@@ -18,12 +24,14 @@ import {
 import {
   ceilingFor,
   cleanName,
+  findOwned,
   newCritter,
   newProfile,
   type OwnedCritter,
   type Profile,
 } from "./profile";
 import { PRACTICE_RUNS, PRIZE_START } from "./rewards";
+import { type AlbumState, emptyAlbum, RULE_IDS } from "./tally";
 
 export const SAVE_KEY = "critter-dash-save";
 export const BACKUP_KEY = "critter-dash-save-backup";
@@ -76,8 +84,8 @@ const unique = (x: unknown, keep: (s: string) => boolean): string[] => [
   ),
 ];
 
-/** Medals of races whose cup is not open yet are dropped. */
-function cleanModes(raw: Raw, cup: number): ModesState {
+/** Medals and stars of races whose cup is not open yet are dropped. */
+function cleanModes(raw: Raw, cup: number, champion: boolean): ModesState {
   const modes = emptyModes();
   const medals = (x: unknown, open: number, base: Medal[]): Medal[] => {
     const from = list(x);
@@ -92,7 +100,43 @@ function cleanModes(raw: Raw, cup: number): ModesState {
   modes.streak = whole(raw.streak, 0, MAX_COINS);
   modes.bestStreak = whole(raw.bestStreak, modes.streak, MAX_COINS);
   modes.familyWins = whole(raw.familyWins, 0, MAX_COINS);
+  const stars = list(raw.stars);
+  modes.stars = modes.stars.map((_, i) =>
+    champion ? whole(stars[i], 0, RACES_PER_CUP) : 0,
+  );
   return modes;
+}
+
+/** A save from before the album starts with what its past shows. */
+function cleanAlbum(raw: unknown, p: Profile): AlbumState {
+  if (!isObject(raw)) return { ...emptyAlbum(), tally: tallyFromPast(p) };
+  const tally = object(raw.tally);
+  const perfect = object(tally.perfect);
+  const times = (x: unknown) => whole(x, 0, MAX_COINS);
+  const species = (s: string) => findSpecies(s) !== undefined;
+  const earned = unique(raw.earned, (id) => findGoal(id) !== undefined);
+  return {
+    earned,
+    fresh: unique(raw.fresh, (id) => earned.includes(id)),
+    welcome: unique(raw.welcome, (id) => findOwned(p, id) !== undefined),
+    tally: {
+      runs: times(tally.runs),
+      perfect: {
+        run: times(perfect.run),
+        swim: times(perfect.swim),
+        climb: times(perfect.climb),
+        fly: times(perfect.fly),
+      },
+      wins: times(tally.wins),
+      whiskers: times(tally.whiskers),
+      silly: times(tally.silly),
+      boxes: times(tally.boxes),
+      trained: unique(tally.trained, species),
+      raced: unique(tally.raced, species),
+      gadgets: unique(tally.gadgets, (id) => findGadget(id) !== undefined),
+      rules: RULE_IDS.filter((r) => list(tally.rules).includes(r)),
+    },
+  };
 }
 
 function cleanProfile(raw: Raw, id: string): Profile {
@@ -110,7 +154,9 @@ function cleanProfile(raw: Raw, id: string): Profile {
   // Only the last cup can be both open and won.
   if (cup < CUPS.length - 1 && steps[cup] === RACES_PER_CUP)
     steps[cup] = RACES_PER_CUP - 1;
-  const cosmetics = unique(raw.cosmetics, (c) => COSMETIC_IDS.includes(c));
+  const cosmetics = unique(raw.cosmetics, (c) =>
+    [...COSMETIC_IDS, ...ALBUM_COSMETIC_IDS].includes(c),
+  );
   const habitatOwned = unique(
     raw.habitatOwned,
     (i) => findHabitatItem(i) !== undefined,
@@ -126,7 +172,11 @@ function cleanProfile(raw: Raw, id: string): Profile {
       critters.set(c.prizeSpecies, newCritter(c.prizeSpecies));
   });
   const rawModes = object(raw.modes);
-  const modes = cleanModes(rawModes, cup);
+  const modes = cleanModes(
+    rawModes,
+    cup,
+    steps[CUPS.length - 1] === RACES_PER_CUP,
+  );
   // Kept if owned (the loop below), and given back if earned but missing.
   for (const id of earnedFriends(modes))
     critters.set(id, newCritter(id, Math.round(PRIZE_START * top)));
@@ -170,7 +220,7 @@ function cleanProfile(raw: Raw, id: string): Profile {
   const pity = object(raw.pity);
   const practice = object(raw.practice);
   const terrain = TERRAINS.find((t) => t === practice.terrain);
-  return {
+  const cleaned: Profile = {
     ...base,
     coins: whole(raw.coins, 0, MAX_COINS),
     critters: [...critters.values()],
@@ -195,6 +245,7 @@ function cleanProfile(raw: Raw, id: string): Profile {
     seenHints: unique(raw.seenHints, (h) => h.length <= 40).slice(0, 100),
     modes,
   };
+  return { ...cleaned, album: cleanAlbum(raw.album, cleaned) };
 }
 
 /** The save in storage, repaired; a fresh one when there is none to use. */

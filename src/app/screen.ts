@@ -8,8 +8,8 @@ export type Screen =
   | { id: "home" }
   /** `terrain` is the skill the results suggested. */
   | { id: "train"; terrain?: Terrain }
-  /** The highest open cup when left out. */
-  | { id: "cups"; cup?: number }
+  /** The highest open cup when left out. With `star` the Star Cups. */
+  | { id: "cups"; cup?: number; star?: true }
   /** The race hub: which mode? */
   | { id: "races" }
   /** The trail of the active critter's best skill when left out. */
@@ -21,6 +21,8 @@ export type Screen =
   | { id: "results"; settlement: Settlement }
   /** The last cup is won. */
   | { id: "ending" }
+  /** The sticker album. */
+  | { id: "album" }
   | { id: "gadgets" }
   | { id: "shop" }
   | { id: "box" }

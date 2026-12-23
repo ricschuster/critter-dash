@@ -176,3 +176,34 @@ The widest gap between terrains is 4.5 points; the unit test holds it under 8.
 
 Draw calls, average and most in one run, before and after: run
 60, 77 to 62, 79; swim 60, 74 to 61, 76; climb 35, 42 to 37, 49; fly 44, 49 to 46, 51.
+
+### C. Long-term goals
+
+- **Album:** the goals are data in `src/core/album.ts`; what the profile did not hold
+  is counted in `Profile.album.tally` (`tally.ts`). The store gives what is due after
+  every change, so no screen has to ask. No goal needs a second player, so there is
+  no family goal. A sticker stays when its count falls again (1000 coins saved up).
+- **Page rewards:** Winner's Wreath, Propeller Cap, Pearl colour, Heart Boppers and
+  Pancake Hat. They are no part of the shop's or the boxes' lists; the shop shows them
+  only to a player who has them.
+- **Old saves** start with counts their past shows (runs from skill points, wins from
+  cups and golds, boxes from cleared steps). The batch shows as the count on the Album
+  button, without toasts. The save is still version 1. An older game opens it, but
+  drops the album, the stars and the album's hats when it saves.
+- **Pace** (`npm run playthrough`, 50 seeds, players that never dress, name or decorate):
+  7 to 9 stickers after the first cup, the twelfth in cup 2 to 4, 21 to 27 at the
+  ending. Stickers pay about 580 to 880 coins up to the ending, 9 to 15% on top of
+  what the players earn otherwise. Races for each cup stay within 0.2 of before.
+- **Star Cups:** a race mode of its own (`mode: "star"`, `modes/stars.ts`) on the cups'
+  tracks, saved as cleared races a cup in `ModesState.stars`. All six open at once,
+  so a child may start with the favourite. A top 3 clears races 1 to 4, a win the final.
+  Places pay as in the last cup, a star 400 coins and two boxes.
+- **Balance** (`npm run tune`, 1,200 races a starter; best sunburst gadget): the final
+  with all skills 100 is won in 53 to 56% at level 6 and 60 to 64% at level 10.
+  Races 1 to 4 with skills at 80 and level 3 end in the top 3 in about 80, 72, 66
+  and 59%. With skills at 80 the final is out of reach, so training still counts.
+  Simulated players take 34 to 39 races for all six stars, 5 to 9 for each.
+- **New friends** come from the table `FRIEND_REWARDS`; a species the game does not
+  know is passed over and handed out at the first load or award once it is built. Its
+  place in the album shows a question mark until then. Home welcomes them.
+- The race hub has a sixth card; on its side it is now three by two.

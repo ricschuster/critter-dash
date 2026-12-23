@@ -11,6 +11,7 @@ import {
   leaningSwing,
   type MedalRate,
   relayRate,
+  starRate,
   trailRate,
   wildRate,
 } from "../src/core/harness";
@@ -176,6 +177,25 @@ for (let step = 0; step < CUPS.length - 1; step++) {
     `  ${cupName(step + 1)} ${medals(r, [0.3, 0.5], 0.75)} ${Object.values(r.team).join(", ")}`,
   );
 }
+
+console.log(
+  "\nStar Cups (targets: final, all skills 100, wins 45-60 at gadget level 6 and 60-75 at 10;",
+);
+console.log(
+  "  top 3 in races 1 to 4 with skills 80 and gadget level 3; ! misses)",
+);
+console.log("  cup              level 6 level 10   top 3 in races 1 to 4");
+CUPS.forEach((_, i) => {
+  const six = starRate(i, 4, 100, 6, 1, RACES, SEED);
+  const ten = starRate(i, 4, 100, 10, 1, RACES, SEED);
+  const hit = six >= 0.45 && six <= 0.6 && ten >= 0.6 && ten <= 0.75;
+  const way = [0, 1, 2, 3].map((r) =>
+    pct(starRate(i, r, 80, 3, 3, MODE_RACES, SEED)),
+  );
+  console.log(
+    `  ${cupName(i)} ${pct(six)}   ${pct(ten)} ${hit ? " " : "!"}     ${way.join(" ")}`,
+  );
+});
 
 console.log(
   "\nFamily Race, a new player against one with 75% skills in a later cup",

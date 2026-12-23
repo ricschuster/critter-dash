@@ -15,6 +15,7 @@ import {
   Icon,
   Modal,
   SKILL_NAMES,
+  Star,
   StepDots,
   TerrainBadge,
   TopBar,
@@ -47,10 +48,12 @@ export function ResultsView({
 }: ScreenProps<"results">) {
   const s = screen.settlement;
   const { ref: race, result, outcome, before, family } = s;
-  const coins = useCountUp(before.coins, before.coins + outcome.coins);
+  // With the coins of new stickers, which are in the purse already.
+  const [purse] = useState(profile.coins);
+  const coins = useCountUp(before.coins, purse);
   const body = useRef<HTMLDivElement>(null);
   const [party, setParty] = useState(
-    outcome.cupWon || outcome.newSpecies !== null,
+    outcome.cupWon || outcome.star || outcome.newSpecies !== null,
   );
   const [seed] = useState(randomSeed);
   // In step with the coins counting up.
@@ -207,12 +210,16 @@ function Gains({ settlement: s }: { settlement: Settlement }) {
       )}
     </>
   );
-  if (race.mode === "cup")
+  if (race.mode === "cup" || race.mode === "star")
     return (
       <Card class="cd-gains">
         {won}
         <StepDots
-          done={profile.steps[race.cup] ?? 0}
+          done={
+            (race.mode === "cup" ? profile.steps : profile.modes.stars)[
+              race.cup
+            ] ?? 0
+          }
           of={RACES_PER_CUP}
           fresh={outcome.advanced}
         />
@@ -292,7 +299,7 @@ function Party(p: {
   onDone: () => void;
 }) {
   const { ref: race, outcome } = p.settlement;
-  const cup = race.mode === "cup" ? race.cup : null;
+  const cup = race.mode === "cup" || race.mode === "star" ? race.cup : null;
   const [page, setPage] = useState<"cup" | "friend">(
     cup === null ? "friend" : "cup",
   );
@@ -314,13 +321,17 @@ function Party(p: {
         <Modal label="Cup won" quiet>
           <div class="cd-party">
             <span class="cd-party-pic">
-              <Icon
-                name={cup === CUPS.length - 1 ? "acorn" : "trophy"}
-                size={150}
-              />
+              {outcome.star ? (
+                <Star on size={160} />
+              ) : (
+                <Icon
+                  name={cup === CUPS.length - 1 ? "acorn" : "trophy"}
+                  size={150}
+                />
+              )}
             </span>
             <h2>{CUPS[cup ?? 0]?.name}</h2>
-            <p>You won the cup!</p>
+            <p>{outcome.star ? "You won the star!" : "You won the cup!"}</p>
             <Button tone="green" size="big" hint onClick={hooray}>
               Hooray!
             </Button>

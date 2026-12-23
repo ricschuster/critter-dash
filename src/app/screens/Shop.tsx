@@ -1,6 +1,8 @@
 import { useEffect, useState } from "preact/hooks";
 import { play } from "../../audio/effects";
 import {
+  ALBUM_COLOURS,
+  ALBUM_HATS,
   COLOURS,
   colourHex,
   cosmeticPrice,
@@ -73,6 +75,9 @@ export function Shop({ store, profile }: ScreenProps<"shop">) {
     tried: item ?? null,
   });
 
+  /** What the album gives is only here to wear. */
+  const mineFrom = <T extends { id: string }>(album: readonly T[]) =>
+    album.filter((c) => profile.cosmetics.includes(c.id));
   const owns = (id: string) =>
     id === NATURAL ||
     profile.cosmetics.includes(id) ||
@@ -201,9 +206,11 @@ export function Shop({ store, profile }: ScreenProps<"shop">) {
               );
             })}
           {tab === "hats" &&
-            HATS.map((h) => card(h.id, h.name, <HatPic id={h.id} />))}
+            [...HATS, ...mineFrom(ALBUM_HATS)].map((h) =>
+              card(h.id, h.name, <HatPic id={h.id} />),
+            )}
           {tab === "colours" &&
-            COLOURS.map((c) =>
+            [...COLOURS, ...mineFrom(ALBUM_COLOURS)].map((c) =>
               card(
                 c.id,
                 c.name,

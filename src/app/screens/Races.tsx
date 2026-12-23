@@ -7,12 +7,15 @@ import {
   modeOpen,
   relayMedals,
   relayTeam,
+  starCount,
   trailMedals,
 } from "../../core/modes";
 import { activeOwned, isChampion } from "../../core/profile";
 import {
   CritterFace,
   Icon,
+  Star,
+  StarRow,
   StepDots,
   TerrainBadge,
   TopBar,
@@ -21,7 +24,7 @@ import { randomSeed } from "../../view/raceOptions";
 import { newFamily } from "../family";
 import { Hills } from "../Hills";
 import { homeHint } from "../hints";
-import { isNewMode, MODES, markModeSeen } from "../modeHints";
+import { isNewMode, markModeSeen, modesFor } from "../modeHints";
 import { MedalCount } from "../modeParts";
 import type { Screen } from "../screen";
 import { themeVars } from "../themeColours";
@@ -55,6 +58,12 @@ export function Races({ store, profile }: ScreenProps<"races">) {
       count: (
         <StepDots done={profile.steps[profile.cup] ?? 0} of={RACES_PER_CUP} />
       ),
+    },
+    star: {
+      name: "Star Cups",
+      words: "Win six stars",
+      picture: <Star on size={68} />,
+      count: <StarRow stars={starCount(profile)} of={CUPS.length} size={24} />,
     },
     wild: {
       name: "Wild Race",
@@ -103,6 +112,7 @@ export function Races({ store, profile }: ScreenProps<"races">) {
   const open = (mode: ModeId) => {
     const to: Record<ModeId, () => Screen> = {
       cup: () => ({ id: "cups" }),
+      star: () => ({ id: "cups", star: true }),
       wild: () => ({ id: "setup", ref: { mode: "wild", seed: randomSeed() } }),
       trail: () => ({ id: "trails" }),
       relay: () => ({ id: "relays" }),
@@ -124,7 +134,7 @@ export function Races({ store, profile }: ScreenProps<"races">) {
         onBack={() => store.back()}
       />
       <div class="cd-modes">
-        {MODES.map((mode) => {
+        {modesFor(profile).map((mode) => {
           const card = cards[mode];
           const { open: isOpen, need } = modeOpen(
             profile,

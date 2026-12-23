@@ -14,6 +14,7 @@ import { followHistory } from "./history";
 import { screenReady } from "./loading";
 import { NewVersion } from "./NewVersion";
 import { SafeScreen } from "./SafeScreen";
+import { StickerToast } from "./StickerToast";
 import type { ScreenId } from "./screen";
 import { SCREENS, type ScreenProps } from "./screens";
 import type { GameStore } from "./store";
@@ -23,6 +24,7 @@ import "./app.css";
 import "./collect.css";
 import "./modes.css";
 import "./shell.css";
+import "./album.css";
 
 const showFps = new URLSearchParams(location.search).has("fps");
 
@@ -63,6 +65,7 @@ export function App({ store }: { store: GameStore }) {
           />
         </SafeScreen>
         {(screen.id === "home" || screen.id === "players") && <NewVersion />}
+        <StickerToast store={store} />
         {showFps && <FpsMeter />}
       </div>
     </CloseTop.Provider>

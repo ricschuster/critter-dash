@@ -5,6 +5,7 @@ import { homeHint, TRAIN_HINT, UPGRADE_HINT } from "../../src/app/hints";
 import { raceSpeed, trainingBot, wantsTestPage } from "../../src/app/options";
 import { createRaceRun } from "../../src/app/raceRun";
 import { GameStore } from "../../src/app/store";
+import { goalCoins } from "../../src/core/album";
 import type { CupRace } from "../../src/core/cups";
 import { CUPS, PLAYER_LANE } from "../../src/core/cups";
 import {
@@ -109,7 +110,10 @@ describe("a race run", () => {
     const first = run.settle();
     expect(run.settle()).toBe(first);
     expect(store.profile?.racesRun).toBe(1);
-    expect(store.profile?.coins).toBe(first.outcome.coins);
+    // The sticker for a first race pays too.
+    const won = store.profile?.album.earned ?? [];
+    expect(won).toContain("race-1");
+    expect(store.profile?.coins).toBe(first.outcome.coins + goalCoins(won));
     expect(new GameStore(storage).profile?.racesRun).toBe(1);
   });
 

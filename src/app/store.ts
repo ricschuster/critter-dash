@@ -2,6 +2,7 @@
  * The game's state outside a race: the save, who is playing and which screen
  * shows. Every change to a profile is written to the save at once.
  */
+import { awardAlbum } from "../core/album";
 import type { Profile } from "../core/profile";
 import {
   cleanName,
@@ -22,10 +23,15 @@ export class GameStore {
   private current: Screen = { id: "players" };
   private readonly listeners = new Set<() => void>();
   private readonly backStoppers: (() => void)[] = [];
+  /** Stickers of the player that no toast has shown yet. */
+  private news: string[] = [];
   private readonly holdListeners = new Set<() => void>();
 
   constructor(private readonly storage: SaveStorage) {
     this.save = loadSave(storage);
+    // What an old save has already reached is given as one batch.
+    if (this.save.profiles.some((p) => awardAlbum(p) !== p))
+      this.setProfiles(this.save.profiles);
     if (this.save.profiles.length > 0) this.askToKeep();
     const only = this.save.profiles[0];
     if (only && this.save.profiles.length === 1) {
@@ -127,6 +133,7 @@ export class GameStore {
   selectPlayer(id: string): void {
     if (!this.save.profiles.some((p) => p.id === id)) return;
     this.playerId = id;
+    this.news = [];
     this.go({ id: "home" });
   }
 
@@ -148,12 +155,24 @@ export class GameStore {
   /** Puts a loaded copy in place of all players; false when storage refused. */
   replaceSave(save: SaveData): boolean {
     if (!writeSave(this.storage, save)) return false;
-    this.save = save;
+    this.setProfiles(save.profiles);
+    this.news = [];
     if (save.profiles.length > 0) this.askToKeep();
     const only = save.profiles.length === 1 ? save.profiles[0] : undefined;
     this.playerId = only?.id ?? null;
     this.go({ id: only ? "home" : "players" });
     return true;
+  }
+
+  get hasNews(): boolean {
+    return this.news.length > 0;
+  }
+
+  /** The new stickers, for one toast. */
+  takeNews(): string[] {
+    const { news } = this;
+    this.news = [];
+    return news;
   }
 
   subscribe(listener: () => void): () => void {
@@ -175,8 +194,12 @@ export class GameStore {
     for (const listener of [...this.holdListeners]) listener();
   }
 
+  /** Every change comes through here, so stickers are given wherever due. */
   private setProfiles(profiles: Profile[]): void {
-    this.save = { ...this.save, profiles };
+    const had = this.profile?.album.earned;
+    this.save = { ...this.save, profiles: profiles.map((p) => awardAlbum(p)) };
+    const has = this.profile?.album.earned;
+    if (had && has) this.news.push(...has.filter((id) => !had.includes(id)));
     writeSave(this.storage, this.save);
   }
 

@@ -633,6 +633,34 @@ export function trailRate(
   );
 }
 
+/**
+ * A Star Cup race with all skills at a value and the best sunburst gadget at a
+ * level, averaged over the starters: share of races in the first `top` places.
+ */
+export function starRate(
+  cup: number,
+  race: number,
+  skill: number,
+  level: number,
+  top: number,
+  races: number,
+  seed: number,
+): number {
+  let good = 0;
+  for (const id of STARTER_SPECIES) {
+    const p = modePlayer(CUPS.length - 1, id, flatStats(skill));
+    const input = raceInput(p, { mode: "star", cup, race }, null, seed);
+    const mine = racerEntry(input, PLAYER_LANE);
+    const { track, rule } = input;
+    mine.gadget = bestGadget(track, mine.critter, "sunburst", level, rule);
+    for (let i = 0; i < races; i++) {
+      const result = simulateRace({ ...input, seed: seed + i });
+      if (racerFor(result, PLAYER_LANE).place <= top) good++;
+    }
+  }
+  return good / (races * STARTER_SPECIES.length);
+}
+
 /** A relay with every leg skill at 60% and the team the game picks. */
 export function relayRate(
   step: number,

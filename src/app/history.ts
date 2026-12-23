@@ -19,6 +19,8 @@ function modeScreen(ref: RaceRef): Screen {
   switch (ref.mode) {
     case "cup":
       return { id: "cups", cup: ref.cup };
+    case "star":
+      return { id: "cups", cup: ref.cup, star: true };
     case "trail":
       return { id: "trails", terrain: ref.terrain };
     case "relay":

@@ -387,18 +387,63 @@ html.calm .cd-results-side {
 }
 
 /* Everything in the shop is bought */
+.cd-shop-items:has(.cd-shop-empty) {
+  flex: 1;
+  align-content: center;
+}
 .cd-shop-empty {
   display: flex;
   grid-column: 1 / -1;
-  padding: 7vh 10px;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 12px;
+  align-self: center;
+  gap: 4px;
+  padding: 6px 10px;
   color: var(--ink-soft);
-  font-size: 18px;
+  font-size: 17px;
   text-align: center;
 }
-.cd-shop-empty .cd-icon {
-  color: var(--purple);
+.cd-shop-empty h2 {
+  color: var(--ink);
+  font-size: 23px;
+}
+.cd-shop-empty > .cd-btn {
+  margin-top: 8px;
+}
+/* The best four gadgets round their proud owner. */
+.cd-shop-proud {
+  position: relative;
+  flex: none;
+  width: clamp(190px, 34vh, 340px);
+  aspect-ratio: 1.75;
+}
+.cd-app .cd-shop-proud > * {
+  position: absolute;
+  width: 34%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.cd-shop-proud > :nth-child(1) {
+  top: 0;
+  left: 0;
+}
+.cd-shop-proud > :nth-child(2) {
+  top: 0;
+  right: 0;
+}
+.cd-shop-proud > :nth-child(3) {
+  bottom: 0;
+  left: 8%;
+}
+.cd-shop-proud > :nth-child(4) {
+  right: 8%;
+  bottom: 0;
+}
+.cd-app .cd-shop-proud > :last-child {
+  top: 7%;
+  left: 27%;
+  width: 46%;
+  padding: 1%;
+  border-radius: 50%;
+  background: radial-gradient(#fffdf0, #ffe58a);
 }

@@ -10,7 +10,7 @@ import {
   HATS,
   NATURAL,
 } from "../../core/cosmetics";
-import { findGadget } from "../../core/gadgets";
+import { findGadget, GADGETS } from "../../core/gadgets";
 import {
   buyHabitatItem,
   clearHabitatSpot,
@@ -18,7 +18,11 @@ import {
   HABITAT_ITEMS,
   placeHabitatItem,
 } from "../../core/habitat";
-import { activeOwned, toRaceCritter } from "../../core/profile";
+import {
+  activeOwned,
+  type Profile,
+  toRaceCritter,
+} from "../../core/profile";
 import { buyCosmetic, price, shopGadgets, wear } from "../../core/shop";
 import {
   Button,
@@ -181,14 +185,10 @@ export function Shop({ store, screen, profile }: ScreenProps<"shop">) {
         </div>
         <div class={`cd-shop-items cd-scroll ${tab}`} key={tab}>
           {tab === "gadgets" && offers.length === 0 && (
-            <div class="cd-shop-empty">
-              <Icon name="gadgets" size={84} />
-              <p>
-                You have them all!
-                <br />
-                More come with later cups.
-              </p>
-            </div>
+            <AllGadgets
+              profile={profile}
+              onOpen={() => store.go({ id: "gadgets" })}
+            />
           )}
           {tab === "gadgets" &&
             offers.map((id) => {
@@ -235,9 +235,9 @@ export function Shop({ store, screen, profile }: ScreenProps<"shop">) {
             HABITAT_ITEMS.map((i) => card(i.id, i.name, <ItemPic id={i.id} />))}
         </div>
         {tab === "gadgets" ? (
-          <p class="cd-shop-note">
-            {offers.length > 0 ? "New gadgets come in after each race" : ""}
-          </p>
+          offers.length > 0 && (
+            <p class="cd-shop-note">New gadgets come in after each race</p>
+          )
         ) : (
           <div class="cd-shop-act">
             {tried === null ? (
@@ -290,6 +290,36 @@ export function Shop({ store, screen, profile }: ScreenProps<"shop">) {
           onClose={() => setOffer(null)}
         />
       )}
+    </div>
+  );
+}
+
+/** Instead of a shelf with nothing on it. */
+function AllGadgets(p: { profile: Profile; onOpen: () => void }) {
+  const mine = GADGETS.filter((g) => p.profile.gadgets[g.id] !== undefined);
+  const me = activeOwned(p.profile);
+  return (
+    <div class="cd-shop-empty">
+      <span class="cd-shop-proud" aria-hidden="true">
+        {mine.slice(-4).map((g) => (
+          <GadgetPic key={g.id} id={g.id} />
+        ))}
+        <span>
+          <CritterFace
+            speciesId={me.speciesId}
+            colour={toRaceCritter(p.profile, me).colour}
+          />
+        </span>
+      </span>
+      <h2>All {mine.length} are yours!</h2>
+      <p>
+        {mine.length < GADGETS.length
+          ? "More come with the next cup."
+          : "You have every gadget there is."}
+      </p>
+      <Button tone="purple" icon="gadgets" onClick={p.onOpen}>
+        My gadgets
+      </Button>
     </div>
   );
 }

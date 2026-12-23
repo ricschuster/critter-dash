@@ -4,6 +4,7 @@ import { CUPS } from "../../src/core/cups";
 import type { Profile } from "../../src/core/profile";
 import { newCritter } from "../../src/core/profile";
 import { createProfile } from "../../src/core/save";
+import { quiet } from "./quietDay";
 import { goAndWin } from "./winning";
 
 const PHONE = { width: 390, height: 844 };
@@ -59,7 +60,7 @@ test("a new player gets from the opening to the results", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.setViewportSize(PHONE);
-  await page.goto("/?speed=12");
+  await page.goto(quiet("/?speed=12"));
 
   await onScreen(page, "players");
   await checkFit(page);
@@ -149,7 +150,7 @@ test("two taps lead from the finish to the next setup", async ({ page }) => {
   test.setTimeout(90_000);
   await savedPlayers(page, [{ ...almostThere(), steps: [2, 0, 0, 0, 0, 0] }]);
   await page.setViewportSize(PHONE);
-  await page.goto("/?speed=20");
+  await page.goto(quiet("/?speed=20"));
   await onScreen(page, "home");
   await button(page, "Race").click();
   await button(page, "Cups").click();
@@ -197,7 +198,7 @@ test("the first training run leads straight to the first race", async ({
 }) => {
   test.setTimeout(90_000);
   await page.setViewportSize(PHONE);
-  await page.goto("/?speed=20&bot=decent");
+  await page.goto(quiet("/?speed=20&bot=decent"));
   await onScreen(page, "players");
   await button(page, "Play").click();
   /** What pulses; there must be just one. */
@@ -255,7 +256,7 @@ test("winning a cup brings a trophy and a new friend", async ({ page }) => {
   const players = [almostThere(), createProfile("Ben", "beaver", "ben")];
   await savedPlayers(page, players);
   await page.setViewportSize(PHONE);
-  await page.goto("/?speed=20");
+  await page.goto(quiet("/?speed=20"));
   await onScreen(page, "players");
   await shot(page, "players");
   await button(page, /^Mia/).click();
@@ -328,7 +329,7 @@ test("the race waits while it asks, and leaving early costs nothing", async ({
   test.setTimeout(60_000);
   await savedPlayers(page, [almostThere()]);
   await page.setViewportSize(PHONE);
-  await page.goto("/");
+  await page.goto(quiet());
   await onScreen(page, "home");
   await button(page, "Race").click();
   await button(page, "Cups").click();
@@ -374,7 +375,7 @@ test("winning the last cup ends in a celebration", async ({ page }) => {
   page.on("pageerror", (e) => errors.push(String(e)));
   await savedPlayers(page, [lastRace()]);
   await page.setViewportSize(PHONE);
-  await page.goto("/?speed=20");
+  await page.goto(quiet("/?speed=20"));
   await onScreen(page, "home");
   await expect(page.locator(".cd-champion")).toHaveCount(0);
   await button(page, "Race").click();
@@ -431,7 +432,7 @@ test("the celebration waits for a player who left before it", async ({
 }) => {
   const mia = lastRace();
   await savedPlayers(page, [{ ...mia, steps: [5, 5, 5, 5, 5, 5] }]);
-  await page.goto("/");
+  await page.goto(quiet());
   await onScreen(page, "ending");
   await button(page, "Hooray!").click();
   await onScreen(page, "home");
@@ -451,7 +452,7 @@ test("after a lost race home asks for what the retry needs", async ({
   };
   await savedPlayers(page, [lost]);
   await page.setViewportSize(PHONE);
-  await page.goto("/");
+  await page.goto(quiet());
   await onScreen(page, "home");
   await expect(button(page, "Train")).toHaveClass(/hint/);
   await expect(button(page, "Race")).not.toHaveClass(/hint/);

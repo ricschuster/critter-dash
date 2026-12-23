@@ -4,6 +4,7 @@ import { CUPS } from "../../src/core/cups";
 import { LEVEL_FROM } from "../../src/core/friendship";
 import type { Profile } from "../../src/core/profile";
 import { createProfile } from "../../src/core/save";
+import { quiet } from "./quietDay";
 
 const SIZES = [
   ["", { width: 390, height: 844 }],
@@ -43,7 +44,7 @@ async function start(page: Page, points: number, over: Partial<Profile> = {}) {
       JSON.stringify({ version: 1, profiles: [profile] }),
     );
   }, mia);
-  await page.goto("/?speed=20&bot=decent");
+  await page.goto(quiet("/?speed=20&bot=decent"));
   await onScreen(page, "home");
 }
 

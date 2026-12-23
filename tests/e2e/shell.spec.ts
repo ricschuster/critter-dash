@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { createProfile } from "../../src/core/save";
+import { quiet } from "./quietDay";
 
 const PHONE = { width: 412, height: 915 };
 const SIZES = {
@@ -58,7 +59,7 @@ async function newPlayer(page: Page, name: string) {
 
 /** Puts these players in the save and opens the game with them. */
 async function withPlayers(page: Page, url: string, ...names: string[]) {
-  await page.goto(url);
+  await page.goto(quiet(url));
   await page.evaluate(
     (profiles) =>
       localStorage.setItem(
@@ -78,7 +79,7 @@ test("settings keep their choices", async ({ page }) => {
       throw new Error("no");
     };
   });
-  await page.goto("/");
+  await page.goto(quiet());
   await newPlayer(page, "Mia");
   await page.waitForFunction(() => (window as { asked?: number }).asked === 1);
   await shots(page, "home");
@@ -272,7 +273,7 @@ test("a screen that fails offers a way home", async ({ page }) => {
 
 test("a game that cannot start says so", async ({ page }) => {
   await page.route(/\/src\/app\/start\.tsx/, (route) => route.abort());
-  await page.goto("/");
+  await page.goto(quiet());
   await expect(page.getByText("The game could not start.")).toBeVisible();
   // Above the load screen, where it can be tapped.
   await expect(loading(page)).toBeAttached();
@@ -303,7 +304,7 @@ for (const [names, screen] of [
   });
 
 test("a training link skips the load screen", async ({ page }) => {
-  await page.goto("/?train=run");
+  await page.goto(quiet("/?train=run"));
   await expect(page.locator("#loading")).toHaveCount(0);
   await onScreen(page, "train");
 });
@@ -382,7 +383,7 @@ test("a training run without its 3D context starts again", async ({ page }) => {
 });
 
 test("a box keeps its prize without its 3D context", async ({ page }) => {
-  await page.goto("/");
+  await page.goto(quiet());
   await page.evaluate(
     (p) =>
       localStorage.setItem(
@@ -414,7 +415,7 @@ test("a box keeps its prize without its 3D context", async ({ page }) => {
 });
 
 test("the ending goes on after a lost 3D context", async ({ page }) => {
-  await page.goto("/");
+  await page.goto(quiet());
   await page.evaluate(
     (p) =>
       localStorage.setItem(
@@ -542,7 +543,7 @@ test("a save that cannot be read is said, with a copy to keep", async ({
   await page.addInitScript(() =>
     localStorage.setItem("critter-dash-save", "{broken"),
   );
-  await page.goto("/");
+  await page.goto(quiet());
   await onScreen(page, "players");
   await expect(page.locator(".cd-trouble")).toContainText("For a parent:");
   const download = page.waitForEvent("download");

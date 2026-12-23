@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { quiet } from "./quietDay";
 
 const SKILLS = ["run", "swim", "climb", "fly"] as const;
 
@@ -20,7 +21,7 @@ for (const skill of SKILLS)
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));
     // The bot plays in fixed steps, so a faster clock only draws fewer frames.
-    await page.goto(`/?train=${skill}&seed=7&bot=decent&speed=30`);
+    await page.goto(quiet(`/?train=${skill}&seed=7&bot=decent&speed=30`));
     await page.locator(".tr-stage canvas").waitFor();
     const before = await profile(page);
     const again = page.getByRole("button", { name: "Again" });
@@ -44,7 +45,7 @@ for (const skill of SKILLS)
     await expect(bar).toHaveAccessibleName(
       new RegExp(` ${stat(after)} of 20$`),
     );
-    await page.goto("/");
+    await page.goto(quiet());
     await page.waitForFunction(() => window.__critterDash?.screen === "home");
     expect(await profile(page)).toEqual(after);
     expect(errors).toEqual([]);
@@ -53,7 +54,7 @@ for (const skill of SKILLS)
 test("the finger that moved last steers, and leaving costs nothing", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto(quiet());
   await page.getByLabel("Name your critter").fill("Mia");
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await page.getByRole("button", { name: "Train", exact: true }).click();
@@ -99,7 +100,7 @@ test("a hidden page pauses the run and counts down again", async ({ page }) => {
   test.setTimeout(60_000);
   // Small, so that slow test machines draw it fast enough.
   await page.setViewportSize({ width: 270, height: 480 });
-  await page.goto("/?train=run&seed=7&speed=3");
+  await page.goto(quiet("/?train=run&seed=7&speed=3"));
   const distance = () =>
     page.evaluate(
       () =>

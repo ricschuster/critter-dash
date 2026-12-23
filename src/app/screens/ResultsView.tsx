@@ -3,6 +3,7 @@ import { play } from "../../audio/effects";
 import { playStinger } from "../../audio/music";
 import { CUPS, PLAYER_LANE, RACES_PER_CUP } from "../../core/cups";
 import { levelUps } from "../../core/friendship";
+import { trainingDue } from "../../core/nextRace";
 import { isRecord } from "../../core/records";
 import { selectCritter } from "../../core/rewards";
 import { racerFor } from "../../core/simulation";
@@ -165,8 +166,10 @@ export function ResultsView({
   const { profiles } = store;
   const next = useMemo(() => nextUp(s, seed, profiles), [s, seed, profiles]);
   const moment = momentOf(s);
-  // On the first day one button pulses: the box if there is one, or onward.
+  // On the first day one button pulses: the box if there is one, training
+  // while the critter is not ready, or onward.
   const early = outcome.profile.racesRun <= 2 && !family;
+  const due = useMemo(() => trainingDue(outcome.profile), [outcome]);
   const hasTrack = race.mode === "trail" || race.mode === "relay";
   return (
     <div
@@ -278,6 +281,7 @@ export function ResultsView({
                   why={why}
                   rival={against ? face(against) : null}
                   gadget={gadget && <GadgetPic id={gadget.id} />}
+                  train={tip?.terrain}
                 />
               </Card>
             )}
@@ -296,13 +300,19 @@ export function ResultsView({
           hint={early && paid.boxes && boxes > 0}
           onClick={() => store.go({ id: "home" })}
         />
-        {tip && <TrainButton store={store} tip={tip} />}
+        {tip && (
+          <TrainButton
+            store={store}
+            tip={tip}
+            hint={early && open && outcome.profile.boxes === 0 && due}
+          />
+        )}
         <Button
           tone="green"
           size="big"
           class="grow"
           icon={next.icon}
-          hint={early && open && outcome.profile.boxes === 0}
+          hint={early && open && outcome.profile.boxes === 0 && !due}
           onClick={() => store.go(next.screen)}
         >
           {next.label}
@@ -391,9 +401,11 @@ function Gains({ settlement: s }: { settlement: Settlement }) {
 function TrainButton({
   store,
   tip: { terrain, friend },
+  hint,
 }: {
   store: GameStore;
   tip: TrainTip;
+  hint: boolean;
 }) {
   const go = () => {
     if (friend) store.update((p) => selectCritter(p, friend.speciesId));
@@ -401,7 +413,13 @@ function TrainButton({
   };
   if (!friend)
     return (
-      <Button tone="coral" icon="train" class="cd-train-btn" onClick={go}>
+      <Button
+        tone="coral"
+        icon="train"
+        class="cd-train-btn"
+        hint={hint}
+        onClick={go}
+      >
         {SKILL_NAMES[terrain]}
       </Button>
     );
@@ -409,6 +427,7 @@ function TrainButton({
     <Button
       tone="coral"
       class="cd-train-btn cd-train-friend"
+      hint={hint}
       label={`Train ${friend.name}: ${SKILL_NAMES[terrain]}`}
       onClick={go}
     >

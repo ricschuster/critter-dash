@@ -225,8 +225,6 @@ function cleanProfile(raw: Raw, id: string): Profile {
 
   const last = String(raw.lastGadget);
   const pity = object(raw.pity);
-  const practice = object(raw.practice);
-  const terrain = TERRAINS.find((t) => t === practice.terrain);
   const cleaned: Profile = {
     ...base,
     coins: whole(raw.coins, 0, MAX_COINS),
@@ -245,9 +243,13 @@ function cleanProfile(raw: Raw, id: string): Profile {
       sparkle: whole(pity.sparkle, 0, 100),
     },
     racesRun: whole(raw.racesRun, 0, MAX_COINS),
-    practice: terrain
-      ? { terrain, runs: whole(practice.runs, 1, PRACTICE_RUNS) }
-      : null,
+    warmUps: whole(raw.warmUps, 0, MAX_COINS),
+    // Older saves have the runs beside a skill.
+    practice: whole(
+      object(raw.practice).runs ?? raw.practice,
+      0,
+      PRACTICE_RUNS,
+    ),
     trophies: unique(raw.trophies, (t) => CUPS.some((c) => c.id === t)),
     seenHints: unique(raw.seenHints, (h) => h.length <= 40).slice(0, 100),
     modes,

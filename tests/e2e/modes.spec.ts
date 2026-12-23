@@ -5,7 +5,6 @@ import { settle, settleFamily } from "../../src/core/modes";
 import { emptyModes, type ModesState } from "../../src/core/modes/state";
 import { newCritter, type Profile } from "../../src/core/profile";
 import { createProfile } from "../../src/core/save";
-import type { Terrain } from "../../src/core/types";
 
 const PHONE = { width: 390, height: 844 };
 const SMALL = { width: 360, height: 640 };
@@ -88,7 +87,7 @@ async function checkFit(page: Page) {
   }
 }
 
-/** Races from the setup; gives the places by lane and the skill that lost. */
+/** Races from the setup; gives the places by lane. */
 async function race(page: Page) {
   await button(page, "Go!").click();
   await onScreen(page, "results");
@@ -99,11 +98,7 @@ async function race(page: Page) {
       place: Number(li.querySelector("b")?.textContent),
     })),
   );
-  const row = page.locator(".cd-why .why-row:has(.train)");
-  const lost = (await row.count())
-    ? ((await row.getAttribute("data-terrain")) as Terrain)
-    : undefined;
-  return { places, place: places.find((p) => p.lane === 3)?.place ?? 0, lost };
+  return { places, place: places.find((p) => p.lane === 3)?.place ?? 0 };
 }
 
 test("a new player goes straight to the cups", async ({ page }) => {
@@ -146,8 +141,8 @@ test("a wild race: new tracks, a streak, and on", async ({ page }) => {
   await button(page, "New track").click();
   await expect.poll(() => strip.innerHTML()).not.toBe(first);
 
-  const { place, lost } = await race(page);
-  const due = settle(before, { mode: "wild", seed: 1 }, place, lost);
+  const { place } = await race(page);
+  const due = settle(before, { mode: "wild", seed: 1 }, place);
   const [after] = await saved(page);
   expect(after?.modes).toEqual(due.profile.modes);
   expect([coinsOf(after as Profile), after?.boxes, after?.racesRun]).toEqual([
@@ -256,9 +251,9 @@ test("the sixth trail gold brings Hazel", async ({ page }) => {
   await checkFit(page);
 
   // All skills are far over this race's ceiling.
-  const { place, lost } = await race(page);
+  const { place } = await race(page);
   const ref = { mode: "trail", terrain: "run", step: 0 } as const;
-  const due = settle(before, ref, place, lost);
+  const due = settle(before, ref, place);
   expect(due.newSpecies).toBe("hedgehog");
   await button(page, "Rename").click();
   const friendName = page.getByLabel("Name", { exact: true });

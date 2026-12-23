@@ -165,7 +165,7 @@ retries of one race, and no big pile of unspent coins before cup 5.
 
 ## Rewards and economy
 
-- Training (#26): 1, 2, 3 stars give +2, +3, +4, and +4, +5, +6 once the last
+- Training (#26): 1, 2, 3 stars give +2, +3, +5, and +3, +5, +7 once the last
   cup is open (its ceiling jumps by 20). At or above 75% of the ceiling the gain
   is halved, rounded up. Never above the ceiling. At the ceiling a run pays 5
   coins per star. The ceiling is that of the highest open cup.
@@ -239,7 +239,8 @@ interface Profile {
   boxes: number;             // unopened
   pity: { splash: number; sparkle: number };
   racesRun: number; trophies: string[];
-  practice: { terrain: Terrain; runs: number } | null; // after a lost race
+  warmUps: number; // training runs since the last race
+  practice: number; // of those, how many a lost race asks for
   seenHints: string[];
 }
 applyTraining(p, terrain, stars): { profile, gained: number, coins: number }
@@ -305,11 +306,12 @@ a darker bottom edge, thick friendly type, terrain colours as in the race.
    and the four skill bars; arrows to change critter; big Race button, then
    Train, Gadgets, Shop, Boxes (with a count). One button pulses, the next
    sensible step (`src/app/hints.ts`): boxes when there are any, the first level
-   up, two training runs after a lost race on the skill that lost it, else Race.
+   up, training until the critter is ready for the next race (note 10, S1), else Race.
    The Shop has a mark when a gadget can be paid for, and once for each thing for
    the meadow that comes in reach.
 3. **Train:** four big skill tiles with bar against the ceiling and the
-   weakest marked; tap to play; stars and gain at the end; Again or Done.
+   one that helps most in the next race flagged, and that race on top (note 10,
+   S1); tap to play; stars and gain at the end; Again or Done.
 4. **Cup map:** a winding path of five steps with ticks, the prize at the end,
    cup name and ceiling; arrows to earlier cups.
 5. **Race setup:** side-view strip of the track, special rule, rivals' faces,

@@ -33,7 +33,7 @@ for (const skill of SKILLS)
       ).stats[skill];
     // Two or three stars, each run paid once.
     expect(stat(after) - stat(before)).toBeGreaterThanOrEqual(3);
-    expect(stat(after) - stat(before)).toBeLessThanOrEqual(4);
+    expect(stat(after) - stat(before)).toBeLessThanOrEqual(5);
     await expect(page.locator(".tr-plus")).toHaveText(
       `+${stat(after) - stat(before)}`,
     );

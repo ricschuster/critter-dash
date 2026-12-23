@@ -4,12 +4,13 @@ import { TERRAINS } from "../core/critters";
 import { CUPS, RACES_PER_CUP } from "../core/cups";
 import { GOLD, type Medal, type RaceRef, refOpen } from "../core/modes";
 import { relayTeam } from "../core/modes/team";
+import { nextSkill } from "../core/nextRace";
 import {
+  activeOwned,
   ceilingFor,
   findOwned,
   type OwnedCritter,
   type Profile,
-  skillToTrain,
 } from "../core/profile";
 import type { Terrain } from "../core/types";
 import type { IconName } from "../ui/kit/icons";
@@ -174,21 +175,21 @@ export interface TrainTip {
   friend: OwnedCritter | null;
 }
 
-/** What to train after this race; nothing after a family race. */
+/**
+ * What to train after this race; nothing after a family race. A trail asks for
+ * its own skill, a relay for its weak leg, all else for what the next race needs.
+ */
 export function trainTip(
   p: Profile,
   ref: RaceRef,
   lost?: Terrain,
 ): TrainTip | null {
   if (ref.mode === "family") return null;
-  if (ref.mode !== "relay")
-    return {
-      terrain: skillToTrain(
-        p,
-        lost ?? (ref.mode === "trail" ? ref.terrain : undefined),
-      ),
-      friend: null,
-    };
+  if (ref.mode !== "relay") {
+    const own = ref.mode === "trail" ? (lost ?? ref.terrain) : null;
+    const room = own && activeOwned(p).stats[own] < ceilingFor(p);
+    return { terrain: room ? own : nextSkill(p), friend: null };
+  }
   const team = relayTeam(p);
   const leg = (t: Terrain) => findOwned(p, team[t]) as OwnedCritter;
   const skill = (t: Terrain) => leg(t).stats[t];

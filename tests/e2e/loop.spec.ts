@@ -91,7 +91,8 @@ test("a new player gets from the opening to the results", async ({ page }) => {
   await button(page, "Train").click();
   await onScreen(page, "train");
   await button(page, "Back").click();
-  await expect(button(page, "Race")).toHaveClass(/hint/);
+  // It goes on asking until a run is done; racing is never locked.
+  await expect(button(page, "Train")).toHaveClass(/hint/);
   await button(page, "Next critter").click();
   await expect(page.getByRole("heading", { name: "Sky" })).toBeVisible();
   await button(page, "Rename Sky").click();
@@ -413,7 +414,7 @@ test("the celebration waits for a player who left before it", async ({
   await onScreen(page, "home");
 });
 
-test("after a lost race home asks for the skill that lost it", async ({
+test("after a lost race home asks for what the retry needs", async ({
   page,
 }) => {
   const mia = createProfile("Mia", "fox", "mia");
@@ -422,7 +423,7 @@ test("after a lost race home asks for the skill that lost it", async ({
     racesRun: 3,
     coins: 25,
     steps: [1, 0, 0, 0, 0, 0],
-    practice: { terrain: "climb", runs: 2 },
+    practice: 2,
     seenHints: ["train", "upgrade"],
   };
   await savedPlayers(page, [lost]);
@@ -435,5 +436,13 @@ test("after a lost race home asks for the skill that lost it", async ({
   await page.waitForTimeout(1200);
   await page.screenshot({ path: "review-out/final-home-after-loss.png" });
   await button(page, "Train").click();
-  await expect(button(page, "Climb")).toHaveClass(/hint/);
+  // Duckpond Dash is running and swimming, and the fox swims badly.
+  await expect(button(page, "Swim")).toHaveClass(/hint/);
+  await expect(page.locator(".tr-flag")).toHaveCount(1);
+  await expect(button(page, "Swim").locator(".tr-flag")).toBeVisible();
+  const next = button(page, "Next race: Duckpond Dash");
+  await expect(next).not.toHaveClass(/hint/);
+  await expect(next.locator(".cd-terrain")).toHaveCount(2);
+  await next.click();
+  await onScreen(page, "setup");
 });

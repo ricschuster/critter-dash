@@ -8,7 +8,6 @@ import {
   isChampion,
   toRaceCritter,
 } from "../../core/profile";
-import { markHintSeen } from "../../core/rewards";
 import {
   Button,
   Card,
@@ -21,7 +20,7 @@ import {
 import { CritterArrows } from "../CritterArrows";
 import { shopReady, upgradesReady } from "../collect";
 import { useCritterStage } from "../critterStage";
-import { homeHint, homeTiles, TRAIN_HINT } from "../hints";
+import { homeHint, homeTiles } from "../hints";
 import { hubOpen } from "../history";
 import { NewFriend } from "../NewFriend";
 import { RenameCritter } from "../RenameCritter";
@@ -147,13 +146,7 @@ function HomeMenu({ store, profile }: ScreenProps<"home">) {
             size="tile"
             icon="train"
             hint={hint.go === "train"}
-            onClick={() => {
-              store.update((p) => markHintSeen(p, TRAIN_HINT));
-              store.go({
-                id: "train",
-                ...(hint.terrain && { terrain: hint.terrain }),
-              });
-            }}
+            onClick={() => store.go({ id: "train" })}
           >
             Train
           </Button>

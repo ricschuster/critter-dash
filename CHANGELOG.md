@@ -13,6 +13,12 @@ All notable changes to this project are documented here. The format is based on
   fancy pattern and a golden name.
 - Your best time on every cup, star and trail track, and "New record!" when you beat it.
 
+### Changed
+
+- Training follows the next race: the skill that helps most there has a flag, the race and
+  its terrains are on top, and home points at training until your critter is ready.
+- More stars are worth more: +2, +3 and +5. A run without steering earns one star.
+
 ## [0.9.0-beta.4] - 2026-12-22
 
 ### Added

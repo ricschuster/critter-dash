@@ -20,6 +20,7 @@ import {
   settleFamily,
   swapTeam,
 } from "../../src/core/modes";
+import { nextSkill } from "../../src/core/nextRace";
 import {
   bestOwnedGadget,
   newCritter,
@@ -139,9 +140,8 @@ describe("a race of any mode", () => {
     expect(store.profile?.racesRun).toBe(before.racesRun + 1);
     expect(saved()).toEqual(store.profiles);
     if (ref.mode !== "family") {
-      const lost = store.profile?.practice?.terrain;
       expect(raced(store.profile as Profile)).toEqual(
-        raced(settle(before, ref, first.place, lost).profile),
+        raced(settle(before, ref, first.place).profile),
       );
       return;
     }
@@ -390,10 +390,14 @@ describe("after a race", () => {
     };
     expect(trainTip(full, ref, "climb")?.terrain).toBe("fly");
     expect(trainTip(p, family(), "run")).toBeNull();
+    // A wild race is over; the next cup race leads.
     expect(trainTip(p, { mode: "wild", seed: 1 }, "run")).toEqual({
-      terrain: "run",
+      terrain: nextSkill(p),
       friend: null,
     });
+    const trail: RaceRef = { mode: "trail", terrain: "fly", step: 0 };
+    expect(trainTip(p, trail)?.terrain).toBe("fly");
+    expect(trainTip(p, trail, "climb")?.terrain).toBe("climb");
   });
 });
 

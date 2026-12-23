@@ -19,6 +19,7 @@ import {
   validatePiece,
 } from "../../src/core/training/pieces";
 import { createPlayer, type PlayerKind } from "../../src/core/training/players";
+import { STEER_FOR_STARS } from "../../src/core/training/stars";
 import { TWIST_PIECES } from "../../src/core/training/twistPieces";
 import {
   type Current,
@@ -262,6 +263,8 @@ describe("run", () => {
         distance: 5 + i,
       })),
     );
+    // Someone who steers.
+    state.steered = STEER_FOR_STARS;
     const stars = run(state, 31).flatMap((e) =>
       e.type === "starReached" ? [e.star] : [],
     );

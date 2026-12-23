@@ -82,8 +82,9 @@
 .tr-tile .tr-double {
   position: absolute;
   z-index: 1;
-  top: 8px;
-  left: 8px;
+  /* Beside the name, clear of the flag. */
+  bottom: 48px;
+  right: 10px;
   font-size: 23px;
 }
 .tr-gain .tr-double {
@@ -160,19 +161,82 @@
 .tr-bar .cd-terrain {
   display: none;
 }
-.tr-weak {
+/* The next race, and the way to it. */
+.cd-app .cd-btn.tr-next {
+  flex: 0 1 330px;
+  justify-content: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 18px 14px 14px;
+  border-radius: 22px;
+  color: var(--ink);
+}
+.cd-app .cd-btn.tr-next.green {
+  color: #fff;
+}
+.tr-next > .cd-icon {
+  flex: none;
+}
+/* The colour of the flag on the tile. */
+.tr-next:not(.green) > .cd-icon {
+  color: var(--coral);
+}
+.tr-next-words {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  font-size: 21px;
+  line-height: 1.1;
+  text-align: left;
+}
+.tr-next-terrains {
+  display: flex;
+  gap: 5px;
+}
+.tr-next-terrains .cd-terrain {
+  border: 2px solid #fff;
+}
+.tr-flag {
   position: absolute;
   /* Over the ring of the pulsing tile. */
   z-index: 1;
   top: -8px;
-  right: -6px;
-  padding: 5px 12px 7px;
+  right: -3px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 12px 5px 7px;
   border-radius: 16px;
   border: 3px solid #fff;
   background: var(--coral);
   color: #fff;
   font-size: 15px;
   transform: rotate(4deg);
+}
+
+/* No room beside each other: the special run goes below the next race. */
+@media (orientation: portrait) and (max-width: 599.9px) {
+  .tr-top.special {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px 14px;
+  }
+  .tr-top.special .tr-face {
+    grid-row: span 2;
+  }
+  .tr-top.special .tr-special {
+    justify-self: start;
+    padding: 4px 18px 5px 4px;
+  }
+  .tr-top.special .tr-badge {
+    width: 48px;
+    height: 48px;
+  }
+  .tr-top.special .tr-badge > :not(svg) {
+    width: 40px;
+    height: 40px;
+  }
 }
 
 /* A run */

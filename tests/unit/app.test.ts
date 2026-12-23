@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { markReachSeen, newInReach, shopReady } from "../../src/app/collect";
 import { firstChoice, gadgetCards } from "../../src/app/gadgetChoice";
-import { homeHint, TRAIN_HINT, UPGRADE_HINT } from "../../src/app/hints";
+import { homeHint, UPGRADE_HINT } from "../../src/app/hints";
 import { raceSpeed, trainingBot, wantsTestPage } from "../../src/app/options";
 import { createRaceRun } from "../../src/app/raceRun";
 import { GameStore } from "../../src/app/store";
@@ -9,7 +9,6 @@ import { goalCoins } from "../../src/core/album";
 import type { CupRace } from "../../src/core/cups";
 import { CUPS, PLAYER_LANE } from "../../src/core/cups";
 import {
-  applyRace,
   applyTraining,
   markHintSeen,
   type Profile,
@@ -143,16 +142,25 @@ describe("first steps and gadget cards", () => {
     return p;
   };
 
+  /** Every skill of the active critter at one value. */
+  const skilled = (p: Profile, v: number): Profile => ({
+    ...p,
+    critters: p.critters.map((c) => ({
+      ...c,
+      stats: { run: v, swim: v, climb: v, fly: v },
+    })),
+  });
+
   it("points at training, then racing, on the first day", () => {
     const p = newcomer();
     expect(homeHint(p)).toEqual({ go: "train" });
-    const trained = markHintSeen(p, TRAIN_HINT);
+    const trained = applyTraining(p, "swim", 1).profile;
     expect(homeHint(trained)).toEqual({ go: "race" });
-    expect(homeHint({ ...trained, racesRun: 1 })).toEqual({ go: "race" });
   });
 
   it("points at boxes whenever there are any, and once at a level up", () => {
-    const rich = { ...newcomer(), racesRun: 1, boxes: 1, coins: 40 };
+    const p = skilled(newcomer(), 20);
+    const rich = { ...p, racesRun: 1, boxes: 1, coins: 40 };
     expect(homeHint(rich)).toEqual({ go: "box" });
     const opened = { ...rich, boxes: 0 };
     expect(homeHint(opened)).toEqual({ go: "gadgets" });
@@ -160,30 +168,6 @@ describe("first steps and gadget cards", () => {
     expect(homeHint(markHintSeen(opened, UPGRADE_HINT))).toEqual({
       go: "race",
     });
-  });
-
-  it("asks for the skill that lost the race, until it is trained", () => {
-    const lost = applyRace(newcomer(), 0, 0, 5, "climb").profile;
-    expect(homeHint(lost)).toEqual({ go: "train", terrain: "climb" });
-    const once = applyTraining(lost, "climb", 1).profile;
-    expect(homeHint(once)).toEqual({ go: "train", terrain: "climb" });
-    expect(homeHint(applyTraining(once, "run", 1).profile)).toEqual({
-      go: "race",
-    });
-    expect(homeHint(applyRace(lost, 0, 0, 3, "climb").profile).go).toBe("box");
-  });
-
-  it("asks for the weakest skill when that one is full, else for a race", () => {
-    const lost = applyRace(newcomer(), 0, 0, 5, "run").profile;
-    const swimmer = (swim: number): Profile => ({
-      ...lost,
-      critters: lost.critters.map((c) => ({
-        ...c,
-        stats: { run: 20, swim, climb: 20, fly: 20 },
-      })),
-    });
-    expect(homeHint(swimmer(9))).toEqual({ go: "train", terrain: "swim" });
-    expect(homeHint(swimmer(20))).toEqual({ go: "race" });
   });
 
   it("puts the shop badge up once for each thing in reach", () => {

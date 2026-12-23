@@ -96,7 +96,9 @@ describe("save", () => {
       lastGadget: null,
       cosmetics: ["sunny"],
       trophies: ["meadow"],
-      practice: { terrain: "swim", runs: 2 },
+      // An older save has the runs beside a skill; the new count starts at 0.
+      practice: 2,
+      warmUps: 0,
       seenHints: ["train"],
       records: { "daisy-loop": 31.3 },
     });

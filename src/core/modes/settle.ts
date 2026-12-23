@@ -64,16 +64,9 @@ const medalCoins = (medal: Medal, cupIndex: number): number =>
 
 /**
  * Pays out a finished race; a locked race or a bad place changes nothing.
- * `lost` is the skill that lost the most time. After a race out of the top 3
- * home asks for it, except after a relay, where it belongs to a friend who may
- * not be the active critter. Family races use `settleFamily`.
+ * Family races use `settleFamily`.
  */
-export function settle(
-  p: Profile,
-  ref: RaceRef,
-  place: number,
-  lost?: Terrain,
-): ModeOutcome {
+export function settle(p: Profile, ref: RaceRef, place: number): ModeOutcome {
   const { streak } = p.modes;
   const none: ModeOutcome = {
     profile: p,
@@ -89,7 +82,7 @@ export function settle(
     star: false,
   };
   if (ref.mode === "cup")
-    return { ...none, ...applyRace(p, ref.cup, ref.race, place, lost) };
+    return { ...none, ...applyRace(p, ref.cup, ref.race, place) };
   if (ref.mode === "family" || !refOpen(p, ref)) return none;
   if (!Number.isInteger(place) || place < 1 || place > LANES) return none;
 
@@ -99,10 +92,8 @@ export function settle(
     coins: p.coins + coins,
     boxes: p.boxes + boxes,
     racesRun: p.racesRun + 1,
-    practice:
-      medal === 0 && lost && ref.mode !== "relay"
-        ? { terrain: lost, runs: PRACTICE_RUNS }
-        : p.practice,
+    warmUps: 0,
+    practice: 0,
     modes,
   });
 
@@ -131,7 +122,11 @@ export function settle(
     const stars = p.modes.stars.map((n, i) =>
       advanced && i === ref.cup ? n + 1 : n,
     );
-    const profile = pay(coins, boxes, { ...p.modes, stars });
+    const missed = !advanced && ref.race === done;
+    const profile = {
+      ...pay(coins, boxes, { ...p.modes, stars }),
+      practice: missed ? PRACTICE_RUNS : 0,
+    };
     return { ...none, profile, coins, boxes, advanced, star };
   }
 
@@ -193,6 +188,7 @@ export function settleFamily(
         ...p,
         coins: p.coins + won,
         racesRun: p.racesRun + 1,
+        warmUps: 0,
         modes: { ...p.modes, familyWins },
       };
     }),

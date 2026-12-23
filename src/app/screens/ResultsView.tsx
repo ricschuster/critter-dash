@@ -18,6 +18,7 @@ import {
   GadgetPic,
   Icon,
   LevelNote,
+  LONG_TITLE,
   Modal,
   SKILL_NAMES,
   Star,
@@ -183,7 +184,10 @@ export function ResultsView({
       <Hills />
       <div class={`cd-stage${shown ? " shown" : ""}`} ref={stage} />
       {alone && (
-        <b class="cd-big-word cd-over" aria-hidden="true">
+        <b
+          class={`cd-big-word cd-over${headline(s).length > LONG_TITLE ? " long" : ""}`}
+          aria-hidden="true"
+        >
           {headline(s)}
         </b>
       )}

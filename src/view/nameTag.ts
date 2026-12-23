@@ -14,6 +14,9 @@ export const TAG_HEIGHT = 0.5;
 export const GOLD_PLATE = "gold";
 
 const PX = 96;
+/** The most room a name gets; a wide one is squeezed, then cut. */
+const NAME_ROOM = PX * 4.6;
+const SQUEEZE = 0.75;
 /** Width of the crown and the gap after it. */
 const CROWN = PX * 0.72;
 
@@ -50,19 +53,33 @@ function drawCrown(c: CanvasRenderingContext2D, x: number): void {
   c.fill();
 }
 
+/** As much of the name as fits, squeezed no more than it may be. */
+function fitted(c: CanvasRenderingContext2D, name: string): string {
+  const fits = (text: string) =>
+    c.measureText(text).width * SQUEEZE <= NAME_ROOM;
+  if (fits(name)) return name;
+  const letters = [...name];
+  while (letters.length > 1 && !fits(`${letters.join("")}\u2026`))
+    letters.pop();
+  return `${letters.join("").trimEnd()}\u2026`;
+}
+
 export function createNameTag(
-  name: string,
+  fullName: string,
   colour: string,
   crown = false,
 ): NameTag {
   const canvas = document.createElement("canvas");
   const font = `900 ${PX * 0.66}px Fredoka, system-ui, sans-serif`;
   const measure = canvas.getContext("2d");
+  let name = fullName;
   let textWidth = name.length * PX * 0.4;
   if (measure) {
     measure.font = font;
+    name = fitted(measure, fullName);
     textWidth = measure.measureText(name).width;
   }
+  textWidth = Math.min(NAME_ROOM, textWidth);
   const left = crown ? CROWN : 0;
   canvas.width = Math.ceil(textWidth + PX * 0.8 + left);
   canvas.height = PX;
@@ -97,9 +114,9 @@ export function createNameTag(
     c.lineJoin = "round";
     c.lineWidth = 12;
     c.strokeStyle = "#3b2f4a";
-    c.strokeText(name, (canvas.width + left) / 2, PX * 0.54);
+    c.strokeText(name, (canvas.width + left) / 2, PX * 0.54, textWidth);
     c.fillStyle = "#ffffff";
-    c.fillText(name, (canvas.width + left) / 2, PX * 0.54);
+    c.fillText(name, (canvas.width + left) / 2, PX * 0.54, textWidth);
   }
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;

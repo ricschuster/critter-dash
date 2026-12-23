@@ -438,6 +438,7 @@
     800 12px var(--font, system-ui),
     sans-serif;
   text-align: center;
+  text-overflow: ellipsis;
   white-space: nowrap;
   overflow: hidden;
 }

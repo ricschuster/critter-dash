@@ -905,3 +905,22 @@ dashes with all sparks, 3 species (`npm run tune`, `familyOdds`).
   apart, above the buttons. Behind the buttons counts as outside. A face comes at 14 pixels
   out, goes at 18 in, and two change order only when 26 apart. In two races of six it never
   moved more than 9 pixels in a frame; 2 of 15 showed for under half a second.
+
+### Fourth independent review (2026-12-23)
+
+A new reviewer, not told the earlier scores, played the finished round four and is 75% sure
+the game is on a par with popular ones: about 85% for a first session, nearer 60% for weeks
+of play. Nothing serious was found. The open findings are in `docs/handoffs/2026-12-23.md`.
+
+| Area | Score | Area | Score |
+| --- | --- | --- | --- |
+| First five minutes | 8.5 | Playing as a family | 8.5 |
+| Readability of races | 8 | Polish of the picture | 8.5 |
+| Excitement of races | 8 | Juice (seen, not heard) | 8.5 |
+| Training | 8 | Clear without reading | 7.5 |
+| Goals and pace | 8 | Small phones | 7 |
+| Collecting | 8.5 | Tablets | 8 |
+| Long term pull | 6.5 | Text | 8 |
+
+Of the missing 25 points the reviewer puts about 8 on things to fix in the game and about 17
+on what only children and real devices can show.

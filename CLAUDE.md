@@ -19,10 +19,10 @@ and text are our own. See `docs/design/00_project_brief.md`.
 
 Beta 0.9.0-beta.5 (2026-12-23): the whole game works, from a new player to the
 ending, with six race modes (cups, Wild Race, Skill Trails, Relay, Family Race, Star
-Cups), cheering in races, fourteen species, a sticker album, a daily visitor, offline play, settings,
-music and sound, and is an Android app. Rulings and contracts: `docs/design/07_beta.md`,
-`08_load_screen_and_app.md`, `09_sound_and_music.md` and `10_release_quality.md`, on top
-of `06_prototype.md`.
+Cups), cheering in races, fourteen species, a sticker album, a visitor every day, offline
+play, settings, music and sound, and is an Android app. Rulings and contracts:
+`docs/design/07_beta.md`, `08_load_screen_and_app.md`, `09_sound_and_music.md` and
+`10_release_quality.md`, on top of `06_prototype.md`.
 Next: family playtests (#7, #32, #46).
 Open GitHub issues, grouped by GitHub milestones M0 to M5, are the live task
 tracker; `docs/design/03_milestones.md` is the shape of the plan.

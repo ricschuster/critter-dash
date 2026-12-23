@@ -12,20 +12,18 @@ here; the handoffs hold that.
 
 ## FOCUS NOW
 
-Set 2026-12-22: `0.9.0-beta.4` has two rounds of release work. A second independent review
-scores it 6 to 8 of 10, "narrowly" on a par with popular games (65% sure; the owner's goal
-is 95%). Paused by the owner after that review.
+Set 2026-12-23: `0.9.0-beta.5` has four rounds of release work. The last independent review
+found nothing serious and is 75% sure the game is on a par with popular ones (goal: 95%).
+Paused by the owner. Most of the rest needs children and real devices.
 
-1. Fix the review's two serious findings: hints that lead into losing race 2, and a Family
-   Race filmed for one child only (`2026-12-22d.md`).
-2. Then its medium ones: finish close-up, wall pack, last dash, twin rivals, wall at the
-   start of snow race 4, sticker message, colours, and a third review.
-3. Family playtests: M2 (#32) and M3 (#46), plus one Family Race with everyone. Install
-   beta.4 on the devices first.
+1. Family playtests: M2 (#32) and M3 (#46), plus one Family Race with everyone cheering.
+   Install beta.5 on the devices first. What to watch for: `2026-12-23.md`.
+2. The review's four medium findings: winner's close-up with six players, race menu on small
+   phones sideways, glow after a gadget level up, "wins!" when a computer critter was first.
 
 ## NOW: after that
 
-- More to do after the ending: new tracks for the Star Cups (long term pull scored 6).
+- More variety inside the four training games (long term pull scored 6.5).
 - Owner tries on a device: steering feel, sharing and loading a save copy, sounds stopping
   in the background, vibration.
 - Owner reads the rulings in notes 06, 07 and 10, and the brief (#7).

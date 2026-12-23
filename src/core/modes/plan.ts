@@ -100,7 +100,7 @@ export const TRAIL_SHARE: Record<Terrain, readonly number[]> = {
   climb: [0.56, 0.58, 0.615, 0.58, 0.585, 0.59],
   fly: [0.555, 0.57, 0.6, 0.56, 0.51, 0.54],
 };
-export const RELAY_SHARE: readonly number[] = [0.52, 0.515, 0.515, 0.51, 0.505];
+export const RELAY_SHARE: readonly number[] = [0.52, 0.515, 0.52, 0.51, 0.505];
 /** The friends of a rival team all like their legs, so luck is on their side. */
 export const RELAY_EASE = 0.015;
 /** Average skill in a fair family race, as a share of the ceiling. */

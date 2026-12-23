@@ -733,3 +733,55 @@ First races from cup 2 are won in 62, 70, 81, 74 and 85%, with a top 3 in 91 to 
 - **Pools:** floats every 2 m instead of 1.25, in the colour of the water instead of red and
   white. Bubbles 3 a second instead of 7, smaller and fainter. Rain rings are half as many
   and half as strong. Swim training uses the same bubbles.
+
+## Build notes, round four
+
+### T2. A race is a race (2026-12-23)
+
+- **The rule** (`src/core/challenger.ts`, pure, part of the plan of a race): the lead of the
+  player's critter over a rival is a share of its time on this track, without luck, but
+  with quirks at their average, the track's rule and the best gadget the player owns. Up to
+  3.5% nothing changes. Above that a lead still grows with training, but ever slower and
+  never past 8.2%. The rival gets the skills for it, up to the ceiling, and if that is not
+  enough also a gadget of the player's tier and level.
+- **A pack, not a ghost:** all five are brought up, each half a percent farther back than
+  the one before. With the same share of wins, more rivals close by mean fewer lonely wins.
+- **The flame** is at the rival who is fastest on this track, also when nobody had to be
+  brought up. A poorly picked gadget does not make the challenger slower, so a good choice pays.
+  Dashes are not counted: they are the player's own.
+- **Kinder races:** 3% more lead in the first two races of all, 1% in the first race of
+  every other cup, 1.5% in relays, where every rival likes its leg.
+- **Family Race has no challenger:** the family is each other's company, and a
+  stronger rival would take wins from children.
+- **Base strength:** the Star Cup final by the beach went from 0.9525 to 0.947, the fourth run
+  trail from 0.56 to 0.55, and the third relay from 0.515 to 0.52.
+
+Wins of simulated players (`npm run playthrough`, 25,000 cup races), before and after:
+
+| Races | Dashes | Won | No rival within 1 s for over half | By more than 2 s | Median lead |
+| --- | --- | --- | --- | --- | --- |
+| Cups | 0 | 53, 49% | 21, 8% | 33, 14% | 1.4, 0.9 s |
+| Cups | 2 | 62, 60% | 25, 11% | 37, 20% | 1.5, 1.1 s |
+| Star Cups | 2 | 76, 69% | 39, 13% | 58, 20% | 2.5, 1.2 s |
+| Trails after the ending | 0 | 97, 76% | 83, 14% | 91, 11% | 4.8, 1.0 s |
+| Trails after the ending | 2 | 98, 86% | 86, 21% | 92, 20% | 5.2, 1.2 s |
+| Relays after the ending | 0 | 68, 57% | 28, 2% | 76, 9% | 3.6, 0.9 s |
+| Relays after the ending | 2 | 71, 65% | 34, 3% | 77, 18% | 3.9, 1.2 s |
+
+- **Aims:** 10% and 15% are met without cheering, and missed with two dashes (11 and 20%).
+  Both cannot be had: luck alone spreads the gap by over a second, so if a strong critter is
+  to win 85%, about a quarter of its wins are by more than 2 s. We chose the wins.
+- **Strong critters:** with all skills full, finals are won in 76 to 79%, and in 87 to 90%
+  with two dashes (100% before). The wins level off from about 90% of the ceiling.
+- **Marks that stay:** finals at 75%, wild races, trails, relays and Star Cups are all in
+  their targets. First races from cup 2 are won in 59 to 77%, middle ones in 34 to 57%.
+- **Pace:** good players need 2 to 9% more races a cup, casual ones about as many.
+  Runs per cup: casual 16, 15, 16, 16, 16, 16 and good 12, 12, 13, 13, 13, 12.
+- **Race 2 for a new player** (won / top 3, no dash): decent 72 / 96% (before 77 /
+  100%), loose 48 / 91% (49 / 96%).
+- **Camera:** when you lead, the chaser counts up to 1.5 s behind, not only 12 m. The camera
+  may back off by up to 110% and move its middle up to 10 m; upright it also turns up to 60%
+  back along the track. A rival is in the picture for 97 to 99% of the time you lead, or 91 to
+  93% above the cheer meter (before: 50 to 54%, and 45 to 46%). The median distance grew by
+  about 1 m. The way ahead shows as before. Still missed: some chasers over 1 s behind in a glide
+  or on a run, and one still below the edge of a wall you have just climbed.

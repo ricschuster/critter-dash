@@ -34,7 +34,7 @@ export type Racer = Pick<Entry, "critter" | "gadget" | "team">;
 /** Up to this lead over the challenger nobody is touched. */
 export const FREE_LEAD = 0.035;
 /** A lead grows ever slower above that, and never beyond this. */
-export const MOST_LEAD = 0.075;
+export const MOST_LEAD = 0.082;
 /** The rivals who are brought up: how much farther back than the challenger. */
 export const PACK: readonly number[] = [0, 0.005, 0.01, 0.015, 0.02];
 
@@ -76,7 +76,7 @@ export function keptLead(lead: number, back = 0): number {
   const over = lead - FREE_LEAD - back;
   const room = MOST_LEAD - FREE_LEAD;
   if (over <= 0) return lead;
-  return FREE_LEAD + back + room * (1 - Math.exp(-over / room));
+  return FREE_LEAD + back + (room * over) / (room + over);
 }
 
 /** A critter with its skills multiplied, none above the ceiling. */

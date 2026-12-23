@@ -157,7 +157,7 @@ describe("the challenger", () => {
   });
 
   it("still lets training pay", () => {
-    const wins = [0.75, 0.85, 1].map((share) =>
+    const wins = [0.7, 0.78, 1].map((share) =>
       playerRate(2, 4, flat(share * 50), "sparkle", 2, 1, 400, 1, 2),
     ) as [number, number, number];
     expect(wins[1]).toBeGreaterThan(wins[0] + 0.05);

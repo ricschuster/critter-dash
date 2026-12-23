@@ -8,6 +8,7 @@ import { COSMETIC_IDS } from "../src/core/cosmetics";
 import { STARTER_SPECIES, TERRAINS } from "../src/core/critters";
 import { CUPS, cupRaceInput, PLAYER_LANE } from "../src/core/cups";
 import { findGadget } from "../src/core/gadgets";
+import { nearShare } from "../src/core/harness";
 import {
   GOLD,
   planRace,
@@ -184,7 +185,16 @@ function sideRace(p: Profile, ref: RaceRef, rng: Rng) {
   return { ...out, profile: countRace(out.profile, result, PLAYER_LANE) };
 }
 
+/** The first try at a cup race, without cheering. */
+interface FirstTry {
+  cup: number;
+  race: number;
+  place: number;
+  near: number;
+}
+
 function play(seed: number, { odds, swaps, mixes }: Sim) {
+  const firsts: FirstTry[] = [];
   const tried = new Map<RaceRef, number>();
   const rng = createRng(hashSeed(seed, 0, "playthrough"));
   const starter = STARTER_SPECIES[seed % STARTER_SPECIES.length] as string;
@@ -245,12 +255,15 @@ function play(seed: number, { odds, swaps, mixes }: Sim) {
         Math.floor(rng.next() * 2 ** 31),
       ),
     );
-    const out = applyRace(
-      p,
-      cupIndex,
-      raceIndex,
-      racerFor(result, PLAYER_LANE).place,
-    );
+    const { place } = racerFor(result, PLAYER_LANE);
+    if (tries === 0)
+      firsts.push({
+        cup: cupIndex,
+        race: raceIndex,
+        place,
+        near: nearShare(result),
+      });
+    const out = applyRace(p, cupIndex, raceIndex, place);
     p = countRace(out.profile, result, PLAYER_LANE);
     if (swaps && out.newSpecies) p = selectCritter(p, out.newSpecies);
     tally.races++;
@@ -285,6 +298,7 @@ function play(seed: number, { odds, swaps, mixes }: Sim) {
   return {
     cups,
     won,
+    firsts,
     stars:
       won === CUPS.length && seed <= STAR_SEEDS
         ? playStars(p, rng, odds)
@@ -323,8 +337,10 @@ function playStars(
 }
 
 const start = Date.now();
+const allFirsts: FirstTry[] = [];
 for (const [name, sim] of Object.entries(PLAYERS)) {
   const runs = Array.from({ length: SEEDS }, (_, i) => play(i + 1, sim));
+  allFirsts.push(...runs.flatMap((r) => r.firsts));
   const finished = runs.filter((r) => r.won === CUPS.length).length;
   console.log(`\n${name} player, ${SEEDS} seeds, ${finished} won all cups`);
   console.log(
@@ -406,4 +422,17 @@ for (const [name, sim] of Object.entries(PLAYERS)) {
     `  After the ending, races/runs/stickers at each star: ${line}  (${all} of ${ends.length} got all six)`,
   );
 }
+console.log(
+  "\nFirst try at each cup race, all players, no cheering: win / top 3 / share of the race with a rival near",
+);
+CUPS.forEach((cup, c) => {
+  const cells = cup.races.map((_, r) => {
+    const own = allFirsts.filter((f) => f.cup === c && f.race === r);
+    const share = (n: number) =>
+      ((100 * n) / Math.max(1, own.length)).toFixed(0).padStart(3);
+    const near = own.reduce((sum, f) => sum + f.near, 0);
+    return `${share(own.filter((f) => f.place === 1).length)}/${share(own.filter((f) => f.place <= 3).length)}/${share(near)}`;
+  });
+  console.log(`  ${cup.name.padEnd(14)} ${cells.join("   ")}`);
+});
 console.log(`(${((Date.now() - start) / 1000).toFixed(1)} s)`);

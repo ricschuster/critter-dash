@@ -302,3 +302,15 @@ rivals cannot go above the ceiling. Measured: 66 to 82%.
   race 2, boxes with the first box or after race 3. The first "Done" leads home, where Race pulses.
 - **Time to the first race:** 56 s from opening, with the decent bot at normal speed and
   1.5 s before each tap.
+
+### R4. First races of a cup (2026-12-22)
+
+`npm run playthrough` now ends with a table of the first try at every cup race, by 300
+simulated players without cheering. It shows a rival within 12 m for 78 to 99% of every
+race, so races were closer than the review had it from made-up saves. What was wrong were
+bumps, as rivals rose in even steps whatever the track: Seashell 1 gave a top 3 in only
+58%, Seashell 3 and Starlight 3 were won in 10 to 12%, Seashell 4 in 81%. Strength is now
+set race by race. First races from cup 2 are won in 60 to 81%, with a top 3 in 88 to
+100%; middle races are won in 24 to 55% (70% in the first cup) with a top 3 in 73 to 98%.
+Finals did not change. Given up for it: a critter at the old ceiling is now sure of a
+top 3 in the first race of cup 2 too.

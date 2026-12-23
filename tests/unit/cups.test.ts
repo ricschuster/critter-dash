@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { M1_CRITTERS, SPECIES } from "../../src/core/critters";
+import { M1_CRITTERS, power, SPECIES } from "../../src/core/critters";
 import {
   CUPS,
   cupRaceInput,
@@ -122,9 +122,17 @@ describe("balance targets", () => {
     expect(b.finalAt75).toBeLessThanOrEqual(0.68);
     expect(b.finalAt100).toBeGreaterThanOrEqual(0.75);
     if (b.entryTop3 !== null) expect(b.entryTop3).toBeGreaterThanOrEqual(0.7);
-    // Cup 2 is the one where entering can still go wrong; from cup 3 the last
-    // ceiling is too close to the new one for that without harder finals.
-    if (i === 1) expect(b.entryTop3).toBeLessThanOrEqual(0.93);
+  });
+
+  it("each final is the hardest, or nearly", () => {
+    for (const cup of CUPS) {
+      const strength = cup.races.map((r) =>
+        r.rivals.reduce((sum, { critter }) => sum + power(critter), 0),
+      );
+      const final = strength.at(-1) as number;
+      expect(final).toBeGreaterThan((strength[0] as number) * 1.2);
+      expect(final).toBeGreaterThanOrEqual(0.98 * Math.max(...strength));
+    }
   });
 
   it("every gadget is best somewhere in its tier", () => {

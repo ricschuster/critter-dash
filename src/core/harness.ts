@@ -35,6 +35,7 @@ import type {
   Entry,
   Gadget,
   RaceInput,
+  RaceResult,
   RuleId,
   Species,
   Team,
@@ -390,6 +391,26 @@ export interface Closeness {
 
 /** A rival this near (metres along the track) is company. */
 export const NEAR_METRES = 12;
+
+/** Share of the player's race with a rival within NEAR_METRES. */
+export function nearShare(result: RaceResult): number {
+  const { finishTime } = racerFor(result, PLAYER_LANE);
+  let near = 0;
+  let all = 0;
+  for (let t = 0; t < finishTime; t += 0.25) {
+    const mine = positionAt(result, PLAYER_LANE, t);
+    all++;
+    if (
+      result.racers.some(
+        ({ lane }) =>
+          lane !== PLAYER_LANE &&
+          Math.abs(positionAt(result, lane, t) - mine) <= NEAR_METRES,
+      )
+    )
+      near++;
+  }
+  return near / Math.max(1, all);
+}
 
 /** How close a cup race is for a player with skills at a share of the ceiling. */
 export function closeness(

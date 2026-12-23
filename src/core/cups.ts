@@ -37,6 +37,9 @@ export const RIVALS_PER_RACE = 5;
 
 /** Rival skill factor by species leaning; the four average 1. */
 const LEAN_SKILL = { strong: 1.15, second: 1.05, neutral: 0.95, weak: 0.85 };
+/** The most a race's rivals may be weaker than those of the race before. */
+const MOST_DIP = 0.07;
+
 /** The five rivals' strength around the race share: 10% from best to worst. */
 export const RIVAL_SPREAD: readonly number[] = [1.05, 1.025, 1, 0.975, 0.95];
 
@@ -60,8 +63,8 @@ interface CupSpec {
   ceiling: number;
   theme: ThemeId;
   prizeSpecies: string | null;
-  /** Rival average skill as a share of the ceiling, first and final race. */
-  share: readonly [number, number];
+  /** Rival average skill as a share of the ceiling, race by race. */
+  share: readonly [number, number, number, number, number];
   /** Rival gadgets: tier and level, one per rival. */
   kit: readonly (readonly [Tier, number])[];
   rivals: readonly RivalSpec[];
@@ -93,7 +96,7 @@ const SPECS: readonly CupSpec[] = [
     ceiling: 20,
     theme: "meadow",
     prizeSpecies: "otter",
-    share: [0.26, 0.71],
+    share: [0.26, 0.4, 0.445, 0.61, 0.71],
     kit: [
       ["sprout", 1],
       ["sprout", 1],
@@ -142,7 +145,7 @@ const SPECS: readonly CupSpec[] = [
     ceiling: 35,
     theme: "beach",
     prizeSpecies: "hare",
-    share: [0.54, 0.69],
+    share: [0.475, 0.605, 0.57, 0.7, 0.69],
     kit: [
       ["splash", 1],
       ["sprout", 2],
@@ -188,7 +191,7 @@ const SPECS: readonly CupSpec[] = [
     ceiling: 50,
     theme: "autumn",
     prizeSpecies: "goat",
-    share: [0.54, 0.695],
+    share: [0.54, 0.555, 0.6175, 0.63, 0.695],
     kit: [
       ["splash", 2],
       ["sparkle", 1],
@@ -239,7 +242,7 @@ const SPECS: readonly CupSpec[] = [
     ceiling: 65,
     theme: "canyon",
     prizeSpecies: "red-panda",
-    share: [0.54, 0.71],
+    share: [0.54, 0.59, 0.605, 0.655, 0.71],
     kit: [
       ["sparkle", 2],
       ["sparkle", 2],
@@ -285,7 +288,7 @@ const SPECS: readonly CupSpec[] = [
     ceiling: 80,
     theme: "snow",
     prizeSpecies: "puffin",
-    share: [0.54, 0.7],
+    share: [0.54, 0.58, 0.6, 0.655, 0.7],
     kit: [
       ["sparkle", 4],
       ["sunburst", 2],
@@ -336,7 +339,7 @@ const SPECS: readonly CupSpec[] = [
     ceiling: 100,
     theme: "night",
     prizeSpecies: null,
-    share: [0.54, 0.695],
+    share: [0.54, 0.5787, 0.575, 0.67, 0.695],
     kit: [
       ["sunburst", 3],
       ["sunburst", 3],
@@ -474,7 +477,6 @@ export function rivalGadget(
 }
 
 function buildCup(spec: CupSpec): Cup {
-  const [first, final] = spec.share;
   return {
     id: spec.id,
     name: spec.name,
@@ -489,7 +491,7 @@ function buildCup(spec: CupSpec): Cup {
         theme: spec.theme,
         sections: parseLayout(t.layout),
       };
-      const share = first + ((final - first) * raceIndex) / (RACES_PER_CUP - 1);
+      const share = spec.share[raceIndex] as number;
       // One rival a race picks badly, so the choice of gadget shows.
       const badRival = (raceIndex * 2 + 1) % RIVALS_PER_RACE;
       const taken: Gadget[] = [];
@@ -585,7 +587,9 @@ export function validateCup(cup: Cup): string[] {
         errors.push(`${at} ${critter.name}: stat above the ceiling`);
     }
     const sum = rivals.reduce((a, r) => a + power(r.critter), 0);
-    if (sum < lastPower) errors.push(`${at}: rivals weaker than before`);
+    // A little weaker is fine where the track itself is harder.
+    if (sum < (1 - MOST_DIP) * lastPower)
+      errors.push(`${at}: rivals much weaker than before`);
     lastPower = sum;
   });
   // Fair use of the terrains: each has at least 12% of the cup's seconds.

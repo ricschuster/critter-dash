@@ -47,14 +47,20 @@ export function GadgetSheet(p: {
   store: GameStore;
   profile: Profile;
   id: string;
-  onClose: () => void;
+  /** The way out is being shown: Close glows. */
+  guide?: boolean;
+  /** `guided`: the way out is still to be shown on the screen. */
+  onClose: (guided: boolean) => void;
 }) {
   const { store, profile, id } = p;
   const gadget = findGadget(id);
   /** Counts what was just gained here, to play its moment again. */
   const [moment, setMoment] = useState(0);
   const [bought, setBought] = useState(false);
-  useBack(store, p.onClose);
+  /** The level up with the glowing button was done here or before. */
+  const [guided, setGuided] = useState(p.guide ?? false);
+  const close = () => p.onClose(guided);
+  useBack(store, close);
   if (!gadget) return null;
   const up = canUpgrade(profile, id);
   const owned = up.reason !== "not-owned";
@@ -63,6 +69,7 @@ export function GadgetSheet(p: {
 
   const levelUp = () => {
     const top = up.level + 1 === up.top;
+    if (!profile.seenHints.includes(UPGRADE_HINT)) setGuided(true);
     store.update((q) => markHintSeen(upgradeGadget(q, id), UPGRADE_HINT));
     setBought(false);
     setMoment((n) => n + 1);
@@ -84,7 +91,8 @@ export function GadgetSheet(p: {
           icon="close"
           label="Close"
           class="cd-sheet-close"
-          onClick={p.onClose}
+          hint={guided}
+          onClick={close}
         />
         <div
           class={`cd-sheet-pic${owned ? "" : " unknown"}${moment ? " moment" : ""}`}

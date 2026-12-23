@@ -103,13 +103,21 @@ export function TopBar(p: {
   /** Left out while the player has no coins to show. */
   coins?: number;
   onBack?: () => void;
+  /** The back button glows. */
+  backHint?: boolean;
   /** Shown at the left when there is no back button. */
   left?: ComponentChildren;
 }) {
   return (
     <header class="cd-top">
       {p.onBack ? (
-        <Button size="round" icon="back" label="Back" onClick={p.onBack} />
+        <Button
+          size="round"
+          icon="back"
+          label="Back"
+          hint={p.backHint}
+          onClick={p.onBack}
+        />
       ) : (
         p.left
       )}

@@ -216,6 +216,49 @@ test("upgrades, buys, wears and opens boxes, and keeps it all", async ({
   expect(errors).toEqual([]);
 });
 
+for (const way of ["the X", "the phone's back"] as const)
+  test(`a glow leads from the first level up back home, closing by ${way}`, async ({
+    page,
+  }) => {
+    const p = createProfile("Mia", "fox", "mia");
+    await page.setViewportSize(SMALL);
+    await start(page, [{ ...p, coins: 40, racesRun: 1, seenHints: ["train"] }]);
+    /** Exactly one thing glows; returns it. */
+    const glow = async (name: RegExp, shot: string) => {
+      const hint = page.locator(".cd-app .hint:visible");
+      await expect(hint).toHaveCount(1);
+      await expect(hint).toHaveAccessibleName(name);
+      await expect(page.locator(".cd-pic-wait")).toHaveCount(0);
+      await page.waitForTimeout(700);
+      await page.screenshot({ path: `review-out/glow-${shot}.png` });
+      return hint;
+    };
+    const close = async () => {
+      if (way === "the X") await (await glow(/^Close$/, "4-close")).click();
+      else await page.goBack();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    };
+    await onScreen(page, "home");
+    await (await glow(/^Gadgets/, "1-home")).click();
+    await onScreen(page, "gadgets");
+    await (await glow(/./, "2-gadgets")).click();
+    await (await glow(/^Level up/, "3-sheet")).click();
+    await glow(/^Close$/, "4-close");
+    await close();
+    await glow(/^Back$/, "5-back");
+    // A look at another gadget on the way out still shows the way.
+    await button(page, /^Cloud Whale/).click();
+    await glow(/^Close$/, "6-look");
+    await close();
+    await (await glow(/^Back$/, "5-back")).click();
+    await onScreen(page, "home");
+    await glow(/^(Train|Race)$/, "7-home-next");
+    // It was a one-time guide.
+    await button(page, /^Gadgets/).click();
+    await onScreen(page, "gadgets");
+    await expect(button(page, "Back")).not.toHaveClass(/hint/);
+  });
+
 test("each kind of prize has its own card", async ({ page }) => {
   test.setTimeout(120_000);
   await start(page, [{ ...collector(), boxes: 60 }]);

@@ -924,3 +924,8 @@ of play. Nothing serious was found. The open findings are in `docs/handoffs/2026
 
 Of the missing 25 points the reviewer puts about 8 on things to fix in the game and about 17
 on what only children and real devices can show.
+
+### Fixes after the fourth review
+
+- The glow no longer stops at the first level up: the sheet's X glows, then Back on the
+  Gadgets screen (or the Shop) until the child leaves it. Screen state only, not saved.

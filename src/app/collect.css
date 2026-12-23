@@ -204,6 +204,10 @@
   top: -8px;
   right: -6px;
 }
+/* The usual white ring does not show on the cream card. */
+.cd-btn.cd-sheet-close.hint::after {
+  border-color: var(--green);
+}
 .cd-sheet-pic {
   position: relative;
   width: 172px;

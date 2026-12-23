@@ -24,6 +24,8 @@ const TIER_NAMES: Record<Tier, string> = {
 
 export function Gadgets({ store, profile }: ScreenProps<"gadgets">) {
   const [open, setOpen] = useState<string | null>(null);
+  // After the first level up, the way out glows until the screen is left.
+  const [wayOut, setWayOut] = useState(false);
   // What home pointed at, kept while this screen is open.
   const [due] = useState(() => upgradeDue(profile));
   useEffect(() => store.update(markGadgetsSeen), []);
@@ -42,6 +44,7 @@ export function Gadgets({ store, profile }: ScreenProps<"gadgets">) {
         title="Gadgets"
         coins={profile.coins}
         onBack={() => store.back()}
+        backHint={wayOut && !open}
       />
       <div class="cd-tiers cd-scroll">
         {TIERS.map((tier) => {
@@ -68,7 +71,7 @@ export function Gadgets({ store, profile }: ScreenProps<"gadgets">) {
                     key={g.id}
                     gadget={g}
                     profile={profile}
-                    hint={g.id === hinted}
+                    hint={!open && !wayOut && g.id === hinted}
                     onOpen={() => setOpen(g.id)}
                   />
                 ))}
@@ -82,7 +85,11 @@ export function Gadgets({ store, profile }: ScreenProps<"gadgets">) {
           store={store}
           profile={profile}
           id={open}
-          onClose={() => setOpen(null)}
+          guide={wayOut}
+          onClose={(guided) => {
+            setOpen(null);
+            setWayOut(guided);
+          }}
         />
       )}
     </div>

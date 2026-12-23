@@ -73,7 +73,7 @@ function spoiledBy(result: RaceResult, aspect: number): string {
     () => spot(PLAYER_LANE),
     () => {
       const near = nearestRival(result, PLAYER_LANE, time);
-      return near && spot(near.lane);
+      return near && { ...spot(near.lane), seconds: near.seconds };
     },
   );
   director.resize(aspect * 1000, 1000);

@@ -11,11 +11,15 @@ import {
   MAX_PROFILES,
   type SaveData,
   type SaveStorage,
+  type Unread,
   writeSave,
 } from "../core/save";
 import { endingDue } from "./hints";
 import { parentOf } from "./history";
 import type { Screen } from "./screen";
+
+/** Nothing can be written now, or what was there could not be read. */
+export type SaveTrouble = { kind: "unsaved" } | ({ kind: "unread" } & Unread);
 
 export class GameStore {
   private save: SaveData;
@@ -25,10 +29,16 @@ export class GameStore {
   private readonly backStoppers: (() => void)[] = [];
   /** Stickers of the player that no toast has shown yet. */
   private news: string[] = [];
+  /** What a parent should know about the save, until they have seen it. */
+  private worry: SaveTrouble | null = null;
+  /** Said once a session, not after each change. */
+  private warned = false;
   private readonly holdListeners = new Set<() => void>();
 
   constructor(private readonly storage: SaveStorage) {
-    this.save = loadSave(storage);
+    this.save = loadSave(storage, (unread) => {
+      this.worry = { kind: "unread", ...unread };
+    });
     // What an old save has already reached is given as one batch.
     if (this.save.profiles.some((p) => awardAlbum(p) !== p))
       this.setProfiles(this.save.profiles);
@@ -164,6 +174,16 @@ export class GameStore {
     return true;
   }
 
+  get trouble(): SaveTrouble | null {
+    return this.worry;
+  }
+
+  /** Seen, or a copy is made: not said again. */
+  dismissTrouble(): void {
+    this.worry = null;
+    this.changed();
+  }
+
   get hasNews(): boolean {
     return this.news.length > 0;
   }
@@ -200,7 +220,14 @@ export class GameStore {
     this.save = { ...this.save, profiles: profiles.map((p) => awardAlbum(p)) };
     const has = this.profile?.album.earned;
     if (had && has) this.news.push(...has.filter((id) => !had.includes(id)));
-    writeSave(this.storage, this.save);
+    if (writeSave(this.storage, this.save)) {
+      // It was only for a moment.
+      if (this.worry?.kind === "unsaved") this.worry = null;
+    } else if (!this.warned) {
+      this.warned = true;
+      // An old save that could not be read is the greater loss.
+      this.worry ??= { kind: "unsaved" };
+    }
   }
 
   private changed(): void {

@@ -259,8 +259,22 @@ function cleanProfile(raw: Raw, id: string): Profile {
   return friendshipFromPast({ ...cleaned, album }, strangers);
 }
 
-/** The save in storage, repaired; a fresh one when there is none to use. */
-export function loadSave(storage: SaveStorage): SaveData {
+/** A save, or players in it, that could not be used. */
+export interface Unread {
+  /** As it was in storage. */
+  text: string;
+  /** Written by a newer version of the game. */
+  newer: boolean;
+}
+
+/**
+ * The save in storage, repaired; a fresh one when there is none to use.
+ * `onUnread` is told when something had to be left behind.
+ */
+export function loadSave(
+  storage: SaveStorage,
+  onUnread?: (unread: Unread) => void,
+): SaveData {
   let text: string | null = null;
   try {
     text = storage.getItem(SAVE_KEY);
@@ -268,7 +282,8 @@ export function loadSave(storage: SaveStorage): SaveData {
     return emptySave();
   }
   if (text === null) return emptySave();
-  const backUp = () => {
+  const backUp = (newer = false) => {
+    onUnread?.({ text, newer });
     try {
       storage.setItem(BACKUP_KEY, text);
     } catch {
@@ -282,7 +297,11 @@ export function loadSave(storage: SaveStorage): SaveData {
       data.version !== SAVE_VERSION ||
       !Array.isArray(data.profiles)
     ) {
-      backUp();
+      backUp(
+        isObject(data) &&
+          typeof data.version === "number" &&
+          data.version > SAVE_VERSION,
+      );
       return emptySave();
     }
     const profiles: Profile[] = [];

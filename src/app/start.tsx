@@ -17,7 +17,10 @@ function storage(): SaveStorage {
   try {
     return window.localStorage;
   } catch {
-    return { getItem: () => null, setItem: () => {} };
+    const setItem = () => {
+      throw new Error("Storage is blocked");
+    };
+    return { getItem: () => null, setItem };
   }
 }
 

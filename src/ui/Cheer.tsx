@@ -197,7 +197,7 @@ function Meter(p: {
     if (!box.current || !fill.current) return;
     const time = p.getTime();
     follow(box.current, underfoot, 0.3, 0.8);
-    if (burst.current) follow(burst.current, overhead, 0.3, 0.8);
+    if (burst.current) follow(burst.current, underfoot, 0.3, 0.8);
     const left = dashLeft(p.dashes, time);
     const share = left || fillAt(p.meter.current, p.dashes, time);
     fill.current.style.width = `${share * 100}%`;

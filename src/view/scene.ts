@@ -326,7 +326,8 @@ export function createScene(
     renderer.render(scene, cam);
     draws.end(now);
     trackOverhead(player.marker, cam, player.overheadLift);
-    trackUnderfoot(player.focus, cam);
+    // On a wall the critter hangs well below the spot it holds on to.
+    trackUnderfoot(player.focus, cam, player.phase === "climbUp" ? 1.2 : 0.3);
     handle.onFrame?.(now);
   });
 

@@ -112,7 +112,7 @@ html.calm .cd-app .cheer .cheer-pop {
 }
 .cheer-burst span {
   position: absolute;
-  bottom: 0;
+  top: 56px;
   left: -90px;
   width: 180px;
   text-align: center;

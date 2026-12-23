@@ -99,3 +99,40 @@ own, seen in every course, never needed for one star.
 ## Build notes
 
 Each package adds its results here.
+
+### A. Cheering and race drama
+
+- **Core:** the rules are in `src/core/cheers.ts`. The 5 s run from the start of one
+  dash to the start of the next, so there are 3 s between them. A dash is a cut in time
+  only: sections and gadgets go by metres, so it runs on over their edges and moves none.
+  Tested: a dash at time t changes no position, segment or event before t.
+- **Why table:** the time a dash wins stays in the row of the terrain where it ran, as
+  with a gadget, so the rows still add up to the gap. A "cheer" row shows what they saved.
+- **Meter:** the drain waits 0.7 s after a tap, or a small child tapping twice a second
+  would never fill it. After a dash it fills no faster than the next one is allowed, so a
+  full meter always is a dash.
+- **After a lost picture** the race starts again without its dashes.
+- **Results:** 3.8 s after your critter is in, in a family race after the last of the
+  family. The "Results" button comes after 1 s, so that cheering fingers do not press it.
+- **Balance** (`npm run tune`, 1200 races per starter): two dashes are worth 12 to 15
+  points in a cup final at 75%, more than expected. Read as: with two dashes 50 to 65%, and
+  without any at most 8 under that range, so 42% or more. The last rivals of cups 1, 3
+  and 5 got 0.01 of the ceiling stronger for it. At 100% every final is still won.
+
+| Cup final at 75% | 0 dashes | 2 | 3 |
+| --- | --- | --- | --- |
+| Meadow | 45% | 60% | 67% |
+| Seashell | 50% | 63% | 70% |
+| Maple | 46% | 59% | 64% |
+| Red Rock | 52% | 64% | 70% |
+| Snowflake | 46% | 59% | 65% |
+| Starlight | 48% | 61% | 67% |
+
+- **Closeness** at 75%, no dashes: finals end with a median 0.54 to 0.65 s between 1st and
+  2nd, and a rival is within 12 m for 93 to 99% of them. First races of a cup are looser
+  (3.5 to 4.5 s, 57 to 78%), and Meadow 1 to 3 loosest (5 to 14 s, 35 to 45%), as 75% is
+  far more than a player has there. Only a critter in the lead is ever alone.
+- **Camera:** it backs off by up to 45% and moves its middle up to 5 m toward the rival.
+  In cup finals the nearest rival within 12 m is then in the picture 97% of the time on an
+  upright phone (92% without), 98% on a tablet (96%), 99.9% on a phone on its side (99%).
+  Farther rivals are only on the chip. No rubber banding.

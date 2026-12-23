@@ -1,6 +1,7 @@
 /** The collecting half: gadgets, shop, boxes, players and the back button. */
 import { expect, type Page, test } from "@playwright/test";
 import { goalCoins, pageGoals } from "../../src/core/album";
+import { SPECIES } from "../../src/core/critters";
 import { newCritter, type Profile } from "../../src/core/profile";
 import { createProfile } from "../../src/core/save";
 
@@ -588,8 +589,8 @@ test("the friends page: who is here, who is missing, and one friend large", asyn
   await onScreen(page, "home");
   await button(page, /^Album/).click();
   await onScreen(page, "album");
-  await page.getByRole("tab", { name: "Friends, 4 of 14" }).click();
-  await expect(page.locator("[data-friend]")).toHaveCount(14);
+  await page.getByRole("tab", { name: `Friends, 4 of ${SPECIES.length}` }).click();
+  await expect(page.locator("[data-friend]")).toHaveCount(SPECIES.length);
   await shots(page, "friends");
 
   // A shadow says how to win the friend, and leads there.
@@ -627,7 +628,7 @@ test("the friends page: who is here, who is missing, and one friend large", asyn
   await expect(button(page, "Choose")).toBeEnabled();
   // Back goes to the page, then home.
   await page.goBack();
-  await expect(page.locator("[data-friend]")).toHaveCount(14);
+  await expect(page.locator("[data-friend]")).toHaveCount(SPECIES.length);
   await page.goBack();
   await onScreen(page, "home");
   expect(errors).toEqual([]);

@@ -265,7 +265,7 @@ describe("buzzing", () => {
       setItem: (k: string, v: string) => data.set(k, v),
     });
     vi.stubGlobal("navigator", vibrate ? { vibrate } : {});
-    return { ...(await import("../../src/app/haptics")), data };
+    return { ...(await import("../../src/ui/haptics")), data };
   };
 
   it("is on until switched off, and the choice is kept", async () => {

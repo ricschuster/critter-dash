@@ -1,6 +1,5 @@
 /** One training run: the 3D scene, its HUD, and the end panel. */
 import { useEffect, useRef, useState } from "preact/hooks";
-import { buzz } from "../../app/haptics";
 import { play } from "../../audio/effects";
 import { isSilent, toggleSilence } from "../../audio/mixer";
 import type { Stars } from "../../core/training";
@@ -11,6 +10,7 @@ import {
   createTrainingScene,
   type TrainingScene,
 } from "../../view/trainingScene";
+import { buzz } from "../haptics";
 import { Button, Modal, SKILL_NAMES } from "../kit";
 import { useContextLoss } from "../useContextLoss";
 import { EndPanel, type TrainingGain } from "./EndPanel";

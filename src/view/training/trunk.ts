@@ -1,12 +1,12 @@
-/** Climb: a giant tree trunk going straight up to the treetop. */
+/** Climb: a giant trunk going straight up to the treetop. */
 import { DirectionalLight } from "three";
 import type { CloudSpot } from "../environment";
 import { mix, noise2, Paint, SHAPES, sceneryRandom, type V3 } from "../paint";
 import { createProp } from "../props";
-import { THEMES } from "../themes";
 import { type Edge, paintArch, paintLog, type Spot, Workshop } from "./kit";
 import { createPath } from "./path";
 import type { Setting } from "./setting";
+import type { WorldLook } from "./worlds";
 
 const FROM = -34;
 /** The bark is flat to here, then rounds away. */
@@ -16,10 +16,10 @@ const COLUMNS = 10;
 const LIP = 1.5;
 const CURVE = 3.6;
 
-const theme = THEMES.meadow;
-const BARK = { dark: 0x6d3d22, low: 0x9a5c34, high: 0xd9a468 };
-
-export function createTrunk(length: number): Setting {
+export function createTrunk(length: number, look: WorldLook): Setting {
+  const { theme } = look;
+  const [dark, low, high] = look.bark;
+  const BARK = { dark, low, high };
   const top = length + LIP;
   const path = createPath(length, (d) => ({
     yaw: 0,
@@ -35,7 +35,11 @@ export function createTrunk(length: number): Setting {
   // The round trunk behind the bark plates, then a leafy deck on top.
   const deck = (d: number) => Math.min(1, Math.max(0, (d - length - 1) / 2));
   const leaf = (x: number, d: number) =>
-    mix(0x3fa83f, 0x8fdc4a, noise2(x * 0.7, d * 0.7));
+    mix(
+      mix(...look.leaf, 0.2),
+      mix(...look.leaf, 0.8),
+      noise2(x * 0.7, d * 0.7),
+    );
   work.ground(
     FROM,
     length + 24,
@@ -101,8 +105,7 @@ export function createTrunk(length: number): Setting {
         SHAPES.ball,
         [s * (4.75 + rnd() * 0.5), from + rnd() * (to - from), -0.75],
         [0.5, 0.9 + rnd(), 0.35],
-        0x4c9a3c,
-        0xa0de52,
+        ...look.cap,
       );
     }
     work.mesh(p);
@@ -111,7 +114,7 @@ export function createTrunk(length: number): Setting {
   // Leafy twigs at the edges, more and lighter toward the top.
   const twig = (low: number, high: number) => {
     const p = new Paint();
-    p.add(SHAPES.post, [0, 0, 0], [0.12, 1.6, 0.12], 0x8a5530, 0xb98050);
+    p.add(SHAPES.post, [0, 0, 0], [0.12, 1.6, 0.12], BARK.low, BARK.high);
     for (const [x, y, z, r] of [
       [0, 1.7, 0, 0.62],
       [0.5, 1.25, 0.3, 0.42],
@@ -121,11 +124,11 @@ export function createTrunk(length: number): Setting {
       p.add(SHAPES.bead, [x, y, z], [r, r * 0.72, r], low, high);
     return p;
   };
-  const low: Spot[] = [];
-  const high: Spot[] = [];
+  const lowTwigs: Spot[] = [];
+  const highTwigs: Spot[] = [];
   for (const s of [-1, 1])
     for (let d = FROM; d < length - 2; d += 4.6 - 2.4 * rise(d) + rnd() * 2)
-      (rnd() < rise(d) ? high : low).push({
+      (rnd() < rise(d) ? highTwigs : lowTwigs).push({
         x: s * (5.5 + rnd() * 0.4),
         d,
         h: -0.9 - rnd() * 1.2,
@@ -134,19 +137,19 @@ export function createTrunk(length: number): Setting {
         lean: [(rnd() - 0.5) * 0.5, -s * (1.1 + rnd() * 0.3)],
         turn: 0,
       });
-  work.scatter(twig(0x2f8f3a, 0x79cf45), low, false);
-  work.scatter(twig(0x5cb63c, 0xcdf26a), high, false);
+  work.scatter(twig(...look.leaf), lowTwigs, false);
+  work.scatter(twig(...look.leafHigh), highTwigs, false);
 
   // Great boughs reach out behind, with crowns of their own.
   const bough = new Paint();
-  bough.add(SHAPES.post, [0, 0, 0], [0.8, 9, 0.8], 0x7a4628, 0xa9683c);
+  bough.add(SHAPES.post, [0, 0, 0], [0.8, 9, 0.8], BARK.dark, BARK.low);
   for (const [x, y, z, r] of [
     [0, 9.4, 0, 2.6],
     [1.9, 7.8, 0.6, 1.8],
     [-1.9, 8.2, -0.4, 1.9],
     [0.4, 11, 0.4, 1.8],
   ] as const)
-    bough.add(SHAPES.ball, [x, y, z], [r, r * 0.8, r], 0x2f9a3a, 0x9ae24c);
+    bough.add(SHAPES.ball, [x, y, z], [r, r * 0.8, r], ...look.leaf);
   const boughs: Spot[] = [];
   for (let i = 0, d = 12; d < length - 14; i++, d += 15 + rnd() * 7) {
     const s = i % 2 ? 1 : -1;
@@ -161,7 +164,13 @@ export function createTrunk(length: number): Setting {
   work.scatter(bough, boughs, false);
 
   // The crown round the finish.
-  const puff = new Paint().add(SHAPES.ball, [0, 0, 0], 1, 0x3fa83f, 0xaeea55);
+  const puff = new Paint().add(
+    SHAPES.ball,
+    [0, 0, 0],
+    1,
+    look.leaf[0],
+    look.leafHigh[1],
+  );
   const crown: Spot[] = [];
   for (let i = 0; i < 46; i++) {
     const s = i % 2 ? 1 : -1;
@@ -192,15 +201,15 @@ export function createTrunk(length: number): Setting {
       size: 1 + rnd() * 0.5,
       turn: rnd() * 6,
     });
-  work.scatter(createProp("flowers", theme).lit, blooms, false);
+  const bloomKind = look.small[0] ?? "flowers";
+  const bloom = createProp(bloomKind, theme);
+  work.scatter(bloom.lit, blooms, false);
+  work.scatter(bloom.glow, blooms, false, work.shine);
 
   const arch = new Paint();
   paintArch(arch, {
     half: 5,
-    post: 0x8a5230,
-    postLight: 0xd49a5e,
-    leafLow: 0x3fa83f,
-    leafHigh: 0xc2f060,
+    look,
     foot: -0.4,
   });
   work.stand(arch, length);
@@ -212,7 +221,7 @@ export function createTrunk(length: number): Setting {
     [0.7, -0.3, 0.5],
     [-0.75, -0.25, -0.5],
   ] as const) {
-    stub.add(SHAPES.ball, [x, 1.02, z], [0.36, 0.1, 0.2], 0x2fa84a, 0x8ff05a, [
+    stub.add(SHAPES.ball, [x, 1.02, z], [0.36, 0.1, 0.2], ...look.cap, [
       0.4,
       a,
       0.2,
@@ -221,8 +230,7 @@ export function createTrunk(length: number): Setting {
       SHAPES.ball,
       [x * 0.62, 1.08, z + 0.26],
       [0.3, 0.09, 0.17],
-      0x2fa84a,
-      0x8ff05a,
+      ...look.cap,
       [0.4, -a, 0],
     );
   }
@@ -246,7 +254,10 @@ export function createTrunk(length: number): Setting {
     shelf.add(SHAPES.dot, [x, y, 0.5 - y * 0.32], [r, r, r], 0xffffff);
 
   // The camera looks up at the undersides, so light them as well as the face.
-  const fill = new DirectionalLight(0xfff0d8, 2);
+  const fill = new DirectionalLight(
+    theme.sun.color,
+    theme.sun.intensity * 0.74,
+  );
   fill.position.set(-3, -7, 8);
   work.group.add(fill, fill.target);
 
@@ -272,13 +283,13 @@ export function createTrunk(length: number): Setting {
         shape: stub,
         h: 0,
         bob: 0,
-        puff: { kind: "leaves", colour: 0x7fd84a },
+        puff: { kind: "leaves", colour: look.leaf[1] },
       },
       bush: {
         shape: shelf,
         h: 0,
         bob: 0,
-        puff: { kind: "leaves", colour: 0x7fd84a },
+        puff: { kind: "leaves", colour: look.leaf[1] },
       },
     },
     pickup: { h: 0.8, bob: 0.05 },
@@ -286,7 +297,7 @@ export function createTrunk(length: number): Setting {
     phase: (d) => (d > top + CURVE * 0.8 ? "run" : "climbUp"),
     trail(fx, at, dt) {
       // Now and then a bit of leaf comes loose.
-      if (Math.random() < dt * 2.2) fx.burst("leaves", at, 1, 0x8fdc4a);
+      if (Math.random() < dt * 2.2) fx.burst("leaves", at, 1, look.leaf[1]);
     },
     update() {},
   };

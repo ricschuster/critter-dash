@@ -299,6 +299,48 @@ export function rainy(theme: Theme): Theme {
   };
 }
 
+const DEEP_BLUE = 0x101a4c;
+
+/** The same world in the dark under a moon and stars, for a night run. */
+export function moonlit(theme: Theme): Theme {
+  const { floor, water } = theme;
+  const dark = (c: number, share: number) => blend(c, DEEP_BLUE, share);
+  return {
+    ...theme,
+    sky: { top: 0x0a1036, mid: 0x1f2c6e, horizon: 0x4456a6, stars: true },
+    fog: { near: 32, far: 210 },
+    sun: { color: 0xa9bcff, intensity: 0.85 },
+    hemi: { sky: 0x7f95ff, ground: 0x4a58b0, intensity: 0.85 },
+    floor: {
+      ...floor,
+      base: dark(floor.base, 0.7),
+      second: dark(floor.second, 0.6),
+      light: dark(floor.light, 0.45),
+    },
+    cloud: 0x5f6fc0,
+    water: {
+      shallow: dark(water.shallow, 0.35),
+      deep: dark(water.deep, 0.5),
+      foam: dark(water.foam, 0.15),
+    },
+    ambient: "sparkle",
+  };
+}
+
+/** The same world under a golden sky, for a Golden Rush. */
+export function golden(theme: Theme): Theme {
+  const { hemi, sun } = theme;
+  return {
+    ...theme,
+    // Not a mix: blue and gold would make grey.
+    sky: { top: 0xffa53a, mid: 0xffcf5a, horizon: 0xfff0b4, stars: false },
+    sun: { color: blend(sun.color, 0xffd070, 0.5), intensity: sun.intensity },
+    hemi: { ...hemi, sky: blend(hemi.sky, 0xffffff, 0.4) },
+    cloud: 0xfff3cc,
+    ambient: "sparkle",
+  };
+}
+
 /** The track's theme, or `?theme=<id>` in the URL for review shots. */
 export function themeFor(track: Track, search = ""): Theme {
   const asked = new URLSearchParams(search).get("theme");

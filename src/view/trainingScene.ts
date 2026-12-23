@@ -7,6 +7,7 @@ import {
   Color,
   type Fog,
   Group,
+  PointLight,
   Quaternion,
   Scene,
   Vector3,
@@ -20,28 +21,35 @@ import {
   FIXED_DT,
   heightAt,
   LEAP_LENGTH,
+  type Lesson,
   LINE_MARKS,
-  MAGNET_SECONDS,
+  RUN_SPEED,
   type RunEvent,
   type RunState,
+  type SpecialRun,
   type Stars,
   steerRun,
   stepRun,
+  TWIST_KINDS,
+  type TwistKind,
 } from "../core/training";
 import { createPlayer, type PlayerKind } from "../core/training/players";
-import type { Critter, Terrain } from "../core/types";
+import type { Critter, Terrain, ThemeId } from "../core/types";
+import { isCalm } from "./calm";
 import { createCritterModel, releaseCritterArt } from "./critterModels";
 import { createEffects } from "./effects";
 import { createEnvironment, setupRenderer } from "./environment";
 import { createQuality } from "./quality";
 import { createTrainingCamera } from "./training/camera";
 import { createCrowd } from "./training/crowd";
+import { createFriend } from "./training/friend";
 import { createSteering } from "./training/input";
 import { createMagnetRing } from "./training/magnetRing";
 import { createObstacles } from "./training/obstacles";
 import { createPickups } from "./training/pickups";
 import { createSetting } from "./training/settings";
 import { createTwists } from "./training/twists";
+import { worldLook } from "./training/worlds";
 
 /** Seconds each of "3", "2", "1" and "Go!" shows. */
 const COUNT_STEP = 0.5;
@@ -71,8 +79,8 @@ export type TrainingEvent =
   | { type: "line"; level: number }
   /** A ring at a place on the screen, in pixels; `chain` is its place in a row. */
   | { type: "ring"; chain: number; worth: number; x: number; y: number }
-  /** Used the twist of this terrain, or saw a pinecone go by. */
-  | { type: "twist" }
+  /** Used a twist of this terrain, or saw a ball go by. */
+  | { type: "twist"; twist: Lesson }
   /** For whoever wants to make them felt: a soft bump, a golden acorn. */
   | { type: "bump" }
   | { type: "golden" }
@@ -88,8 +96,15 @@ export interface TrainingOptions {
   onDone(stars: Stars): void;
   /** Runs the clock this many times as fast; 1 is normal. */
   speed?: number;
-  /** The twist of this terrain is new to the player: show it at its simplest. */
-  lesson?: boolean;
+  /** How far training has grown: the highest open cup, from 0. */
+  level?: number;
+  /** Whose world it looks like; the meadow when left out. */
+  world?: ThemeId;
+  special?: SpecialRun | null;
+  /** Runs ahead in a chase. */
+  friend?: Critter | null;
+  /** A twist that is new to the player: show it at its simplest. */
+  lesson?: Lesson | null;
   /** A simulated player steers, for tests and review. */
   bot?: PlayerKind;
 }
@@ -116,10 +131,12 @@ export function createTrainingScene(
   setupRenderer(renderer);
   container.appendChild(renderer.domElement);
 
-  const run = createRun(opts.seed, opts.terrain, opts.lesson);
-  const { length } = run.course;
+  const { level = 0, special = null, lesson = null } = opts;
+  const run = createRun(opts.seed, opts.terrain, { level, special, lesson });
+  const { length, magnet } = run.course;
   const bot = opts.bot ? createPlayer(opts.bot, opts.seed) : null;
-  const setting = createSetting(opts.terrain, run.course);
+  const look = worldLook(opts.world ?? "meadow", special);
+  const setting = createSetting(opts.terrain, run.course, look);
   const { path, work, theme } = setting;
 
   const scene = new Scene();
@@ -133,7 +150,7 @@ export function createTrainingScene(
     setting.obstacles,
     run.course.obstacles,
   );
-  const twists = createTwists(work, run.course, opts.lesson ?? false);
+  const twists = createTwists(work, run.course, opts.terrain, look, lesson);
   const pickups = createPickups(work.group, path, setting.pickup, run);
   const crowd = createCrowd(work, length);
   const footfall = createStepper(theme.id);
@@ -145,8 +162,21 @@ export function createTrainingScene(
   const body = new Group();
   body.add(model.root);
   scene.add(body);
+  const friend =
+    special === "chase" && opts.friend
+      ? createFriend(scene, path, run, opts.friend, setting.phase)
+      : null;
+  // A warm lantern goes with the critter on a night run.
+  const lantern =
+    special === "night" ? new PointLight(0xffd9a0, 46, 30, 1.4) : null;
+  if (lantern) scene.add(lantern);
 
-  const cam = createTrainingCamera(path, length, setting.cameraHeight);
+  const cam = createTrainingCamera(
+    path,
+    length,
+    setting.cameraHeight,
+    run.course.speed / RUN_SPEED,
+  );
   const quality = createQuality(renderer, env.sun, () => resize());
   let width = 1;
   let height = 1;
@@ -182,7 +212,7 @@ export function createTrainingScene(
   /** Metres off the ground in a leap, and seconds since the last landing. */
   let high = 0;
   let landed = LAND_SECONDS;
-  let met = false;
+  const met = new Set<Lesson>();
   const focus = { x: 0, d: 0, time: 0 };
   const at = new Vector3();
   const feet = new Vector3();
@@ -206,10 +236,12 @@ export function createTrainingScene(
     return { x: ((at.x + 1) / 2) * width, y: ((1 - at.y) / 2) * height };
   };
 
-  const meetTwist = () => {
-    if (met) return;
-    met = true;
-    onEvent({ type: "twist" });
+  const meet = (kind: TwistKind) => {
+    const { own } = TWIST_KINDS[opts.terrain];
+    const twist = own === kind ? "own" : "borrowed";
+    if (met.has(twist)) return;
+    met.add(twist);
+    onEvent({ type: "twist", twist });
   };
 
   const play = (e: RunEvent) => {
@@ -244,22 +276,32 @@ export function createTrainingScene(
       case "leap":
         sound("whoosh", { semitones: 3 });
         path.place(at, x, focus.d, 0.3);
-        effects.burst("dust", at, 14, 0xffffff);
-        meetTwist();
+        if (opts.terrain === "swim") {
+          sound("splash");
+          effects.burst("splash", at, 26);
+        } else effects.burst("dust", at, 14, 0xffffff);
+        meet("pads");
         break;
       case "land":
         landed = 0;
-        sound("step-soft", { gain: 1.6 });
         path.place(at, x, focus.d, 0.2);
-        effects.burst("dust", at, 16);
+        if (opts.terrain === "swim") {
+          sound("splash");
+          effects.burst("splash", at, 24);
+        } else {
+          sound("step-soft", { gain: 1.6 });
+          effects.burst("dust", at, 16);
+        }
         break;
       case "current":
-        sound("splash", { gain: 0.8 });
         sound("whoosh");
-        model.react("slide");
         path.place(at, x, focus.d, 0.2);
-        effects.burst("splash", at, 18);
-        meetTwist();
+        if (opts.terrain === "swim") {
+          sound("splash", { gain: 0.8 });
+          model.react("slide");
+          effects.burst("splash", at, 18);
+        } else effects.burst("dust", at, 14, 0xffffff);
+        meet("currents");
         break;
       case "coneWarning":
         sound("box-shake");
@@ -267,7 +309,7 @@ export function createTrainingScene(
       case "coneRolls":
         break;
       case "conePast":
-        meetTwist();
+        meet("cones");
         break;
       case "ring":
         sound("golden", {
@@ -292,7 +334,7 @@ export function createTrainingScene(
           worth: e.worth,
           ...toScreen(e.x, e.distance),
         });
-        meetTwist();
+        meet("rings");
         break;
       case "magnetStart":
         sound("magnet");
@@ -412,14 +454,37 @@ export function createTrainingScene(
       setting.trail(effects, feet, dt);
       if (phase === "run" && Math.abs(sideways) > 5)
         effects.trail("dust", feet, dt * 2);
-      if (run.current >= 0) effects.trail("splash", feet, dt * 1.6);
+      if (run.current >= 0)
+        effects.trail(
+          opts.terrain === "swim" ? "splash" : "sparkle",
+          feet,
+          dt * 1.6,
+        );
+      if (special === "rush") effects.trail("sparkle", feet, dt * 2);
     }
-    pickups.update(run, time);
+    // Leaves, snow or sparkles in the air.
+    if (theme.ambient && !isCalm()) {
+      path.place(
+        at,
+        (Math.random() * 2 - 1) * 8,
+        d + Math.random() * 20,
+        2 + Math.random() * 4,
+      );
+      effects.trail(theme.ambient, at, dt * 2);
+    }
+    if (lantern) path.place(lantern.position, x * 0.8, d + 3.5, 5.5);
+    friend?.update(run, d, dt, over);
+    pickups.update(
+      run,
+      time,
+      cam.camera.quaternion,
+      friend?.distance ?? Number.POSITIVE_INFINITY,
+    );
     obstacles.update(dt, time);
     twists.update(run, dt, time, cam.camera.quaternion);
     setting.update(dt, focus);
     crowd.update(time, over > 0);
-    ring.update(run.magnetLeft / MAGNET_SECONDS, time);
+    ring.update(run.magnetLeft / magnet, time);
     if (ring.object.visible) {
       path.place(ring.object.position, x, d, 0.25);
       path.turn(ring.object.quaternion, d);

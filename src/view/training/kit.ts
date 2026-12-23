@@ -19,6 +19,7 @@ import {
 } from "three";
 import { mix, type Paint, SHAPES, type Tint, type V3 } from "../paint";
 import type { TrainingPath } from "./path";
+import type { WorldLook } from "./worlds";
 
 /** Scenery is drawn in stretches this long, so what is off screen is skipped. */
 const STRETCH = 95;
@@ -126,12 +127,17 @@ export class Workshop {
   }
 
   /** Copies of one shape along the course. */
-  scatter(shape: Paint, spots: readonly Spot[], shadow = true): void {
+  scatter(
+    shape: Paint,
+    spots: readonly Spot[],
+    shadow = true,
+    material: Material = this.lit,
+  ): void {
     if (shape.empty || spots.length === 0) return;
     const geo = this.own(shape.build());
     const m = new Matrix4();
     for (const list of byStretch(spots)) {
-      const mesh = this.own(new InstancedMesh(geo, this.lit, list.length));
+      const mesh = this.own(new InstancedMesh(geo, material, list.length));
       mesh.castShadow = shadow;
       mesh.receiveShadow = shadow;
       list.forEach((s, i) => {
@@ -206,10 +212,8 @@ export function arrowTexture(look: {
 export interface ArchLook {
   /** Half the distance between the posts. */
   half: number;
-  post: number;
-  postLight: number;
-  leafLow: number;
-  leafHigh: number;
+  /** Colours of the posts and the garland. */
+  look: Pick<WorldLook, "bark" | "leaf" | "bloom">;
   /** Bottom of the posts; below 0 for posts that stand in something. */
   foot: number;
 }
@@ -217,16 +221,18 @@ export interface ArchLook {
 /** The finish: two log posts, a garland of leaves and a checkered banner. */
 export function paintArch(p: Paint, look: ArchLook): void {
   const { half, foot } = look;
+  const [, post, postLight] = look.look.bark;
+  const [leafLow, leafHigh] = look.look.leaf;
   const H = 4.4;
   for (const s of [-1, 1]) {
     p.add(
       SHAPES.post,
       [s * half, foot, 0],
       [0.42, H - foot, 0.42],
-      look.post,
-      look.postLight,
+      post,
+      postLight,
     );
-    p.add(SHAPES.ball, [s * half, 0.1, 0], [0.8, 0.45, 0.8], look.leafLow);
+    p.add(SHAPES.ball, [s * half, 0.1, 0], [0.8, 0.45, 0.8], leafLow);
   }
   const n = 13;
   for (let i = 0; i <= n; i++) {
@@ -236,15 +242,15 @@ export function paintArch(p: Paint, look: ArchLook): void {
       SHAPES.ball,
       [t * (half + 0.1), H + 0.95 * (1 - t * t), 0],
       [r, r * 0.85, r],
-      look.leafLow,
-      look.leafHigh,
+      leafLow,
+      leafHigh,
     );
     if (i % 2)
       p.add(
         SHAPES.dot,
         [t * half, H + 0.95 * (1 - t * t) + 0.35, 0.42],
         0.2,
-        [0xffffff, 0xff7fb0, 0xffd23f][i % 3] ?? 0xffffff,
+        [0xffffff, look.look.bloom[0], 0xffd23f][i % 3] ?? 0xffffff,
       );
   }
   // The banner leans back to face the high camera.
@@ -268,8 +274,8 @@ export function paintArch(p: Paint, look: ArchLook): void {
 /** A log 2.4 m long lying across the course, cut ends showing. */
 export function paintLog(
   p: Paint,
-  low: number,
-  high: number,
+  low: Tint,
+  high: Tint,
   cut: number,
   radius = 0.42,
 ): void {

@@ -18,6 +18,7 @@ import {
 } from "three";
 import type { RuleId, Track } from "../core/types";
 import type { CloudSpot } from "./environment";
+import { GATE } from "./finishSwing";
 import {
   mix,
   noise2,
@@ -521,7 +522,7 @@ export function createTrackMeshes(
   const gate = (z: number, y: number, finish: boolean) => {
     const p = new Paint();
     const X = INNER + 0.35;
-    const H = finish ? 4.3 : 4.6;
+    const H = finish ? GATE.height : 4.6;
     for (const s of [-1, 1]) {
       p.add(SHAPES.post, [s * X, y, z], [0.62, 0.4, 0.62], WHITE);
       for (let i = 0; i < 5; i++)
@@ -880,7 +881,7 @@ export function createTrackMeshes(
 
   gate(-0.7, 0, false);
   // A little past the line, so it never covers a critter stopped on it.
-  gate(finalZ - 1.9, finalY, true);
+  gate(finalZ - GATE.past, finalY, true);
 
   if (rule === "gadget-fest") {
     // Party flags along both sides of the whole track, in one draw call.

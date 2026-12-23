@@ -8,6 +8,7 @@ import type { Focus } from "./cameraDirector";
 import { KICK_POWER } from "./cameraKick";
 import { createPusher } from "./cameraPush";
 import {
+  CRITTER_MID,
   CRITTER_TOP,
   type CritterModel,
   createCritterModel,
@@ -15,7 +16,7 @@ import {
 } from "./critterModels";
 import type { Effects } from "./effects";
 import { stackUp } from "./family";
-import { runOut } from "./finishSwing";
+import { inTheWay, runOn, runOut } from "./finishSwing";
 import {
   createGadgetModel,
   createSpeedLines,
@@ -74,6 +75,8 @@ const PUFFED_UP = 0.18;
 const PARTY_EVERY = 1.9;
 /** The last stretch: this many metres before the line. */
 const LAST_METRES = 24;
+/** How fast its legs go when it runs on for the close-up (m/s). */
+const RUN_ON_SPEED = 5;
 /** Seconds the crowd stays wild. */
 const GLEE = 2.2;
 
@@ -82,13 +85,13 @@ const ASIDE = 0.65;
 /** How far before the edge it stops. */
 const BEFORE_EDGE = 0.4;
 /**
- * Where the rest of your team cheers, x and z from you: a row beyond the
- * finish line, as the race camera sees it.
+ * Where the rest of your team cheers, x and z from you: beside and behind, as
+ * the camera of the close-up passes on the other side and ends in front.
  */
 const CHEERS: readonly (readonly [number, number])[] = [
-  [-2, -0.4],
-  [-0.9, -1.45],
-  [0.3, -2.4],
+  [-1.7, -0.3],
+  [-2.2, 1.1],
+  [-0.7, 1.7],
 ];
 /** Seconds between one friend's cheer and the next one's. */
 const CHEER_STEP = 0.2;
@@ -201,6 +204,8 @@ export class RacePlayer {
   private readonly dashTrail = new Group();
   private perfect = false;
   private rivalLane: number | null = null;
+  /** Whom the close-up at the finish is for, and since when (seconds). */
+  private hero: { lane: number; since: number } | null = null;
   private perkedAt = Number.NEGATIVE_INFINITY;
   /** Gadget uses and quirks in time order, and how many have been shown. */
   private events: ShowEvent[] = [];
@@ -342,6 +347,7 @@ export class RacePlayer {
     this.events = showEvents(result);
     this.shown = 0;
     this.rivalLane = null;
+    this.hero = null;
     this.phases.length = 0;
     this.cheered.clear();
     this.sinceBoost = Number.POSITIVE_INFINITY;
@@ -511,12 +517,25 @@ export class RacePlayer {
     });
   }
 
-  /** Hide rivals closer than `near` metres to the camera (never your own). */
+  /** The close-up of this lane is `since` seconds on: it runs out of the row. */
+  closeUp(lane: number, since: number): void {
+    this.hero = { lane, since };
+  }
+
+  /**
+   * Hides rivals closer than `near` metres to the camera, and in the close-up
+   * whoever would stand before its hero. Never your own, or the hero.
+   */
   hideNear(camera: Vector3, near: number): void {
+    const hero = this.hero?.lane;
+    const face = hero === undefined ? null : this.spotOf(hero);
+    if (face) spot.set(face.x, face.y + CRITTER_MID, face.z);
     this.lanes.forEach(({ root }, lane) => {
+      const p = root.position;
       root.visible =
-        lane === this.mine ||
-        root.position.distanceToSquared(camera) >= near * near;
+        lane === (hero ?? this.mine) ||
+        (p.distanceToSquared(camera) >= near * near &&
+          !(face && inTheWay(camera, spot, p)));
     });
   }
 
@@ -531,7 +550,9 @@ export class RacePlayer {
         this.result && this.runsOut(i)
           ? this.time - racerFor(this.result, i).finishTime
           : 0;
-      const on = runOut(past);
+      const further = this.hero?.lane === i ? this.hero.since : 0;
+      const on = runOut(past) + runOn(further);
+      const runs = further > 0 && runOn(further + 0.1) > runOn(further);
       lane.root.position.set(laneX(i), p.y, p.z - on);
 
       const at = legIndex(lane.legs, this.time);
@@ -573,7 +594,12 @@ export class RacePlayer {
           );
         }
       }
-      model.update(dt, on ? "run" : p.phase, on ? 0 : p.pitch, speed);
+      model.update(
+        dt,
+        on ? "run" : p.phase,
+        on ? 0 : p.pitch,
+        runs ? RUN_ON_SPEED : speed,
+      );
       lane.active.quirks.update(dt);
       this.leavers(lane, at, i, dt);
       this.cheerers(lane, i, dt);

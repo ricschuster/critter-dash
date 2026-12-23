@@ -274,6 +274,7 @@ export function createScene(
       swing = { t: 0, lane, from: { x, y, z, ...aim } };
     }
     swing.t += dt;
+    player.closeUp(swing.lane, swing.t);
     const spot = player.spotOf(swing.lane);
     const p = swingPose(swing.t, swing.from, spot, camera.aspect);
     camera.position.set(p.x, p.y, p.z);

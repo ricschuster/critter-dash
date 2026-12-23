@@ -709,3 +709,48 @@ def critter_flying_squirrel(rng):
         ],
     )  # fmt: skip
     return [room(line, -14, 0.35)]
+
+
+@effect("critter")
+def critter_turtle(rng):
+    # Unhurried: three wide steps on low wood, then a deep contented note.
+    notes = ((C4, 0, -3, 0.3), (G4, 0.24, -5, 0.3), (E4, 0.48, -3, 0.3), (C4, 0.76, 0, 0.42))
+    layers = [(marimba(p, ring, "soft"), at, g) for p, at, g, ring in notes]
+    layers += [(harp(p, ring), at, g - 7) for p, at, g, ring in notes]
+    return [room(mix(*layers), -15)]
+
+
+@effect("critter")
+def critter_frog(rng):
+    # Two dry croaks on the woodblock, a gulp, and a leap to the top.
+    layers = []
+    for start, base in ((0, -9), (0.26, -6)):
+        layers += [(block(base + i, 0.05), start + 0.028 * i, 5 - i) for i in range(5)]
+    layers += [(bloop(260, 620, 0.12), 0.52, -9)]
+    layers += [(marimba(G4, 0.16), 0.52, -4), (marimba(D5, 0.4), 0.66, 0)]
+    return [room(mix(*layers), -17)]
+
+
+@effect("critter")
+def critter_koala(rng):
+    # Drowsy: a slow slide down the clarinet, a yawn, and a soft kalimba nod.
+    line = phrase(
+        CLARINET,
+        [
+            dict(at=0, to=G4, len=0.26, gain=-2, shape=SWELL, bend=[(0, -0.5), (0.3, 0), (1, 0)]),
+            dict(at=0.26, to=E4, len=0.5, gain=0, legato=True, off=0.16,
+                 shape=[(0, 0.8), (0.4, 1), (1, 0.15)], bend=[(0, 1.5), (0.35, 0), (0.7, 0), (1, -1)]),
+        ],
+    )  # fmt: skip
+    return [room(mix((lowpass(line, 3000), 0, 0), (kalimba(C5, 0.4), 0.72, -7)), -14, 0.35)]
+
+
+@effect("critter")
+def critter_bat(rng):
+    # Three quick calls, and their echo from far away.
+    calls = ((A5, 0, 0), (D6, 0.075, 0), (A5, 0.15, -1))
+    layers = []
+    for late, down in ((0, 0), (0.3, -8), (0.6, -15)):
+        layers += [(glock(p, 0.2), at + late, g + down - 15) for p, at, g in calls]
+        layers += [(marimba(p - 12, 0.2), at + late, g + down) for p, at, g in calls]
+    return [room(bell(lowpass(mix(*layers), 5000), 3200, -4), -13, 0.4)]

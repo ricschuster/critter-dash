@@ -42,6 +42,7 @@ WANTED = {
         f"critter-{c}": (1, "critter", -1 if c == "hedgehog" else 0, 1.2)
         for c in ("beaver", "fox", "flying-squirrel", "otter", "hare", "goat")
         + ("red-panda", "puffin", "hedgehog", "barn-owl")
+        + ("turtle", "frog", "koala", "bat")
     },
 }  # fmt: skip
 

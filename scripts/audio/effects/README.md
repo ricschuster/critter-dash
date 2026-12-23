@@ -40,3 +40,7 @@ Needs `uv`, `ffmpeg` and `7z`. Recordings land in `.audio-cache/effects/`.
 | hedgehog | small ocarina | tiny sniffs, a pause, curls up |
 | barn owl | alto recorder | "hoo, hoo-hooo" |
 | flying squirrel | flute | leaps, one long glide down and up |
+| turtle | low marimba and harp | three wide steps, a deep C |
+| frog | woodblock | two dry croaks, a gulp, a leap up |
+| koala | clarinet and kalimba | a slow slide down, a soft nod |
+| bat | marimba and glockenspiel | three quick calls and their echoes |

@@ -1,7 +1,8 @@
 name: Pages
 
-# Started by hand only (Actions, "Pages", "Run workflow"). The owner must first
-# set Settings, Pages, Source to "GitHub Actions", or the deploy job fails.
+# Started by hand only (Actions, "Pages", "Run workflow"); merging does not
+# publish. The deploy job needs Settings, Pages, Source set to "GitHub Actions".
+# Live at https://ricschuster.github.io/critter-dash/
 on:
   workflow_dispatch:
 

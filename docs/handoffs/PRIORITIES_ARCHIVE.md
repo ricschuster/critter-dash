@@ -3,6 +3,11 @@
 Finished items and built-status detail moved out of `PRIORITIES.md`, newest first. Not
 read at session start; search it when you need the history of an item.
 
+## 2026-12-23, fourth session
+
+- The web version is live on GitHub Pages (ADR 0004); README and project docs brought up to date
+  (`2026-12-23d.md`).
+
 ## 2026-12-23, third session
 
 - Comments of the first family playtests answered in `0.9.0-beta.7`: four kinds of box, 44 things to

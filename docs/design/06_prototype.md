@@ -15,6 +15,9 @@ tuning starts. Covers issues #26 to #31, #33 to #45 and #47 to #53.
 
 ## Species
 
+(2026-12-23: 24 species now; see `07_beta.md`, `10_release_quality.md` and
+`11_playtest_wishes.md`.)
+
 Eight species. The first three are free from the start; each of the first five
 cup wins adds one. Starting stats: strong 7, second 6, neutral 5, weak 4. A
 species won later starts at 55% of the current ceiling in every skill (19 in cup
@@ -43,6 +46,8 @@ species won later starts at 55% of the current ceiling in every skill (19 in cup
   without quirks in `RacerResult.quirkSaved` (negative when it cost time).
 
 ## Gadgets
+
+(2026-12-23: 23 gadgets now; see `11_playtest_wishes.md`, section C.)
 
 A use is measured in **reference seconds**, not metres: 20 m is 2 s of running
 but 8 s of climbing, so metres would make climb gadgets far too strong. Metres
@@ -172,6 +177,9 @@ runs and 7 to 12 races, later cups 12 to 25 runs each, rarely more than four
 retries of one race, and no big pile of unspent coins before cup 5.
 
 ## Rewards and economy
+
+(2026-12-23: boxes and things to wear changed; see `11_playtest_wishes.md`, sections A
+and B.)
 
 - Training (#26): 1, 2, 3 stars give +2, +3, +5, and +3, +5, +7 once the last
   cup is open (its ceiling jumps by 20). At or above 75% of the ceiling the gain

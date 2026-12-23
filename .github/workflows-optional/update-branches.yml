@@ -1,7 +1,7 @@
 name: Keep PRs up to date
 
 # OPT-IN. Move this file (and auto-merge.yml) into .github/workflows/ to use
-# it; see "Solo-maintainer auto-merge" in README.md.
+# it; see "Solo-maintainer auto-merge" in the README.md of this folder.
 
 # Branch protection requires a PR to be up to date with main before it
 # merges, so when one PR merges, every other open one sits at BEHIND until

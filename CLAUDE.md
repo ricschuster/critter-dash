@@ -24,6 +24,10 @@ things to wear in four places, four festivals a year, a sticker album, a visitor
 offline play, settings, music and sound, and is an Android app. Rulings and contracts:
 `docs/design/07_beta.md`, `08_load_screen_and_app.md`, `09_sound_and_music.md`,
 `10_release_quality.md` and `11_playtest_wishes.md`, on top of `06_prototype.md`.
+Live in the browser since 2026-12-23 at <https://ricschuster.github.io/critter-dash/>
+(GitHub Pages, ADR 0004). Merging does not publish: run the "Pages" workflow by hand
+(`gh workflow run pages.yml`, from `main`). The browser and the Android app keep
+separate saves.
 Next: family playtests (#7, #32, #46).
 Open GitHub issues, grouped by GitHub milestones M0 to M5, are the live task
 tracker; `docs/design/03_milestones.md` is the shape of the plan.
@@ -37,7 +41,7 @@ section, then ask what to take from it.
 ## Scope
 
 A free, offline hobby game: web first, also an Android app (ADR 0005), races
-against computer critters or the family on one device, watch-only races,
+against computer critters or the family on one device, hands-off races with cheering,
 mini-game training, cups and other race modes, critter collecting, cosmetics, a
 home habitat. Not: online play or accounts, ads or
 in-app purchases, energy or timer limits, steering during races, or copying
@@ -51,7 +55,8 @@ over the 3D canvas; Vitest, Playwright and Biome for checks (ADR 0003), Capacito
 the Android app (ADR 0005). Game
 rules live in `src/core/` and never import Three.js, Preact or the DOM. No
 server; saves on the device. Every dependency's licence must allow the
-project's non-commercial licences (ADR 0002).
+project's non-commercial licences (ADR 0002). The web version is static files on
+GitHub Pages.
 
 ## Commands
 
@@ -81,17 +86,23 @@ All are quick; the whole `check` runs in a few seconds.
 several worktrees can run at once.
 
 Review URLs: `?test` opens the old race test menu, `?auto&seed=7&at=<s>` freezes a
-race, `?theme=<id>` and `?gadget=<id>` override it, `?species=<id>` changes your critter, `?event=<id>&round=<1 to 3>` runs a race of an event, `?date=YYYY-MM-DD` sets the day (festivals, events), `?relay` makes every lane a
-team, `?family=<2 to 6>` adds named players, `?wear=red-cape.beanie,backpack` dresses the lanes in turn, `?train=<skill>&bot=<kind>&speed=<n>`
+race, `?theme=<id>`, `?gadget=<id>` and `?track=<id>` override it, `?species=<id>` changes your critter, `?event=<id>&round=<1 to 3>` runs a race of an event, `?date=YYYY-MM-DD` sets the day (festivals, events), `?relay` makes every lane a
+team, `?family=<2 to 6>` adds named players, `?wear=red-cape.beanie,backpack` dresses the lanes in turn (`species`, `event`, `relay`,
+`family` and `wear` act on the test race only, so add `test` or `auto`), `?train=<skill>&bot=<kind>&speed=<n>`
 opens a mini-game (`&world=<theme>&level=<1 to 6>&special=<rush|chase|night>`), `?fps` shows frame rate and draw calls. Art gallery (dev server
 only): `/dev/gallery.html`; sound and music audition: `/dev/audio.html`.
 
 ## Repo structure
 
-{{Optional: a short map of top-level directories, only if it adds real
-orientation beyond exploring the tree. State layering rules here too, such as "`core/` never imports from `ui/`".
-Keep it brief and expect it to drift; when in doubt, explore the tree rather
-than trusting this section.}}
+- `src/core/`: game rules, race simulation, training, save. Imports none of the other
+  layers, Three.js, Preact or the DOM (`tests/unit/layering.test.ts`).
+- `src/view/`: Three.js scenes and models. Uses `core/` and `audio/`, not `ui/` or `app/`.
+- `src/ui/`: Preact overlays for races and training, and the shared kit. Uses `core/`,
+  `view/` and `audio/`, not `app/`.
+- `src/app/`: screens, store and app wiring, on top of the rest. `src/audio/`: playback.
+- `tests/` (`unit/`, `e2e/`), `scripts/` (tools, audio renderers), `plugins/` (service
+  worker), `dev/` (gallery and audio pages), `public/` (built-in assets), `android/`
+  (Capacitor project), `docs/`.
 
 ## Working rules
 

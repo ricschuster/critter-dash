@@ -15,7 +15,7 @@ re-litigated.
 
 Record such decisions as short Architecture Decision Records (ADRs) in
 `docs/decisions/`, one Markdown file per decision, named
-`YYYY-MM-DD_short-title.md`. See `docs/decisions/README.md` for the format.
+`NNNN-short-title.md` (next free number). See `docs/decisions/README.md` for the format.
 
 ## Consequences
 
@@ -24,3 +24,8 @@ Record such decisions as short Architecture Decision Records (ADRs) in
 - Each ADR is small and specific, so writing one is low friction.
 - A later decision that reverses an earlier one supersedes it with a new ADR
   rather than editing history.
+
+## Note, 2026-12-23
+
+The file name pattern above first said `YYYY-MM-DD_short-title.md`. It was corrected to the
+numbered names that every ADR here has used from the start.

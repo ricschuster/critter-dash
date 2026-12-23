@@ -44,3 +44,9 @@ or another static host (a new service to set up and trust).
   this size.
 - Negative: the owner must turn Pages on once (Settings, Pages, Source:
   GitHub Actions).
+
+## Note, 2026-12-23
+
+Pages is now on, with source "GitHub Actions". The game is at
+<https://ricschuster.github.io/critter-dash/> (0.9.0-beta.7). Publishing is still by
+hand.

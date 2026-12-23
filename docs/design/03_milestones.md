@@ -4,7 +4,7 @@ Status: draft, 2026-12-14, from the core design note (`02_core_design.md`).
 **Settled:** the race is built first. Each milestone gets its exit test; open
 GitHub issues hold the tasks, grouped by GitHub milestones of the same names.
 
-## M0 Project setup (now)
+## M0 Project setup
 
 Brief, core design note, art mockups and engine ADR 0003; repo settings
 bootstrapped.
@@ -47,3 +47,5 @@ Home habitat to decorate, richer quirks and commentary.
 ## Later, maybe
 
 Track builder; family rivalry on one device; Android wrapper.
+
+(2026-12-23: family races, `07_beta.md`, and the Android app, ADR 0005, are built.)

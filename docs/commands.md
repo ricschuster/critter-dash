@@ -1,13 +1,16 @@
 # Commands
 
-The full command list, moved out of `CLAUDE.md` to keep session start small. Read it
-when you need a command. `CLAUDE.md` keeps only the gate line and points here.
+The main command list is in `CLAUDE.md`, "Commands". This page holds the rest.
 
-{{Fill in once the stack is chosen. One bullet per command or group: what it does, whether
-it is a gate (a non-zero exit blocks a merge), how long the slow ones take, and what they
-need (a running dev server, a tool, a network). For example:}}
+- `npm run format`: Biome check that also writes its fixes.
+- `npm run preview`: serves the built files in `dist/` (after `npm run build`). Unlike
+  the dev server, the build has the service worker, so it can be tried offline.
+- `gh workflow run pages.yml`: publishes `main` to
+  <https://ricschuster.github.io/critter-dash/>. Merging does not publish (ADR 0004).
 
-- `{{dev command}}`: run locally.
-- Gates: `{{format check}}`, `{{lint}}`, `{{typecheck}}`, `{{test}}`, `{{build}}`.
-- `{{check command}}`: all gates in order, as CI runs them. Run before pushing.
-- `{{slow or manual commands}}`: not gates; say when to run them.
+Settings of the scripts, as environment variables:
+
+- `DEV_PORT`: port of the dev server, Playwright and the browser scripts.
+- `npm run tune`: `TUNE_RACES`. `npm run playthrough`: `PLAY_SEEDS`.
+  `npm run training`: `SEEDS`, `SPECIALS`.
+- `npm run playui`: `PLAY_BOT`, `PLAY_SEED`, `PLAY_SPEED`, `PLAY_ROUNDS`.

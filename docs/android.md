@@ -4,6 +4,9 @@ The same game as in the browser, packed into an app (ADR 0005). It plays without
 a network and keeps its saves on the device. It does not ask for the internet
 permission, so it cannot send or fetch anything.
 
+The browser version is at <https://ricschuster.github.io/critter-dash/>. It and the
+app keep separate saves.
+
 ## Once on each phone or tablet
 
 1. Settings, About phone (or About tablet): tap "Build number" seven times. On

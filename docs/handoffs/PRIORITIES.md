@@ -15,7 +15,9 @@ here; the handoffs hold that.
 Set 2026-12-23: `0.9.0-beta.7` answers all comments of the first family playtests
 (`docs/design/11_playtest_wishes.md`).
 
-1. Install beta.7 on the devices soon: the winter festival, with the reindeer, ends on 6 January.
+1. Get beta.7 onto the devices soon: the winter festival, with the reindeer, ends on 6 January.
+   Quickest: open <https://ricschuster.github.io/critter-dash/> and add it to the home screen, or
+   install the Android app (the two keep separate saves).
 2. Listen to the ten new voices (`/dev/audio.html`): nobody has heard them yet.
 3. Second round of family playtests: M2 (#32), M3 (#46) and one Family Race with everyone cheering.
    What to watch for: `2026-12-23c.md`, "Next actions".
@@ -30,8 +32,6 @@ Set 2026-12-23: `0.9.0-beta.7` answers all comments of the first family playtest
 - Owner reads the rulings in notes 06, 07 and 10, and the brief (#7).
 - Tune pace, steering and star levels from what the playtests show.
 - Store listing and signing, when the owner wants them.
-- Hosting on GitHub Pages, if the web version is wanted (ADR 0004): owner sets Pages
-  to "GitHub Actions" and runs the "Pages" workflow.
 
 ## Milestone order
 

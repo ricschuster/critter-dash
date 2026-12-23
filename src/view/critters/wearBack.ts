@@ -134,6 +134,14 @@ const line = (
     { rings, segments: 6 },
   );
 
+/** On an upright back wings sit at the shoulders, taller and more open. */
+const shoulders = (b: BackLine, g: BufferGeometry, open: number) => {
+  const up = upright(b);
+  return g
+    .scale(1, 1 - open * up, 1 + 0.25 * up)
+    .translate(0, 0.02 * up, -0.15 * up);
+};
+
 const cut = (b: BackLine, wide = 1): Cut => ({
   half: (t) => (0.72 + 0.42 * t) * wide * (1 - 0.12 * upright(b)),
   // Longer beside the tail than over it.
@@ -142,6 +150,7 @@ const cut = (b: BackLine, wide = 1): Cut => ({
 
 /** Two straps from the pack round the shoulders. */
 const straps = (b: BackLine, c: Color) => {
+  if (b.alone) return [];
   const spot = new Vector3(...b.anchor.at).applyMatrix4(
     b.matrix.clone().invert(),
   );
@@ -157,7 +166,7 @@ const straps = (b: BackLine, c: Color) => {
       }),
       () => [0.017, 0.017],
       c,
-      { rings: 10, segments: 6 },
+      { rings: 5, segments: 5 },
     ),
   );
 };
@@ -230,7 +239,7 @@ const BACKS: Record<string, (b: BackLine) => BufferGeometry> = {
     return fuse(
       // One arc under the other, as in the sky.
       ...RAINBOW.map((c, i) =>
-        cloth(spot, [-1, 1], [i / n, (i + 1) / n], [18, 2], c),
+        cloth(spot, [-1, 1], [i / n, (i + 1) / n], [14, 2], c),
       ),
       cloth(spot, [-1, 1], [0, 1], [14, 5], hex(0xfff0fa), -0.007),
       line(spot, 1, 1, 0.014, GOLD),
@@ -239,10 +248,10 @@ const BACKS: Record<string, (b: BackLine) => BufferGeometry> = {
           [0, 0.25, 0.5, 0.75, 1].map((t) => spot(u, t, 0.002)),
           () => [0.011, 0.011],
           GOLD,
-          { rings: 8, segments: 5 },
+          { rings: 5, segments: 5 },
         ),
       ),
-      ...[-1, -0.6, -0.2, 0.2, 0.6, 1].map((u) =>
+      ...[-1, -0.5, 0, 0.5, 1].map((u) =>
         bead(spot(u, 0, 0.012), 0.034, WHITE, 1),
       ),
       ...stars,
@@ -297,11 +306,11 @@ const BACKS: Record<string, (b: BackLine) => BufferGeometry> = {
       standing(
         b,
         fuse(
-          skin(bag, 5, blue, [0, 0.07, 0.01]),
+          skin(bag, 4, blue, [0, 0.07, 0.01]),
           // The pocket and the flap over it.
-          flat([0, 0.15, 0.065], [0.082, 0.036, 0.062], yellow, 3),
-          flat([0, 0.13, -0.05], [0.112, 0.042, 0.07], dark, 3),
-          bead([0, 0.172, 0.012], [0.018, 0.013, 0.026], WHITE, 1),
+          flat([0, 0.15, 0.065], [0.082, 0.036, 0.062], yellow, 2),
+          flat([0, 0.13, -0.05], [0.112, 0.042, 0.07], dark, 2),
+          bead([0, 0.172, 0.012], [0.018, 0.013, 0.026], WHITE, 0),
           ...both(bead([0.122, 0.06, 0.03], [0.032, 0.042, 0.06], dark, 1)),
           // A rolled blanket on top.
           sweep(
@@ -316,7 +325,7 @@ const BACKS: Record<string, (b: BackLine) => BufferGeometry> = {
               Math.abs(Math.abs(t - 0.5) - 0.2) < 0.05
                 ? WHITE
                 : hex(0xff6b4a),
-            { rings: 20, segments: 9, crisp: true, cap: 0.3 },
+            { rings: 18, segments: 7, crisp: true, cap: 0.3 },
           ),
         ),
       ),
@@ -328,23 +337,23 @@ const BACKS: Record<string, (b: BackLine) => BufferGeometry> = {
     const pale = hex(0xffe3b8);
     const ink = hex(0x3a2418);
     const bear = fuse(
-      bead([0, 0.075, 0.075], [0.105, 0.08, 0.1], fur, 3),
-      flat([0, 0.135, 0.085], [0.066, 0.028, 0.062], pale, 2),
-      bead([0, 0.115, -0.07], [0.108, 0.092, 0.092], fur, 3),
+      bead([0, 0.075, 0.075], [0.105, 0.08, 0.1], fur, 2),
+      flat([0, 0.135, 0.085], [0.066, 0.028, 0.062], pale, 1),
+      bead([0, 0.115, -0.07], [0.108, 0.092, 0.092], fur, 2),
       ...both(
         fuse(
           bead([0.082, 0.12, -0.145], [0.042, 0.032, 0.042], fur, 1),
-          flat([0.082, 0.146, -0.142], [0.024, 0.012, 0.024], hex(0xff9fb0), 1),
+          flat([0.082, 0.146, -0.142], [0.024, 0.012, 0.024], hex(0xff9fb0), 0),
           bead([0.115, 0.09, 0.03], [0.05, 0.036, 0.034], fur, 1),
           bead([0.085, 0.085, 0.155], [0.044, 0.052, 0.044], fur, 1),
-          flat([0.085, 0.13, 0.163], [0.027, 0.012, 0.027], pale, 1),
-          bead([0.045, 0.197, -0.085], [0.013, 0.01, 0.016], ink, 1),
+          flat([0.085, 0.13, 0.163], [0.027, 0.012, 0.027], pale, 0),
+          bead([0.045, 0.197, -0.085], [0.013, 0.01, 0.016], ink, 0),
           // The bow round its neck.
           bead([0.036, 0.165, 0.008], [0.036, 0.018, 0.026], hex(0xff5f8f), 1),
         ),
       ),
-      flat([0, 0.194, -0.045], [0.046, 0.026, 0.036], pale, 2),
-      bead([0, 0.219, -0.055], [0.017, 0.01, 0.012], ink, 1),
+      flat([0, 0.194, -0.045], [0.046, 0.026, 0.036], pale, 1),
+      bead([0, 0.219, -0.055], [0.017, 0.01, 0.012], ink, 0),
       bead([0, 0.172, 0.008], 0.016, hex(0xe0386c), 1),
     );
     return fuse(standing(b, bear), ...straps(b, hex(0xff5f8f)));
@@ -387,18 +396,22 @@ const BACKS: Record<string, (b: BackLine) => BufferGeometry> = {
     );
     return standing(
       b,
-      fuse(
-        ...mirrorWing(right, 0.62, [0.012, 0.03, 0.04]),
-        sweep(
-          [
-            [0, 0.03, -0.07],
-            [0, 0.04, 0.03],
-            [0, 0.03, 0.15],
-          ],
-          () => [0.026, 0.026],
-          edge,
-          { rings: 5, segments: 8 },
+      shoulders(
+        b,
+        fuse(
+          ...mirrorWing(right, 0.62, [0.012, 0.03, 0.04]),
+          sweep(
+            [
+              [0, 0.03, -0.07],
+              [0, 0.04, 0.03],
+              [0, 0.03, 0.15],
+            ],
+            () => [0.026, 0.026],
+            edge,
+            { rings: 5, segments: 8 },
+          ),
         ),
+        0.5,
       ),
     );
   },
@@ -452,7 +465,7 @@ const BACKS: Record<string, (b: BackLine) => BufferGeometry> = {
         ],
         (t) => [r * (1 - 0.6 * t), r * (1 - 0.6 * t)],
         GOLD,
-        { rings: 6, segments: 7 },
+        { rings: 3, segments: 5 },
       );
     const right = fuse(
       ...tips
@@ -460,8 +473,8 @@ const BACKS: Record<string, (b: BackLine) => BufferGeometry> = {
         .map((t, i) => web(tips[i] as V3, t, skinOf[i % 2] as Color)),
       web(tips[3] as V3, root, skinOf[1] as Color),
       sweep([root, [0.09, 0.12, -0.05], wrist], () => [0.028, 0.028], GOLD, {
-        rings: 6,
-        segments: 8,
+        rings: 4,
+        segments: 6,
       }),
       ...tips.slice(0, 3).map((t) => bone(wrist, t, 0.02)),
       // A claw on the wrist.
@@ -469,7 +482,7 @@ const BACKS: Record<string, (b: BackLine) => BufferGeometry> = {
         [wrist, [0.21, 0.23, -0.12], [0.24, 0.27, -0.12]],
         (t) => [0.022 * (1 - t) + 0.003, 0.022 * (1 - t) + 0.003],
         hex(0xfff3cf),
-        { rings: 4, segments: 6 },
+        { rings: 2, segments: 5 },
       ),
       bead(wrist, 0.032, GOLD, 1),
       bead(
@@ -497,7 +510,7 @@ const BACKS: Record<string, (b: BackLine) => BufferGeometry> = {
         [0, Math.PI / 2, 0],
       ),
     );
-    return standing(b, fuse(...both(right), ...ridge));
+    return standing(b, shoulders(b, fuse(...both(right), ...ridge), 0.55));
   },
   "balloon-bunch": (b) => {
     const cols = [0xff4f5e, 0xffd23f, 0x4aa8ff, 0x5fd06a, 0xff8fd0].map(hex);
@@ -505,26 +518,22 @@ const BACKS: Record<string, (b: BackLine) => BufferGeometry> = {
     const foot = b.anchor.at;
     // Up in the world, whichever way the back looks, and clear of the head.
     const tops: V3[] = [
-      [0, 0.56, 0.2],
-      [-0.17, 0.46, 0.16],
-      [0.17, 0.48, 0.17],
-      [-0.085, 0.42, 0.31],
-      [0.1, 0.4, 0.31],
+      [0, 0.72, 0.03],
+      [-0.18, 0.62, 0.02],
+      [0.18, 0.64, 0.03],
+      [-0.095, 0.56, 0.12],
+      [0.1, 0.54, 0.13],
     ];
     const knot: V3 = [foot[0], foot[1] + 0.03 * (1 - up), foot[2] + 0.035 * up];
     return fuse(
       ...tops.flatMap(([x, y, z], i) => {
         const c = cols[i] as Color;
-        const at: V3 = [
-          foot[0] + x,
-          foot[1] + y + 0.06 * up,
-          foot[2] + z * (1 - 0.35 * up),
-        ];
+        const at: V3 = [foot[0] + x, foot[1] + y + 0.06 * up, foot[2] + z];
         return [
-          bead(at, [0.098, 0.115, 0.098], c, 2),
-          bead([at[0], at[1] - 0.12, at[2]], [0.018, 0.014, 0.018], c, 0),
+          bead(at, [0.086, 0.102, 0.086], c, 2),
+          bead([at[0], at[1] - 0.106, at[2]], [0.018, 0.014, 0.018], c, 0),
           bead(
-            [at[0] - 0.038, at[1] + 0.045, at[2] + 0.068],
+            [at[0] - 0.033, at[1] + 0.04, at[2] + 0.06],
             [0.02, 0.028, 0.012],
             WHITE,
             0,
@@ -537,11 +546,11 @@ const BACKS: Record<string, (b: BackLine) => BufferGeometry> = {
                 (knot[1] + at[1]) / 2 - 0.05,
                 (knot[2] + at[2]) / 2 + 0.02,
               ],
-              [at[0], at[1] - 0.12, at[2]],
+              [at[0], at[1] - 0.106, at[2]],
             ],
             () => [0.0055, 0.0055],
             WHITE,
-            { rings: 5, segments: 4 },
+            { rings: 3, segments: 3 },
           ),
         ];
       }),
@@ -551,7 +560,7 @@ const BACKS: Record<string, (b: BackLine) => BufferGeometry> = {
           [knot[0] + 0.045, knot[1], knot[2]],
           [0.045, 0.032, 0.028],
           cols[0] as Color,
-          1,
+          0,
         ),
       ),
       bead(knot, 0.024, cols[1] as Color, 1),

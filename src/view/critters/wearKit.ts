@@ -122,8 +122,7 @@ export function plate(
     const base = pos.length / 3;
     pos.push(...middle, side * (thick / 2 + puff));
     for (const [k, z] of [
-      [0.55, thick / 2 + puff * 0.8],
-      [0.93, thick / 2],
+      [0.84, thick / 2 + puff * 0.45],
       [1, 0],
     ] as const)
       for (const [x, y] of shape)
@@ -135,11 +134,9 @@ export function plate(
     for (let i = 0; i < n; i++) {
       const k = (i + 1) % n;
       tri(base, base + 1 + i, base + 1 + k, side > 0);
-      for (const row of [0, 1]) {
-        const a = base + 1 + row * n;
-        tri(a + i, a + n + i, a + n + k, side > 0);
-        tri(a + i, a + n + k, a + k, side > 0);
-      }
+      const a = base + 1;
+      tri(a + i, a + n + i, a + n + k, side > 0);
+      tri(a + i, a + n + k, a + k, side > 0);
     }
   }
   const g = new Geometry();

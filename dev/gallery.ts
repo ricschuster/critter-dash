@@ -8,7 +8,7 @@
  *     with thing=<id>,<id> those things together, on all species
  *   gadget: only this gadget id; with it the gadgets sheet shows all species
  *   columns: how many hats in a row
- *   view: camera of the hats sheet (front, race, side); two with a comma for wear
+ *   view: camera of the hats sheet (front, race, side, behind); two with a comma for wear
  *   species: only these species ids, with commas between
  *   phase: pose for front, race and side (idle, run, swim, climbUp, lip, glide)
  *   colour: "rrggbb" for every critter
@@ -49,7 +49,7 @@ import {
 import { createQuirkPlayer, type QuirkPlayer } from "../src/view/quirks";
 import type { Phase } from "../src/view/trackPath";
 
-type View = "front" | "race" | "side";
+type View = "front" | "race" | "side" | "behind";
 type Pose = Phase | "idle";
 interface Cell {
   label: string;
@@ -279,6 +279,7 @@ const VIEWS: Record<View, { pos: [number, number, number]; aim: number }> = {
   front: { pos: [-2.6, 2.3, -6.4], aim: 0.92 },
   race: { pos: [3.1, 6.6, 4.4], aim: 0.75 },
   side: { pos: [7, 1.6, -0.6], aim: 0.92 },
+  behind: { pos: [0, 4.2, 6.2], aim: 0.92 },
 };
 
 function showSlots(model: CritterModel) {

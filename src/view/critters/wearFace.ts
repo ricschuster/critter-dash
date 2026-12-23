@@ -204,11 +204,11 @@ const FACES: Record<string, (f: FaceLine) => BufferGeometry> = {
   },
   moustache: (f) => {
     const k = f.eye[0] / 0.115;
-    const y = f.nose[1] - 0.034;
+    const y = f.nose[1] - 0.034 + (f.lip?.[1] ?? 0);
     const half = [0, 0.035, 0.075, 0.115, 0.14].map((x, i): V3 => {
       const h = y + ([0.006, -0.008, -0.012, 0.012, 0.045][i] as number);
       const z = f.front(x * k, h) || f.front(x * k * 0.6, h);
-      return [x * k, h, z - 0.012];
+      return [x * k, h, z - 0.012 + (f.lip?.[2] ?? 0)];
     });
     // Never bends back in: the ends stand free of the cheeks.
     half.forEach((p, i) => {
@@ -235,14 +235,18 @@ const FACES: Record<string, (f: FaceLine) => BufferGeometry> = {
     const wide = f.eye[0] + r * 1.12 * c;
     const back = f.eye[2] + r * 1.1 * s - 0.006;
     const y = f.eye[1];
-    const mid = Math.min(
-      f.eye[2] - r * 0.7 * s,
-      f.front(0, y),
-      f.front(0, y - r * 0.6),
-      f.front(0, y - r),
+    // A long beak may stick out below it.
+    const mid = Math.max(
+      f.eye[2] - 0.075,
+      Math.min(
+        f.eye[2] - r * 0.7 * s,
+        f.front(0, y),
+        f.front(0, y - r * 0.6),
+        f.front(0, y - r),
+      ),
     );
     const top = mid - 0.02;
-    const shape = outline(36, (a) => {
+    const shape = outline(28, (a) => {
       const [u, v] = [Math.sin(a), Math.cos(a)];
       return (
         1 / (Math.abs(u / wide) ** 4 + Math.abs(v / (r * 1.22)) ** 4) ** 0.25
@@ -299,7 +303,5 @@ export const FACE_IDS: readonly string[] = Object.keys(FACES);
 
 /** A thing on a face, in head space; null for an unknown id. */
 export function faceGeometry(id: string, f: FaceLine): BufferGeometry | null {
-  const g = FACES[id]?.(f) ?? null;
-  const lip = id === "moustache" ? f.lip : undefined;
-  return lip ? (g?.translate(...lip) ?? null) : g;
+  return FACES[id]?.(f) ?? null;
 }

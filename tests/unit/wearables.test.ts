@@ -1,4 +1,6 @@
 /** Four places to wear something (docs/design/11_playtest_wishes.md, B). */
+
+import { type BufferGeometry, SkinnedMesh } from "three";
 import { describe, expect, it } from "vitest";
 import {
   COSMETIC_IDS,
@@ -34,9 +36,20 @@ import {
   wornIn,
 } from "../../src/core/shop";
 import { createCritterModel } from "../../src/view/critterModels";
-import { hatGeometry } from "../../src/view/critters/hats";
+import { HAT_IDS, hatGeometry } from "../../src/view/critters/hats";
+import { MORE_HATS } from "../../src/view/critters/moreHats";
+import { partsFor, SPECIES_IDS } from "../../src/view/critters/species";
+import {
+  WEAR_IDS,
+  wearAlone,
+  wearGeometry,
+} from "../../src/view/critters/wear";
 import type { Effects } from "../../src/view/effects";
+import { createGadgetModel } from "../../src/view/gadgetModels";
 import { createHabitatView } from "../../src/view/habitat";
+
+/** The twelve hats of the beta are from before there was a limit. */
+const isOld = (id: string) => HAT_IDS.includes(id) && !(id in MORE_HATS);
 
 const fresh = (extra: Partial<Profile> = {}): Profile => ({
   ...newProfile("p", "Mia", "fox"),
@@ -115,19 +128,71 @@ describe("wearing", () => {
   });
 });
 
-describe("things the view may have no art for", () => {
-  it("do not break a critter", () => {
-    for (const w of wearablesFor("hat")) {
-      expect(() => hatGeometry(w.id)).not.toThrow();
-      const { colour, stats } = toRaceCritter(fresh(), activeOwned(fresh()));
-      const critter = { id: "x", name: "", speciesId: "fox", colour, stats };
-      const worn = { neck: "red-scarf", back: "bat-cape" };
-      expect(() =>
-        createCritterModel({ ...critter, hat: w.id, wear: worn }),
-      ).not.toThrow();
+describe("art", () => {
+  const triangles = (g: BufferGeometry) =>
+    (g.getIndex()?.count ?? g.getAttribute("position").count) / 3;
+  const sound = (g: BufferGeometry) =>
+    ["position", "normal", "color"].every((name) =>
+      Array.from(g.getAttribute(name).array).every(Number.isFinite),
+    );
+
+  it("exists for every wearable, on every species, and is light", () => {
+    for (const slot of SLOTS)
+      expect([...WEAR_IDS[slot]].sort()).toEqual(
+        wearablesFor(slot)
+          .map((w) => w.id)
+          .sort(),
+      );
+    for (const { id, slot } of WEARABLES) {
+      const alone = wearAlone(id);
+      expect(alone && triangles(alone.geometry), id).toBeGreaterThan(50);
+      for (const species of slot === "hat" ? ["fox"] : SPECIES_IDS) {
+        const g =
+          slot === "hat"
+            ? hatGeometry(id)
+            : wearGeometry(slot, id, species, partsFor(species, "#a08060"));
+        expect(g && sound(g), `${id} on ${species}`).toBe(true);
+        if (g && !isOld(id)) expect(triangles(g), id).toBeLessThanOrEqual(1600);
+      }
     }
+    expect(hatGeometry("nope")).toBeNull();
+    expect(wearAlone("nope")).toBeNull();
   });
 
+  it("is one mesh, and gives way to gadgets", () => {
+    for (const speciesId of SPECIES_IDS) {
+      const model = createCritterModel({
+        id: "x",
+        name: "",
+        speciesId,
+        colour: "#a08060",
+        stats: { run: 0, swim: 0, climb: 0, fly: 0 },
+        hat: "crown",
+        wear: { neck: "red-scarf", face: "sunglasses", back: "red-cape" },
+      });
+      let mesh: SkinnedMesh | null = null;
+      let meshes = 0;
+      model.root.traverse((o) => {
+        if (!(o instanceof SkinnedMesh)) return;
+        mesh = o;
+        meshes++;
+      });
+      expect(meshes).toBe(1);
+      const bones = (mesh as unknown as SkinnedMesh).skeleton.bones;
+      const hidden = () => bones.filter((b) => b.scale.x < 0.01).length;
+      for (const id of ["snail-turbo", "bubble-snorkel"]) {
+        const gadget = createGadgetModel(id);
+        model.attach(gadget.slot, gadget.object);
+        model.update(0.1, "run", 0, 5);
+        expect(hidden(), id).toBe(1);
+        model.detach(gadget.slot);
+        expect(hidden()).toBe(0);
+      }
+    }
+  });
+});
+
+describe("festival things for the home", () => {
   it("do not break the meadow", () => {
     const effects = { burst() {} } as unknown as Effects;
     for (const { id, spot } of FESTIVAL_ITEMS) {

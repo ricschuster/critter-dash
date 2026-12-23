@@ -354,7 +354,11 @@ export function wearPortrait(id: string): string {
       object: new Mesh(made.geometry, material),
       from: made.behind
         ? new Vector3(0.45, 0.35, 1)
-        : new Vector3(-0.45, 0.45, -1),
+        : new Vector3(
+            id === "moustache" ? -0.1 : -0.45,
+            id === "moustache" ? 0.1 : 0.45,
+            -1,
+          ),
       margin: 1.08,
     };
   });

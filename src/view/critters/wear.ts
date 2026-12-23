@@ -54,15 +54,16 @@ const cache = new Map<string, BufferGeometry | null>();
 
 /**
  * A thing for the neck (torso space), face (head space) or back (torso space)
- * of a species; null for an unknown id.
+ * of a species; null for an unknown id. Under a cape a scarf has no ends behind.
  */
 export function wearGeometry(
   slot: Exclude<Slot, "hat">,
   id: string,
   speciesId: string,
   parts: CritterParts,
+  caped = false,
 ): BufferGeometry | null {
-  const key = `${slot}|${id}|${speciesId}`;
+  const key = `${slot}|${id}|${speciesId}|${caped}`;
   const known = cache.get(key);
   if (known !== undefined) return known;
   const lines = linesFor(speciesId, parts);
@@ -70,7 +71,7 @@ export function wearGeometry(
   const anchor = { ...lines.back.anchor, ...fit.backs?.[id] };
   const g =
     slot === "neck"
-      ? neckGeometry(id, lines.neck)
+      ? neckGeometry(id, lines.neck, caped)
       : slot === "face"
         ? faceGeometry(id, lines.face)
         : backGeometry(id, { ...lines.back, anchor });
@@ -99,7 +100,7 @@ export function wearAlone(
     );
     return geometry && { geometry, behind: false };
   }
-  const upright = partsFor("penguin", "#25262d");
-  const geometry = wearGeometry("back", id, "penguin", upright);
+  const { back } = linesFor("penguin", partsFor("penguin", "#25262d"));
+  const geometry = backGeometry(id, { ...back, alone: true });
   return geometry && { geometry, behind: true };
 }

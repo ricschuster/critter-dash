@@ -188,6 +188,8 @@ export interface BackLine {
   tail: number;
   /** The back anchor of the species, as for gadgets. */
   anchor: { at: V3; tilt: number; scale: number };
+  /** Without a body: a thing for its picture, with no straps in the air. */
+  alone?: boolean;
 }
 
 function backOf(parts: CritterParts, neck: NeckLine): BackLine {

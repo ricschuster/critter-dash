@@ -290,7 +290,7 @@ export const MORE_HATS: Record<string, () => BufferGeometry> = {
     const eyes = both(
       fuse(
         bead([0.13, 0.055, -0.1], [0.075, 0.075, 0.066], green, 2),
-        flat([0.135, 0.065, -0.152], [0.05, 0.052, 0.024], WHITE, 2),
+        flat([0.135, 0.065, -0.152], [0.05, 0.052, 0.024], WHITE, 1),
         flat([0.133, 0.064, -0.17], [0.03, 0.034, 0.014], hex(0x20222c), 1),
         flat([0.124, 0.077, -0.183], [0.01, 0.011, 0.005], WHITE, 0),
         flat([0.17, -0.055, -0.206], [0.028, 0.017, 0.01], hex(0xff9aa8), 1),
@@ -309,10 +309,10 @@ export const MORE_HATS: Record<string, () => BufferGeometry> = {
         ...eyes,
         sweep(
           [
-            [-0.08, -0.018, -0.216],
-            [-0.03, -0.042, -0.232],
-            [0.03, -0.042, -0.232],
-            [0.08, -0.018, -0.216],
+            [-0.085, -0.012, -0.236],
+            [-0.03, -0.048, -0.258],
+            [0.03, -0.048, -0.258],
+            [0.085, -0.012, -0.236],
           ],
           () => [0.008, 0.008],
           hex(0x2f6b22),
@@ -392,7 +392,7 @@ export const MORE_HATS: Record<string, () => BufferGeometry> = {
       ],
       (t) => [0.055 * (1 - t) + 0.01, 0.055 * (1 - t) + 0.01],
       (t) => (t > 0.72 ? hex(0xc99a5b) : bone),
-      { rings: 10, segments: 10, crisp: true },
+      { rings: 7, segments: 9, crisp: true },
     );
     const rib = (turn: number) =>
       sweep(
@@ -443,9 +443,10 @@ export const MORE_HATS: Record<string, () => BufferGeometry> = {
         twist([0, 0, 0], [0, 0.31, 0], 5, 0.036, 0.03),
         (t) => [0.03 * (1 - t) + 0.006, 0.03 * (1 - t) + 0.006],
         c,
-        { rings: 44, segments: 6 },
+        { rings: 30, segments: 5 },
       ).rotateY(phase);
     return fuse(
+      headband(hex(0xffc2dc), 0.012),
       place(horn(hex(0xffd75e), 0), [0, 0.0, -0.09], [-0.42, 0, 0]),
       place(
         turned(
@@ -537,8 +538,8 @@ export const MORE_HATS: Record<string, () => BufferGeometry> = {
         0.178,
         -0.03,
       );
-    const crest = [0, 1, 2, 3, 4, 5, 6].map((i) => {
-      const a = (i / 7) * Math.PI * 2;
+    const crest = [0, 1, 2, 3, 4, 5].map((i) => {
+      const a = (i / 6) * Math.PI * 2;
       const front = 0.5 + 0.5 * Math.cos(a);
       return feather(a, 0.17 + 0.13 * front, 0.35);
     });
@@ -557,7 +558,7 @@ export const MORE_HATS: Record<string, () => BufferGeometry> = {
           (t) => (t > 0.6 ? (reds[2] as Color) : (reds[0] as Color)),
           { rings: 7, segments: 6, crisp: true },
         ),
-        bead(end, [0.036, 0.042, 0.018], hex(0x2fd0c8), 1),
+        bead(end, [0.036, 0.042, 0.018], hex(0x2fd0c8), 0),
       ];
     });
     return fuse(
@@ -573,7 +574,7 @@ export const MORE_HATS: Record<string, () => BufferGeometry> = {
       hoop(0.186, 0.014, -0.075, PALE_GOLD),
       ...crest,
       ...tails,
-      bead([0, -0.035, -0.205], [0.036, 0.042, 0.02], hex(0x2fd0c8), 2),
+      bead([0, -0.035, -0.205], [0.036, 0.042, 0.02], hex(0x2fd0c8), 1),
       ...both(bead([0.09, -0.04, -0.185], 0.018, hex(0xff4f6d), 1)),
     );
   },
@@ -584,10 +585,10 @@ export const MORE_HATS: Record<string, () => BufferGeometry> = {
         [
           [0, -0.09, 0],
           [0, 0.03, 0],
-          [0.02, 0.15, 0.02],
-          [0.1, 0.23, 0.08],
-          [0.2, 0.17, 0.16],
-          [0.235, 0.06, 0.2],
+          [0.02, 0.13, 0.02],
+          [0.1, 0.18, 0.09],
+          [0.21, 0.11, 0.17],
+          [0.25, 0.0, 0.21],
         ],
         (t) => {
           const r = 0.215 * (1 - t) ** 0.72 * (1 - 0.05 * t) + 0.022;
@@ -607,20 +608,20 @@ export const MORE_HATS: Record<string, () => BufferGeometry> = {
             );
           }),
         ),
-        5,
+        4,
         WHITE,
         [0, -0.075, 0],
         [1, 0.32, 1],
       ),
-      pompom([0.24, 0.02, 0.21], 0.058, WHITE),
+      pompom([0.255, -0.04, 0.215], 0.058, WHITE),
     );
   },
   "antler-band": () => {
     const horn = hex(0xa9713c);
     const branch = (points: V3[], r: number) =>
       sweep(points, (t) => [r * (1 - 0.45 * t), r * (1 - 0.45 * t)], horn, {
-        rings: 6,
-        segments: 7,
+        rings: 4,
+        segments: 6,
       });
     const leaf = hex(0x2f9e4f);
     return fuse(
@@ -652,7 +653,7 @@ export const MORE_HATS: Record<string, () => BufferGeometry> = {
             ],
             0.021,
           ),
-          bead([0.088, 0.045, -0.012], 0.033, GOLD, 2),
+          bead([0.088, 0.045, -0.012], 0.033, GOLD, 1),
           // Holly between the bells.
           place(
             plate(flame(0.026, 0.085), 0.014, leaf, 0.006, [0, 0.035]),
@@ -787,14 +788,14 @@ export const MORE_HATS: Record<string, () => BufferGeometry> = {
           }),
           () => [0.007, 0.007],
           hex(0xb8742e),
-          { rings: 6, segments: 4 },
+          { rings: 5, segments: 3 },
         ),
       ),
     );
     const dots = [hex(0xffe14d), hex(0x5ac8f5), hex(0x7be07f), WHITE];
     return place(
       fuse(
-        skin(scoop, 5, pink, [0, -0.03, 0]),
+        skin(scoop, 4, pink, [0, -0.03, 0]),
         turned(
           [
             [0.15, 0.062],

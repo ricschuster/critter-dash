@@ -190,9 +190,10 @@ export function createCritterModel(critter: Critter): CritterModel {
   // step aside for a gadget and still be part of the one mesh.
   const wear = critter.wear ?? {};
   const wearPieces: { geo: BufferGeometry; bone: Bone }[] = [];
+  const caped = wear.back?.endsWith("-cape") ?? false;
   const dress = (slot: "neck" | "face" | "back"): Bone | null => {
     const id = wear[slot];
-    const geo = id && wearGeometry(slot, id, critter.speciesId, parts);
+    const geo = id && wearGeometry(slot, id, critter.speciesId, parts, caped);
     if (!geo) return null;
     const b = new Bone();
     (slot === "face" ? head : torso).add(b);

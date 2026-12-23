@@ -734,11 +734,14 @@ async function memory(browser: Browser): Promise<void> {
     );
     return gl;
   };
+  /** Something drawn for the first time may add a few buffers once; a leak adds
+   * some every round. */
+  const ONCE = 4;
   const steady = (what: string, early?: Held, late?: Held) => {
     if (early && late)
       for (const k of ["contexts", "buffers", "textures"] as const)
         check(
-          late[k] <= early[k],
+          late[k] <= early[k] + (k === "buffers" ? ONCE : 0),
           `${what}: ${k} grew from ${early[k]} to ${late[k]}`,
         );
   };

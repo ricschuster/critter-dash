@@ -27,6 +27,7 @@ import { shapeStore, stick } from "./shapes";
 const WHITE = hex(0xffffff);
 const YELLOW = hex(0xffd93b);
 const GREEN = hex(0x63c73e);
+const PINK = hex(0xff7fae);
 
 /** A flat round-edged disc, stretched to a length. */
 const disc = (
@@ -848,6 +849,184 @@ const SHAPES = {
       ),
     );
   },
+  /** A small flat cloud to step on, with a star. */
+  cloudlet: () =>
+    fuse(
+      skin(
+        blend(
+          0.04,
+          ball([0, 0, 0], [0.12, 0.04, 0.085]),
+          ball([-0.075, 0.012, 0.01], [0.06, 0.045, 0.055]),
+          ball([0.07, 0.016, -0.01], [0.065, 0.05, 0.06]),
+          ball([0, 0.026, 0.02], [0.065, 0.045, 0.06]),
+        ),
+        5,
+        (q) => mix(hex(0xb8dcff), WHITE, smooth(-0.03, 0.03, q.y)),
+      ),
+      ...[0, 1, 2, 3, 4].map((i) =>
+        place(
+          stick([0, 0, 0], [0, 0.042, 0], 0.017, 0.003, YELLOW, 5),
+          [0.13, 0.05, 0.07],
+          [0, 0, (i * Math.PI * 2) / 5],
+        ),
+      ),
+    ),
+  /** A string of party lights in loose loops, open in the middle. */
+  lights: () => {
+    const colours = [0xff4f5e, 0xffd23b, 0x46c8ff, 0x6fdc5a, 0xff8ad0];
+    const at = (k: number, r = 1): V3 => {
+      const a = k * Math.PI * 2 * 2.4;
+      const w = 1 + 0.07 * Math.sin(a * 2.3);
+      return [
+        Math.cos(a) * 0.205 * w * r,
+        -0.085 + 0.17 * k + 0.035 * Math.sin(a * 1.5),
+        Math.sin(a) * 0.25 * w * r,
+      ];
+    };
+    const n = 17;
+    return fuse(
+      sweep(
+        Array.from({ length: 30 }, (_, i) => at(i / 29)),
+        () => [0.0085, 0.0085],
+        hex(0x2f7a4a),
+        { rings: 74, segments: 5, carry: true },
+      ),
+      ...Array.from({ length: n }, (_, i) =>
+        bead(
+          at((i + 0.5) / n, 1.08),
+          [0.026, 0.032, 0.026],
+          hex(colours[i % colours.length] as number),
+          1,
+        ),
+      ),
+    );
+  },
+  /** A painted egg, standing up, 0.28 wide. */
+  egg: () => {
+    const paint = [0xff9ec4, 0xfff3c4, 0x7fdcc0, 0xffffff, 0xb9a0f2, 0xffd65c];
+    const bands = [-0.115, -0.055, 0.005, 0.06, 0.12];
+    const wide = (y: number) =>
+      0.14 * Math.sqrt(Math.max(0, 1 - (y / 0.18) ** 2)) * (1 - 0.7 * y);
+    const n = 24;
+    const ys = Array.from({ length: n + 1 }, (_, i) => {
+      const a = (i / n) * Math.PI;
+      return -0.18 * Math.cos(a);
+    });
+    const rows = [...ys, ...bands.flatMap((b) => [b - 1e-4, b + 1e-4])];
+    rows.sort((a, b) => a - b);
+    return fuse(
+      turned(
+        rows.map((y): [number, number] => [wide(y), y]),
+        (_x, y) => hex(paint[bands.filter((b) => y > b).length] as number),
+        22,
+      ),
+      // Dots on the two broad pale bands.
+      ...[0, 1, 2, 3, 4, 5, 6].flatMap((i) => {
+        const a = (i / 7) * Math.PI * 2;
+        return [
+          [-0.086, 0xff7fae],
+          [0.032, 0x55b8f0],
+        ].map(([y, c]) => {
+          const r = wide(y as number);
+          return bead(
+            [Math.cos(a) * r, y as number, Math.sin(a) * r],
+            0.017,
+            hex(c as number),
+            1,
+          );
+        });
+      }),
+    );
+  },
+  /** A tuft of tall grass with two flowers. */
+  tuft: () =>
+    fuse(
+      ...Array.from({ length: 11 }, (_, i) => {
+        const a = (i / 11) * Math.PI * 2;
+        const r = 0.05 + 0.035 * (i % 3);
+        const h = 0.12 + 0.03 * ((i * 5) % 4);
+        const [x, z] = [Math.cos(a) * r, Math.sin(a) * r];
+        return stick(
+          [x, 0, z],
+          [x * 1.7, h, z * 1.7],
+          0.018,
+          0.004,
+          i % 2 ? GREEN : hex(0x8be05a),
+          5,
+        );
+      }),
+      ...[
+        [-0.1, 0.12, 0.09, 0xff8ad0],
+        [0.12, 0.1, 0.07, 0xffffff],
+      ].flatMap(([x, y, z, c]) => [
+        bead([x as number, y as number, z as number], 0.018, YELLOW, 1),
+        ...[0, 1, 2, 3, 4].map((k) => {
+          const a = (k / 5) * Math.PI * 2;
+          return bead(
+            [
+              (x as number) + Math.cos(a) * 0.027,
+              (y as number) + Math.sin(a) * 0.027,
+              (z as number) - 0.004,
+            ],
+            [0.017, 0.017, 0.009],
+            hex(c as number),
+            1,
+          );
+        }),
+      ]),
+    ),
+  /** A round web like a doily, lying flat, a heart in the middle. */
+  web: () => {
+    const silk = hex(0xf4f0ff);
+    const n = 8;
+    const at = (i: number, r: number): V3 => {
+      const a = (i / n) * Math.PI * 2;
+      return [Math.sin(a) * r, 0, Math.cos(a) * r];
+    };
+    return fuse(
+      ...Array.from({ length: n }, (_, i) =>
+        stick([0, 0, 0], at(i, 0.29), 0.01, 0.008, silk, 5),
+      ),
+      ...Array.from({ length: n }, (_, i) => bead(at(i, 0.29), 0.02, silk)),
+      // Threads that sag towards the middle.
+      ...[0.13, 0.2, 0.27].flatMap((r) =>
+        Array.from({ length: n }, (_, i) =>
+          sweep(
+            [at(i, r), at(i + 0.5, r * 0.82), at(i + 1, r)],
+            () => [0.0085, 0.0085],
+            silk,
+            { rings: 4, segments: 4, carry: true },
+          ),
+        ),
+      ),
+      ...both(bead([0.022, 0.012, -0.012], [0.032, 0.02, 0.03], PINK, 1)),
+      bead([0, 0.012, 0.016], [0.03, 0.02, 0.034], PINK, 1),
+    );
+  },
+  /** One silk thread, 1 long, going forward. */
+  strand: () => stick([0, 0, 0], [0, 0, -1], 0.011, 0.011, hex(0xf4f0ff), 6),
+  /** A striped sock, opening up, toe to the front. */
+  sock: () =>
+    fuse(
+      sweep(
+        [
+          [0, 0.13, 0.02],
+          [0, 0.04, 0.02],
+          [0, -0.05, 0.015],
+          [0, -0.095, -0.03],
+          [0, -0.1, -0.1],
+        ],
+        (t) => [0.046 + 0.006 * t, 0.046 + 0.004 * t],
+        (t) => (Math.floor(t * 9) % 2 ? hex(0x3fc7c0) : hex(0xffd95a)),
+        { rings: 27, segments: 10, crisp: true },
+      ),
+      tint(
+        new TorusGeometry(0.044, 0.014, 6, 14)
+          .rotateX(Math.PI / 2)
+          .translate(0, 0.135, 0.02),
+        hex(0xff7fae),
+      ),
+    ),
 } satisfies Record<string, () => BufferGeometry>;
 
 export type JokeShape = keyof typeof SHAPES;

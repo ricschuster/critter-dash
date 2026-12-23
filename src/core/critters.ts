@@ -270,6 +270,43 @@ export const SPECIES: readonly Species[] = [
       quirk("eight-high-fives", "Eight high fives", "climb", false),
     ],
   },
+  // The friends of the festivals stand last; they are no guests either.
+  {
+    id: "reindeer",
+    name: "Rune",
+    colour: "#a8714a",
+    strong: "fly",
+    second: "run",
+    weak: "climb",
+    quirks: [
+      quirk("sky-trot", "Sky trot", "fly", true),
+      quirk("tangled-lights", "Tangled lights", "run", false),
+    ],
+  },
+  {
+    id: "easter-bunny",
+    name: "Flops",
+    colour: "#fbf1e4",
+    strong: "run",
+    second: "climb",
+    weak: "swim",
+    quirks: [
+      quirk("egg-roll", "Egg roll", "run", true),
+      quirk("hides-an-egg", "Hides an egg", "run", false),
+    ],
+  },
+  {
+    id: "spider",
+    name: "Wilma",
+    colour: "#a884dc",
+    strong: "climb",
+    second: "fly",
+    weak: "run",
+    quirks: [
+      quirk("web-zip", "Web zip", "climb", true),
+      quirk("sock-trouble", "Sock trouble", "run", false),
+    ],
+  },
 ];
 
 /** Species a new player owns. */

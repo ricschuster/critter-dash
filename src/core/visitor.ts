@@ -34,7 +34,10 @@ const guest = (
   colour: string,
 ): Guest => ({ id: name.toLowerCase(), name, speciesId, hat, colour });
 
-/** Two of each species, in the hats and colours of the shop. */
+/**
+ * Two of each species, in the hats and colours of the shop. The friends of the
+ * festivals are none: they come only while their festival runs.
+ */
 export const GUESTS: readonly Guest[] = [
   guest("Biscuit", "beaver", "straw-hat", "natural"),
   guest("Captain", "beaver", "pirate-hat", "sky"),

@@ -662,6 +662,112 @@ const JOKES: Record<string, Joke> = {
     },
     puff: { kind: "sparkle", at: [0.13, 0.33, 0.53, 0.73], amount: 5 },
   },
+  "sky-trot": {
+    react: "trot",
+    seconds: 1.6,
+    props: ["cloudlet", "cloudlet", "cloudlet", "cloudlet", "cloudlet"],
+    held: true,
+    move: (props, u) => {
+      props.forEach((m, i) => {
+        // One under each step, then left behind.
+        const v = (u - 0.08 - 0.15 * i) / 0.36;
+        const s = i % 2 ? 1 : -1;
+        m.position.set(s * 0.17, 0.2 - 0.08 * v, -0.35 + 1.15 * v);
+        m.rotation.set(0, 0.5 * s, 0);
+        show(m, pop(v, 0.25, 0.65) * 0.85);
+      });
+    },
+    puff: { kind: "sparkle", at: [0.12, 0.42, 0.72], amount: 5 },
+  },
+  "tangled-lights": {
+    react: "tangle",
+    seconds: 1.8,
+    props: ["lights"],
+    held: true,
+    move: ([m], u, t) => {
+      // Round the body until the jump; then it drops and rolls away.
+      const off = Math.max(0, (u - 0.74) / 0.26);
+      m?.position.set(0, 0.33 - 0.26 * Math.min(1, off * 2), 0.02);
+      m?.rotation.set(
+        0.08 * Math.sin(t * 24),
+        0.35 * Math.sin(t * 24),
+        0.1 * Math.sin(t * 24 + 1),
+      );
+      show(m, pop(u, 0.1, 0.88) * (1 + 0.35 * off));
+    },
+    puff: { kind: "sparkle", at: [0.1, 0.45, 0.76] },
+  },
+  "egg-roll": {
+    react: "eggride",
+    seconds: 1.5,
+    props: ["egg"],
+    held: true,
+    move: ([m], u, t) => {
+      const sway = Math.sin(u * 17);
+      m?.position.set(-0.04 * sway, 0.25, 0.04);
+      // On its side, rolling ahead under quick feet.
+      m?.rotation.set(-t * 9, 0, Math.PI / 2 + 0.08 * sway);
+      show(m, pop(u, 0.14, 0.86));
+    },
+    puff: { kind: "sparkle", at: [0.1, 0.5, 0.86], amount: 6 },
+  },
+  "hides-an-egg": {
+    react: "hide",
+    seconds: 1.9,
+    props: ["egg", "tuft"],
+    move: ([egg, tuft], u, t) => {
+      const down = Math.min(1, Math.max(0, (u - 0.12) / 0.16));
+      egg?.position.set(0.42, 0.5 - 0.38 * down ** 2, -0.42);
+      egg?.rotation.set(0, 0.5, -0.25);
+      show(egg, pop(u, 0.1, 0.9) * 0.55);
+      // Grass springs up round it, not quite high enough.
+      tuft?.position.set(0.42, 0, -0.38);
+      tuft?.rotation.set(0, 0.3, 0.05 * Math.sin(t * 9));
+      show(tuft, pop((u - 0.28) / 0.72, 0.16, 0.88) * 1.05);
+    },
+    puff: { kind: "leaves", at: [0.3], amount: 6 },
+  },
+  "web-zip": {
+    react: "zip",
+    seconds: 1.4,
+    props: ["web", "strand"],
+    held: true,
+    move: ([web, strand], u, t) => {
+      // The web sits on the wall ahead and comes closer along the thread.
+      const pull = Math.max(0, (u - 0.36) / 0.64);
+      const z = -1.5 + 2.1 * pull ** 1.4;
+      web?.position.set(0, 0.06, z);
+      web?.rotation.set(0, 0.25 * Math.sin(t * 5), 0);
+      show(web, pop(u - 0.14, 0.14, 0.7));
+      const long = Math.max(0, -0.42 - z) * Math.min(1, (u - 0.12) / 0.1);
+      strand?.position.set(0, 0.26, -0.42);
+      strand?.rotation.set(-0.18, 0, 0);
+      show(strand, long > 0.05 && u > 0.12 ? 1 : 0);
+      if (strand?.visible) strand.scale.z = long;
+    },
+    puff: { kind: "sparkle", at: [0.2, 0.42, 0.7], amount: 6 },
+  },
+  "sock-trouble": {
+    react: "sockhop",
+    seconds: 1.8,
+    props: ["sock"],
+    held: true,
+    move: ([m], u, t) => {
+      // Half off the foot, then high in the air, then on the head.
+      const v = Math.min(1, Math.max(0, (u - 0.48) / 0.25));
+      const off = Math.max(0, (u - 0.84) / 0.16);
+      const wag = u < 0.48 ? Math.sin(t * 33) : 0;
+      m?.position.set(
+        -0.36 * (1 - v) + 0.5 * off,
+        0.24 + 0.05 * wag + 0.62 * v + 0.75 * arc(v) - 0.5 * off ** 2,
+        0.42 - 0.6 * v,
+      );
+      m?.rotation.set(1.2 * (1 - v) + v * 6.28, 0.6 * v, 0.25 * wag - 3 * off);
+      show(m, pop(u, 0.08, 0.92) * 1.1);
+      if (m?.visible && u < 0.48) m.scale.y *= 1.1 + 0.25 * wag;
+    },
+    puff: { kind: "dust", at: [0.12, 0.3, 0.74], amount: 5 },
+  },
 };
 
 export const QUIRK_IDS = Object.keys(JOKES);

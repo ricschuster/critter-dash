@@ -36,6 +36,9 @@ const LATER = [
   "monkey",
   "seal",
   "octopus",
+  "reindeer",
+  "easter-bunny",
+  "spider",
 ];
 
 describe("species leanings", () => {
@@ -68,7 +71,12 @@ describe("the later species", () => {
       ["climb", "run", "swim"],
       ["swim", "fly", "climb"],
       ["swim", "climb", "fly"],
+      ["fly", "run", "climb"],
+      ["run", "climb", "swim"],
+      ["climb", "fly", "run"],
     ]);
+    // The three of the festivals stand last.
+    expect(SPECIES.slice(-3).map((s) => s.id)).toEqual(LATER.slice(-3));
   });
   it("never race as made-up rivals, so the balance stays as tuned", () => {
     const pool = RIVAL_SPECIES.map((s) => s.id);
@@ -101,6 +109,9 @@ describe("all species", () => {
       "Momo",
       "Selma",
       "Olga",
+      "Rune",
+      "Flops",
+      "Wilma",
     ]);
     for (const s of SPECIES) {
       expect(s.colour).toMatch(/^#[0-9a-f]{6}$/);

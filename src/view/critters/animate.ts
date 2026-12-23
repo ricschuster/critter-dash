@@ -46,6 +46,12 @@ export type Reaction =
   | "balance"
   | "jet"
   | "fives"
+  | "trot"
+  | "tangle"
+  | "eggride"
+  | "hide"
+  | "zip"
+  | "sockhop"
   /** A look over the shoulder at a critter that dashes. */
   | "peek-left"
   | "peek-right"
@@ -90,6 +96,12 @@ const REACTION_SECONDS: Record<Reaction, number> = {
   balance: 1.7,
   jet: 1.4,
   fives: 1.7,
+  trot: 1.6,
+  tangle: 1.8,
+  eggride: 1.5,
+  hide: 1.9,
+  zip: 1.4,
+  sockhop: 1.8,
   "peek-left": 1,
   "peek-right": 1,
   clap: 1.5,
@@ -998,6 +1010,127 @@ function react(f: Frame, kind: Reaction, t: number): void {
           ((order[i] === turn ? (i < 2 ? 0.9 : -0.9) * hit : 0) - f.legs[i]) *
           e;
       f.eyes = Math.max(f.eyes, 1 + 0.12 * e);
+      break;
+    }
+    case "trot": {
+      // Trots through the air as on a road, knees high and chin up.
+      const e = smooth(0, 0.14, t) * (1 - smooth(0.86, 1, t));
+      const beat = Math.sin(t * Math.PI * 10);
+      f.up += (0.24 + 0.05 * Math.abs(beat) - f.up) * e;
+      f.rock += (0.16 - f.rock) * e;
+      f.roll += (0.07 * beat - f.roll) * e;
+      f.headPitch += (0.18 - f.headPitch) * e;
+      f.headYaw *= 1 - e;
+      for (const i of [0, 1, 2, 3] as const) {
+        const up = i === 0 || i === 3 ? beat : -beat;
+        f.legs[i] += ((i < 2 ? 0.55 : -0.1) + 0.85 * up - f.legs[i]) * e;
+      }
+      for (const k of ["frontOut", "hindOut", "frontTurn"] as const)
+        f.pose[k] *= 1 - e;
+      f.tail.y += 0.5 * beat * e;
+      break;
+    }
+    case "tangle": {
+      // Wriggles, looks at one side and the other, and jumps out of it.
+      const e = smooth(0, 0.1, t) * (1 - smooth(0.7, 0.78, t));
+      const free = bump((t - 0.72) / 0.28);
+      const wriggle = Math.sin(t * 44);
+      const look = Math.sin(t * 13);
+      f.up += (0.02 - f.up) * e + 0.24 * free;
+      f.spin = 0.16 * wriggle * e;
+      f.roll += (0.13 * wriggle - f.roll) * e;
+      f.squash *= 1 - 0.07 * e + 0.1 * free;
+      f.headYaw += (0.85 * look - f.headYaw) * e;
+      f.headPitch += (-0.22 - f.headPitch) * e + 0.25 * free;
+      f.headRoll += (0.2 * look - f.headRoll) * e;
+      for (const i of [0, 1, 2, 3] as const)
+        f.legs[i] +=
+          ((i < 2 ? 0.16 : -0.1) +
+            0.16 * wriggle * (i % 2 ? 1 : -1) -
+            f.legs[i]) *
+          e;
+      f.arms = 1.1 * free;
+      f.eyes = Math.max(f.eyes, 1 + 0.15 * e);
+      break;
+    }
+    case "eggride": {
+      // Up on a big egg, paddling with quick small steps, arms out.
+      const e = smooth(0, 0.14, t) * (1 - smooth(0.84, 1, t));
+      const sway = Math.sin(t * 17);
+      f.up += (0.3 + 0.012 * Math.sin(t * 60) - f.up) * e;
+      f.rock += (0.1 + 0.05 * Math.sin(t * 23) - f.rock) * e;
+      f.roll += (0.17 * sway - f.roll) * e;
+      f.headRoll += (-0.17 * sway - f.headRoll) * e;
+      f.headPitch += (0.05 - f.headPitch) * e;
+      for (const i of [0, 1, 2, 3] as const)
+        f.legs[i] +=
+          (0.42 * Math.sin(t * 58 + (i % 2) * Math.PI) - f.legs[i]) * e;
+      f.pose.frontOut += (0.7 - f.pose.frontOut) * e;
+      f.ear[0] += 0.3 * sway * e;
+      f.ear[1] -= 0.3 * sway * e;
+      f.eyes = Math.max(f.eyes, 1 + 0.12 * e);
+      break;
+    }
+    case "hide": {
+      // Tucks an egg away, looks left and right, then a paw to the lips.
+      const e = smooth(0, 0.1, t) * (1 - smooth(0.9, 1, t));
+      const stoop = smooth(0.04, 0.14, t) * (1 - smooth(0.32, 0.4, t));
+      const spy = smooth(0.36, 0.42, t) * (1 - smooth(0.66, 0.72, t));
+      const hush = smooth(0.68, 0.76, t) * (1 - smooth(0.9, 1, t));
+      f.up *= 1 - e;
+      f.stretch *= 1 - 0.05 * e;
+      f.rock += (-0.24 * stoop + 0.4 * spy + 0.34 * hush - f.rock) * e;
+      f.squash *= 1 - 0.1 * stoop + 0.08 * spy;
+      f.headYaw +=
+        (-0.75 * stoop + 1.05 * Math.sin((t - 0.36) * 21) * spy - f.headYaw) *
+        e;
+      f.headPitch += (-0.25 * stoop - 0.1 * hush - f.headPitch) * e;
+      f.headRoll += (0.16 * hush - f.headRoll) * e;
+      f.legs[0] += (0.5 * spy + 0.3 * hush - f.legs[0]) * e;
+      f.legs[1] += (1.2 * stoop + 0.5 * spy + 2.1 * hush - f.legs[1]) * e;
+      for (const i of [2, 3] as const) f.legs[i] *= 1 - e;
+      f.ear[0] -= 0.4 * spy;
+      f.ear[1] -= 0.4 * spy;
+      f.eyes *= 1 + 0.18 * spy - 0.85 * bump((t - 0.76) / 0.12);
+      break;
+    }
+    case "zip": {
+      // Winds up, throws a thread ahead and flies up along it, legs trailing.
+      const load = bump(t / 0.36);
+      const go = smooth(0.3, 0.4, t) * (1 - smooth(0.8, 1, t));
+      f.squash *= 1 - 0.2 * load;
+      f.roll = f.roll * (1 - Math.max(load, go)) + 0.1 * Math.sin(t * 46) * go;
+      f.up += (0.2 - f.up) * go;
+      f.stretch *= 1 + 0.2 * go;
+      f.headYaw *= 1 - Math.max(load, go);
+      f.headPitch += (0.1 - f.headPitch) * go;
+      for (const i of [0, 1] as const)
+        f.legs[i] += (1.2 - f.legs[i]) * Math.max(0.6 * load, go);
+      for (const i of [2, 3] as const)
+        f.legs[i] += (-0.8 + 0.15 * Math.sin(t * 60 + i) - f.legs[i]) * go;
+      for (const k of ["frontOut", "hindOut"] as const) f.pose[k] *= 1 - go;
+      f.eyes = Math.max(f.eyes, 1 + 0.15 * go);
+      break;
+    }
+    case "sockhop": {
+      // Hops with one leg stuck out behind until the sock flies off, and
+      // looks up when it comes down on its own head.
+      const e = smooth(0, 0.08, t) * (1 - smooth(0.46, 0.54, t));
+      const watch = smooth(0.48, 0.56, t) * (1 - smooth(0.7, 0.74, t));
+      const hit = bump((t - 0.72) / 0.12);
+      const off = smooth(0.82, 0.86, t) * (1 - smooth(0.95, 1, t));
+      const hop = Math.abs(Math.sin(t * 34));
+      const still = Math.max(e, watch, off);
+      f.up += (0.07 * hop * e - f.up) * still;
+      f.rock += (-0.12 * e - f.rock) * still;
+      f.roll += (0.14 * e + 0.12 * Math.sin(t * 90) * off - f.roll) * still;
+      f.squash *= 1 - 0.16 * hit + 0.06 * hop * e;
+      f.legs[2] += (-1.5 + 0.5 * Math.sin(t * 60) - f.legs[2]) * e;
+      for (const i of [0, 1, 3] as const) f.legs[i] *= 1 - still;
+      f.headYaw +=
+        (0.85 * e + 0.7 * Math.sin(t * 90) * off - f.headYaw) * still;
+      f.headPitch += (0.4 * watch - 0.1 * hit - f.headPitch) * still;
+      f.eyes *= 1 + 0.14 * watch - 0.8 * hit;
       break;
     }
   }

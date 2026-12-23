@@ -84,15 +84,16 @@ describe("races without a team", () => {
   it("give exactly the results from before teams existed", () => {
     const input = cupRaceInput(4, 4, M1_CRITTERS[0] as Critter, null, 7);
     // The player's lane may move; these times are for lane 2. Taken again when
-    // the rivals of this final got stronger (note 10, section A).
+    // the rivals of this final got stronger (note 10, section A), and when they got
+    // new gadgets to choose from (note 11, section C).
     const rivals = input.entries.filter((e) => e.lane !== PLAYER_LANE);
     rivals.splice(2, 0, input.entries[PLAYER_LANE] as (typeof rivals)[0]);
     const entries = rivals.map((e, lane) => ({ ...e, lane }));
     expect(
       simulateRace({ ...input, entries }).racers.map((r) => r.finishTime),
     ).toEqual([
-      28.21515935003134, 24.47624254317939, 49.245043344198805,
-      27.708629865661116, 24.73159855328896, 24.385909028549545,
+      27.514436071044454, 24.104137910661727, 49.245043344198805,
+      27.0650551054775, 25.452815842490473, 24.31914872748508,
     ]);
   });
 });

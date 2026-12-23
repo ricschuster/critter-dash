@@ -100,7 +100,7 @@ const SPECS: readonly CupSpec[] = [
     ceiling: 20,
     theme: "meadow",
     prizeSpecies: "otter",
-    share: [0.26, 0.37, 0.445, 0.61, 0.71],
+    share: [0.26, 0.35, 0.4675, 0.5875, 0.715],
     kit: [
       ["sprout", 1],
       ["sprout", 1],
@@ -154,7 +154,7 @@ const SPECS: readonly CupSpec[] = [
     ceiling: 35,
     theme: "beach",
     prizeSpecies: "hare",
-    share: [0.475, 0.605, 0.57, 0.7, 0.69],
+    share: [0.4875, 0.6175, 0.5825, 0.7125, 0.7025],
     kit: [
       ["splash", 1],
       ["sprout", 2],
@@ -205,7 +205,7 @@ const SPECS: readonly CupSpec[] = [
     ceiling: 50,
     theme: "autumn",
     prizeSpecies: "goat",
-    share: [0.54, 0.555, 0.6175, 0.63, 0.695],
+    share: [0.55, 0.565, 0.6075, 0.6375, 0.7075],
     kit: [
       ["splash", 2],
       ["sparkle", 1],
@@ -261,7 +261,7 @@ const SPECS: readonly CupSpec[] = [
     ceiling: 65,
     theme: "canyon",
     prizeSpecies: "red-panda",
-    share: [0.54, 0.59, 0.605, 0.655, 0.71],
+    share: [0.565, 0.595, 0.63, 0.7075, 0.7175],
     kit: [
       ["sparkle", 2],
       ["sparkle", 2],
@@ -312,7 +312,7 @@ const SPECS: readonly CupSpec[] = [
     ceiling: 80,
     theme: "snow",
     prizeSpecies: "puffin",
-    share: [0.54, 0.58, 0.6, 0.655, 0.7],
+    share: [0.545, 0.59, 0.615, 0.65, 0.72],
     kit: [
       ["sparkle", 4],
       ["sunburst", 2],
@@ -368,7 +368,7 @@ const SPECS: readonly CupSpec[] = [
     ceiling: 100,
     theme: "night",
     prizeSpecies: null,
-    share: [0.54, 0.5787, 0.575, 0.67, 0.695],
+    share: [0.535, 0.585, 0.5975, 0.65, 0.7275],
     kit: [
       ["sunburst", 3],
       ["sunburst", 3],
@@ -479,6 +479,12 @@ function matchingSeconds(track: Track, g: Gadget): number {
     .reduce((sum, s) => sum + s.refSeconds, 0);
 }
 
+/** About how much a gadget helps on a track: its boost over the seconds it runs. */
+function gadgetWorth(track: Track, g: Gadget): number {
+  const seconds = matchingSeconds(track, g) - g.chargeSeconds;
+  return g.boost * Math.min(Math.max(seconds, 0), g.uses * g.secondsPerUse);
+}
+
 /** From this many of a gadget in a race, the next rival takes another one. */
 export const SAME_GADGET_MAX = 2;
 /** That other one must still work on this share of the track. */
@@ -501,7 +507,7 @@ export function rivalGadget(
   const pool = GADGETS.filter((g) => g.tier === tier);
   const rotated = pool.map((_, i) => pool[(i + turn) % pool.length] as Gadget);
   const ranked = rotated.sort(
-    (a, b) => sign * (matchingSeconds(track, b) - matchingSeconds(track, a)),
+    (a, b) => sign * (gadgetWorth(track, b) - gadgetWorth(track, a)),
   );
   const needed = OTHER_HELPS * trackRefSeconds(track);
   const other = ranked.find(

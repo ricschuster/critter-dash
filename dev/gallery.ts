@@ -6,7 +6,8 @@
  *     quirks (looping; from the race camera and the front)
  *   slot: for the wear sheet, neck, face, back or hat: all things of that place;
  *     with thing=<id>,<id> those things together, on all species
- *   gadget: only this gadget id; with it the gadgets sheet shows all species
+ *   gadget: only these gadget ids, with commas between; with it the gadgets
+ *     sheet shows each on all species (or those of `species`)
  *   columns: how many hats in a row
  *   view: camera of the hats sheet (front, race, side, behind); two with a comma for wear
  *   species: only these species ids, with commas between
@@ -161,14 +162,16 @@ function quirkCells(): { list: Cell[]; columns: number } {
 }
 
 function gadgetCells(): { list: Cell[]; columns: number } {
-  const one = params.get("gadget");
-  const ids = GADGETS.map((g) => g.id).filter((id) => !one || id === one);
+  const some = params.get("gadget")?.split(",");
+  const ids = GADGETS.map((g) => g.id).filter(
+    (id) => some?.includes(id) ?? true,
+  );
   const list = ids.flatMap((id, i) =>
-    (one ? species : [species[i % species.length] as string]).flatMap((s) =>
+    (some ? species : [species[i % species.length] as string]).flatMap((s) =>
       (["race", "front"] as const).flatMap((view) =>
         [false, true].map(
           (active): Cell => ({
-            label: one ? `${s} ${active ? "on" : ""}` : active ? "active" : id,
+            label: some ? `${s} ${active ? "on" : id}` : active ? "active" : id,
             species: s,
             view,
             pose: active ? poseFor(id) : "idle",

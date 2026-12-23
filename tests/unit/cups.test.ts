@@ -4,6 +4,7 @@ import {
   CUPS,
   cupRaceInput,
   PLAYER_LANE,
+  SAME_GADGET_MAX,
   validateCup,
 } from "../../src/core/cups";
 import { balance, gadgetBestShare } from "../../src/core/harness";
@@ -60,10 +61,19 @@ describe("cups", () => {
   });
 
   it("gives rivals different gadgets where another one helps", () => {
-    const icyInlet = CUPS[4]?.races[1];
-    const ids = icyInlet?.rivals.map((r) => r.gadget?.id) ?? [];
-    expect(ids.filter((id) => id === "duck-boat")).toHaveLength(2);
-    expect(ids).toContain("firefly-boots");
+    for (const { track, rivals } of CUPS.slice(1).flatMap((c) => c.races)) {
+      const ids = rivals.map((r) => r.gadget?.id);
+      // One of the five picks badly, and may carry a third of the same.
+      for (const id of ids) {
+        const same = ids.filter((x) => x === id).length;
+        expect(same, track.id).toBeLessThanOrEqual(SAME_GADGET_MAX + 1);
+      }
+      expect(new Set(ids).size, track.id).toBeGreaterThanOrEqual(3);
+    }
+    const all = CUPS.flatMap((c) => c.races.flatMap((r) => r.rivals));
+    const worn = new Set(all.map((r) => r.gadget?.id));
+    // Not all 23, but old and new ones of every tier.
+    expect(worn.size).toBeGreaterThanOrEqual(18);
   });
 
   it("flags a broken cup", () => {

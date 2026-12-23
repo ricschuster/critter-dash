@@ -50,7 +50,7 @@ export const stick = (
   );
 
 /** A bent sheet from a grid; u and v run from 0 to 1. */
-function sheet(
+export function sheet(
   nu: number,
   nv: number,
   at: (u: number, v: number) => V3,
@@ -78,7 +78,7 @@ function sheet(
 }
 
 /** A coil round the y axis. */
-function coil(
+export function coil(
   r: number,
   height: number,
   turns: number,
@@ -100,7 +100,7 @@ function coil(
 }
 
 /** A soft round light on the ground: solid middle, clear edge. */
-function halo(c: Color): BufferGeometry {
+export function halo(c: Color): BufferGeometry {
   const seg = 28;
   const pos = [0, 0, 0];
   const nor = [0, 1, 0];
@@ -132,7 +132,7 @@ function halo(c: Color): BufferGeometry {
 }
 
 /** A toy flame with a bright heart, base at the origin, blowing along +z. */
-function flame(r: number, length: number, outer: Color, inner: Color) {
+export function flame(r: number, length: number, outer: Color, inner: Color) {
   const drop = (k: number, c: Color, tip: Color) =>
     turned(
       [

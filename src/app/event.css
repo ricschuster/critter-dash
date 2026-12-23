@@ -1,0 +1,383 @@
+/* The event of the week: its picture, its page and its boxes. */
+
+/* The picture fills its box and is drawn by shares of it. */
+.cd-event-pic {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 88px;
+  height: 88px;
+}
+.cd-event-pic > * {
+  position: absolute;
+}
+.cd-event-pic > .cd-pic {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cd-event-pic.giant-race > .cd-pic:first-child {
+  inset: -9% auto auto -9%;
+  width: 104%;
+  height: 104%;
+}
+.cd-event-pic.giant-race > .cd-pic:last-child {
+  inset: auto -2% -2% auto;
+  width: 45%;
+  height: 45%;
+}
+.cd-event-pic.turbo-day > .cd-icon {
+  inset: -4% auto auto -6%;
+  width: 60%;
+  height: 60%;
+  color: var(--sunburst);
+}
+.cd-event-pic.turbo-day > .cd-pic {
+  inset: auto 0 0 auto;
+  width: 84%;
+  height: 84%;
+}
+.cd-event-pic:is(.tiny-race, .gadget-storm) > .cd-pic {
+  inset: -3% auto auto 21%;
+  width: 58%;
+  height: 58%;
+}
+.cd-event-pic:is(.tiny-race, .gadget-storm) > .cd-pic:nth-child(2) {
+  inset: 45% auto auto -6%;
+}
+.cd-event-pic:is(.tiny-race, .gadget-storm) > .cd-pic:nth-child(3) {
+  inset: 45% auto auto 48%;
+}
+.cd-event-days {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 900;
+  font-size: 17px;
+  white-space: nowrap;
+}
+.cd-app .cd-mode.event {
+  --face: #ff8fc0;
+  --low: #c94a86;
+}
+
+/* Boxes in the colours of their kind */
+.cd-box-badge {
+  display: flex;
+  color: var(--purple);
+}
+.cd-box-badge.cute {
+  color: #f2568f;
+}
+.cd-box-badge.legendary {
+  padding: 4px;
+  border-radius: 30%;
+  background: radial-gradient(#3d4fa8, #232a66);
+  color: #ffd23f;
+}
+.cd-round-prize {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+.cd-round-prize.done .cd-box-badge {
+  opacity: 0.45;
+}
+.cd-round-prize i {
+  position: absolute;
+  right: -7px;
+  bottom: -5px;
+  display: flex;
+  padding: 4px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--green-edge);
+  color: #fff;
+}
+
+/* The page */
+.cd-event-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: 12px;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.cd-event-body > * {
+  flex: none;
+}
+.cd-event-head,
+.cd-event-next,
+.cd-event-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px 14px 12px;
+}
+.cd-event-head .cd-event-pic {
+  width: 116px;
+  height: 116px;
+}
+.cd-event-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.cd-event-head .cd-event-words > b {
+  font-size: 24px;
+  line-height: 1.15;
+}
+.cd-event-head .cd-event-days {
+  padding: 4px 12px 5px 8px;
+  border-radius: 14px;
+  background: var(--yellow);
+}
+.cd-event-next {
+  padding-block: 6px 10px;
+}
+.cd-event-next .cd-event-pic,
+.cd-event-card .cd-event-pic {
+  width: 54px;
+  height: 54px;
+}
+.cd-event-next .cd-event-words {
+  gap: 1px;
+  font-size: 17px;
+}
+.cd-event-next small {
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+.cd-event-rounds {
+  display: grid;
+  gap: 11px;
+  /* Room for the ring of the glow. */
+  padding: 4px;
+}
+.cd-app .cd-round {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  padding: 0 0 6px;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--cream);
+  box-shadow:
+    inset 0 -6px 0 var(--edge),
+    0 3px 8px rgba(40, 25, 60, 0.22);
+}
+.cd-app .cd-round:active:not(:disabled) {
+  transform: translateY(2px);
+}
+.cd-app .cd-round.hint {
+  outline: 4px solid #fff;
+}
+.cd-app .cd-round.shut {
+  cursor: default;
+}
+.cd-round-track {
+  position: relative;
+  display: flex;
+  flex: 1.5;
+  align-items: flex-end;
+  min-width: 0;
+  background: linear-gradient(to bottom, var(--sky-mid), var(--sky-low));
+}
+.cd-round-track .cd-strip {
+  border-radius: 0;
+  background: none;
+}
+.shut .cd-round-track .cd-strip {
+  opacity: 0.35;
+}
+.cd-round-n {
+  position: absolute;
+  top: 7px;
+  left: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--coral);
+  color: #fff;
+  font-size: 20px;
+}
+.shut .cd-round-n {
+  background: #a99eb1;
+}
+.cd-round-foot {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 14px 8px 11px;
+}
+.cd-round-need {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 900;
+  font-size: 18px;
+  white-space: nowrap;
+}
+.cd-event-card .cd-round-prize {
+  margin-right: 6px;
+}
+.cd-rivals .giant span {
+  scale: 1.28;
+  transform-origin: 50% 100%;
+}
+.cd-rivals .tiny span {
+  scale: 0.75;
+}
+
+/* The hub has seven cards. */
+.cd-modes {
+  align-content: safe center;
+  padding: 8px 4px 4px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+@media (max-width: 380px) {
+  .cd-round-need {
+    gap: 3px;
+    font-size: 16px;
+  }
+  .cd-round-foot {
+    padding-inline: 8px 11px;
+  }
+}
+@media (orientation: portrait) and (max-height: 700px) {
+  /* As high as their words: the list scrolls. */
+  .cd-modes {
+    grid-auto-rows: minmax(88px, 176px);
+  }
+  /* The rivals are what the event is about; the page has named the prize. */
+  .cd-setup .cd-event-card {
+    display: none;
+  }
+  .cd-event-body {
+    gap: 9px;
+  }
+  .cd-event-head {
+    padding-block: 6px 10px;
+  }
+  .cd-event-head .cd-event-pic {
+    width: 88px;
+    height: 88px;
+  }
+  .cd-event-head .cd-event-words > b {
+    font-size: 20px;
+  }
+}
+@media (orientation: portrait) and (min-width: 700px) and (min-height: 900px) {
+  .cd-event-body {
+    max-width: 700px;
+    gap: 22px;
+  }
+  .cd-event-head .cd-event-pic {
+    width: 170px;
+    height: 170px;
+  }
+}
+@media (orientation: landscape) {
+  .cd-event-body {
+    max-width: 1000px;
+  }
+  .cd-event-rounds {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .cd-app .cd-round {
+    flex-direction: column;
+  }
+  .cd-round-track {
+    flex: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .cd-setup .cd-event-card {
+    display: none;
+  }
+  /* Head and outlook side by side over the rounds. */
+  .cd-event-body {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    align-content: safe center;
+    gap: 9px;
+  }
+  .cd-event-rounds {
+    grid-area: 2 / 1 / 3 / 3;
+  }
+  .cd-event-head .cd-event-pic {
+    width: 76px;
+    height: 76px;
+  }
+  .cd-event-head .cd-event-words > b {
+    font-size: 19px;
+  }
+  .cd-event-head,
+  .cd-event-next {
+    padding-block: 5px 9px;
+  }
+}
+/* A phone on its side: rows of small cards, three, or two where it is narrow. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .cd-app .cd-mode {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 9px;
+    padding: 3px 10px 9px 8px;
+    text-align: left;
+  }
+  .cd-modes {
+    grid-auto-rows: minmax(min-content, 1fr);
+    gap: 9px;
+  }
+  .cd-mode-words {
+    flex: 1;
+    align-items: flex-start;
+    gap: 1px;
+  }
+  .cd-mode-words > b {
+    font-size: 18px;
+  }
+  .cd-mode .cd-new-mark {
+    top: -8px;
+    right: 4px;
+    padding: 2px 8px 3px;
+    font-size: 13px;
+  }
+  .cd-mode-line {
+    font-size: 15px;
+  }
+  .cd-mode-pic {
+    width: 70px;
+    height: 70px;
+  }
+  .cd-mode-pic .cd-event-pic {
+    width: 66px;
+    height: 66px;
+  }
+  .cd-mode-faces,
+  .cd-mode-terrains {
+    zoom: 0.76;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) and (max-width: 839.9px) {
+  .cd-modes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

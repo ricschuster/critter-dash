@@ -81,6 +81,8 @@ const ARROW_OUT = 2.7;
  * are this much smaller, so that yours stands out.
  */
 const ON_WALL = { critter: 0.14, gadget: 0.22, joke: 0.35 };
+/** A giant is no larger than this there, or it would hide who climbs beside it. */
+const GIANT_ON_WALL = 1.25;
 /** Seconds to shrink and to grow back. */
 const WALL_TAU = 0.25;
 /** Yours is this much larger in a quirk or a dash. */
@@ -147,6 +149,8 @@ interface Lane {
   members: Member[];
   active: Member;
   legs: Leg[];
+  /** How large they are drawn; 1 but in some events. */
+  size: number;
   /** 1 on a wall, eased; always 0 for you and the family. */
   wall: number;
 }
@@ -234,6 +238,8 @@ export class RacePlayer {
   /** 1 while the arrow shows, eased. */
   private arrow = 1;
   private confusing = false;
+  /** Rivals of your critter's own species: then the arrow stays. */
+  private readonly alike: boolean;
   private gleeUntil = 0;
   /** When yours cheers again after the line. */
   private partyAt = 0;
@@ -302,6 +308,7 @@ export class RacePlayer {
           members,
           active: members[0] as Member,
           legs: [],
+          size: entry.critter.size ?? 1,
           wall: 0,
         };
       });
@@ -325,7 +332,22 @@ export class RacePlayer {
       this.plate = createNameTag(star.name, GOLD_PLATE, true);
       this.lanes[mine]?.root.add(this.plate.mesh);
     }
+    this.alike =
+      star !== undefined &&
+      this.lanes.some(
+        (_, i) => i !== mine && this.critterOf(i)?.speciesId === star.speciesId,
+      );
     this.place(0);
+  }
+
+  /** How large the largest of all is drawn: below 1 all are small. */
+  get fieldSize(): number {
+    return Math.max(...this.lanes.map((l) => l.size));
+  }
+
+  /** How large the critter of a lane is drawn. */
+  sizeOf(lane: number): number {
+    return this.lanes[lane]?.size ?? 1;
   }
 
   /** The critter of a lane, unless it is a team. */
@@ -484,7 +506,8 @@ export class RacePlayer {
         active?.model.react("hop");
       if (!this.marks.length) continue;
       const { x, y, z } = this.spotOf(lane);
-      this.effects?.burst("hearts", { x, y: y + CRITTER_TOP, z }, HEARTS);
+      const top = y + CRITTER_TOP * this.sizeOf(lane);
+      this.effects?.burst("hearts", { x, y: top, z }, HEARTS);
     }
   }
 
@@ -508,8 +531,10 @@ export class RacePlayer {
     const size = this.marks.length ? 0.5 : 0.62;
     const s = size * Math.max(1, markerScale);
     const stretch = 1 + 0.08 * Math.sin(this.clock * 8);
+    // Families race without events, so all of theirs have the usual size.
     const y =
-      CRITTER_TOP + (0.12 + Math.abs(Math.sin(this.clock * 4)) * 0.18) * s;
+      CRITTER_TOP * this.sizeOf(this.mine) +
+      (0.12 + Math.abs(Math.sin(this.clock * 4)) * 0.18) * s;
     for (const arrow of this.marks.length
       ? this.marks.map((m) => m.arrow)
       : [this.marker]) {
@@ -553,7 +578,7 @@ export class RacePlayer {
     // The bubble of a quirk already points at your critter.
     const named = this.lanes[this.mine]?.active.quirks.playing ?? false;
     const shown = racing
-      ? (time < ARROW_UNTIL || this.confusing) && !named
+      ? (time < ARROW_UNTIL || this.confusing || this.alike) && !named
       : !result;
     const ease = this.frozenAt === null ? 1 - Math.exp(-dt / 0.18) : 1;
     this.arrow += (Number(shown) - this.arrow) * ease;
@@ -650,16 +675,21 @@ export class RacePlayer {
     const hero = this.hero?.lane;
     const face = hero === undefined ? null : this.spotOf(hero);
     if (face) spot.set(face.x, face.y + CRITTER_MID, face.z);
-    const stands = (p: Vector3) =>
+    const stands = (p: Vector3, size: number) =>
       face !== null &&
-      (inTheWay(camera, spot, p) ||
-        Math.hypot(p.x - camera.x, p.y + HEADS - camera.y, p.z - camera.z) <
-          HEAD_ROOM);
-    this.lanes.forEach(({ root }, lane) => {
+      (inTheWay(camera, spot, p, 0.9 * size, 2.6 * size) ||
+        Math.hypot(
+          p.x - camera.x,
+          p.y + HEADS * size - camera.y,
+          p.z - camera.z,
+        ) <
+          HEAD_ROOM * Math.max(1, size));
+    this.lanes.forEach(({ root, size }, lane) => {
+      const gap = near * Math.max(1, size);
       const p = root.position;
       root.visible =
         lane === (hero ?? this.lead) ||
-        (p.distanceToSquared(camera) >= near * near && !stands(p));
+        (p.distanceToSquared(camera) >= gap * gap && !stands(p, size));
     });
   }
 
@@ -709,7 +739,8 @@ export class RacePlayer {
         look.big += (puffed - look.big) * (1 - Math.exp(-dt / 0.12));
       }
       const puff = 1 + PUFFED_UP * (look?.big ?? 0);
-      model.root.scale.setScalar(hop.scale * puff * small(ON_WALL.critter));
+      const shrink = Math.max(ON_WALL.critter, 1 - GIANT_ON_WALL / lane.size);
+      model.root.scale.setScalar(hop.scale * puff * small(shrink));
       this.wear(i, model);
       const kit = this.kits[i];
       if (kit) {
@@ -736,7 +767,8 @@ export class RacePlayer {
         dt,
         on ? "run" : p.phase,
         on ? 0 : p.pitch,
-        runs ? RUN_ON_SPEED : speed,
+        // Small legs scurry and large ones stride.
+        (runs ? RUN_ON_SPEED : speed) / lane.size,
       );
       lane.active.quirks.resize(small(ON_WALL.joke));
       lane.active.quirks.update(dt);

@@ -7,6 +7,7 @@ import { Album } from "./Album";
 import { Box } from "./Box";
 import { CupMap } from "./CupMap";
 import { Ending } from "./Ending";
+import { Event } from "./Event";
 import { Gadgets } from "./Gadgets";
 import { Home } from "./Home";
 import { Relays, Trails } from "./Medals";
@@ -34,6 +35,7 @@ export const SCREENS: { [K in ScreenId]: ComponentType<ScreenProps<K>> } = {
   cups: CupMap,
   trails: Trails,
   relays: Relays,
+  event: Event,
   setup: Setup,
   race: RaceView,
   results: ResultsView,

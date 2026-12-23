@@ -39,6 +39,7 @@ import { activeOwned, newCritter, type Profile } from "../src/core/profile";
 import { applyTraining } from "../src/core/rewards";
 import { createRng } from "../src/core/rng";
 import { createProfile } from "../src/core/save";
+import { weekOf } from "../src/core/season";
 import type { Stars } from "../src/core/training";
 import type { Terrain } from "../src/core/types";
 
@@ -900,6 +901,15 @@ async function modes(browser: Browser): Promise<void> {
     }
     await me.tap("Back");
     await me.tap("Back");
+
+    await enter("Special event");
+    await me.screen("event");
+    await me.tap(/^Round 1:/);
+    await me.screen("setup");
+    const week = weekOf(dayOf(new Date()));
+    await me.raceOf({ mode: "event", week, round: 0 });
+    await me.tap("Home");
+    await me.screen("home");
 
     await enter("Skill Trails");
     for (const [i, terrain] of (

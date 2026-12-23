@@ -7,7 +7,9 @@ import { findWearable } from "../core/cosmetics";
 import { findSpecies, M1_CRITTERS, SPECIES, TERRAINS } from "../core/critters";
 import { CUPS, PLAYER_LANE } from "../core/cups";
 import { findGadget, PUFF_FLOATIES } from "../core/gadgets";
+import { EVENTS, raceInput } from "../core/modes";
 import { STAR_CUPS } from "../core/modes/stars";
+import { newCritter, newProfile } from "../core/profile";
 import { sectionType } from "../core/sections";
 import { TRACKS } from "../core/tracks";
 import type { Critter, Entry, RaceInput, Team, Track } from "../core/types";
@@ -36,6 +38,8 @@ export interface RaceOptions {
   family?: number;
   /** `?wear=red-cape.beanie,backpack`: what the lanes wear, in turn. */
   wear?: readonly (readonly string[])[];
+  /** `?event=<id>&round=<1 to 3>`: a race of an event, by a player of cup 3. */
+  event?: { week: number; round: number };
 }
 
 /** What `?track=<id>` finds: the test tracks and those of all cups. */
@@ -80,6 +84,11 @@ export function parseRaceOptions(
     Number.isInteger(familyRaw) && familyRaw >= 2 && familyRaw <= 6
       ? familyRaw
       : null;
+  const week = EVENTS.findIndex((e) => e.id === p.get("event"));
+  const round = Math.min(
+    3,
+    Math.max(1, Math.floor(Number(p.get("round")) || 1)),
+  );
   const wear = p
     .get("wear")
     ?.split(",")
@@ -96,6 +105,7 @@ export function parseRaceOptions(
     ...(relayRaw !== null && relayRaw !== "0" ? { relay: true } : {}),
     ...(family ? { family } : {}),
     ...(wear ? { wear } : {}),
+    ...(week < 0 ? {} : { event: { week, round: round - 1 } }),
   };
 }
 
@@ -193,6 +203,18 @@ export function wearing(critter: Critter, ids: readonly string[]): Critter {
  * a family race the other players' too).
  */
 export function buildRaceInput(opts: RaceOptions, seed: number): RaceInput {
+  if (opts.event) {
+    const { speciesId } = laneOrder(opts.critterId)[YOUR_LANE] as Critter;
+    const p = {
+      ...newProfile("review", "You", speciesId),
+      cup: 2,
+      steps: [5, 5, 2, 0, 0, 0],
+      critters: [newCritter(speciesId, 32)],
+      activeCritter: speciesId,
+    };
+    const gadget = findGadget(opts.gadgetId ?? "") ?? PUFF_FLOATIES;
+    return raceInput(p, { mode: "event", ...opts.event }, gadget, seed);
+  }
   const mine = yourLane(opts);
   const gadget = findGadget(opts.gadgetId ?? "") ?? PUFF_FLOATIES;
   const track = trackFor(opts);

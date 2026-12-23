@@ -3,12 +3,20 @@
 import { boxCount } from "../core/boxKinds";
 import { TERRAINS } from "../core/critters";
 import { CUPS, RACES_PER_CUP } from "../core/cups";
-import { GOLD, type Medal, type RaceRef, refOpen } from "../core/modes";
+import {
+  eventPlace,
+  GOLD,
+  type Medal,
+  type RaceRef,
+  refOpen,
+} from "../core/modes";
 import { relayTeam } from "../core/modes/team";
 import { nextSkill, readyFor, trainingDue } from "../core/nextRace";
 import {
   activeOwned,
   ceilingFor,
+  EVENT_ROUNDS,
+  eventDone,
   findOwned,
   type OwnedCritter,
   type Profile,
@@ -79,6 +87,15 @@ export function nextUp(
         icon: "dice",
         screen: setup({ mode: "wild", seed }),
       };
+    case "event": {
+      const { week, round } = ref;
+      if (!outcome.advanced && eventDone(profile, week) <= round)
+        return { label: "Retry", icon: "retry", screen: setup(ref) };
+      const next = { ...ref, round: round + 1 };
+      return round + 1 < EVENT_ROUNDS
+        ? { label: "Next round", icon: "flag", screen: setup(next) }
+        : { label: "Event", icon: "flag", screen: { id: "event" } };
+    }
     // For fun, so not the way on that the other modes have.
     case "visit":
       return { label: "Again!", icon: "retry", screen: setup(ref) };
@@ -130,6 +147,12 @@ export function headline(s: Settlement): string {
       if (place > 3) return "Good try!";
       return final ? "So close!" : "Great race!";
     }
+    case "event":
+      if (outcome.eventWon) return "Event won!";
+      if (place === 1) return "You won!";
+      if (outcome.advanced) return "You are through!";
+      if (place > 3) return "Good try!";
+      return ref.round === EVENT_ROUNDS - 1 ? "So close!" : "Great race!";
     case "wild":
       if (outcome.streakEnded) return `Streak over: ${before.modes.streak}!`;
       return place === 1
@@ -192,7 +215,7 @@ export interface TrainTip {
 
 /**
  * What to train after this race; nothing after a family race. A trail asks for
- * its own skill, a relay for its weak leg, all else for what the next race needs.
+ * its own skill, an event for what cost the most time, a relay for its weak leg, all else for what the next race needs.
  */
 export function trainTip(
   p: Profile,
@@ -201,7 +224,12 @@ export function trainTip(
 ): TrainTip | null {
   if (ref.mode === "family") return null;
   if (ref.mode !== "relay") {
-    const own = ref.mode === "trail" ? (lost ?? ref.terrain) : null;
+    const own =
+      ref.mode === "trail"
+        ? (lost ?? ref.terrain)
+        : ref.mode === "event"
+          ? lost
+          : null;
     const room = own && activeOwned(p).stats[own] < ceilingFor(p);
     return { terrain: room ? own : nextSkill(p), friend: null };
   }
@@ -219,6 +247,10 @@ export function trainTip(
 export function lostRace({ ref, outcome }: Settlement): boolean {
   if (ref.mode === "trail" || ref.mode === "relay") return outcome.medal === 0;
   if (ref.mode === "family") return false;
+  if (ref.mode === "event")
+    return (
+      !outcome.advanced && eventDone(outcome.profile, ref.week) <= ref.round
+    );
   // Only a lost next race asks for practice.
   return outcome.profile.practice > 0;
 }
@@ -236,7 +268,8 @@ export function trainFirst(s: Settlement, tip: TrainTip | null): boolean {
   if (pupil.stats[tip.terrain] >= ceilingFor(profile)) return false;
   if (before.practice > 0 && before.warmUps === 0) return true;
   const final = "race" in ref && ref.race === RACES_PER_CUP - 1;
-  const near = place <= (final ? 1 : 3) + 1;
+  const need = ref.mode === "event" ? eventPlace(ref.round) : final ? 1 : 3;
+  const near = place <= need + 1;
   return !near || !readyFor(profile, ref);
 }
 

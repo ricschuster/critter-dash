@@ -32,12 +32,21 @@ const LAST_WORDS: Record<Terrain, readonly string[]> = {
   climb: ["Scramble", "Clamber", "Ladder", "Heights", "Hoist"],
   fly: ["Swoop", "Flutter", "Whoosh", "Breeze", "Loop"],
 };
-const RULE_NEEDS: Record<RuleId, Terrain | null> = {
+/** The rules that are drawn; `turbo` belongs to an event. */
+type DrawnRule = Exclude<RuleId, "turbo">;
+const RULE_NEEDS: Record<DrawnRule, Terrain | null> = {
   rain: "swim",
   tailwind: "fly",
   mud: "run",
   "gadget-fest": null,
 };
+/** A rule should matter: a good part of the race is on its terrain. */
+export function ruleFits(rule: RuleId, track: Track): boolean {
+  const need = rule === "turbo" ? null : RULE_NEEDS[rule];
+  if (!need) return true;
+  return terrainSeconds(track.sections)[need] >= 0.2 * trackRefSeconds(track);
+}
+
 /** Used if no random layout fits, which no seed tried so far has needed. */
 const SPARE_LAYOUT: readonly TrackSection[] = [
   { kind: "run", refSeconds: 5 },
@@ -128,10 +137,8 @@ export function wildTrack(
   track.name = `${pick(rng, FIRST_WORDS[theme])} ${pick(rng, LAST_WORDS[main])}`;
   const ruled = rng.next() < WILD_RULE_CHANCE || world !== undefined;
   if (cupIndex === 0 || !ruled) return { track };
-  const rules = (Object.keys(RULE_NEEDS) as RuleId[]).filter((r) => {
-    const need = RULE_NEEDS[r];
-    // A rule should matter: a good part of the race is on its terrain.
-    return !need || seconds[need] >= 0.2 * trackRefSeconds(track);
-  });
+  const rules = (Object.keys(RULE_NEEDS) as DrawnRule[]).filter((r) =>
+    ruleFits(r, track),
+  );
   return { track, rule: pick(rng, rules) };
 }

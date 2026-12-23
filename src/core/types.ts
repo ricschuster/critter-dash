@@ -20,8 +20,11 @@ export interface TrackSection {
 export type ThemeId =
   "meadow" | "beach" | "autumn" | "canyon" | "snow" | "night";
 
-/** Special cup race rules, shown in the preview (docs/design/06_prototype.md). */
-export type RuleId = "rain" | "tailwind" | "gadget-fest" | "mud";
+/**
+ * Special race rules, shown in the preview (docs/design/06_prototype.md).
+ * `turbo` is only for the event of a week.
+ */
+export type RuleId = "rain" | "tailwind" | "gadget-fest" | "mud" | "turbo";
 
 export interface Track {
   id: string;
@@ -71,6 +74,8 @@ export interface Critter {
   wear?: Worn;
   /** Cosmetic too. */
   looks?: readonly LookId[];
+  /** Drawn this many times as large (events); the simulation never looks. */
+  size?: number;
 }
 
 export interface Gadget {

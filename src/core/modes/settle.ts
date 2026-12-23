@@ -3,7 +3,7 @@
 import { addWon, sumSpecial, type WonSpecial } from "../boxKinds";
 import { CUPS, RACES_PER_CUP } from "../cups";
 import { earnTokens, type FestivalGain, raceTokens } from "../festival";
-import { findOwned, type Profile } from "../profile";
+import { EVENT_ROUNDS, eventDone, findOwned, type Profile } from "../profile";
 import {
   addFriend,
   applyRace,
@@ -16,6 +16,7 @@ import {
   WIN_SPECIAL,
 } from "../rewards";
 import { hashSeed } from "../rng";
+import { weekOf } from "../season";
 import type { Terrain } from "../types";
 import { meetGuest, presentWaits } from "../visitor";
 import { type FamilyRef, LANES, type RaceRef, refOpen } from "./plan";
@@ -67,9 +68,22 @@ export interface ModeOutcome extends RaceOutcome {
   streakEnded: boolean;
   /** This race won a star for the first time. */
   star: boolean;
+  /** This race won the event of its week. */
+  eventWon: boolean;
   /** Tokens and presents; their coins and boxes are in those of the race. */
   festival: FestivalGain | null;
 }
+
+/** The special boxes for clearing a round of an event for the first time. */
+export const EVENT_BOXES: readonly WonSpecial[] = [
+  {},
+  { cute: 1 },
+  { legendary: 1 },
+];
+
+/** The place that clears a round of an event: only the last has to be won. */
+export const eventPlace = (round: number): number =>
+  round === EVENT_ROUNDS - 1 ? 1 : 3;
 
 export function medalFor(place: number): Medal {
   return place === 1 ? 3 : place === 2 ? 2 : place === 3 ? 1 : 0;
@@ -96,7 +110,7 @@ export function settle(
   place: number,
   day?: number,
 ): ModeOutcome {
-  const out = payRace(p, ref, place);
+  const out = payRace(p, ref, place, day);
   if (out.profile === p) return out;
   const { profile, gain } = earnTokens(out.profile, raceTokens(place), day);
   return gain ? withFestival({ ...out, profile }, gain) : out;
@@ -116,7 +130,12 @@ export function withFestival(
   };
 }
 
-function payRace(p: Profile, ref: RaceRef, place: number): ModeOutcome {
+function payRace(
+  p: Profile,
+  ref: RaceRef,
+  place: number,
+  day?: number,
+): ModeOutcome {
   const { streak } = p.modes;
   const none: ModeOutcome = {
     profile: p,
@@ -131,6 +150,7 @@ function payRace(p: Profile, ref: RaceRef, place: number): ModeOutcome {
     streak,
     streakEnded: false,
     star: false,
+    eventWon: false,
     present: null,
     festival: null,
   };
@@ -186,6 +206,27 @@ function payRace(p: Profile, ref: RaceRef, place: number): ModeOutcome {
     const visitor = meetGuest(p.visitor, ref.day);
     const profile = { ...pay(coins, boxes, p.modes, special), visitor };
     return { ...none, profile, coins, boxes, special, present };
+  }
+
+  if (ref.mode === "event") {
+    const { week, round } = ref;
+    const kept = p.event.week;
+    // Left open over the night to Monday it still counts for its own week, until
+    // a newer one has begun. A stored week after today is from a clock that ran
+    // ahead, and holds nothing up.
+    const counts = week >= kept || (day !== undefined && kept > weekOf(day));
+    const advanced =
+      counts && round === eventDone(p, week) && place <= eventPlace(round);
+    const eventWon = advanced && round === EVENT_ROUNDS - 1;
+    const coins = placeCoins(place, p.cup);
+    const boxes = advanced ? 1 : 0;
+    const special = advanced ? (EVENT_BOXES[round] ?? {}) : {};
+    const profile = {
+      ...pay(coins, boxes, p.modes, special),
+      event: advanced ? { week, done: round + 1 } : p.event,
+      eventsWon: p.eventsWon + (eventWon ? 1 : 0),
+    };
+    return { ...none, profile, coins, boxes, special, advanced, eventWon };
   }
 
   if (ref.mode === "star") {

@@ -132,7 +132,7 @@ export function createCritterModel(critter: Critter): CritterModel {
   const root = new Group();
   /** Scale and track pitch. */
   const body = new Group();
-  body.scale.setScalar(CRITTER_SCALE);
+  body.scale.setScalar(CRITTER_SCALE * (critter.size ?? 1));
   root.add(body);
   /** Whole-critter hop, spin and squash, about the feet. */
   const jump = new Group();

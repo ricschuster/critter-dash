@@ -87,6 +87,11 @@ const FITS = [
   { wide: 9.1, high: 6.7, x: 0.65, y: 1.75 },
   { wide: 10.3, high: 6.7, x: 0, y: 1.75 },
 ] as const;
+/** An event's giant and its tiny ones, drawn so that all fit on their steps. */
+const LEAST = 0.78;
+const MOST = 1.35;
+/** More picture above a giant (metres). */
+const GIANT_ROOM = 0.9;
 const LIFT = 0.2;
 const SWOOP_S = 1;
 const CONFETTI_S = 2.4;
@@ -237,6 +242,10 @@ export function createPodiumScene(
       model.root.position.set(x + dx, y, z + dz);
       model.root.rotation.y = yaw;
       if (team) model.root.scale.setScalar(TEAM_SIZE);
+      else if (c.size)
+        model.root.scale.setScalar(
+          Math.min(MOST, Math.max(LEAST, c.size)) / c.size,
+        );
       scene.add(model.root);
       const gadget = s.gadgetId ? createGadgetModel(s.gadgetId) : null;
       // Nothing to ride on up here, and a hat stays on the head.
@@ -277,7 +286,17 @@ export function createPodiumScene(
     nameAt(s, x, y + 0.3, z + 1.2);
   }
 
-  const fit = FITS[Math.min(2, cast.ground.length)] ?? FITS[0];
+  const usual = FITS[Math.min(2, cast.ground.length)] ?? FITS[0];
+  const giant = cast.steps.some((s) =>
+    s.critters.some((c) => (c.size ?? 1) > 1),
+  );
+  const fit = giant
+    ? {
+        ...usual,
+        high: usual.high + GIANT_ROOM,
+        y: usual.y + GIANT_ROOM / 2,
+      }
+    : usual;
   const camera = new PerspectiveCamera(28, 1, 0.1, 600);
   const goal = { x: 0, y: 0, w: 1, h: 1, distance: 16 };
   const shot = { ...goal };

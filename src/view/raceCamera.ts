@@ -67,6 +67,8 @@ export const NARROW_PULL = 1.1;
  * distance. At the start it stays back, where all six are side by side.
  */
 export const CLOSER = 0.72;
+/** Nearer still, once the race is on, when all are drawn small (events). */
+export const TINY_CLOSER = 0.8;
 /** Race seconds from which it moves in, and how slowly (seconds). */
 export const CLOSER_FROM = 1.5;
 const CLOSER_TAU = 0.9;
@@ -425,9 +427,12 @@ export function createRaceCamera(
   getPush: () => number = () => 0,
   /** A family race: all of the family in race order. The focus is on the first. */
   getFamily: (() => readonly Focus[]) | null = null,
+  /** How large the largest racer is drawn. */
+  fieldSize = 1,
 ): RaceCamera {
   const camera = new PerspectiveCamera(RACE_VFOV, 1, 0.1, 500);
   const surfaceAt = surfaceTable(path.points);
+  const closest = CLOSER * (fieldSize < 1 ? TINY_CLOSER : 1);
   let first = true;
   let dist = RUN_DISTANCE;
   let yaw = BASE_YAW;
@@ -455,7 +460,7 @@ export function createRaceCamera(
       const f = getFocus();
       const plan = planShot(path, f.dist, CAMERA_SIDE);
       if (camera.aspect < NARROW_ASPECT) plan.distance *= NARROW_PULL;
-      const wantCloser = time < CLOSER_FROM ? 1 : CLOSER;
+      const wantCloser = time < CLOSER_FROM ? 1 : closest;
       closer = first ? wantCloser : ease(closer, wantCloser, dt, CLOSER_TAU);
       tilt = first ? plan.pitch : ease(tilt, plan.pitch, dt, TILT_TAU);
       const wantPitch = planPitch(

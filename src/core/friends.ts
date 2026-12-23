@@ -41,9 +41,9 @@ function rewardOpen(
     case "visitors":
       return modeOpen(p, "visit", 1).open;
     case "streak":
-    // Events open with the first cup race cleared, as the Wild Race does.
-    case "events":
       return modeOpen(p, "wild", 1).open;
+    case "events":
+      return modeOpen(p, "event", 1).open;
     case "festival":
       return day !== undefined && festivalOf(day)?.id === festival;
     default:

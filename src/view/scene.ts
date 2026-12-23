@@ -25,7 +25,6 @@ import {
   buildRaceInput,
   type RaceOptions,
   reviewPlayers,
-  trackFor,
   yourLane,
 } from "./raceOptions";
 import { RacePlayer } from "./racePlayer";
@@ -108,10 +107,10 @@ export function createScene(
   setupRenderer(renderer);
   container.appendChild(renderer.domElement);
 
-  const track = setup?.input.track ?? trackFor(opts);
+  const input = setup?.input ?? buildRaceInput(opts, 0);
+  const { track, rule, entries } = input;
   const path = buildTrackPath(track);
 
-  const rule = setup?.input.rule;
   const usual = themeFor(track, window.location.search);
   const theme = rule === "rain" ? rainy(usual) : usual;
   const scene = new Scene();
@@ -129,7 +128,6 @@ export function createScene(
   const weather = createWeather(rule, path);
   if (weather) scene.add(weather.object);
 
-  const { entries } = setup?.input ?? buildRaceInput(opts, 0);
   const mine = setup?.mine ?? yourLane(opts);
   const players = setup ? setup.players : reviewPlayers(opts);
   /** The lanes of a family race; empty without one. */
@@ -146,6 +144,7 @@ export function createScene(
           () => player.rival,
           () => (isCalm() ? 0 : player.pusher.value),
           family.length ? () => player.family : null,
+          player.fieldSize,
         )
       : null;
   const sounds = createRaceSounds(mine, theme.id, family);
@@ -308,7 +307,13 @@ export function createScene(
     swing.t += dt;
     player.closeUp(swing.lane, swing.t);
     const spot = player.spotOf(swing.lane);
-    const p = swingPose(swing.t, swing.from, spot, camera.aspect);
+    const p = swingPose(
+      swing.t,
+      swing.from,
+      spot,
+      camera.aspect,
+      player.sizeOf(swing.lane),
+    );
     camera.position.set(p.x, p.y, p.z);
     camera.lookAt(p.aimX, p.aimY, p.aimZ);
   };

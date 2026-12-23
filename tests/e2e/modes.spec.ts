@@ -5,6 +5,7 @@ import { settle, settleFamily } from "../../src/core/modes";
 import { emptyModes, type ModesState } from "../../src/core/modes/state";
 import { newCritter, type Profile } from "../../src/core/profile";
 import { createProfile } from "../../src/core/save";
+import { dayFrom, weekOf } from "../../src/core/season";
 import { goAndWin } from "./winning";
 
 const PHONE = { width: 390, height: 844 };
@@ -74,7 +75,7 @@ async function checkFit(page: Page) {
           const r = b.getBoundingClientRect();
           const name = b.getAttribute("aria-label") ?? b.textContent;
           const inList = b.closest(
-            ".cd-gadget-list, .cd-results-body, .cd-family, .cd-picker-list, .cd-medal-grid",
+            ".cd-gadget-list, .cd-results-body, .cd-family, .cd-picker-list, .cd-medal-grid, .cd-modes, .cd-event-body",
           );
           const small = r.width < 47.5 || r.height < 47.5;
           const out =
@@ -590,4 +591,39 @@ test("a lost race leads to training, with a small Retry", async ({ page }) => {
   await checkFit(page);
   await train.click({ force: true });
   await onScreen(page, "train");
+});
+
+test("the event of the week: from the hub to the next round", async ({
+  page,
+}) => {
+  // A Wednesday in the week of the Costume Ball.
+  await start(page, [mia()]);
+  await page.goto("/?speed=25&date=2027-04-14");
+  await onScreen(page, "home");
+  await button(page, "Race").click();
+  const card = button(page, "Special event");
+  await expect(card).toContainText("5 days left");
+  await expect(card.locator(".cd-new-mark")).toBeVisible();
+  await card.click();
+  await onScreen(page, "event");
+  await expect(page.locator(".cd-round")).toHaveCount(3);
+  await expect(button(page, /^Round 2:/)).toBeDisabled();
+  await expect(page.locator(".cd-event-next")).toContainText("Next week:");
+  await button(page, /^Round 1:/).click({ force: true });
+  await onScreen(page, "setup");
+  const { place } = await race(page);
+  const [after] = await saved(page);
+  const week = weekOf(dayFrom(2027, 4, 14));
+  const paid = settle(mia(), { mode: "event", week, round: 0 }, place);
+  expect(coinsOf(after as Profile)).toBe(paid.coins);
+  expect(after?.event).toEqual(paid.profile.event);
+  await expect(button(page, place <= 3 ? "Next round" : "Retry")).toBeVisible();
+  await page.goBack();
+  await onScreen(page, "event");
+  await expect(page.locator(".cd-round-prize.done")).toHaveCount(
+    place <= 3 ? 1 : 0,
+  );
+  await page.goBack();
+  await onScreen(page, "races");
+  await expect(card.locator(".cd-new-mark")).toHaveCount(0);
 });

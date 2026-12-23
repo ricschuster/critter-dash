@@ -54,7 +54,8 @@ opens it.
 | Relay | cup 1 won | Four friends, one terrain each |
 | Family Race | two or more players | Race each other on one device |
 
-No daily events, timers or limits in any mode.
+No daily events, timers or limits in any mode. (Since `11_playtest_wishes.md` there is also a
+special event each week and four festivals a year. They come back, so nothing is lost by missing one.)
 
 ### Wild Race
 

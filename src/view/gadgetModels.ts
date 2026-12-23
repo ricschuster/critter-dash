@@ -641,6 +641,7 @@ const BUILDS: Record<string, Build> = {
       add(pot, "teapot");
       const lid = add(pot, "teapotLid");
       const puffs = [0, 1, 2, 3].map(() => add(pot, "steam", CLEAR));
+      for (const m of puffs) m.name = "puff";
       const jet = add(pot, "steamJet", FIRE);
       jet.position.set(0, 0.36, 0.5);
       jet.rotation.x = -0.35;
@@ -758,6 +759,9 @@ export function gadgetForDisplay(id: string): Object3D {
   const g = createGadgetModel(id);
   g.setActive(true);
   g.update(1.2);
+  // Loose clouds would make the thing itself small in its picture.
+  for (const m of g.object.getObjectsByProperty("name", "puff"))
+    m.removeFromParent();
   const spread = g.slot === "feet" ? 0.19 : 0.17;
   for (const child of [...g.object.children]) {
     if (child.name === "halo" || child.name.startsWith("front"))

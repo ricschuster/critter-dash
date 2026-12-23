@@ -280,6 +280,40 @@ training runs per cup stay the same. Coins earned are 7 to 11% lower per cup, as
 double and a cup has two surprise boxes fewer. A player has 0.4 gadgets fewer after the first cup and
 0.5 to 0.8 more from the second on, and 24 wearables and colours at the end instead of 12.
 
+### C. Nine more gadgets
+
+- **Numbers off the tier table**, so that each of the 23 is the best of its tier on at least 3 of the 30 cup
+  tracks and none on more than 43% (new ones: at most 30%):
+
+| Gadget | Boost | Charge |
+| --- | --- | --- |
+| Banana Slide | 20.8% (table 19.6) | 0 |
+| Paper Plane | 30.5% (28) | 0 |
+| Yo-Yo Rope | 26.7% (28) | 3 s (0) |
+| Jelly Jet | 33.5% (36) | 0 (3 s) |
+| Bee Balloon | 29.7% (25.2) | 3 s |
+| Moon Bubble | 32.5% (31.5) | 4 s |
+| Bubble Snorkel, was there before | 27.5% (28) | 0 |
+| Dandelion Puff, was there before | 26.7% (was 23) | 0 |
+| Firefly Boots, was there before | 38.5% (36) | 3 s |
+
+- **Rivals** choose from all 23. `rivalGadget` ranked by the seconds of matching track alone, which with
+  many gadgets of two terrains gave nearly all rivals the wide, weak ones. It now ranks by boost times the seconds
+  the gadget can really run there (after charging, at most uses times seconds).
+- **Rival skills retuned**, as a player has more good gadgets to choose from: the shares of the cups, trails,
+  relays and Star Cups were fitted to the win rates from before, and `WILD_START` went from 0.975 to 0.9875.
+  `npm run tune` is inside its targets but for two Star finals at gadget level 10: Maple 57% and Starlight 59.8%
+  (aim 60 to 75), with Starlight at 60.3% at level 6 (aim 45 to 60). There the challenger, who gets a
+  gadget like the player's, now has five to choose from instead of two, and more or less skill hardly helps.
+- **Pace** (`npm run playthrough`, mean of nine kinds of player): 13 to 15 training runs and 6.6 to 7.5 races a
+  cup, as before. A player owns 19 of 23 gadgets at the ending (before: 14 of 14) and has
+  fewer unspent coins. More than four tries at one race in the Snowflake Cup: 12% of players, before 8%.
+- **Looks:** shapes in `src/view/gadgets/moreShapes.ts`, builds in `gadgetModels.ts`. Faces look back, to the
+  race camera. The mushroom changes `rideHeight` while it hops, so the rider hops along. The bubble is a
+  cushion until it is used, then swells up round the rider (new material `SOAP`).
+- **Sounds:** all gadgets share the effect of a gadget use; there is none per gadget, so none was added.
+- Gallery: `?sheet=gadgets&gadget=<id>,<id>&species=<id>,<id>` shows some gadgets on some species.
+
 ### G. What touches is taken
 
 Causes, measured on the models (unit tests in `tests/unit/trainingPickup.test.ts`):

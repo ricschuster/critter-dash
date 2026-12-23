@@ -76,6 +76,10 @@ own, seen in every course, never needed for one star.
   critter cheering or being a good sport. Then the card slides up. A tap skips.
 - Coins and boxes fly to their counters; a skill that rises ticks up with sound.
 - The title screen shows the 3D meadow with critters running past, behind the logo.
+- **Own typeface:** a rounded display font (OFL licence, shipped with the game) for all
+  text. Until now an Android device showed its plain system font.
+- A new critter has a name already filled in, with a dice button for another; typing is
+  a choice, not a gate.
 - One clear step at a time for a new player: critter, one training run, first race
   within two minutes of opening the game.
 

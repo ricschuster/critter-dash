@@ -929,3 +929,5 @@ on what only children and real devices can show.
 
 - The glow no longer stops at the first level up: the sheet's X glows, then Back on the
   Gadgets screen (or the Shop) until the child leaves it. Screen state only, not saved.
+- With calm effects a glow stands still, so it needs a ring to be seen at all: gadget cards and
+  race cards now have one, and rings on the cream sheet are green instead of white.

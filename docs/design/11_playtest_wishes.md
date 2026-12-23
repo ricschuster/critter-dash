@@ -380,3 +380,25 @@ Reindeer, easter bunny and spider (2026-12-23), in this order at the end of `SPE
   that a tour of visitors starts and ends with are still those of `SPECIES`; the second one now has
   fewer guests, and a tour still has 42 days.
 - **Voices:** none yet, as for the others.
+
+### E. The world joins in
+
+- The view gets the festival as a value and never looks at a clock: `festival` in `HomeOptions`, `RaceSetup`
+  and `RaceOptions`. `useCritterStage` asks `festivalOf(useToday())` and builds the meadow anew when it
+  changes; a race keeps the festival of its start (`RaceRun.festival`). Null draws what was there before.
+- `src/view/festival/`: `colours.ts` (posts, beam and flags of each), `home.ts` (light, plants and decor of the
+  meadow), `track.ts` (signs on the arches, three things beside the track), `flakes.ts` (snow, petals and
+  halos, one draw call each), `snow.ts` (whitens whatever looks up, in its own vertex colours).
+- Home: small things stand at the two front corners, no taller than 0.62 m, or they would cover the pond.
+  One larger thing stands far to the right, for wide screens. The string hangs behind the sky spot, so a
+  balloon or rainbow is always in front of it. In winter the item of the house and tree spots gets snow too.
+- Models of the four things for home are in `habitat/festive.ts`, which also has the shapes that the decor
+  shares (egg, pumpkin, gift, scallop). `Kit` has three new kinds of light: `candle`, `blinkA` and `blinkB`.
+- Races: signs and arch colours are part of the arch, and the decor is baked with the props of its
+  stretch, so only the snow costs a draw call. It snows in the meadow, autumn, snow and night worlds,
+  not on the beach or in the canyon, and never with rain.
+- Hats: `dressRivals` in `src/core/festivalHats.ts`, put on in `createRaceRun`, so faces, race and podium agree.
+  Whoever wears anything already, a hat or something else, is left alone: that keeps the dressed rivals of
+  an event as they are. The critters of the title scene wear them as well.
+- Calm effects: 30% of the flakes and petals, no blinking, no flicker, and the string hangs still.
+- `?fps` now also shows draw calls at home.

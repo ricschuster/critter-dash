@@ -514,6 +514,48 @@ Aim: 8 or more in every area from a new reviewer who built none of it.
   of the shop says so when you own them all; no brown spike at the end of a climb run.
 - Wide screens: menus use the width, with no large empty sides on a tablet.
 
+## Round four: rulings after the third review (2026-12-23)
+
+Two new reviewers played round three without seeing earlier scores. What they found is
+taken up here.
+
+### T1. Little hands
+
+- **Training by tap too:** a tap or hold beside the critter steers it that way, a hold for as
+  long as it lasts; dragging stays as it is. The finger that touched or moved last steers, so
+  a resting thumb never blocks. The hand hint shows both.
+- **Leaving asks in peace:** the race stands still behind "Leave the race?".
+- **Save trouble is said:** when saving fails, or a save could not be read, one plain
+  sentence for the parent and a way to download a copy.
+- **Family looks:** two players with the same kind of critter get clearly different ones, and
+  names never run into each other.
+- **No gap** between the finish picture and the podium.
+
+### T2. A race is a race
+
+- **A challenger:** in every race against made-up rivals one of them is at least nearly as
+  fast on this track as the player's critter, shown by a small flame at its face on the setup
+  screen. So a strong critter still wins most races (85% or more where it did before), but
+  not alone. The balance marks of finals, first tries and pace stay.
+- Aim, simulated players: a win with no rival within 1 s for over half the race in at most 10%
+  of wins (26% before), a win by more than 2 s in at most 15% (33% before).
+- **Side modes keep up:** trails and relays use the challenger too, so they never become
+  walkovers.
+- **Leading:** the camera shows the nearest chaser while it is within 1.5 s.
+
+### T3. Everybody cheers
+
+- In a Family Race every player has a cheer button in their own colour with their critter's
+  face, at the bottom, all at once with many fingers. Eight taps are a dash, with the same
+  rules for all, so it is fair. A tap elsewhere cheers for all, for show.
+
+### T4. A visitor every day
+
+- Each day one visitor stands in the meadow at home, with a race of the day: a track, a rule
+  and a guest who is dressed up. Winning or not, the first race with it gives a small present.
+  It can be raced again for fun. There is no streak, no count of missed days and no reminder.
+- The day is that of the device. It works offline, for ever, and never the same twice in a row.
+
 ## Build notes, round three
 
 ### S2. Races you can read to the end (2026-12-23)

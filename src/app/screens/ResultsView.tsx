@@ -119,7 +119,7 @@ export function ResultsView({
     const id = setTimeout(() => {
       if (extras) play("golden");
       const stopCoins = fly(
-        find(".cd-gain"),
+        find(".cd-gains .cd-gain"),
         find(".cd-coins"),
         flyersFor(outcome.coins),
         () => {
@@ -128,7 +128,7 @@ export function ResultsView({
         },
       );
       const stopBoxes = fly(
-        find(".cd-gain-box"),
+        find(".cd-gains .cd-gain-box"),
         find(".cd-home-btn"),
         outcome.boxes,
         () => setPaid((was) => ({ ...was, boxes: true })),

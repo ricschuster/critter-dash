@@ -1,4 +1,5 @@
 import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
+import { setMusicDip } from "../audio/music";
 import { racerFor } from "../core/simulation";
 import type { RaceInput, RaceResult } from "../core/types";
 import { isCalm } from "./calm";
@@ -48,6 +49,8 @@ const BLEND_SECONDS = 0.5;
 const FEST = [0xff8fd0, 0xffd84a, 0x8fe8ff, 0xb8ff9a] as const;
 /** Sparkles a second. */
 const FEST_RATE = 26;
+/** Seconds a race takes to be at full speed again after a pause. */
+const RESUME_SECONDS = 0.6;
 /** Seconds "Go!" stays on screen after the race clock starts. */
 export const GO_SECONDS = COUNT_STEP;
 
@@ -64,6 +67,8 @@ export interface SceneHandle {
   swapResult(result: RaceResult): void;
   /** Your critter reacts to a cheer. */
   perk(): void;
+  /** Everything stands still, or gently gets going again. */
+  setPaused(paused: boolean): void;
   readonly stage: SceneStage;
   /** The race clock in seconds (frozen at `at` for review shots). */
   readonly raceTime: number;
@@ -173,6 +178,10 @@ export function createScene(
   let cdTime = 0;
   let blendTime = BLEND_SECONDS;
 
+  let paused = false;
+  /** Real seconds since the last pause. */
+  let going = RESUME_SECONDS;
+
   const quality = createQuality(renderer, env.sun, () => resize());
   const draws = createDrawReadout(renderer);
   const resize = () => {
@@ -216,6 +225,12 @@ export function createScene(
       sounds.swap(result);
     },
     perk: () => player.perk(),
+    setPaused(on) {
+      if (on === paused) return;
+      paused = on;
+      if (!on) going = 0;
+      setMusicDip(on);
+    },
     get stage() {
       return stage;
     },
@@ -239,6 +254,7 @@ export function createScene(
     dispose() {
       renderer.setAnimationLoop(null);
       sounds.stop();
+      if (paused) setMusicDip(false);
       overhead.shown = false;
       window.removeEventListener("resize", resize);
       effects.dispose();
@@ -280,11 +296,17 @@ export function createScene(
   let last = -1;
   renderer.setAnimationLoop((now: number) => {
     const real = last < 0 ? 0 : Math.min((now - last) / 1000, 0.1);
+    if (paused) {
+      last = -1;
+      return;
+    }
+    going = Math.min(RESUME_SECONDS, going + real);
     const slow =
       playing && stage === "racing" && opts.at === null && !isCalm()
         ? playRate(playing, starOf(playing), player.time)
         : 1;
-    const dt = real * (setup?.speed ?? 1) * slow;
+    const pace = 0.1 + 0.9 * (going / RESUME_SECONDS);
+    const dt = real * (setup?.speed ?? 1) * slow * pace;
     last = now;
     quality.frame(now);
     if (stage === "countdown") {

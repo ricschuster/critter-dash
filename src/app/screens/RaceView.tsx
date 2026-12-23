@@ -193,6 +193,9 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
       setRebuilt(1);
     }
   });
+  // The race waits behind the question, also when it was built again meanwhile.
+  const waits = leaving && !over;
+  useEffect(() => scene.current?.setPaused(waits), [waits, phase]);
   if (failed) throw failed;
   const leave = () => {
     if (phase === "racing") run.forfeit();
@@ -218,7 +221,7 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
           inStretch={() => myDist() >= stretch}
           forShow={over || !!run.family}
           hint={firstRace}
-          paused={leaving && !over}
+          paused={waits}
           onTap={() => scene.current?.perk()}
           onDash={dash}
         />
@@ -262,7 +265,7 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
           onClick={() => setLeaving(true)}
         />
       )}
-      {leaving && !over && (
+      {waits && (
         <Modal label="Leave the race?">
           <h2>Leave the race?</h2>
           {costsStreak && <p>Your streak will end.</p>}

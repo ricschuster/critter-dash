@@ -950,7 +950,9 @@ async function modes(browser: Browser): Promise<void> {
       check(due.winner !== "", `${name}: family places are incomplete`);
       check(
         same(
-          due.profiles.map((p, n) => withRace(p, saved[n])),
+          due.profiles.map((p, n) =>
+            (ids.includes(p.id) ? withRace : withStickers)(p, saved[n]),
+          ),
           saved,
         ),
         `${name}: family race ${i + 1} was not paid exactly once`,

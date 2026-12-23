@@ -25,7 +25,7 @@ const LEVEL_COINS = 5;
 /** The looks, and the level that brings each. */
 export const LOOKS: readonly { id: LookId; level: number; name: string }[] = [
   { id: "trail", level: 3, name: "Sparkle trail" },
-  { id: "pattern", level: 6, name: "Fur pattern" },
+  { id: "pattern", level: 6, name: "Fancy pattern" },
   { id: "plate", level: 10, name: "Golden name" },
 ];
 

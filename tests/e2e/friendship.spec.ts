@@ -99,7 +99,7 @@ test("a look comes off and goes on again", async ({ page }) => {
   await expect(
     page.getByRole("group", { name: "Friends level 6" }),
   ).toBeVisible();
-  const pattern = button(page, "Fur pattern");
+  const pattern = button(page, "Fancy pattern");
   await expect(pattern).toHaveAttribute("aria-pressed", "true");
   await expect(button(page, "Golden name: level 10")).toBeDisabled();
   await pattern.click();

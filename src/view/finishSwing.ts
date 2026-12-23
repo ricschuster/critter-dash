@@ -97,8 +97,12 @@ export function swingPose(
   from: CameraPose,
   feet: Vec,
   aspect: number,
+  /** How large the critter is drawn. */
+  size = 1,
 ): CameraPose {
-  const at = { x: feet.x, y: feet.y + CRITTER_MID, z: feet.z };
+  const at = { x: feet.x, y: feet.y + CRITTER_MID * size, z: feet.z };
+  // Not in full, as the gate and the trees keep their size.
+  const near = (1 + size) / 2;
   const shape = aspect < 1 ? "upright" : "wide";
   const u = t / SWING_SECONDS;
   const mix = (a: number, b: number, v: number) => a + (b - a) * v;
@@ -110,7 +114,7 @@ export function swingPose(
   const dive = evenly(u * 2.6);
   const k = evenly((u - 0.3) / 0.7);
   const out = smoothstep((u - 0.6) / 0.4);
-  const r = mix(mix(far, MIDWAY, close), NEAR[shape], out);
+  const r = mix(mix(far, MIDWAY * near, close), NEAR[shape] * near, out);
   // Beside a critter in the right hand lanes there is no room before the trees:
   // held back there, the camera would brush past its body.
   const turn = SIDE - at.x < ROOM ? -1 : 1;
@@ -125,7 +129,7 @@ export function swingPose(
     y,
     z: at.z + Math.cos(yaw) * flat,
     aimX: mix(from.aimX, at.x, close),
-    aimY: mix(from.aimY, at.y + AIM[shape], close),
+    aimY: mix(from.aimY, at.y + AIM[shape] * size, close),
     aimZ: mix(from.aimZ, at.z, close),
   };
 }

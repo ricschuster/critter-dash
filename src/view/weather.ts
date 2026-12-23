@@ -1,6 +1,6 @@
 /**
  * What a special race rule puts in the air (docs/design/06_prototype.md,
- * "Cups"): falling rain, or streaks of wind along the glides. Each is one draw
+ * "Cups"): falling rain, or streaks of wind along the glides or, under turbo, the track. Each is one draw
  * call that moves in its vertex shader.
  */
 import {
@@ -29,8 +29,9 @@ const BOX = new Vector3(30, 20, 34);
 /** Metres a second. */
 const FALL = new Vector3(-3.5, -21, 1.5);
 
-/** Streaks over each metre of glide. */
+/** Streaks over each metre of glide, and of the whole track under turbo. */
 const STREAKS_PER_METRE = 1.5;
+const TURBO_PER_METRE = 1;
 const WIND_SPEED = 17;
 
 const FRAGMENT = `
@@ -141,15 +142,19 @@ function createRain(): Weather {
   };
 }
 
-function createWind(path: TrackPath): Weather | null {
+/** Along the glides; under turbo along all but the walls, and golden. */
+function createWind(path: TrackPath, turbo = false): Weather | null {
   const rnd = sceneryRandom(733);
   const line: number[] = [];
   const spot: number[] = [];
   for (const s of path.sections) {
-    if (s.kind !== "glide") continue;
+    if (turbo ? s.kind === "climb" : s.kind !== "glide") continue;
     // From a little before the drop to a little past the landing.
-    const [near, far] = [s.zStart + 4, s.zEnd - 4];
-    const n = Math.round((near - far) * STREAKS_PER_METRE);
+    const over = s.kind === "glide" ? 4 : 0;
+    const [near, far] = [s.zStart + over, s.zEnd - over];
+    const n = Math.round(
+      (near - far) * (turbo ? TURBO_PER_METRE : STREAKS_PER_METRE),
+    );
     for (let i = 0; i < n; i++) {
       line.push(near, far, s.yStart, s.yEnd);
       spot.push((rnd() * 2 - 1) * 7.5, 0.5 + rnd() * 3.8, (i + rnd()) / n);
@@ -160,7 +165,7 @@ function createWind(path: TrackPath): Weather | null {
   const { mesh, release } = streaks(
     { aLine: { data: line, size: 4 }, aSpot: { data: spot, size: 3 } },
     line.length / 4,
-    0xffffff,
+    turbo ? 0xffe45c : 0xffffff,
     { uTime: time },
     `attribute vec4 aLine;
 attribute vec3 aSpot;
@@ -197,5 +202,6 @@ export function createWeather(
 ): Weather | null {
   if (rule === "rain") return createRain();
   if (rule === "tailwind") return createWind(path);
+  if (rule === "turbo") return createWind(path, true);
   return null;
 }

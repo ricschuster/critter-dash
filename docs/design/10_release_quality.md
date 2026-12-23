@@ -431,3 +431,27 @@ on the desktop stays the same within the noise, 2 to 6 ms.
   does not suit; used by the goat, frog, koala and bat.
 - **Memory:** `playui memory` now also visits the album and greets ten new friends: 2
   contexts, 80 buffers and 18 textures from the first round to the last.
+
+### Second independent review (2026-12-22)
+
+A new reviewer, not told the earlier scores, played the finished branch. First to second:
+
+| Area | First | Second |
+|---|---|---|
+| Race readability | 5 | 7 |
+| Race excitement | 5 | 7 |
+| Training | 5 | 7 |
+| Goals and progress | 5 | 8 |
+| Collection | 6 | 8 |
+| Visual polish | 7 | 8 |
+| Feedback and juice | 6 | 8 |
+| Clear without reading | 7 | 7 |
+| Small phones | 7 | 8 |
+| Tablets and landscape | in the row above | 7 |
+| Text | 8 | 8 |
+| Long term pull | 5 | 6 |
+| First five minutes | not scored | 7 |
+
+Two reviewers scored, so a difference of one point means little. Verdict: "narrowly yes,
+about 65% sure" on a par with popular games. The aim of 8 everywhere is not met. The
+owner paused the work here; the open findings are in the handoff `2026-12-22d.md`.

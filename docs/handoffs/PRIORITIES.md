@@ -12,23 +12,27 @@ here; the handoffs hold that.
 
 ## FOCUS NOW
 
-Set 2026-12-22: `0.9.0-beta.3` has music and sound, approved by the owner on a computer, a
-phone and a tablet, and races run smoothly on the slowest tablet. Next it needs players.
+Set 2026-12-22: `0.9.0-beta.4` has two rounds of release work. A second independent review
+scores it 6 to 8 of 10, "narrowly" on a par with popular games (65% sure; the owner's goal
+is 95%). Paused by the owner after that review.
 
-1. Family playtests: M2 (#32, stars unaided, feel, too alike?) and M3 (#46, a
-   full cup, want another?), plus one Family Race with everyone.
-2. Owner tries on a device: steering feel, sharing and loading a save copy, sounds
-   stopping in the background.
-3. Owner reads the rulings in notes 06 and 07, and the brief (#7).
+1. Fix the review's two serious findings: hints that lead into losing race 2, and a Family
+   Race filmed for one child only (`2026-12-22d.md`).
+2. Then its medium ones: finish close-up, wall pack, last dash, twin rivals, wall at the
+   start of snow race 4, sticker message, colours, and a third review.
+3. Family playtests: M2 (#32) and M3 (#46), plus one Family Race with everyone. Install
+   beta.4 on the devices first.
 
-## NOW: after the playtests
+## NOW: after that
 
+- More to do after the ending: new tracks for the Star Cups (long term pull scored 6).
+- Owner tries on a device: steering feel, sharing and loading a save copy, sounds stopping
+  in the background, vibration.
+- Owner reads the rulings in notes 06, 07 and 10, and the brief (#7).
 - Tune pace, steering and star levels from what the playtests show.
-- Fair Family Race: even out gadgets too?
+- Store listing and signing, when the owner wants them.
 - Hosting on GitHub Pages, if the web version is wanted (ADR 0004): owner sets Pages
   to "GitHub Actions" and runs the "Pages" workflow.
-- Races from later cups are a sure top 3 for a fully trained critter in race 1.
-- One or two more species (ten now; the core note aims at 10 to 12).
 
 ## Milestone order
 

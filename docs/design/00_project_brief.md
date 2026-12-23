@@ -114,8 +114,8 @@ See `docs/design/03_milestones.md` once it exists for the phased plan.
 - **No monetisation.** No ads, shop with real money, or in-app purchases.
 - **No play limits.** No energy bars, timers or daily-login hooks; play as long
   as you like.
-- **No steering during races.** The race is watched, not played; the skill is in
-  training and preparation.
+- **No steering during races.** The skill is in training and preparation. Tapping cheers
+  the critter on for a few short dashes, and nothing more (`10_release_quality.md`).
 - **No app store release yet.** Web first; the Android app is installed directly (ADR 0005).
 - **No track builder in the MVP.** Wanted, but later.
 

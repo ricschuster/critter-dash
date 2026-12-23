@@ -155,7 +155,7 @@
   height: 54px;
 }
 .gadget .cd-pic,
-.boost .cd-pic {
+.pass .cd-pic {
   filter: drop-shadow(0 2px 1px rgba(59, 47, 74, 0.35));
 }
 .pips {
@@ -178,65 +178,29 @@
   scale: 1.25;
 }
 
-/* Over your critter while a use runs; its place is set every frame. */
-.boost {
-  position: absolute;
-  width: 0;
-  height: 0;
-}
-.boost-bar {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  width: 118px;
-  margin-left: -59px;
-  animation: bar-in 0.25s ease-out;
-}
-@keyframes bar-in {
-  from {
-    transform: scale(0.3);
-    opacity: 0;
-  }
-  70% {
-    transform: scale(1.12);
-  }
-}
-.boost-pic {
-  z-index: 1;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  margin-right: -12px;
-  padding: 2px;
-  border: 3px solid #fff;
-  border-radius: 50%;
-  background: var(--tier);
-}
+/* On the gadget card while a use runs. */
 .boost-track {
-  flex: 1;
-  height: 18px;
-  padding: 3px;
-  border-radius: 10px;
+  display: block;
+  width: 100%;
+  height: 11px;
+  padding: 2px;
+  border-radius: 6px;
   background: #3b2f4a;
-  box-shadow: 0 0 0 3px #fff;
   box-sizing: border-box;
 }
 .boost-fill {
   display: block;
   height: 100%;
-  border-radius: 7px;
-  background: linear-gradient(#fff8, #fff0 55%), var(--tier);
+  border-radius: 4px;
+  background: linear-gradient(#fff8, #fff0 55%), #ffe14a;
 }
-/* A spiky star that pops up with the boost and fades. */
+/* A spiky star that pops up beside the card with the boost, and fades. */
 .boost-burst {
   position: absolute;
-  left: 0;
-  bottom: 34px;
-  width: 104px;
-  height: 104px;
-  margin-left: -52px;
+  left: calc(100% - 14px);
+  top: 8px;
+  width: 92px;
+  height: 92px;
   display: grid;
   place-items: center;
   opacity: 0;
@@ -405,7 +369,7 @@
 .team {
   position: absolute;
   left: var(--pad-l);
-  bottom: calc(var(--pad-b) + 52px);
+  bottom: calc(var(--pad-b) + 112px);
   display: flex;
   gap: 4px;
 }
@@ -480,7 +444,7 @@
   }
 }
 
-/* The nearest rival and the seconds between you, under the place. */
+/* The rival to watch and the seconds between you, under the place. */
 .gap-chip {
   position: absolute;
   top: calc(var(--pad-t) + clamp(72px, 21vmin, 132px) + 14px);
@@ -504,6 +468,15 @@
 .gap-chip.ahead {
   background: #d9503f;
 }
+.gap-chip.neck {
+  background: #f08a1d;
+  animation: neck 0.5s ease-in-out infinite alternate;
+}
+@keyframes neck {
+  to {
+    transform: scale(1.06);
+  }
+}
 .gap-face {
   width: 28px;
   height: 28px;
@@ -516,7 +489,7 @@
 
 .photo {
   position: absolute;
-  top: 34%;
+  top: 26%;
   left: 0;
   right: 0;
   text-align: center;
@@ -560,5 +533,258 @@
   }
   100% {
     opacity: 0;
+  }
+}
+
+/* A golden band on the strip, with a star: a dash is perfect there. */
+.spot {
+  position: absolute;
+  top: -5px;
+  height: 7px;
+  box-sizing: border-box;
+  border: 2px solid #3b2f4a;
+  border-radius: 4px;
+  background: #ffd23f;
+}
+.spot svg {
+  position: absolute;
+  left: 50%;
+  bottom: -1px;
+  margin-left: -9px;
+}
+
+/* An overtake, below the place and beside your critter's way. */
+.pass {
+  position: absolute;
+  top: calc(var(--pad-t) + clamp(72px, 21vmin, 132px) + 62px);
+  left: var(--pad-l);
+}
+.pass-pill {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 58px;
+  padding: 0 5px 0 12px;
+  border: 3px solid #fff;
+  border-radius: 32px;
+  background: #35b45e;
+  box-shadow: 0 4px 0 rgba(59, 47, 74, 0.4);
+  animation: pass-up 1.3s ease-out both;
+}
+.pass-face {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--fur) 45%, #fff);
+  animation: pass-drop 0.5s 0.15s ease-out both;
+}
+/* Passed: it happens to the best, so small and soft. */
+.pass.down .pass-pill {
+  height: 44px;
+  background: #8d82a3;
+  animation: pass-soft 1.3s ease-out both;
+}
+.pass.down .pass-pill svg {
+  width: 20px;
+}
+.pass.down .pass-face {
+  width: 34px;
+  height: 34px;
+  animation: none;
+}
+@keyframes pass-up {
+  0% {
+    transform: translateX(-120%);
+  }
+  16% {
+    transform: translateX(8%) scale(1.12);
+  }
+  26%,
+  82% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-40%);
+    opacity: 0;
+  }
+}
+@keyframes pass-drop {
+  from {
+    transform: translateY(-14px) scale(1.25);
+  }
+}
+@keyframes pass-soft {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  80% {
+    opacity: 0.95;
+  }
+}
+/* The lead: across the picture, above your critter. */
+.pass.first {
+  left: 0;
+  right: 0;
+  top: calc(var(--pad-t) + clamp(72px, 21vmin, 132px) + 56px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: lead-in 1.9s ease-out both;
+}
+.pass.first b {
+  margin-top: -4px;
+  font:
+    900 clamp(46px, 14vmin, 76px) var(--font, system-ui),
+    sans-serif;
+  line-height: 1;
+  color: #ffd23f;
+  text-shadow:
+    3px 0 0 #3b2f4a,
+    -3px 0 0 #3b2f4a,
+    0 3px 0 #3b2f4a,
+    0 -3px 0 #3b2f4a,
+    2px 2px 0 #3b2f4a,
+    -2px 2px 0 #3b2f4a,
+    2px -2px 0 #3b2f4a,
+    -2px -2px 0 #3b2f4a,
+    0 7px 0 rgba(59, 47, 74, 0.5);
+}
+@keyframes lead-in {
+  0% {
+    transform: scale(0.2) rotate(-10deg);
+    opacity: 0;
+  }
+  14% {
+    transform: scale(1.22) rotate(4deg);
+    opacity: 1;
+  }
+  24%,
+  80% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-30px) scale(0.8);
+    opacity: 0;
+  }
+}
+html.calm .pass.first,
+html.calm .pass .pass-pill {
+  animation-name: pass-soft;
+}
+
+/* The name of a quirk; its place is set every frame, just above the head. */
+.quirk-bubble {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.quirk-bubble span {
+  position: absolute;
+  bottom: 16px;
+  left: 0;
+  padding: 7px 16px 9px;
+  border: 4px solid #3b2f4a;
+  border-radius: 22px;
+  background: #fff;
+  color: #d9480f;
+  font:
+    900 27px var(--font, system-ui),
+    sans-serif;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: bubble 1.7s ease-out both;
+  transform-origin: 0 calc(100% + 16px);
+}
+.quirk-bubble.silly span {
+  color: #7a4fd0;
+}
+.quirk-bubble span::before,
+.quirk-bubble span::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - 1px);
+  left: 50%;
+  border: 11px solid transparent;
+  border-bottom: 0;
+  border-top: 16px solid #3b2f4a;
+  translate: -50% 0;
+}
+.quirk-bubble span::after {
+  border-width: 6px;
+  border-top: 9px solid #fff;
+}
+@keyframes bubble {
+  0% {
+    transform: scale(0.1) translateX(-50%) rotate(-12deg);
+  }
+  14% {
+    transform: scale(1.18) translateX(-50%) rotate(3deg);
+  }
+  24%,
+  86% {
+    transform: translateX(-50%);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.7) translateX(-50%);
+    opacity: 0;
+  }
+}
+html.calm .quirk-bubble span {
+  animation: none;
+}
+
+/* Home: your place is the headline, and the picture is your critter's. */
+.hud.home .hud-top {
+  left: 0;
+  right: 0;
+  justify-content: center;
+}
+.hud.home .place.final {
+  margin: 34px 0 0;
+  transform-origin: center;
+  scale: 1.35;
+}
+/* The strip is gone, so the button may go down. */
+.cd-app .cd-race .cd-skip.low {
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 14px);
+}
+.hud.home .gadget,
+.hud.home .strip,
+.hud.home .team {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.hud.home .gadget {
+  display: none;
+}
+
+/* Tablets: held further off, so larger. */
+@media (min-width: 700px) and (min-height: 600px) {
+  .hud,
+  .cd-app .cd-race .cd-leave,
+  .cd-app .cd-race .cd-skip {
+    zoom: 1.3;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .pass.first {
+    top: var(--pad-t);
+  }
+  .quirk-bubble span {
+    font-size: 23px;
+  }
+  .photo {
+    top: 10px;
+  }
+  /* Beside your critter, not over its head. */
+  .hud.home .hud-top {
+    left: 9%;
+    justify-content: flex-start;
   }
 }

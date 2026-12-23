@@ -227,10 +227,10 @@ export function createCritterModel(critter: Critter): CritterModel {
       }),
     );
     if (hat) {
-      const place =
-        critter.hat === "headphones" && fit.phones
-          ? anchor(head, fit.phones)
-          : headSlot;
+      const own =
+        fit.hats?.[critter.hat ?? ""] ??
+        (critter.hat === "headphones" ? fit.phones : undefined);
+      const place = own ? anchor(head, { ...fit.head, ...own }) : headSlot;
       place.updateMatrix();
       list.push({
         geo: hat,

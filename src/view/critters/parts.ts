@@ -32,6 +32,8 @@ export interface Fit {
   /** Paw centres, in leg space, with a size factor. */
   /** Headphones, which wrap the whole skull; the head fit when left out. */
   phones?: { at: V3; scale: number };
+  /** Hats that need a place of their own; what is left out is as `head`. */
+  hats?: Readonly<Record<string, { at?: V3; tilt?: number; scale?: number }>>;
   hand: { at: V3; scale: number };
   foot: { at: V3; scale: number };
 }

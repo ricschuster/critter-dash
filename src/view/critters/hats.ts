@@ -284,8 +284,9 @@ const HATS: Record<string, () => BufferGeometry> = {
     const cloth = hex(0x4b3fc4);
     const star = hex(0xffdf5a);
     const cone: V3[] = [
-      [0, -0.04, 0],
-      [0, 0.1, 0.0],
+      // Its round end stays above the brim, also where a brow leaves a gap.
+      [0, 0.035, 0],
+      [0, 0.12, 0.0],
       [0.01, 0.22, 0.025],
       [0.045, 0.32, 0.075],
       [0.1, 0.36, 0.12],
@@ -311,7 +312,7 @@ const HATS: Record<string, () => BufferGeometry> = {
       hoop(0.311, 0.011, -0.067, star),
       sweep(
         cone,
-        (t) => [0.158 * (1 - t) + 0.014, 0.158 * (1 - t) + 0.014],
+        (t) => [0.15 * (1 - t) + 0.014, 0.15 * (1 - t) + 0.014],
         cloth,
         {
           rings: 14,

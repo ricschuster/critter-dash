@@ -5,6 +5,7 @@
  *     (each one idle and active, from the race camera and the front), cards or
  *     quirks (looping; from the race camera and the front)
  *   gadget: only this gadget id; with it the gadgets sheet shows all species
+ *   columns: how many hats in a row
  *   species: only these species ids, with commas between
  *   phase: pose for front, race and side (idle, run, swim, climbUp, lip, glide)
  *   colour: "rrggbb" for every critter
@@ -183,7 +184,7 @@ function cells(): { list: Cell[]; columns: number } {
             }),
           ),
         ),
-        columns: only ? 4 : HAT_IDS.length,
+        columns: Number(params.get("columns")) || (only ? 4 : HAT_IDS.length),
       };
     case "react":
       return {

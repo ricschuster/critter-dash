@@ -478,8 +478,6 @@ Rules in `src/core/modes/event.ts`, payment in `settle.ts`, screens in `src/app/
 - Calm effects: 30% of the flakes and petals, no blinking, no flicker, and the string hangs still.
 - `?fps` now also shows draw calls at home.
 
-- **Voices:** none yet, as for the others.
-
 ### A, B. Shop and boxes, screens
 
 - **Shop, "Wear"** (`ShopTab` id `wear`, was `hats`; the screen also takes `place`). Four chips, head, neck,

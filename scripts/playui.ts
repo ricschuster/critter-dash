@@ -5,7 +5,8 @@
  * usage: npm run playui -- [part ...]   (all parts when left out)
  *   play     from an empty save through cup 1 and into cup 2 with the new friend
  *   themes   one race in every cup, upright and sideways, from a made-up save
- *   memory   20 rounds of title, home, train, race and results; counts WebGL objects
+ *   memory   20 rounds of title, home, train, race, results and album, then ten new
+ *            friends; counts WebGL objects
  *   modes    several races of every mode from different saves
  *   storage  opens with a broken and with a blocked localStorage
  * Settings: PLAY_BOT=loose|decent|best, PLAY_SEED=<n>, PLAY_SPEED=<n>,
@@ -21,6 +22,7 @@ import {
   devices,
   type Page,
 } from "playwright";
+import { awardAlbum } from "../src/core/album";
 import { cosmeticPrice } from "../src/core/cosmetics";
 import { CUPS } from "../src/core/cups";
 import { GADGETS, TIER_INFO, tierOpenFrom } from "../src/core/gadgets";
@@ -56,6 +58,10 @@ function check(ok: boolean, text: string): void {
 }
 const same = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
+
+/** What is due with the stickers that the game's own count of deeds brings. */
+const withStickers = (due: Profile, { album }: Profile): Profile =>
+  awardAlbum({ ...due, album: { ...due.album, tally: album.tally } });
 
 /** Counts live WebGL contexts and what each still holds. */
 function countWebGl(): void {
@@ -261,7 +267,10 @@ class Player {
     const due = applyTraining(before, skill, stars);
     const after = await this.save();
     check(
-      same(due.profile, { ...after, seenHints: before.seenHints }),
+      same(withStickers(due.profile, after), {
+        ...after,
+        seenHints: before.seenHints,
+      }),
       `training ${skill} with ${stars} stars was not paid exactly once`,
     );
     const shown = await page.locator(".tr-plus").innerText();
@@ -326,7 +335,10 @@ class Player {
     const due = settle(before, ref, place, await this.lostSkill());
     const after = await this.save();
     check(
-      same(due.profile, { ...after, lastGadget: before.lastGadget }),
+      same(withStickers(due.profile, after), {
+        ...after,
+        lastGadget: before.lastGadget,
+      }),
       `race ${title}, place ${place}, was not paid exactly once`,
     );
     const gain = await page.locator(".cd-gain").first().innerText();
@@ -337,6 +349,19 @@ class Player {
         `${due.advanced ? ", through" : ""}${due.cupWon ? ", CUP WON" : ""}`,
     );
     return { ...due, place };
+  }
+
+  /** Greets every new friend who has come, if there is one. */
+  async greet(picture = ""): Promise<void> {
+    const window = this.page.locator(".cd-win");
+    while (await window.count()) {
+      await this.page.locator(".cd-win.named canvas").waitFor();
+      if (picture) await this.shot(picture);
+      // The taps of a double tap do not count.
+      else await this.page.waitForTimeout(700);
+      await this.tap("Hooray!");
+      await this.page.waitForTimeout(150);
+    }
   }
 
   /** From home: opens every box there is. */
@@ -449,6 +474,8 @@ async function play(browser: Browser): Promise<void> {
       await shop.tap();
       await me.screen("shop");
       await me.shot("shop");
+      // It opens where there is something to buy; the gadgets are asked here.
+      await page.getByRole("tab", { name: "Gadgets" }).tap();
       const items = page.locator(".cd-shop-items .cd-item");
       for (let i = 0; i < (await items.count()); i++) {
         await items.nth(i).tap();
@@ -653,53 +680,104 @@ async function themes(browser: Browser): Promise<void> {
 }
 
 async function memory(browser: Browser): Promise<void> {
+  // Five more players, to each of whom two friends are still to come.
+  const hosts = ["Ada", "Ben", "Cleo", "Dan", "Eve"].map((name): Profile => {
+    const p = playerAt(3, 1);
+    const welcome = ["otter", "goat"];
+    return { ...p, id: name, name, album: { ...p.album, welcome } };
+  });
   const me = await Player.open(browser, "memory", {
-    profiles: [playerAt(5, 4)],
+    profiles: [playerAt(5, 4), ...hosts],
     query: "speed=30",
   });
   const cdp = await me.context.newCDPSession(me.page);
-  const rows: { contexts: number; buffers: number; textures: number }[] = [];
+  await me.screen("players");
+  await me.tap(/^Mia/);
+  type Held = { contexts: number; buffers: number; textures: number };
+  const count = async (what: string): Promise<Held> => {
+    await me.page.waitForTimeout(600);
+    const gl = await me.page.evaluate(() =>
+      (window as unknown as { __webgl(): Held }).__webgl(),
+    );
+    await cdp.send("HeapProfiler.collectGarbage");
+    const { usedSize } = await cdp.send("Runtime.getHeapUsage");
+    log(
+      `${what}: ${gl.contexts} contexts, ${gl.buffers} buffers, ` +
+        `${gl.textures} textures, ${(usedSize / 1e6).toFixed(1)} MB`,
+    );
+    return gl;
+  };
+  const steady = (what: string, early?: Held, late?: Held) => {
+    if (early && late)
+      for (const k of ["contexts", "buffers", "textures"] as const)
+        check(
+          late[k] <= early[k],
+          `${what}: ${k} grew from ${early[k]} to ${late[k]}`,
+        );
+  };
+  /** The friends page, one friend large and others after it, stickers. */
+  const album = async () => {
+    await me.tap(/^Album/);
+    await me.screen("album");
+    await me.page.getByRole("tab", { name: /^Friends, \d+ of 14/ }).tap();
+    await me.page.locator("[data-friend=otter]").tap();
+    const stage = me.page.locator(".cd-friend .cd-stage.shown canvas");
+    await stage.tap({ position: { x: 200, y: 260 } });
+    // On to one that is not the racer already.
+    const choose = me.page.getByRole("button", { name: "Choose" });
+    do {
+      await me.tap("Next friend");
+      await me.page.waitForTimeout(100);
+    } while (!(await choose.count()));
+    await me.tap("Choose");
+    await me.tap("Back");
+    await me.page.getByRole("tab", { name: /^Stickers/ }).tap();
+    await me.tap("Back");
+    await me.screen("home");
+  };
+  const rows: Held[] = [];
   for (let i = 0; i < ROUNDS; i++) {
     await me.screen("home");
+    await me.greet();
     await me.tap("Train");
     await me.train(
       (["run", "swim", "climb", "fly"] as const)[i % 4] as Terrain,
     );
     await me.tap("Done");
     await me.tap("Back");
+    await me.screen("home");
+    await me.greet();
     await me.toCups();
     // Every race of the last cup in turn, as each builds another world.
     await me.tap(new RegExp(`^Race ${(i % 4) + 1}:`));
     await me.race(5, i % 4);
     await me.tap("Home");
     await me.screen("home");
+    await me.greet();
+    await album();
     await me.tap(/^Change player/);
     await me.screen("players");
     await me.page.locator(".cd-players .cd-stage.shown").waitFor();
     await me.tap(/^Mia/);
     await me.screen("home");
-    await me.page.waitForTimeout(600);
-    const gl = await me.page.evaluate(() =>
-      (
-        window as unknown as {
-          __webgl(): { contexts: number; buffers: number; textures: number };
-        }
-      ).__webgl(),
-    );
-    await cdp.send("HeapProfiler.collectGarbage");
-    const { usedSize } = await cdp.send("Runtime.getHeapUsage");
-    rows.push(gl);
-    log(
-      `round ${i + 1}: ${gl.contexts} contexts, ${gl.buffers} buffers, ` +
-        `${gl.textures} textures, ${(usedSize / 1e6).toFixed(1)} MB`,
-    );
+    rows.push(await count(`round ${i + 1}`));
   }
   // The first rounds fill the caches; after them nothing may grow.
-  const early = rows[Math.min(4, rows.length - 1)];
-  const late = rows.at(-1);
-  if (early && late)
-    for (const k of ["contexts", "buffers", "textures"] as const)
-      check(late[k] <= early[k], `${k} grew from ${early[k]} to ${late[k]}`);
+  steady("rounds", rows[Math.min(4, rows.length - 1)], rows.at(-1));
+
+  // New friends: each comes out of its bush in a scene of its own.
+  const wins: Held[] = [];
+  for (const { name } of hosts) {
+    await me.tap(/^Change player/);
+    await me.screen("players");
+    await me.tap(new RegExp(`^${name}`));
+    await me.page.locator(".cd-win.named canvas").waitFor();
+    await me.greet();
+    await me.screen("home");
+    await album();
+    wins.push(await count(`new friends of ${name}`));
+  }
+  steady("new friends", wins[1], wins.at(-1));
   await me.context.close();
 }
 
@@ -766,12 +844,7 @@ async function modes(browser: Browser): Promise<void> {
       await me.tap(mode);
     };
     /** Closes the window of a new friend, if there is one. */
-    const welcome = async () => {
-      const hooray = me.page.getByRole("button", { name: "Hooray!" });
-      if (!(await hooray.count())) return;
-      await me.shot("new-friend");
-      await me.tap("Hooray!");
-    };
+    const welcome = () => me.greet("new-friend");
     await me.tap(/^Mia/);
     await me.screen("home");
 

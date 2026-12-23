@@ -260,6 +260,7 @@ test("the sixth trail gold brings Hazel", async ({ page }) => {
   const ref = { mode: "trail", terrain: "run", step: 0 } as const;
   const due = settle(before, ref, place, lost);
   expect(due.newSpecies).toBe("hedgehog");
+  await button(page, "Rename").click();
   const friendName = page.getByLabel("Name", { exact: true });
   await expect(friendName).toHaveValue("Hazel");
   await friendName.fill("Pine");

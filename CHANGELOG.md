@@ -5,6 +5,33 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.9.0-beta.7] - 2026-12-23
+
+From the comments of the first family playtests.
+
+### Added
+
+- Four kinds of box: Surprise, Cute, Legendary and Festival, each with its own look, scene and
+  contents. Boxes are won, never sold.
+- 44 more things to wear, in four places: hat, neck, face and back. All show in races.
+- Nine more gadgets (23 in all), from the Banana Slide to the Teapot Rocket.
+- Ten more friends (24 in all): pig, cougar, lion, penguin, monkey, seal, octopus, reindeer,
+  easter bunny and spider, each with its own voice, jokes and way to be won.
+- Four festivals every year: winter, spring, summer and lantern. Home and races dress up, and
+  playing fills a track of eight presents. What is won stays for ever; what is missed comes back.
+- A special event every week, eight in turn, with three rounds and presents.
+
+### Changed
+
+- The "Hats" tab of the shop is now "Wear".
+- Star marks in training are 45, 68 and 92 points, since acorns are easier to catch now.
+- Some rivals are a little easier, to make up for the stronger gadgets they can bring.
+
+### Fixed
+
+- Acorns in the training games are picked up whenever the critter touches them.
+- The visitor of the day is always the one to beat, also for a fully trained critter.
+
 ## [0.9.0-beta.6] - 2026-12-23
 
 ### Changed

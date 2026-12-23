@@ -4,6 +4,7 @@ import { CUPS, PLAYER_LANE } from "../../src/core/cups";
 import { positionAt, racerFor, simulateRace } from "../../src/core/simulation";
 import type { Focus } from "../../src/view/cameraDirector";
 import { CRITTER_MID } from "../../src/view/critterModels";
+import { edgeFaces, isOutside } from "../../src/view/edge";
 import {
   bestLane,
   FAMILY_COLOURS,
@@ -17,6 +18,7 @@ import {
   parseRaceOptions,
   reviewPlayers,
 } from "../../src/view/raceOptions";
+import { familyCues } from "../../src/view/raceSounds";
 import { buildTrackPath, laneX } from "../../src/view/trackPath";
 
 describe("family colours", () => {
@@ -123,6 +125,83 @@ describe("the camera of a family race", () => {
     }
     expect(first / frames).toBeGreaterThan(0.99);
     expect(all / frames).toBeGreaterThan(0.45);
+  });
+});
+
+describe("faces at the edge", () => {
+  const frame = { left: 40, top: 100, right: 340, bottom: 500 };
+  const onEdge = (p: { x: number; y: number }) =>
+    [p.x - frame.left, p.x - frame.right, p.y - frame.top, p.y - frame.bottom]
+      .map(Math.abs)
+      .some((d) => d < 1e-6);
+
+  it("sit on the edge, apart, and point to who is outside", () => {
+    const out = [
+      { lane: 0, x: 190, y: 900 },
+      { lane: 1, x: 200, y: 700 },
+      { lane: 2, x: -300, y: 480 },
+      { lane: 3, x: 5000, y: 5000 },
+    ];
+    const faces = edgeFaces(out, frame, 50);
+    expect(faces.map((f) => f.lane).sort()).toEqual([0, 1, 2, 3]);
+    for (const f of faces) {
+      expect(onEdge(f)).toBe(true);
+      const to = out[f.lane] as (typeof out)[number];
+      expect(f.angle).toBeCloseTo(Math.atan2(to.y - f.y, to.x - f.x));
+      for (const o of faces)
+        if (o !== f)
+          expect(Math.hypot(o.x - f.x, o.y - f.y)).toBeGreaterThan(35);
+    }
+  });
+
+  it("do not flicker, and keep their order while about level", () => {
+    expect(isOutside({ x: 190, y: 505 }, frame, false)).toBe(false);
+    expect(isOutside({ x: 190, y: 490 }, frame, true)).toBe(true);
+    expect(isOutside({ x: 190, y: 530 }, frame, false)).toBe(true);
+    let order: number[] = [];
+    const orders = new Set<string>();
+    for (let t = 0; t < 40; t++) {
+      const swing = (t % 2 ? 8 : -8) as number;
+      const out = [
+        { lane: 0, x: 190 + swing, y: 800 },
+        { lane: 1, x: 190 - swing, y: 800 },
+      ];
+      order = edgeFaces(out, frame, 50, order).map((f) => f.lane);
+      orders.add(order.join());
+    }
+    expect(orders.size).toBe(1);
+    const apart = [
+      { lane: Number(order[0]), x: 60, y: 800 },
+      { lane: Number(order[1]), x: 330, y: 800 },
+    ];
+    const next = edgeFaces(apart, frame, 50, order);
+    expect(next.find((f) => f.lane === order[0])?.x).toBeLessThan(150);
+  });
+});
+
+describe("the sounds of a family", () => {
+  it("has a sound for every dash, and none changes what was heard", () => {
+    const { result, players } = familyRace(6, 3);
+    const lanes = players.map((p) => p.lane);
+    let race = result;
+    let heard = familyCues(race, lanes);
+    for (let t = 3; t < 9; t += 0.7) {
+      const lane = lanes[Math.round(t * 10) % 6] as number;
+      race = simulateRace({
+        ...race.input,
+        entries: race.input.entries.map((e) =>
+          e.lane === lane ? { ...e, cheers: [...(e.cheers ?? []), t] } : e,
+        ),
+      });
+      const next = familyCues(race, lanes);
+      expect(next.filter((c) => c.time < t)).toEqual(
+        heard.filter((c) => c.time < t),
+      );
+      heard = next;
+      const due = race.events.some((e) => e.type === "cheer" && e.time === t);
+      const whoosh = heard.some((c) => c.id === "whoosh" && c.time === t);
+      expect(whoosh).toBe(due);
+    }
   });
 });
 

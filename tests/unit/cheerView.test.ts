@@ -11,6 +11,9 @@ import {
   EMPTY_METER,
   fillAt,
   isLoaded,
+  SPARK_TAPS,
+  sparkLights,
+  sparksOf,
   tapMeter,
 } from "../../src/view/cheerMeter";
 import { CRITTER_MID } from "../../src/view/critterModels";
@@ -71,7 +74,7 @@ describe("the cheer meter", () => {
   });
 
   it("drains from full to empty in about four seconds", () => {
-    const meter = { fill: 1, at: 10 };
+    const meter = { fill: 1, at: 10, extra: 0 };
     expect(fillAt(meter, [], 10.5)).toBe(1);
     expect(fillAt(meter, [], 12.7)).toBeCloseTo(0.5);
     expect(fillAt(meter, [], 15)).toBe(0);
@@ -89,9 +92,9 @@ describe("the cheer meter", () => {
   });
 
   it("is never full while no dash is allowed", () => {
-    expect(fillAt({ fill: 1, at: 4 }, [1], 4)).toBeLessThan(0.5);
-    expect(fillAt({ fill: 1, at: 5.9 }, [1], 5.9)).toBeLessThan(1);
-    expect(fillAt({ fill: 1, at: 30 }, [1, 7, 14], 30)).toBe(0);
+    expect(fillAt({ fill: 1, at: 4, extra: 0 }, [1], 4)).toBeLessThan(0.5);
+    expect(fillAt({ fill: 1, at: 5.9, extra: 0 }, [1], 5.9)).toBeLessThan(1);
+    expect(fillAt({ fill: 1, at: 30, extra: 0 }, [1, 7, 14], 30)).toBe(0);
   });
 
   it("loads the Final Dash and keeps it for the last stretch", () => {
@@ -106,6 +109,28 @@ describe("the cheer meter", () => {
     // No drain, and the first tap in the stretch is enough.
     expect(fillAt(meter, two, 25)).toBe(1);
     expect(tapMeter(meter, two, 25, undefined, true).dash).toBe(true);
+  });
+
+  it("lights a spark for every few taps while the Final Dash waits", () => {
+    const two = [1, 7];
+    let meter = { fill: 1, at: 14, extra: 0 };
+    const seen: number[] = [];
+    for (let i = 0; i < 15; i++) {
+      meter = tapMeter(meter, two, 14 + i / 5, undefined, false).meter;
+      seen.push(sparksOf(meter));
+      // Every single tap shows, until all of them are lit.
+      const light = sparkLights(meter).reduce((a, b) => a + b, 0);
+      expect(light).toBeCloseTo(Math.min(3, (i + 1) / SPARK_TAPS));
+    }
+    expect(seen.slice(0, 5)).toEqual([0, 0, 0, 1, 1]);
+    expect(seen.at(-1)).toBe(3);
+    // They wait with it, and are gone with the dash.
+    expect(isLoaded(meter, two)).toBe(true);
+    const off = tapMeter(meter, two, 25, undefined, true);
+    expect(off.dash).toBe(true);
+    expect(sparksOf(off.meter)).toBe(0);
+    // Before that a tap lights none.
+    expect(sparksOf(tapMeter(EMPTY_METER, [1], 9).meter)).toBe(0);
   });
 
   it("shows how much of a dash is left", () => {

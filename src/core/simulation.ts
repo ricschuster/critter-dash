@@ -3,13 +3,16 @@ import {
   canCheer,
   dashSeconds,
   finalFrom,
+  isFinalNext,
   perfectSpots,
   spotAt,
+  wholeSparks,
 } from "./cheers";
 import { findSpecies, leaningFactor } from "./critters";
 import { createRng, hashSeed } from "./rng";
 import { sectionLength, sectionType } from "./sections";
 import type {
+  CheerEvent,
   RaceEvent,
   RaceInput,
   RaceResult,
@@ -87,6 +90,16 @@ export function racerFor(result: RaceResult, lane: number): RacerResult {
   const r = result.racers.find((x) => x.lane === lane);
   if (!r) throw new Error(`No racer in lane ${lane}`);
   return r;
+}
+
+/** The last cheer dash of a lane so far. */
+export function latestDash(
+  result: RaceResult,
+  lane: number,
+): CheerEvent | undefined {
+  return result.events
+    .filter((e): e is CheerEvent => e.type === "cheer" && e.lane === lane)
+    .at(-1);
 }
 
 /** Distance in metres at race time t; 0 before the start, track length after the finish. */
@@ -281,17 +294,22 @@ function simulateRacer(
         )
           next = asked[++ask];
         if (!dashing && next !== undefined && time >= next) {
+          const final = isFinalNext(dashes);
+          const sparks = final ? wholeSparks(entry.sparks) : 0;
           dashing = true;
           dashes.push(next);
           // Where it starts says how long it lasts: only the past counts.
           const perfect = spotAt(spots, curDist) !== null;
-          dashEnd = next + dashSeconds(perfect);
+          const seconds = dashSeconds(perfect, final ? sparks : undefined);
+          dashEnd = next + seconds;
           ownEvents.push({
             type: "cheer",
             time,
             lane: entry.lane,
             use: dashes.length,
             perfect,
+            sparks,
+            seconds,
           });
         }
         const v = dashing ? speed * (1 + CHEER_BOOST) : speed;

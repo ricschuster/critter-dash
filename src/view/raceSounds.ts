@@ -70,24 +70,51 @@ export function finishStinger(
 interface Cue {
   time: number;
   id: EffectId;
+  /** Part of a cheer dash. */
+  dash?: boolean;
 }
 
 /** Sounds of the family less than this apart are one (seconds). */
 const APART = 0.7;
 
-/** Those of all the family, without a din. */
-function familyCues(result: RaceResult, family: readonly number[]): Cue[] {
+/** But every dash is heard; its parts only this long after the same one. */
+const DASH_APART: Partial<Record<EffectId, number>> = { cheer: 2 };
+const DASH_GAP = 0.2;
+
+/**
+ * Those of all the family, without a din. What is left out depends only on what
+ * came before, so a new dash never changes what has been heard.
+ */
+export function familyCues(
+  result: RaceResult,
+  family: readonly number[],
+): Cue[] {
   let last = Number.NEGATIVE_INFINITY;
+  const heard = new Map<EffectId, number>();
   return family
     .flatMap((lane) => cuesFor(result, lane))
     .filter((c) => c.id !== "whoosh-end")
     .sort((a, b) => a.time - b.time)
     .filter((c) => {
-      if (c.time - last < APART) return false;
+      const before = heard.get(c.id) ?? Number.NEGATIVE_INFINITY;
+      if (
+        c.dash
+          ? c.time - before < (DASH_APART[c.id] ?? DASH_GAP)
+          : c.time - last < APART
+      )
+        return false;
       last = c.time;
+      heard.set(c.id, c.time);
       return true;
     });
 }
+
+const dashSounds = (perfect: boolean, final: boolean): EffectId[] => [
+  "whoosh",
+  "cheer",
+  ...(perfect ? (["golden"] as const) : []),
+  ...(final ? (["lead"] as const) : []),
+];
 
 /** Gadget, quirk, cheer dash and relay swap sounds of your critter, in time order. */
 function cuesFor(result: RaceResult, mine: number): Cue[] {
@@ -109,10 +136,9 @@ function cuesFor(result: RaceResult, mine: number): Cue[] {
   for (const e of result.events)
     if (e.type === "cheer" && e.lane === mine)
       cues.push(
-        { time: e.time, id: "whoosh" },
-        { time: e.time, id: "cheer" },
-        ...(e.perfect ? [{ time: e.time, id: "golden" } as const] : []),
-        ...(e.use === CHEER_MAX ? [{ time: e.time, id: "lead" } as const] : []),
+        ...dashSounds(e.perfect, e.use === CHEER_MAX).map(
+          (id): Cue => ({ time: e.time, id, dash: true }),
+        ),
       );
   for (const leg of relayLegs(result, mine).slice(1))
     cues.push({ time: leg.time, id: "swap" });
@@ -157,6 +183,8 @@ export function createRaceSounds(
   let whooshed = Number.NEGATIVE_INFINITY;
   let step = createStepper(theme);
 
+  const cuesOf = (r: RaceResult) =>
+    family.length ? familyCues(r, family) : cuesFor(r, mine);
   const stop = () => {
     stopStinger("st-intro");
     if (wantedMusic() === piece) stopMusic(STOP);
@@ -166,11 +194,7 @@ export function createRaceSounds(
       stop();
       if (wantedMusic() === "results") stopMusic(STOP);
       result = next;
-      cues = !next
-        ? []
-        : family.length
-          ? familyCues(next, family)
-          : cuesFor(next, mine);
+      cues = next ? cuesOf(next) : [];
       fired = 0;
       home = false;
       lastPhase = null;
@@ -180,7 +204,7 @@ export function createRaceSounds(
     swap(next) {
       result = next;
       // What has been heard is the same in both, so the count still fits.
-      cues = cuesFor(next, mine);
+      cues = cuesOf(next);
       preloadStinger(finishStinger(next, mine, family));
     },
     intro() {

@@ -5,6 +5,7 @@ import {
   finalFrom,
   isFinalNext,
   perfectSpots,
+  SPARKS_MAX,
 } from "./cheers";
 import {
   findSpecies,
@@ -34,7 +35,6 @@ import {
   CALM,
   positionAt,
   racerFor,
-  SIM_CONFIG,
   type SimConfig,
   simulateRace,
   timeAt,
@@ -337,7 +337,7 @@ function starterRacers(
 /**
  * Share of races the player finishes in the first `top` places, averaged over
  * the three starter species, with the best gadget of the tier and the first
- * `dashes` of a steady player.
+ * `dashes` of a steady player, the Final Dash with this many sparks.
  */
 export function playerRate(
   cupIndex: number,
@@ -349,7 +349,7 @@ export function playerRate(
   races: number,
   seed: number,
   dashes = 0,
-  config: SimConfig = SIM_CONFIG,
+  sparks = SPARKS_MAX,
 ): number {
   const race = CUPS[cupIndex]?.races[raceIndex];
   if (!race) throw new Error(`No race ${cupIndex}/${raceIndex}`);
@@ -357,25 +357,28 @@ export function playerRate(
   let good = 0;
   for (const { critter, gadget } of starterRacers(race, stats, tier, level)) {
     const input = cupRaceInput(cupIndex, raceIndex, critter, gadget, seed);
-    racerEntry(input, PLAYER_LANE).cheers = cheers;
+    Object.assign(racerEntry(input, PLAYER_LANE), { cheers, sparks });
     for (let i = 0; i < races; i++) {
-      const result = simulateRace({ ...input, seed: seed + i }, config);
+      const result = simulateRace({ ...input, seed: seed + i });
       if (racerFor(result, PLAYER_LANE).place <= top) good++;
     }
   }
   return good / (races * STARTER_SPECIES.length);
 }
 
-/** Wins of a cup's final with 0, 2 and 3 dashes, all skills at a share. */
+/**
+ * Wins of a cup's final, all skills at a share: with no dash, with two, and
+ * with three, the last without a spark and with all of them.
+ */
 export function finalWins(
   cupIndex: number,
   share: number,
   races: number,
   seed: number,
-): [number, number, number] {
+): [number, number, number, number] {
   const cup = CUPS[cupIndex];
   if (!cup) throw new Error(`No cup ${cupIndex}`);
-  const at = (dashes: number) =>
+  const at = (dashes: number, sparks = 0) =>
     playerRate(
       cupIndex,
       cup.races.length - 1,
@@ -386,8 +389,9 @@ export function finalWins(
       races,
       seed,
       dashes,
+      sparks,
     );
-  return [at(0), at(2), at(3)];
+  return [at(0), at(2), at(3), at(3, SPARKS_MAX)];
 }
 
 /**
@@ -399,6 +403,7 @@ export function perfectDashes(input: RaceInput, lane: number): number[] {
   const spots = perfectSpots(input.track);
   const stretch = finalFrom(input.track);
   const entry = racerEntry(input, lane);
+  entry.sparks = SPARKS_MAX;
   const plan = (plainAt: number): number[] => {
     const dashes: number[] = [];
     let from = FIRST_DASH;
@@ -901,4 +906,46 @@ export function familyRate(
     }
   }
   return { newerFirst: newerFirst / all, familyWins: familyWins / all };
+}
+
+/**
+ * A fair family race of equals in the second cup: how often each player is the
+ * best of the family. `dashes[i]` are those of player `i`, sparks and all.
+ */
+export function familyOdds(
+  dashes: readonly number[],
+  races: number,
+  seed: number,
+): number[] {
+  const best = dashes.map(() => 0);
+  for (const species of STARTER_SPECIES) {
+    const stats = flatStats(0.6 * (CUPS[1]?.ceiling ?? 0));
+    const players = dashes.map((_, i) =>
+      modePlayer(1, species, stats, `p${i}`),
+    );
+    const [opener] = players as [Profile];
+    const refs = players.map((p) => ({ profileId: p.id, gadgetId: null }));
+    for (let i = 0; i < races; i++) {
+      const ref: RaceRef = {
+        mode: "family",
+        seed: seed + i,
+        fair: true,
+        players: refs,
+      };
+      const input = raceInput(opener, ref, null, seed + i, players);
+      const byId = familyLanes(ref, opener.id);
+      const lanes = players.map((p) => byId[p.id] as number);
+      lanes.forEach((lane, k) => {
+        const entry = racerEntry(input, lane);
+        entry.gadget = modeGadget(1, input, lane);
+        entry.cheers = steadyCheers(dashes[k] as number);
+        entry.sparks = SPARKS_MAX;
+      });
+      const result = simulateRace(input);
+      const places = lanes.map((lane) => racerFor(result, lane).place);
+      const first = places.indexOf(Math.min(...places));
+      best[first] = (best[first] as number) + 1;
+    }
+  }
+  return best.map((n) => n / (races * STARTER_SPECIES.length));
 }

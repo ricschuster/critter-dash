@@ -1,4 +1,4 @@
-/** Cheer dashes: their rules (docs/design/10_release_quality.md, sections A, R1 and S3). */
+/** Cheer dashes: their rules (docs/design/10_release_quality.md, sections A, R1, S3 and T5). */
 import { sectionLength, sectionType } from "./sections";
 import type { Track } from "./types";
 
@@ -12,6 +12,11 @@ export const CHEER_SPACING = 5;
 export const CHEER_BOOST = 0.1;
 /** Seconds a dash lasts. */
 export const CHEER_SECONDS = 2;
+/** Sparks that taps light on the Final Dash while it waits. */
+export const SPARKS_MAX = 3;
+/** Seconds the Final Dash lasts without a spark, and more for each. */
+export const FINAL_DASH_SECONDS = 1.7;
+export const SPARK_SECONDS = 0.2;
 /** Seconds a perfect dash lasts longer. */
 export const PERFECT_EXTRA = 0.2;
 
@@ -109,9 +114,16 @@ export function finalFrom(track: Track): number {
 export const isFinalNext = (dashes: readonly number[]): boolean =>
   dashes.length === CHEER_MAX - 1;
 
-/** Seconds a dash lasts. */
-export const dashSeconds = (perfect: boolean): number =>
-  CHEER_SECONDS + (perfect ? PERFECT_EXTRA : 0);
+/** Seconds a dash lasts; `sparks` only for the Final Dash. */
+export const dashSeconds = (perfect: boolean, sparks?: number): number =>
+  (sparks === undefined
+    ? CHEER_SECONDS
+    : FINAL_DASH_SECONDS + SPARK_SECONDS * sparks) +
+  (perfect ? PERFECT_EXTRA : 0);
+
+/** As many sparks as there may be: 0 to SPARKS_MAX. */
+export const wholeSparks = (sparks = 0): number =>
+  Math.min(SPARKS_MAX, Math.max(0, Math.floor(sparks) || 0));
 
 /**
  * Whether a dash may start at `time`, after these ones: from "Go!" on,

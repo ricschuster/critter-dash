@@ -40,14 +40,14 @@ export interface HudRacer {
   ring?: string | undefined;
 }
 
-/** Someone of the family, for the race and on its row of faces. */
+/** Someone of the family, for the race and on their cheer button. */
 export interface HudPlayer {
   lane: number;
   colour: string;
   name: string;
 }
 
-/** One face of the family's row, which is in race order. */
+/** How one of the family is doing; they come in race order. */
 export interface FamilyFace extends HudPlayer {
   /** Among all six. */
   place: number;

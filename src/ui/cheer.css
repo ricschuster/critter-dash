@@ -146,6 +146,46 @@ html.calm .cd-app .cheer .cheer-pop {
 .cheer-meter.last .cheer-star {
   display: none;
 }
+/* Three places on the golden meter for the sparks that taps light. */
+.sparks {
+  display: flex;
+}
+.sparks i {
+  line-height: 0;
+  filter: grayscale(calc(1 - var(--light, 0)));
+  opacity: calc(0.35 + 0.65 * var(--light, 0));
+  transform: scale(calc(0.6 + 0.4 * var(--light, 0)));
+}
+.sparks i.lit {
+  animation: spark-lit 0.45s ease-out;
+}
+@keyframes spark-lit {
+  40% {
+    transform: scale(1.9) rotate(30deg);
+  }
+}
+.cheer-track .sparks i {
+  padding: 1px;
+  border-radius: 50%;
+  background: #3b2f4a;
+  opacity: 1;
+}
+.cheer-track .sparks svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+.cheer-track .sparks {
+  position: absolute;
+  inset: 0 26px 0 6px;
+  align-items: center;
+  justify-content: space-around;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.cheer-meter.loaded .sparks {
+  opacity: 1;
+}
 .cheer-flag {
   position: absolute;
   top: -11px;
@@ -243,6 +283,8 @@ html.calm .cd-app .cheer .cheer-pop {
     #ffd23f66 78%,
     #ff8a1fcc 115%
   );
+  /* Each spark makes it wider. */
+  scale: calc(1.3 - 0.1 * var(--sparks, 0));
   animation: cheer-glow 2.2s ease-out both;
 }
 @keyframes cheer-glow {

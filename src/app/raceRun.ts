@@ -47,17 +47,20 @@ export interface Settlement {
 export interface RaceRun {
   /** Solved again after every cheer dash. */
   readonly result: RaceResult;
-  /** Start times of your cheer dashes. */
-  readonly dashes: readonly number[];
   /** Seconds at which your critter, or the best of the family, is home. */
   readonly finishTime: number;
+  /** Seconds at which all are home whom someone cheers for. */
+  readonly lastHome: number;
   /** Only in a family race. */
   readonly family: FamilyRacer[] | undefined;
+  /** Start times of the cheer dashes in a lane: yours, or that of a player. */
+  dashes(lane?: number): readonly number[];
   /**
-   * A cheer dash from race time `time` on. False, and nothing changes, when the
-   * rules do not allow one, in a family race, or once the race is run.
+   * A cheer dash from race time `time` on, for you or for one of the family;
+   * `sparks` are for a Final Dash. False, and nothing changes, when the rules do
+   * not allow one, or once that critter is home or the race is paid.
    */
-  cheer(time: number): boolean;
+  cheer(time: number, sparks?: number, lane?: number): boolean;
   /** Back to the start line, without dashes; not once it is paid. */
   restart(): void;
   /** Pays and saves the race; later calls return the first answer. */
@@ -147,43 +150,47 @@ export function createRaceRun(
   const input =
     ref.mode === "family" ? withFurs(made, ref, profile.id, profiles) : made;
   const stretch = finalFrom(input.track);
-  let dashes: readonly number[] = [];
+  /** The dashes by lane. */
+  let cheers: ReadonlyMap<number, { cheers: number[]; sparks: number }> =
+    new Map();
   let result = simulateRace(input);
-  const runWith = (cheers: readonly number[]) => {
-    dashes = cheers;
+  const runWith = (next: typeof cheers) => {
+    cheers = next;
     result = simulateRace({
       ...input,
-      entries: input.entries.map((e) =>
-        e.lane === PLAYER_LANE ? { ...e, cheers: [...cheers] } : e,
-      ),
+      entries: input.entries.map((e) => ({ ...e, ...cheers.get(e.lane) })),
     });
   };
+  const dashes = (lane = PLAYER_LANE) => cheers.get(lane)?.cheers ?? [];
   const family =
     ref.mode === "family" ? familyRacers(ref, profile.id, profiles) : undefined;
+  /** Whoever has someone to cheer for them. */
+  const lanes = family?.map((r) => r.lane) ?? [PLAYER_LANE];
+  const homeTimes = () => lanes.map((l) => racerFor(result, l).finishTime);
   let settled: Settlement | null = null;
   return {
     get result() {
       return result;
     },
-    get dashes() {
-      return dashes;
-    },
     get finishTime() {
-      const lanes = family?.map((r) => r.lane) ?? [PLAYER_LANE];
-      return Math.min(...lanes.map((l) => racerFor(result, l).finishTime));
+      return Math.min(...homeTimes());
+    },
+    get lastHome() {
+      return Math.max(...homeTimes());
     },
     family,
-    cheer(time) {
-      // In a family race everyone shares one screen, so cheers are for show.
-      if (settled || family) return false;
-      const near = positionAt(result, PLAYER_LANE, time) >= stretch;
-      if (!canCheer(dashes, time, near)) return false;
-      if (time >= racerFor(result, PLAYER_LANE).finishTime) return false;
-      runWith([...dashes, time]);
+    dashes,
+    cheer(time, sparks = 0, lane = PLAYER_LANE) {
+      if (settled || !lanes.includes(lane)) return false;
+      const near = positionAt(result, lane, time) >= stretch;
+      if (!canCheer(dashes(lane), time, near)) return false;
+      if (time >= racerFor(result, lane).finishTime) return false;
+      const own = { cheers: [...dashes(lane), time], sparks };
+      runWith(new Map([...cheers, [lane, own]]));
       return true;
     },
     restart() {
-      if (!settled && dashes.length) runWith([]);
+      if (!settled && cheers.size) runWith(new Map());
     },
     settle() {
       if (settled) return settled;

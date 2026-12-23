@@ -5,6 +5,8 @@ import {
   CHEER_SPACING,
   canCheer,
   isFinalNext,
+  SPARKS_MAX,
+  wholeSparks,
 } from "../core/cheers";
 
 /** Taps that fill the empty meter. */
@@ -15,15 +17,29 @@ export const DRAIN_SECONDS = 4;
 export const STILL_TAPPING = 1;
 /** The drain waits this long after a tap, so that slow little fingers get there. */
 export const DRAIN_WAIT = 0.7;
+/** Taps that light a spark on the Final Dash while it waits. */
+export const SPARK_TAPS = 4;
 
 export interface CheerMeter {
   /** Share filled right after the last tap. */
   fill: number;
   /** When that was. */
   at: number;
+  /** Taps since it was full of the Final Dash. */
+  extra: number;
 }
 
-export const EMPTY_METER: CheerMeter = { fill: 0, at: 0 };
+export const EMPTY_METER: CheerMeter = { fill: 0, at: 0, extra: 0 };
+
+/** How bright each spark of the Final Dash is, 0 to 1: a tap at a time. */
+export const sparkLights = (meter: CheerMeter): number[] =>
+  Array.from({ length: SPARKS_MAX }, (_, i) =>
+    Math.min(1, Math.max(0, meter.extra / SPARK_TAPS - i)),
+  );
+
+/** Sparks that are lit. */
+export const sparksOf = (meter: CheerMeter): number =>
+  wholeSparks(meter.extra / SPARK_TAPS);
 
 /**
  * The most the meter can hold: nothing during a dash, and then it grows until
@@ -62,7 +78,7 @@ export function fillAt(
 
 /**
  * One tap. With `dash` the meter was full: it is empty again and a dash is due.
- * The Final Dash is only due `inStretch`.
+ * The Final Dash is only due `inStretch`; until then taps light its sparks.
  */
 export function tapMeter(
   meter: CheerMeter,
@@ -77,7 +93,11 @@ export function tapMeter(
   );
   const full = fill >= 1 - 1e-9;
   const dash = full && canCheer(dashes, time, inStretch);
-  return { meter: { fill: dash ? 0 : full ? 1 : fill, at: time }, dash };
+  if (dash) return { meter: { ...EMPTY_METER, at: time }, dash };
+  const extra = isLoaded(meter, dashes)
+    ? Math.min(SPARKS_MAX * SPARK_TAPS, meter.extra + 1)
+    : 0;
+  return { meter: { fill: full ? 1 : fill, at: time, extra }, dash };
 }
 
 /** Share of a running dash still to come; 0 when none runs. */

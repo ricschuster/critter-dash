@@ -19,7 +19,7 @@ export const KICK_POWER = {
   gadget: 1,
   dash: 1.4,
   perfect: 1.8,
-  final: 2.3,
+  final: 1.9,
 } as const;
 
 /** The kick `t` seconds after it fired. */

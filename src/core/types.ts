@@ -91,6 +91,8 @@ export interface Entry {
   lane: number;
   /** Race times at which a cheer dash starts; the rules are in cheers.ts. */
   cheers?: number[];
+  /** Sparks on its Final Dash, 0 to SPARKS_MAX; none when left out. */
+  sparks?: number;
 }
 
 export interface RaceInput {
@@ -134,10 +136,22 @@ export type RaceEvent =
       helpful: boolean;
       sectionIndex: number;
     }
-  /** A cheer dash starts; `use` counts from 1, CHEER_MAX is the Final Dash. A perfect one lasts longer. */
-  | { type: "cheer"; time: number; lane: number; use: number; perfect: boolean }
+  /** A cheer dash starts; `use` counts from 1, CHEER_MAX is the Final Dash. */
+  | {
+      type: "cheer";
+      time: number;
+      lane: number;
+      use: number;
+      perfect: boolean;
+      /** Those of a Final Dash; 0 for any other. */
+      sparks: number;
+      /** How long it lasts. */
+      seconds: number;
+    }
   | { type: "leadChange"; time: number; lane: number }
   | { type: "finish"; time: number; lane: number; place: number };
+
+export type CheerEvent = Extract<RaceEvent, { type: "cheer" }>;
 
 export interface RacerResult {
   lane: number;

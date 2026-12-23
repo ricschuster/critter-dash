@@ -27,7 +27,7 @@ import {
   type Profile,
 } from "../../src/core/profile";
 import { createProfile, SAVE_KEY } from "../../src/core/save";
-import { racerFor } from "../../src/core/simulation";
+import { latestDash, racerFor } from "../../src/core/simulation";
 
 /** The second cup is open, and all modes with it. */
 function mia(): Profile {
@@ -186,7 +186,7 @@ describe("cheering in a race", () => {
       expect(run.cheer(4)).toBe(true);
       expect(run.cheer(8)).toBe(false);
       expect(run.cheer(9)).toBe(true);
-      expect(run.dashes).toEqual([4, 9]);
+      expect(run.dashes()).toEqual([4, 9]);
       expect(run.finishTime).toBeLessThan(plain);
       const { result, place } = run.settle();
       expect(result).toBe(run.result);
@@ -205,16 +205,56 @@ describe("cheering in a race", () => {
     expect(run.cheer(run.finishTime)).toBe(false);
     run.cheer(3);
     run.restart();
-    expect(run.dashes).toEqual([]);
+    expect(run.dashes()).toEqual([]);
     expect(run.result.racers).toEqual(plain.racers);
     expect(run.cheer(1)).toBe(true);
   });
 
-  it("is for show in a family race", () => {
-    const { run } = open(family());
-    const before = run.result;
-    expect(run.cheer(4)).toBe(false);
-    expect(run.result).toBe(before);
+  it("works for each of the family by itself", () => {
+    const { store, run } = open(family());
+    const [one, two] = (run.family ?? []).map((r) => r.lane) as [
+      number,
+      number,
+    ];
+    const plain = run.result;
+    const time = (lane: number) => racerFor(run.result, lane).finishTime;
+    const was = [time(one), time(two)] as const;
+    expect(run.cheer(4, 0, one)).toBe(true);
+    // At the same moment, and neither waits for the other.
+    expect(run.cheer(4, 0, two)).toBe(true);
+    expect(run.cheer(6, 0, one)).toBe(false);
+    expect(run.cheer(9.5, 0, two)).toBe(true);
+    expect([run.dashes(one), run.dashes(two)]).toEqual([[4], [4, 9.5]]);
+    expect(time(one)).toBeLessThan(was[0]);
+    expect(time(two)).toBeLessThan(was[1]);
+    // Nobody cheers for a rival.
+    const rival = plain.racers.find((r) => r.lane !== one && r.lane !== two);
+    expect(run.cheer(4, 0, rival?.lane)).toBe(false);
+    for (const r of plain.racers)
+      if (r.lane !== one && r.lane !== two)
+        expect(time(r.lane)).toBe(r.finishTime);
+
+    // The best is home: the other may still dash until it is there too.
+    const [first, last] = time(one) < time(two) ? [one, two] : [two, one];
+    expect(run.finishTime).toBe(time(first));
+    expect(run.lastHome).toBe(time(last));
+    expect(run.cheer(run.finishTime, 0, first)).toBe(false);
+    const { family: paid, result } = run.settle();
+    expect(result).toBe(run.result);
+    const best = paid?.racers.find((r) => r.profileId === paid.winner);
+    expect(best?.lane).toBe(first);
+    expect(store.profiles.every((p) => p.racesRun > 0)).toBe(true);
+    expect(run.cheer(12, 0, last)).toBe(false);
+  });
+
+  it("takes the sparks of a Final Dash along", () => {
+    const { run } = open({ mode: "cup", cup: 1, race: 1 });
+    const late = run.finishTime - 3;
+    run.cheer(1);
+    run.cheer(6);
+    expect(run.cheer(late, 2)).toBe(true);
+    const dash = latestDash(run.result, PLAYER_LANE);
+    expect(dash).toMatchObject({ use: 3, sparks: 2, time: late });
   });
 });
 

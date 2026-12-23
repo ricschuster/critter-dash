@@ -6,7 +6,7 @@ import { isCalm } from "./calm";
 import { blendCameras } from "./cameraBlend";
 import type { CameraDirector } from "./cameraDirector";
 import { kickAt } from "./cameraKick";
-import { releaseCritterArt } from "./critterModels";
+import { CRITTER_MID, releaseCritterArt } from "./critterModels";
 import { createEffects } from "./effects";
 import { createEnvironment, setupRenderer } from "./environment";
 import { bestLane } from "./family";
@@ -30,7 +30,13 @@ import {
 } from "./raceOptions";
 import { RacePlayer } from "./racePlayer";
 import { createRaceSounds } from "./raceSounds";
-import { createDrawReadout, overhead, trackOverhead } from "./readout";
+import {
+  createDrawReadout,
+  overhead,
+  trackFamily,
+  trackOverhead,
+  whereabouts,
+} from "./readout";
 import { createSideCamera, createStartCamera } from "./reviewCameras";
 import {
   COUNT_SECONDS,
@@ -65,8 +71,8 @@ export interface SceneHandle {
   startCountdown(result: RaceResult): void;
   /** The race under way goes on with another cheer dash from now on. */
   swapResult(result: RaceResult): void;
-  /** Your critter reacts to a cheer. */
-  perk(): void;
+  /** Your critter, or the one of a lane, or all of the family reacts to a cheer. */
+  perk(lane?: number): void;
   /** What is on screen now, to show until the next scene is there. */
   picture(): HTMLCanvasElement;
   /** Everything stands still, or gently gets going again. */
@@ -228,7 +234,7 @@ export function createScene(
       player.swapResult(result);
       sounds.swap(result);
     },
-    perk: () => player.perk(),
+    perk: (lane) => player.perk(lane),
     picture() {
       const { domElement: from } = renderer;
       const copy = document.createElement("canvas");
@@ -270,6 +276,7 @@ export function createScene(
       sounds.stop();
       if (paused) setMusicDip(false);
       overhead.shown = false;
+      whereabouts.clear();
       window.removeEventListener("resize", resize);
       effects.dispose();
       player.dispose();
@@ -402,6 +409,11 @@ export function createScene(
     renderer.render(scene, cam);
     draws.end(now);
     trackOverhead(player.headTop(gaze), cam);
+    for (const lane of family) {
+      gaze.copy(player.spotOf(lane));
+      gaze.y += CRITTER_MID;
+      trackFamily(lane, gaze, cam);
+    }
     handle.onFrame?.(now);
   });
 

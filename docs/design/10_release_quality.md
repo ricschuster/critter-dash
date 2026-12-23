@@ -863,3 +863,45 @@ Wins of simulated players (`npm run playthrough`, 25,000 cup races), before and 
   93% above the cheer meter (before: 50 to 54%, and 45 to 46%). The median distance grew by
   about 1 m. The way ahead shows as before. Still missed: some chasers over 1 s behind in a glide
   or on a run, and one still below the edge of a wall you have just climbed.
+
+### T3. Everybody cheers (2026-12-23)
+
+- **Rules:** `RaceRun.cheer` takes a lane. Each player has a meter, dashes, perfect spots and
+  a Final Dash of their own, by the rules of a single race; a dash solves the race again for
+  that lane only. The Final Dash starts by place on the track, so who is behind gets it too.
+- **Buttons** (`FamilyCheer.tsx`) stand in the order of the lanes. The meter runs round the
+  face; below are two hearts and a flag, or the sparks. They also carry name and place, so
+  the row of faces is gone. They are there from the countdown on, with a small hand on
+  each that nobody has tapped yet. A tap counts at the touch, for any finger.
+- **Sizes:** 53 by 88 pixels for six on 360x640, 49 by 83 on 640x360. Upright they stand
+  above the strip; on its side half of them are in each corner, with the strip between.
+- **Paid when the last of the family is home,** no longer the first, since the others still
+  cheer. "Results" comes 1 s after the first, at the top, away from tapping fingers, and pays
+  the race as it stands. So does putting the game away.
+- **Camera and noise:** no kick or push-in for a family's dashes, smaller fireworks. The
+  whoosh of every dash is heard, the crowd at most every 2 s.
+- **Leaving** works with other fingers on the screen too (a click needs the first finger).
+
+Share of races in which a player is the best of the family: equals in a fair race, three
+dashes with all sparks, 3 species (`npm run tune`, `familyOdds`).
+
+| Players | All cheer | Only one cheers: that one | All but one: that one |
+| --- | --- | --- | --- |
+| 2 | 48, 52% | 66% | 31% |
+| 4 | 24 to 26% | 44% | 11% |
+| 6 | 16 to 17% | 35% | 6% |
+
+### T5. Every tap counts (2026-12-23)
+
+- **Sparks:** four taps each, and every tap makes the next one grow. The Final Dash lasts
+  1.7 s, and 0.2 s more for each, so 1.7 to 2.3 s where it was 2. Its trail, leap, kick and
+  glow grow with them. The boost stays 10%.
+- **Balance** (`npm run tune`), finals at 75% with three dashes: 62 to 65% without sparks,
+  64 to 68% with three (63 to 66% before). The best cheerer has 61 to 67.5%, mark 71%. Nothing
+  else in the table moved: all other marks are measured with two dashes or none.
+- **Too late for sparks:** who saves a dash until the last stretch, or fills the meter there,
+  has a Final Dash without them.
+- **Faces at the edge** (`edge.ts`): on the way from the middle to who is outside, pushed
+  apart, above the buttons. Behind the buttons counts as outside. A face comes at 14 pixels
+  out, goes at 18 in, and two change order only when 26 apart. In two races of six it never
+  moved more than 9 pixels in a frame; 2 of 15 showed for under half a second.

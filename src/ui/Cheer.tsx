@@ -4,33 +4,24 @@
  * spot of the track it glows: a dash that starts there is a perfect one. The
  * third is the Final Dash: full and golden, it waits for the last stretch.
  */
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { acornSemitones, play } from "../audio/effects";
-import { CHEER_MAX, canCheer, dashSeconds, isFinalNext } from "../core/cheers";
+import { CHEER_MAX, canCheer, isFinalNext, SPARKS_MAX } from "../core/cheers";
 import {
   CHEER_TAPS,
+  type CheerMeter,
   dashLeft,
-  EMPTY_METER,
   fillAt,
   isLoaded,
-  STILL_TAPPING,
-  tapMeter,
+  sparkLights,
 } from "../view/cheerMeter";
 import { overhead } from "../view/readout";
+import { type CheererProps, useCheerer } from "./cheerer";
+import { useFrames } from "./frames";
 import { FinishFlag, Heart, SpotStar } from "./icons";
 import "./cheer.css";
 
-export interface CheerProps {
-  /** The race clock in seconds. */
-  getTime: () => number;
-  /** Start times of the dashes so far. */
-  dashes: readonly number[];
-  /** The latest of them was a perfect one. */
-  perfect: boolean;
-  /** Your critter is where a dash is perfect. */
-  inSpot: () => boolean;
-  /** Your critter is where the Final Dash may start. */
-  inStretch: () => boolean;
+export interface CheerProps extends CheererProps {
   /** Hearts only: a family race, or your critter is home. */
   forShow: boolean;
   /** Shows a hand until the player has got the idea. */
@@ -38,8 +29,6 @@ export interface CheerProps {
   /** A question is open: the keyboard belongs to it. */
   paused: boolean;
   onTap: () => void;
-  /** Asks for a dash now; false when there is none to be had. */
-  onDash: (time: number) => boolean;
 }
 
 interface Pop {
@@ -63,48 +52,25 @@ export function Cheer(p: CheerProps) {
   const [taps, setTaps] = useState(0);
   const count = useRef(0);
   const layer = useRef<HTMLDivElement>(null);
-  const meter = useRef(EMPTY_METER);
+  const cheerer = useCheerer(p, !p.forShow && !p.paused);
   const now = useRef(p);
   now.current = p;
 
   const cheer = (x: number, y: number) => {
-    const { getTime, dashes, perfect, forShow, inStretch, onTap, onDash } =
-      now.current;
     const id = count.current++;
     setTaps(count.current);
     setPops((all) => [
       ...all.slice(1 - MAX_POPS),
       { id, x, y, look: (id * 7) % 10 },
     ]);
-    onTap();
-    let step = id % CHEER_TAPS;
-    if (!forShow) {
-      const time = getTime();
-      const lasts = dashSeconds(perfect);
-      const next = tapMeter(meter.current, dashes, time, lasts, inStretch());
-      meter.current = next.meter;
-      if (next.dash && onDash(time)) return;
-      step = Math.round(next.meter.fill * CHEER_TAPS);
-    }
+    p.onTap();
+    const step = p.forShow ? id % CHEER_TAPS : cheerer.tap();
+    if (step === null) return;
     // Rises with the meter.
     play("acorn", { semitones: acornSemitones(step + 1), gain: 0.55 });
   };
   const latest = useRef(cheer);
   latest.current = cheer;
-
-  // The last stretch begins under fingers that still tap: off it goes.
-  useFrames(() => {
-    const { getTime, dashes, forShow, inStretch, onDash } = now.current;
-    if (forShow || !isLoaded(meter.current, dashes) || !inStretch()) return;
-    const time = getTime();
-    if (time - meter.current.at > STILL_TAPPING) return;
-    if (onDash(time)) meter.current = EMPTY_METER;
-  });
-
-  // The race starts again after a lost picture: from an empty meter.
-  useEffect(() => {
-    if (p.dashes.length === 0) meter.current = EMPTY_METER;
-  }, [p.dashes]);
 
   // There as soon as the layer is, so that no key is lost at "Go!".
   useLayoutEffect(() => {
@@ -137,16 +103,7 @@ export function Cheer(p: CheerProps) {
       }}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {!p.forShow && (
-        <Meter
-          getTime={p.getTime}
-          dashes={p.dashes}
-          perfect={p.perfect}
-          inSpot={p.inSpot}
-          inStretch={p.inStretch}
-          meter={meter}
-        />
-      )}
+      {!p.forShow && <Meter {...p} meter={cheerer.meter} />}
       {!p.forShow && p.hint && p.dashes.length === 0 && taps < HINT_TAPS && (
         <Hand getTime={p.getTime} />
       )}
@@ -184,36 +141,44 @@ function Note() {
   );
 }
 
-/** Calls `draw` every frame, without drawing the page again. */
-function useFrames(draw: () => void): void {
-  const latest = useRef(draw);
-  latest.current = draw;
-  useEffect(() => {
-    let id = 0;
-    const next = () => {
-      latest.current();
-      id = requestAnimationFrame(next);
-    };
-    next();
-    return () => cancelAnimationFrame(id);
-  }, []);
+/** Three places for the sparks of the Final Dash. */
+export function Sparks() {
+  return (
+    <span class="sparks">
+      {Array.from({ length: SPARKS_MAX }, (_, i) => (
+        <i key={i}>
+          <SpotStar size={24} />
+        </i>
+      ))}
+    </span>
+  );
+}
+
+/** A tap at a time the sparks in `box` grow, and each one that is lit pops. */
+export function lightSparks(
+  box: Element,
+  meter: CheerMeter,
+  /** How many taps the page shows. */
+  shown: { current: number },
+): void {
+  const sparks = box.querySelectorAll<HTMLElement>(".sparks i");
+  if (shown.current === meter.extra && sparks[0]?.style.length) return;
+  shown.current = meter.extra;
+  sparkLights(meter).forEach((light, i) => {
+    sparks[i]?.style.setProperty("--light", light.toFixed(2));
+    sparks[i]?.classList.toggle("lit", light >= 1);
+  });
 }
 
 /** Two hearts and a flag for the dashes left, a wide bar, and "Dash!" when one starts. */
-function Meter(p: {
-  getTime: () => number;
-  dashes: readonly number[];
-  perfect: boolean;
-  inSpot: () => boolean;
-  inStretch: () => boolean;
-  meter: { current: typeof EMPTY_METER };
-}) {
+function Meter(p: CheererProps & { meter: { readonly current: CheerMeter } }) {
   const box = useRef<HTMLDivElement>(null);
   const fill = useRef<HTMLSpanElement>(null);
+  const lit = useRef(0);
   useFrames(() => {
     if (!box.current || !fill.current) return;
     const time = p.getTime();
-    const lasts = dashSeconds(p.perfect);
+    const lasts = p.latest?.seconds;
     const left = dashLeft(p.dashes, time, lasts);
     const share = left || fillAt(p.meter.current, p.dashes, time, lasts);
     fill.current.style.transform = `scaleX(${share.toFixed(3)})`;
@@ -226,6 +191,7 @@ function Meter(p: {
     const loaded = isLoaded(p.meter.current, p.dashes);
     classList.toggle("loaded", loaded);
     classList.toggle("now", loaded && near);
+    lightSparks(box.current, p.meter.current, lit);
   });
   const left = CHEER_MAX - p.dashes.length;
   const last = isFinalNext(p.dashes);
@@ -253,6 +219,7 @@ function Meter(p: {
           <span class="cheer-star">
             <SpotStar size={30} />
           </span>
+          {last && <Sparks />}
           {last && (
             <span class="cheer-flag">
               <FinishFlag size={38} />
@@ -262,12 +229,17 @@ function Meter(p: {
       </div>
       {p.dashes.length > 0 && (
         <div
-          class={`cheer-burst${p.perfect ? " perfect" : ""}${final ? " final" : ""}`}
+          class={`cheer-burst${p.latest?.perfect ? " perfect" : ""}${final ? " final" : ""}`}
           key={p.dashes.length}
         >
-          {final && <i class="cheer-glow" />}
+          {final && (
+            <i
+              class="cheer-glow"
+              style={{ "--sparks": p.latest?.sparks ?? 0 }}
+            />
+          )}
           <span>
-            {final ? "Final Dash!" : p.perfect ? "Perfect!" : "Dash!"}
+            {final ? "Final Dash!" : p.latest?.perfect ? "Perfect!" : "Dash!"}
           </span>
         </div>
       )}
@@ -286,17 +258,28 @@ function Hand({ getTime }: { getTime: () => number }) {
   return (
     <div class="cheer-hint" ref={box}>
       <span class="cheer-ring" />
-      <svg viewBox="0 0 48 56" width="72" height="84" aria-hidden="true">
-        <title>Tap to cheer</title>
-        <path
-          d="M17 5a4.6 4.6 0 0 1 9.200 0v17.500l2.200-1.300a4.200 4.200 0 0 1 5.400 1.700 4.300 4.300 0 0 1 5.300 2.300c3.400-.8 5.400 1.300 5.400 4.300v8.500C44.500 48 38 54 29.500 54c-7 0-11.200-3-14.500-8.500L6.500 32.500c-2.800-4.600 2.700-8 6-4.500l4.500 4.700z"
-          fill="#fff"
-          stroke="#3b2f4a"
-          stroke-width="3"
-          stroke-linejoin="round"
-        />
-      </svg>
+      <HandPic width={72} />
       <b>Tap to cheer!</b>
     </div>
+  );
+}
+
+export function HandPic({ width }: { width: number }) {
+  return (
+    <svg
+      viewBox="0 0 48 56"
+      width={width}
+      height={(width * 7) / 6}
+      aria-hidden="true"
+    >
+      <title>Tap to cheer</title>
+      <path
+        d="M17 5a4.6 4.6 0 0 1 9.200 0v17.500l2.200-1.300a4.200 4.200 0 0 1 5.400 1.700 4.300 4.300 0 0 1 5.300 2.300c3.400-.8 5.400 1.300 5.400 4.300v8.500C44.500 48 38 54 29.500 54c-7 0-11.200-3-14.500-8.500L6.500 32.500c-2.800-4.600 2.700-8 6-4.500l4.500 4.700z"
+        fill="#fff"
+        stroke="#3b2f4a"
+        stroke-width="3"
+        stroke-linejoin="round"
+      />
+    </svg>
   );
 }

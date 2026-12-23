@@ -17,7 +17,7 @@ import { chromium, devices } from "playwright";
 
 const query = process.argv[2] ?? "test&seed=7";
 const orientation = process.argv[3] === "landscape" ? "landscape" : "portrait";
-const URL_BASE = "http://localhost:5173";
+const URL_BASE = `http://localhost:${process.env.DEV_PORT ?? 5173}`;
 const outDir = join("review-out", `watch-${orientation}`);
 
 async function serverUp(): Promise<boolean> {
@@ -54,7 +54,7 @@ const ctx = await browser.newContext({
 });
 const page = await ctx.newPage();
 // Without Vite's own socket, a file saved meanwhile cannot reload the race.
-await page.routeWebSocket(/localhost:5173/, () => {});
+await page.routeWebSocket(/localhost:\d+/, () => {});
 
 // Log every sound source as it starts, so a run shows what would be heard.
 await page.addInitScript(() => {

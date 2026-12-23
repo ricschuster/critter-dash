@@ -1,7 +1,8 @@
 # The Android app
 
 The same game as in the browser, packed into an app (ADR 0005). It plays without
-a network and keeps its saves on the device.
+a network and keeps its saves on the device. It does not ask for the internet
+permission, so it cannot send or fetch anything.
 
 ## Once on each phone or tablet
 
@@ -21,7 +22,12 @@ npm run android:install
 ```
 
 The app is installed on every connected device and starts. Several devices can
-be connected at once.
+be connected at once. To touch one device only, for example an emulator while a
+tablet with saves is plugged in, give its serial (as `adb devices` shows it):
+
+```bash
+npm run android:install -- emulator-5554
+```
 
 Without a cable (Android 11 and later): in Developer options open "Wireless
 debugging", "Pair device with pairing code", then once:
@@ -60,6 +66,11 @@ you choose, for example to Drive.
 Android's backup is off for this app. If an install says the signing key
 differs (an app built on another computer), share a save copy from the app first;
 only then uninstall it yourself. The install command never uninstalls.
+
+## Measuring the start
+
+The page sets the performance mark `critter-dash-ready` when the load screen ends
+and taps reach the game.
 
 ## Tools needed on the computer
 

@@ -1,4 +1,8 @@
-/** Acorns (instanced), golden acorns and the magnet, drawn from the run state. */
+/**
+ * Acorns (instanced), golden acorns and the magnet, drawn from the run state.
+ * In a Golden Rush every acorn is gold, on a night run they all glow, and in a
+ * chase they lie there once the friend has dropped them.
+ */
 import {
   AdditiveBlending,
   BufferAttribute,
@@ -10,13 +14,19 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
+  PlaneGeometry,
   Quaternion,
   Sprite,
   SpriteMaterial,
   TorusGeometry,
   Vector3,
 } from "three";
-import type { Pickup, RunState } from "../../core/training";
+import {
+  dropped,
+  heightAt,
+  type Pickup,
+  type RunState,
+} from "../../core/training";
 import { mix, Paint, SHAPES } from "../paint";
 import type { TrainingPath } from "./path";
 
@@ -82,9 +92,16 @@ function glowTexture(): DataTexture {
 }
 
 export interface Pickups {
-  update(run: RunState, time: number): void;
+  /**
+   * `facing` is the camera's turn; `friend` is how far the one who drops them
+   * has come.
+   */
+  update(run: RunState, time: number, facing: Quaternion, friend: number): void;
   dispose(): void;
 }
+
+/** Metres an acorn takes from the friend's paws to its place. */
+const DROP = 3.2;
 
 export function createPickups(
   parent: Group,
@@ -99,7 +116,28 @@ export function createPickups(
     emissive: 0xffffff,
     emissiveIntensity: 0.06,
   });
-  const nut = paintAcorn(0xe8701a, 0xffb648, 0x8a4a22).build();
+  const { special } = run.course;
+  const dark = special === "night";
+  const rush = special === "rush";
+  // The magnet keeps its own colours.
+  const plain = lit.clone();
+  if (dark) {
+    plain.emissive.set(0xff8090);
+    plain.emissiveIntensity = 0.35;
+  }
+  if (rush) {
+    lit.emissive.set(0xffa600);
+    lit.emissiveIntensity = 0.45;
+  }
+  if (dark) {
+    lit.emissive.set(0xff9a3c);
+    lit.emissiveIntensity = 0.55;
+  }
+  const nut = (
+    rush
+      ? paintAcorn(0xffa000, 0xffe23c, 0xe07800)
+      : paintAcorn(0xe8701a, 0xffb648, 0x8a4a22)
+  ).build();
   // A pale rim, so an acorn stands out on sand, bark, water and trees alike.
   const rimShape = nut.clone();
   const P = rimShape.getAttribute("position") as BufferAttribute;
@@ -111,7 +149,11 @@ export function createPickups(
     grown[i * 3 + 2] = P.getZ(i) + N.getZ(i) * 0.075;
   }
   rimShape.setAttribute("position", new BufferAttribute(grown, 3));
-  const rimPaint = new MeshBasicMaterial({ color: 0xfffbe6, side: 1 });
+  const rimPaint = new MeshBasicMaterial({
+    color: dark ? 0xffe98a : 0xfffbe6,
+    side: 1,
+    fog: !dark,
+  });
   const body = new InstancedMesh(nut, lit, acorns.length);
   const rim = new InstancedMesh(rimShape, rimPaint, acorns.length);
   body.castShadow = true;
@@ -139,11 +181,30 @@ export function createPickups(
       depthWrite: false,
     }),
   };
+  // On a night run each acorn is a little lamp, in a Golden Rush it shines.
+  const lampPaint = new MeshBasicMaterial({
+    map: glow,
+    color: dark ? 0xb8782c : 0xa87a10,
+    transparent: true,
+    blending: AdditiveBlending,
+    depthWrite: false,
+    fog: false,
+  });
+  const lampShape = new PlaneGeometry(2.6, 2.6);
+  const lamps =
+    dark || rush
+      ? new InstancedMesh(lampShape, lampPaint, acorns.length)
+      : null;
+  if (lamps) {
+    lamps.frustumCulled = false;
+    lamps.renderOrder = 3;
+    parent.add(lamps);
+  }
   const specials = pickups
     .filter((p) => p.kind !== "acorn")
     .map((pickup) => {
       const golden = pickup.kind === "golden";
-      const mesh = new Mesh(golden ? gold : magnet, golden ? goldPaint : lit);
+      const mesh = new Mesh(golden ? gold : magnet, golden ? goldPaint : plain);
       mesh.castShadow = true;
       const shell = new Mesh(golden ? rimShape : magnet, rimPaint);
       if (golden) mesh.add(shell);
@@ -161,34 +222,61 @@ export function createPickups(
   const up = new Vector3(0, 1, 0);
   const one = new Vector3();
 
+  let size = 1;
   /** Moving to the critter, or at its place on the course. */
-  const locate = (p: Pickup, run: RunState, time: number): boolean => {
-    if (run.collected[p.id]) return false;
+  const locate = (
+    p: Pickup,
+    run: RunState,
+    time: number,
+    friend: number,
+  ): boolean => {
+    if (run.collected[p.id] || !dropped(run, p, friend)) return false;
     const pulled = run.pulled.find((k) => k.id === p.id);
     const d = pulled?.distance ?? p.distance;
     if (d < run.distance - BEHIND || d > run.distance + AHEAD) return false;
     const bob = Math.sin(time * 2.6 + p.id * 0.9) * look.bob;
-    path.place(at, pulled?.x ?? p.x, d, look.h + bob);
+    let h = p.h ?? 0;
+    size = 1;
+    if (special === "chase") {
+      const t = Math.min(1, (friend - p.distance) / DROP);
+      size = t * (1 + 0.5 * Math.sin(Math.PI * t));
+      h += 1.6 * Math.sin(Math.PI * t);
+    }
+    // On its way to the critter it comes to the critter's height.
+    if (pulled) {
+      const own = heightAt(run, run.distance);
+      h = own + (h - own) * Math.min(1, Math.abs(d - run.distance) / 4);
+    }
+    path.place(at, pulled?.x ?? p.x, d, look.h + bob + h);
     path.turn(q, d);
     return true;
   };
 
   return {
-    update(run, time) {
+    update(run, time, facing, friend) {
       let n = 0;
       for (const p of acorns) {
-        if (!locate(p, run, time)) continue;
+        if (!locate(p, run, time, friend)) continue;
         spin.setFromAxisAngle(up, time * 1.8 + p.id * 0.5);
         q.multiply(tilt).multiply(spin);
-        m.compose(at, q, one.setScalar(1));
+        m.compose(at, q, one.setScalar(size));
         body.setMatrixAt(n, m);
         rim.setMatrixAt(n, m);
+        if (lamps) {
+          const flicker = 1 + 0.1 * Math.sin(time * 4 + p.id);
+          m.compose(at, facing, one.setScalar(flicker));
+          lamps.setMatrixAt(n, m);
+        }
         n++;
       }
       body.count = rim.count = n;
+      if (lamps) {
+        lamps.count = n;
+        lamps.instanceMatrix.needsUpdate = true;
+      }
       body.instanceMatrix.needsUpdate = rim.instanceMatrix.needsUpdate = true;
       for (const { pickup, mesh, halo } of specials) {
-        const shown = locate(pickup, run, time);
+        const shown = locate(pickup, run, time, friend);
         mesh.visible = halo.visible = shown;
         if (!shown) continue;
         const golden = pickup.kind === "golden";
@@ -198,7 +286,7 @@ export function createPickups(
           golden ? time * 2.2 : Math.sin(time * 2) * 0.5,
         );
         mesh.quaternion.copy(q).multiply(tilt).multiply(spin);
-        mesh.scale.setScalar((golden ? GOLD_SIZE : 1.35) * pulse);
+        mesh.scale.setScalar((golden ? GOLD_SIZE : 1.35) * pulse * size);
         mesh.position.copy(at).addScaledVector(up.applyQuaternion(q), 0.3);
         up.set(0, 1, 0);
         halo.position.copy(mesh.position);
@@ -208,7 +296,19 @@ export function createPickups(
     dispose() {
       body.dispose();
       rim.dispose();
-      for (const o of [nut, rimShape, gold, magnet, lit, goldPaint, rimPaint])
+      lamps?.dispose();
+      lampShape.dispose();
+      lampPaint.dispose();
+      for (const o of [
+        nut,
+        rimShape,
+        gold,
+        magnet,
+        lit,
+        goldPaint,
+        rimPaint,
+        plain,
+      ])
         o.dispose();
       glow.dispose();
       glows.golden.dispose();

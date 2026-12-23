@@ -1,13 +1,51 @@
 /** Small props for the quirk jokes (src/view/quirks.ts), in unit metres. */
-import { type BufferGeometry, TorusGeometry, TorusKnotGeometry } from "three";
+import {
+  type BufferGeometry,
+  LatheGeometry,
+  TorusGeometry,
+  TorusKnotGeometry,
+  Vector2,
+} from "three";
 import { bead, tint, turned } from "../critters/hats";
 import { hex, mix } from "../critters/palette";
-import { both, fuse, place, smooth, sweep, type V3 } from "../critters/sculpt";
+import {
+  blend,
+  both,
+  fuse,
+  pair,
+  place,
+  rod,
+  skin,
+  smooth,
+  sweep,
+  type V3,
+} from "../critters/sculpt";
 import { shapeStore, stick } from "./shapes";
 
 const WHITE = hex(0xffffff);
 const YELLOW = hex(0xffd93b);
 const GREEN = hex(0x63c73e);
+
+/** A flat round-edged disc, stretched to a length. */
+const disc = (
+  at: V3,
+  [w, h, l]: V3,
+  c: ReturnType<typeof hex>,
+  seg = 24,
+): BufferGeometry =>
+  turned(
+    [
+      [0, -h],
+      [w * 0.9, -h],
+      [w, 0],
+      [w * 0.9, h],
+      [0, h],
+    ],
+    c,
+    seg,
+  )
+    .scale(1, 1, l / w)
+    .translate(...at);
 
 /** A fat letter Z, standing up. */
 const zed = (k: number, at: V3) => {
@@ -298,6 +336,205 @@ const SHAPES = {
       ),
     );
   },
+  /** A turtle shell to stand on: rides flat, nose to the front. */
+  board: () => {
+    const plate = hex(0xeba63c);
+    const glow = hex(0xffdb7d);
+    return fuse(
+      disc([0, -0.01, 0], [0.33, 0.028, 0.56], hex(0xf58a5c), 28),
+      disc([0, 0.016, 0], [0.285, 0.02, 0.5], hex(0x2f5a50), 28),
+      ...[-0.3, 0, 0.3].map((z) =>
+        fuse(
+          disc([0, 0.034, z], [0.13, 0.012, 0.13], plate, 6),
+          disc([0, 0.044, z], [0.07, 0.01, 0.07], glow, 6),
+        ),
+      ),
+      ...both(
+        fuse(
+          ...[-0.15, 0.15].map((z) =>
+            disc([0.185, 0.034, z], [0.07, 0.01, 0.1], plate, 6),
+          ),
+        ),
+      ),
+    );
+  },
+  /** A wave that lifts what is on it: crest behind, foam down both sides. */
+  swell: () => {
+    const sea = hex(0x35b6ee);
+    return fuse(
+      bead([0, 0, 0.12], [0.5, 0.26, 0.68], sea, 3),
+      ...both(
+        sweep(
+          [
+            [0.16, 0.12, -0.55],
+            [0.42, 0.16, -0.15],
+            [0.55, 0.12, 0.3],
+            [0.62, 0.03, 0.75],
+          ],
+          (t) => {
+            const r = 0.03 + 0.07 * Math.sin(Math.PI * (0.08 + 0.9 * t));
+            return [r, r];
+          },
+          (t) => mix(WHITE, hex(0x9befff), smooth(0.5, 1, t)),
+          { rings: 9, segments: 8 },
+        ),
+      ),
+      ...Array.from({ length: 5 }, (_, i) =>
+        bead(
+          [(i - 2) * 0.17, 0.1 + 0.03 * (i % 2), 0.68 - Math.abs(i - 2) * 0.05],
+          [0.11, 0.08, 0.1],
+          WHITE,
+          1,
+        ),
+      ),
+    );
+  },
+  /** A lily pad with its notch to the back and a flower at the side. */
+  pad: () => {
+    const pale = hex(0x8fe08a);
+    const gap = 0.35;
+    return fuse(
+      tint(
+        new LatheGeometry(
+          [
+            [0, -0.02],
+            [0.4, -0.015],
+            [0.46, 0.035],
+            [0.42, 0.02],
+            [0, 0.015],
+          ].map(([x, y]) => new Vector2(x, y)),
+          30,
+          gap / 2,
+          Math.PI * 2 - gap,
+        ),
+        hex(0x3fb56a),
+      ),
+      ...Array.from({ length: 8 }, (_, i) => {
+        const a = gap / 2 + 0.2 + (i / 7) * (Math.PI * 2 - gap - 0.4);
+        return stick(
+          [0, 0.02, 0],
+          [Math.sin(a) * 0.4, 0.026, Math.cos(a) * 0.4],
+          0.014,
+          0.007,
+          pale,
+          5,
+        );
+      }),
+      ...Array.from({ length: 6 }, (_, i) => {
+        const a = (i / 6) * Math.PI * 2;
+        return bead(
+          [0.33 + Math.cos(a) * 0.055, 0.07, 0.12 + Math.sin(a) * 0.055],
+          [0.045, 0.03, 0.045],
+          hex(0xffa6d2),
+          1,
+        );
+      }),
+      bead([0.33, 0.09, 0.12], 0.035, YELLOW, 1),
+    );
+  },
+  /** A plump little fly with big eyes, nose to the front. */
+  fly: () =>
+    fuse(
+      bead([0, 0, 0.02], [0.075, 0.07, 0.1], hex(0x4a3f6b), 2),
+      ...both(
+        fuse(
+          bead([0.045, 0.03, -0.08], 0.046, hex(0xff5f6d), 2),
+          bead([0.055, 0.05, -0.115], 0.014, WHITE, 0),
+          bead([0.12, 0.07, 0.05], [0.1, 0.012, 0.055], hex(0xd8f6ff), 1),
+        ),
+      ),
+    ),
+  /** One long tongue from the origin to z = -1, for stretching along z. */
+  tongue: () =>
+    fuse(
+      stick([0, 0, 0.02], [0, 0, -0.95], 0.032, 0.026, hex(0xff6f8f), 8),
+      bead([0, 0, -0.96], [0.06, 0.05, 0.045], hex(0xff8fa8), 2),
+    ),
+  /** A tree trunk along z, with rings of bark and a few leaves. */
+  trunk: () => {
+    const bark = hex(0xa9764a);
+    const dark = hex(0x8a5a34);
+    return fuse(
+      turned(
+        [
+          [0.13, -0.95],
+          [0.155, -0.5],
+          [0.15, 0],
+          [0.165, 0.5],
+          [0.15, 0.8],
+        ],
+        (x, _y, z) =>
+          Math.floor((Math.atan2(z, x) / Math.PI) * 4 + 4) % 2 ? bark : dark,
+        14,
+      ).rotateX(Math.PI / 2),
+      place(
+        fuse(
+          disc([0, 0, 0], [0.13, 0.012, 0.13], hex(0xf0c98a), 14),
+          disc([0, 0.012, 0], [0.065, 0.008, 0.065], hex(0xd39a55), 12),
+        ),
+        [0, 0, -0.955],
+        [-Math.PI / 2, 0, 0],
+      ),
+      ...both(
+        fuse(
+          stick([0.1, 0.03, -0.62], [0.33, 0.1, -0.78], 0.035, 0.018, bark, 6),
+          bead([0.36, 0.11, -0.84], [0.075, 0.025, 0.11], GREEN, 1),
+          bead([0.45, 0.12, -0.74], [0.1, 0.025, 0.06], hex(0x8fdc52), 1),
+        ),
+      ),
+    );
+  },
+  /** A plump heart standing up, facing the front and back. */
+  heart: () => {
+    const shape = blend(
+      0.03,
+      ...pair((s) => rod([0, -0.13, 0], [s * 0.075, 0.05, 0], 0.022, 0.08)),
+    );
+    return fuse(
+      skin(shape, 5, hex(0xff4f7e), [0, -0.01, 0]),
+      ...[-1, 1].map((z) =>
+        bead([-0.09, 0.08, z * 0.068], [0.024, 0.03, 0.016], WHITE, 1),
+      ),
+    );
+  },
+  /** A sprig of round blue-green leaves on a red twig, standing up. */
+  sprig: () =>
+    fuse(
+      stick([0, -0.2, 0], [0.01, 0.2, 0], 0.018, 0.012, hex(0xc4604a), 6),
+      ...[-0.09, 0.01, 0.11].flatMap((y, i) =>
+        [-1, 1].map((s) =>
+          place(
+            bead(
+              [s * 0.095, 0, 0],
+              [0.1, 0.066, 0.026],
+              (i + (s > 0 ? 1 : 0)) % 2 ? hex(0x4fb59a) : hex(0x7fd6a8),
+              2,
+            ),
+            [0, y, 0.03 * s],
+            [0, 0, s * 0.55],
+          ),
+        ),
+      ),
+      bead([0.01, 0.23, 0], [0.045, 0.075, 0.02], hex(0x7fd6a8), 1),
+    ),
+  /** One ring of sound, facing forward. */
+  ring: () => tint(new TorusGeometry(0.3, 0.032, 7, 30), hex(0x7af0ff)),
+  /** A branch across, to hang from. */
+  perch: () =>
+    fuse(
+      stick([-0.55, 0, 0], [0.5, 0.02, 0], 0.052, 0.04, hex(0x9a5f2e), 9),
+      stick(
+        [0.28, 0.02, 0],
+        [0.44, 0.1, -0.16],
+        0.025,
+        0.014,
+        hex(0x9a5f2e),
+        6,
+      ),
+      bead([0.47, 0.11, -0.22], [0.06, 0.025, 0.095], GREEN, 1),
+      bead([-0.52, 0.05, -0.06], [0.06, 0.025, 0.095], hex(0x8fdc52), 1),
+      bead([0.52, 0.04, 0.03], [0.1, 0.025, 0.06], hex(0x8fdc52), 1),
+    ),
   /** A soft white feather lying flat. */
   feather: () =>
     fuse(

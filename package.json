@@ -1,6 +1,6 @@
 {
   "name": "critter-dash",
-  "version": "0.9.0-beta.3",
+  "version": "0.9.0-beta.4",
   "private": true,
   "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
@@ -13,6 +13,7 @@
     "format": "biome check --write .",
     "test": "vitest run",
     "e2e": "playwright test",
+    "training": "tsx scripts/trainingTable.ts",
     "tune": "tsx scripts/tune.ts",
     "playthrough": "tsx scripts/playthrough.ts",
     "watch": "tsx scripts/watch.ts",

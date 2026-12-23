@@ -8,6 +8,7 @@ import { headline, nextUp, trainTip } from "../../src/app/nextUp";
 import { createRaceRun, type Settlement } from "../../src/app/raceRun";
 import type { Screen } from "../../src/app/screen";
 import { GameStore } from "../../src/app/store";
+import { goalCoins } from "../../src/core/album";
 import { CUPS, PLAYER_LANE } from "../../src/core/cups";
 import {
   emptyModes,
@@ -105,6 +106,12 @@ describe("the way back", () => {
   });
 });
 
+/** Without the album, and without what its stickers paid. */
+const raced = ({ album, ...p }: Profile) => ({
+  ...p,
+  coins: p.coins - goalCoins(album.earned),
+});
+
 describe("a race of any mode", () => {
   it.each(REFS)("pays $mode once and saves at once", (ref) => {
     const { store, saved, writes } = storeWith(mia(), ben());
@@ -122,13 +129,18 @@ describe("a race of any mode", () => {
     expect(run.settle()).toBe(first);
     expect(writes()).toBe(start + 1);
     expect(first.outcome.coins).toBeGreaterThan(0);
-    expect(store.profile?.coins).toBe(before.coins + first.outcome.coins);
+    const stickers = store.profile?.album.earned.slice(
+      before.album.earned.length,
+    );
+    expect(store.profile?.coins).toBe(
+      before.coins + first.outcome.coins + goalCoins(stickers ?? []),
+    );
     expect(store.profile?.racesRun).toBe(before.racesRun + 1);
     expect(saved()).toEqual(store.profiles);
     if (ref.mode !== "family") {
       const lost = store.profile?.practice?.terrain;
-      expect(store.profile).toEqual(
-        settle(before, ref, first.place, lost).profile,
+      expect(raced(store.profile as Profile)).toEqual(
+        raced(settle(before, ref, first.place, lost).profile),
       );
       return;
     }
@@ -138,8 +150,8 @@ describe("a race of any mode", () => {
         racerFor(run.result, r.lane).place,
       ]),
     );
-    expect(store.profiles).toEqual(
-      settleFamily([...others], ref, places).profiles,
+    expect(store.profiles.map(raced)).toEqual(
+      settleFamily([...others], ref, places).profiles.map(raced),
     );
     expect(first.family?.racers[0]?.lane).toBe(PLAYER_LANE);
   });
@@ -150,6 +162,58 @@ describe("a race of any mode", () => {
     const ref: RaceRef = { mode: "wild", seed: 2 };
     createRaceRun(store, { id: "race", ref, gadgetId: "", seed: 1 });
     expect(store.profile?.modes.streak).toBe(4);
+  });
+});
+
+describe("cheering in a race", () => {
+  const open = (ref: RaceRef) => {
+    const { store } = storeWith(mia(), ben());
+    const run = createRaceRun(store, {
+      id: "race",
+      ref,
+      gadgetId: "acorn-skates",
+      seed: 3,
+    });
+    return { store, run };
+  };
+
+  it.each(REFS.filter((r) => r.mode !== "family"))(
+    "counts in the result that $mode pays",
+    (ref) => {
+      const { run } = open(ref);
+      const plain = run.finishTime;
+      expect(run.cheer(4)).toBe(true);
+      expect(run.cheer(8)).toBe(false);
+      expect(run.cheer(9)).toBe(true);
+      expect(run.dashes).toEqual([4, 9]);
+      expect(run.finishTime).toBeLessThan(plain);
+      const { result, place } = run.settle();
+      expect(result).toBe(run.result);
+      expect(result.input.entries[PLAYER_LANE]?.cheers).toEqual([4, 9]);
+      expect(place).toBe(racerFor(result, PLAYER_LANE).place);
+      // Paid is paid.
+      expect(run.cheer(15)).toBe(false);
+      run.restart();
+      expect(run.result).toBe(result);
+    },
+  );
+
+  it("is over at the line, and starts anew with the race", () => {
+    const { run } = open({ mode: "cup", cup: 1, race: 1 });
+    const plain = run.result;
+    expect(run.cheer(run.finishTime)).toBe(false);
+    run.cheer(3);
+    run.restart();
+    expect(run.dashes).toEqual([]);
+    expect(run.result.racers).toEqual(plain.racers);
+    expect(run.cheer(1)).toBe(true);
+  });
+
+  it("is for show in a family race", () => {
+    const { run } = open(family());
+    const before = run.result;
+    expect(run.cheer(4)).toBe(false);
+    expect(run.result).toBe(before);
   });
 });
 

@@ -322,18 +322,10 @@
   color: var(--ink);
   cursor: default;
 }
-.cd-medal-race > b {
-  font-size: 15px;
-  text-align: center;
-}
 .cd-medal-spot {
   display: flex;
   align-items: center;
   justify-content: center;
-}
-.cd-medal-spot .cd-medal {
-  width: 78px;
-  height: 78px;
 }
 .cd-medal-race.hint .cd-medal {
   animation: cd-hint 1.1s ease-in-out infinite;
@@ -789,6 +781,8 @@
 }
 @media (orientation: portrait) and (max-height: 700px) {
   .cd-modes {
+    /* All six cards on a small phone, none cut off above and below. */
+    grid-auto-rows: minmax(74px, 176px);
     gap: 9px;
   }
   .cd-mode-pic {
@@ -804,54 +798,6 @@
   .cd-medal-grid {
     gap: 9px;
     padding: 10px;
-  }
-  .cd-medal-spot .cd-medal {
-    width: 56px;
-    height: 56px;
-  }
-}
-/* Tablets upright have room to spare. */
-@media (orientation: portrait) and (min-width: 700px) {
-  .cd-modes {
-    grid-auto-rows: minmax(84px, 200px);
-    max-width: 680px;
-    gap: 18px;
-  }
-  .cd-app .cd-mode {
-    gap: 24px;
-    padding-left: 24px;
-  }
-  .cd-mode-pic {
-    width: 132px;
-    height: 132px;
-  }
-  .cd-mode-pic > * {
-    zoom: 1.35;
-  }
-  .cd-mode-words {
-    gap: 6px;
-  }
-  .cd-mode-words > b {
-    font-size: 34px;
-  }
-  .cd-mode-line {
-    font-size: 21px;
-  }
-  .cd-medals-body {
-    max-width: 700px;
-  }
-  .cd-medal-grid {
-    grid-auto-rows: 270px;
-  }
-  .cd-medal-grid.n5 {
-    grid-auto-rows: 300px;
-  }
-  .cd-medal-spot .cd-medal {
-    width: 140px;
-    height: 140px;
-  }
-  .cd-medal-race > b {
-    font-size: 21px;
   }
 }
 @media (orientation: landscape) {
@@ -919,7 +865,7 @@
   .cd-setup.relay .cd-track {
     flex: none;
   }
-  .cd-results.family .cd-results-body > div:first-child {
+  .cd-results.family:not(.with-podium) .cd-results-body > div:first-child {
     display: grid;
     grid-column: 1 / -1;
     grid-template-columns: 1fr 1fr;

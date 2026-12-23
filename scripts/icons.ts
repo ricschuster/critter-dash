@@ -7,7 +7,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 
-const URL_BASE = "http://localhost:5173";
+const URL_BASE = `http://localhost:${process.env.DEV_PORT ?? 5173}`;
 const FOX = "#e8661c";
 
 /** `share` is how much of the icon the critter fills; phones crop maskables. */

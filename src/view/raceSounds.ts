@@ -16,16 +16,18 @@ import {
   stopStinger,
   wantedMusic,
 } from "../audio/music";
-import { positionAt, racerFor } from "../core/simulation";
+import { racerFor } from "../core/simulation";
 import type { RaceResult, ThemeId } from "../core/types";
+import type { Pass } from "./passes";
 import { relayLegs } from "./relay";
 import type { Phase } from "./trackPath";
 
 /** The extra layer comes in with this share of your race left. */
 export const STRETCH_LEFT = 0.25;
-/** Taking the lead is not news in the first seconds, nor again at once. */
-const LEAD_FROM = 3;
-const LEAD_EVERY = 6;
+/** An overtake is heard, but a dash is louder. */
+const PASS_GAIN = 0.6;
+/** Not on top of a dash or a gadget that has just been heard (seconds). */
+const PASS_CLEAR = 0.35;
 /** Seconds the race piece takes to stop. */
 const STOP = 0.4;
 
@@ -62,7 +64,7 @@ interface Cue {
   id: EffectId;
 }
 
-/** Gadget, quirk and relay swap sounds of your critter, in time order. */
+/** Gadget, quirk, cheer dash and relay swap sounds of your critter, in time order. */
 function cuesFor(result: RaceResult, mine: number): Cue[] {
   const cues = [
     ...gadgetUseTimes(result, mine).map(
@@ -78,6 +80,14 @@ function cuesFor(result: RaceResult, mine: number): Cue[] {
         time: e.time,
         id: e.helpful ? "quirk-good" : "quirk-silly",
       });
+  // A dash is both: off you go, and the crowd is with you.
+  for (const e of result.events)
+    if (e.type === "cheer" && e.lane === mine)
+      cues.push(
+        { time: e.time, id: "whoosh" },
+        { time: e.time, id: "cheer" },
+        ...(e.perfect ? [{ time: e.time, id: "golden" } as const] : []),
+      );
   for (const leg of relayLegs(result, mine).slice(1))
     cues.push({ time: leg.time, id: "swap" });
   return cues.sort((a, b) => a.time - b.time);
@@ -86,6 +96,8 @@ function cuesFor(result: RaceResult, mine: number): Cue[] {
 export interface RaceSounds {
   /** New race (or none); clears what has fired and stops the last one. */
   reset(result: RaceResult | null): void;
+  /** The same race from now on with another cheer dash; nothing is repeated. */
+  swap(result: RaceResult): void;
   /** The fly-over before the countdown. */
   intro(): void;
   /** "Go!": its call and the piece start together. */
@@ -94,7 +106,13 @@ export interface RaceSounds {
    * Call each frame while racing, with real seconds; does nothing when the
    * clock is frozen.
    */
-  update(time: number, phase: Phase, dt: number, frozen: boolean): void;
+  update(
+    time: number,
+    phase: Phase,
+    dt: number,
+    frozen: boolean,
+    pass?: Pass | null,
+  ): void;
   /** The scene goes; a finish stinger plays on. */
   stop(): void;
 }
@@ -110,9 +128,7 @@ export function createRaceSounds(
   let fired = 0;
   let home = false;
   let lastPhase: Phase | null = null;
-  let leading = false;
-  let clock = 0;
-  let ledAt = Number.NEGATIVE_INFINITY;
+  let whooshed = Number.NEGATIVE_INFINITY;
   let step = createStepper(theme);
 
   const stop = () => {
@@ -128,10 +144,14 @@ export function createRaceSounds(
       fired = 0;
       home = false;
       lastPhase = null;
-      leading = false;
-      clock = 0;
-      ledAt = Number.NEGATIVE_INFINITY;
+      whooshed = Number.NEGATIVE_INFINITY;
       step = createStepper(theme);
+    },
+    swap(next) {
+      result = next;
+      // What has been heard is the same in both, so the count still fits.
+      cues = cuesFor(next, mine);
+      preloadStinger(finishStinger(next, mine, family));
     },
     intro() {
       preloadMusic(piece);
@@ -142,14 +162,14 @@ export function createRaceSounds(
       play("go", { delay: START_DELAY });
       playMusic(piece);
     },
-    update(time, phase, dt, frozen) {
+    update(time, phase, dt, frozen, pass = null) {
       if (frozen || !result) return;
-      clock += dt;
       if (phase === "swim" && lastPhase && lastPhase !== "swim") play("splash");
       lastPhase = phase;
       for (let c = cues[fired]; c && time >= c.time; c = cues[fired]) {
         fired++;
         play(c.id);
+        if (c.id === "whoosh") whooshed = time;
       }
       const { finishTime, segments } = racerFor(result, mine);
       if (home) return;
@@ -163,19 +183,10 @@ export function createRaceSounds(
         return;
       }
       if (time >= finishTime * (1 - STRETCH_LEFT)) setStretch(true);
-      if (time >= LEAD_FROM) {
-        const at = positionAt(result, mine, time);
-        const now = result.racers.every(
-          (r) =>
-            r.lane === mine ||
-            positionAt(result as RaceResult, r.lane, time) < at,
-        );
-        if (now && !leading && clock - ledAt >= LEAD_EVERY) {
-          ledAt = clock;
-          play("lead");
-        }
-        leading = now;
-      }
+      // Being passed is silent: no child should be scolded.
+      if (pass?.up && time - whooshed > PASS_CLEAR)
+        play("whoosh", { gain: PASS_GAIN });
+      if (pass?.first) play("lead");
       const segment = segments.find(
         (s) => time >= s.startTime && time < s.endTime,
       );

@@ -1,10 +1,16 @@
 import {
+  CHEER_MAX,
+  CHEER_SECONDS,
+  CHEER_SPACING,
+  perfectSpots,
+} from "./cheers";
+import {
   findSpecies,
   SPECIES,
   STARTER_SPECIES,
   startingStats,
 } from "./critters";
-import { CUPS, cupRaceInput, PLAYER_LANE } from "./cups";
+import { CUPS, type CupRace, cupRaceInput, PLAYER_LANE } from "./cups";
 import {
   GADGETS,
   gadgetAtLevel,
@@ -23,10 +29,12 @@ import {
 } from "./modes";
 import { newCritter, newProfile, type Profile } from "./profile";
 import {
+  positionAt,
   racerFor,
   SIM_CONFIG,
   type SimConfig,
   simulateRace,
+  timeAt,
 } from "./simulation";
 import { trackRefSeconds } from "./tracks";
 import type {
@@ -34,6 +42,7 @@ import type {
   Entry,
   Gadget,
   RaceInput,
+  RaceResult,
   RuleId,
   Species,
   Team,
@@ -290,9 +299,37 @@ function flatStats(value: number): Record<Terrain, number> {
   return { run: v, swim: v, climb: v, fly: v };
 }
 
+/** When a player who cheers steadily gets their dashes (seconds). */
+export const DASH_TIMES: readonly number[] = [6, 14, 22];
+/** The earliest a quick finger has the meter full (seconds). */
+const FIRST_DASH = 3;
+/** The race modes are measured for a player who gets two of them. */
+const MODE_CHEERS = DASH_TIMES.slice(0, 2);
+
+/** The three starters, or `stats` in all of them, with the best gadget. */
+function starterRacers(
+  { track, rule }: CupRace,
+  stats: Record<Terrain, number> | null,
+  tier: Tier,
+  level: number,
+): { critter: Critter; gadget: Gadget }[] {
+  return STARTER_SPECIES.map((speciesId) => {
+    const species = findSpecies(speciesId) as Species;
+    const critter: Critter = {
+      id: "player",
+      name: "Player",
+      speciesId,
+      colour: species.colour,
+      stats: stats ?? startingStats(species),
+    };
+    return { critter, gadget: bestGadget(track, critter, tier, level, rule) };
+  });
+}
+
 /**
  * Share of races the player finishes in the first `top` places, averaged over
- * the three starter species, with the best gadget of the tier.
+ * the three starter species, with the best gadget of the tier and the first
+ * `dashes` of DASH_TIMES.
  */
 export function playerRate(
   cupIndex: number,
@@ -303,38 +340,222 @@ export function playerRate(
   top: number,
   races: number,
   seed: number,
+  dashes = 0,
   config: SimConfig = SIM_CONFIG,
 ): number {
   const race = CUPS[cupIndex]?.races[raceIndex];
   if (!race) throw new Error(`No race ${cupIndex}/${raceIndex}`);
+  const cheers = DASH_TIMES.slice(0, dashes);
   let good = 0;
-  for (const speciesId of STARTER_SPECIES) {
-    const species = findSpecies(speciesId) as Species;
-    const critter: Critter = {
-      id: "player",
-      name: "Player",
-      speciesId,
-      colour: species.colour,
-      stats: stats ?? startingStats(species),
-    };
-    const gadget = bestGadget(race.track, critter, tier, level, race.rule);
+  for (const { critter, gadget } of starterRacers(race, stats, tier, level)) {
     for (let i = 0; i < races; i++) {
-      const result = simulateRace(
-        cupRaceInput(cupIndex, raceIndex, critter, gadget, seed + i),
-        config,
+      const input = cupRaceInput(
+        cupIndex,
+        raceIndex,
+        critter,
+        gadget,
+        seed + i,
       );
+      racerEntry(input, PLAYER_LANE).cheers = cheers;
+      const result = simulateRace(input, config);
       if (racerFor(result, PLAYER_LANE).place <= top) good++;
     }
   }
   return good / (races * STARTER_SPECIES.length);
 }
 
+/** Wins of a cup's final with 0, 2 and 3 dashes, all skills at a share. */
+export function finalWins(
+  cupIndex: number,
+  share: number,
+  races: number,
+  seed: number,
+): [number, number, number] {
+  const cup = CUPS[cupIndex];
+  if (!cup) throw new Error(`No cup ${cupIndex}`);
+  const at = (dashes: number) =>
+    playerRate(
+      cupIndex,
+      cup.races.length - 1,
+      flatStats(share * cup.ceiling),
+      bestOpenTier(cupIndex),
+      cupIndex === 0 ? 1 : 2,
+      1,
+      races,
+      seed,
+      dashes,
+    );
+  return [at(0), at(2), at(3)];
+}
+
+/**
+ * When the best cheerer dashes: as early as may be where a dash is perfect,
+ * found one by one, as each moves the next. Where the spots are too few for
+ * `CHEER_MAX` dashes, a plain one goes in between if there is time for it.
+ */
+export function perfectDashes(input: RaceInput, lane: number): number[] {
+  const spots = perfectSpots(input.track);
+  const entry = racerEntry(input, lane);
+  const plan = (plainAt: number): number[] => {
+    const dashes: number[] = [];
+    let from = FIRST_DASH;
+    while (dashes.length < CHEER_MAX) {
+      entry.cheers = [...dashes];
+      const result = simulateRace(input);
+      const { finishTime } = racerFor(result, lane);
+      const perfect = spots
+        .map((s) => {
+          const start = Math.max(from, timeAt(result, lane, s.from) + 0.05);
+          return start < timeAt(result, lane, s.to) ? start : finishTime;
+        })
+        .find((t) => t < finishTime);
+      const next = dashes.length === plainAt ? from : perfect;
+      if (next === undefined || next > finishTime - CHEER_SECONDS) break;
+      dashes.push(next);
+      from = next + CHEER_SPACING;
+    }
+    return dashes;
+  };
+  const best = plan(-1);
+  for (let i = 0; i <= best.length && best.length < CHEER_MAX; i++) {
+    const more = plan(i);
+    if (more.length > best.length) return more;
+  }
+  return best;
+}
+
+/** Wins of a cup's final for the best cheerer, and the perfect dashes in a race. */
+export function finalPerfect(
+  cupIndex: number,
+  share: number,
+  races: number,
+  seed: number,
+): { wins: number; dashes: number } {
+  const cup = CUPS[cupIndex];
+  const last = (cup?.races.length ?? 0) - 1;
+  const race = cup?.races[last];
+  if (!cup || !race) throw new Error(`No cup ${cupIndex}`);
+  let wins = 0;
+  let dashes = 0;
+  const racers = starterRacers(
+    race,
+    flatStats(share * cup.ceiling),
+    bestOpenTier(cupIndex),
+    cupIndex === 0 ? 1 : 2,
+  );
+  for (const { critter, gadget } of racers)
+    for (let i = 0; i < races; i++) {
+      const input = cupRaceInput(cupIndex, last, critter, gadget, seed + i);
+      const cheers = perfectDashes(input, PLAYER_LANE);
+      racerEntry(input, PLAYER_LANE).cheers = cheers;
+      const result = simulateRace(input);
+      dashes += result.events.filter(
+        (e) => e.type === "cheer" && e.perfect,
+      ).length;
+      if (racerFor(result, PLAYER_LANE).place === 1) wins++;
+    }
+  const n = races * racers.length;
+  return { wins: wins / n, dashes: dashes / n };
+}
+
+export interface Closeness {
+  /** Median seconds between 1st and 2nd at the finish. */
+  topGap: number;
+  /** Share of the player's race with a rival within NEAR_METRES. */
+  near: number;
+  /** The same share, of the time the player leads and of the rest. */
+  nearLeading: number;
+  nearChasing: number;
+}
+
+/** A rival this near (metres along the track) is company. */
+export const NEAR_METRES = 12;
+
+/** Share of the player's race with a rival within NEAR_METRES. */
+export function nearShare(result: RaceResult): number {
+  const { finishTime } = racerFor(result, PLAYER_LANE);
+  let near = 0;
+  let all = 0;
+  for (let t = 0; t < finishTime; t += 0.25) {
+    const mine = positionAt(result, PLAYER_LANE, t);
+    all++;
+    if (
+      result.racers.some(
+        ({ lane }) =>
+          lane !== PLAYER_LANE &&
+          Math.abs(positionAt(result, lane, t) - mine) <= NEAR_METRES,
+      )
+    )
+      near++;
+  }
+  return near / Math.max(1, all);
+}
+
+/** How close a cup race is for a player with skills at a share of the ceiling. */
+export function closeness(
+  cupIndex: number,
+  raceIndex: number,
+  share: number,
+  races: number,
+  seed: number,
+  dashes = 0,
+): Closeness {
+  const cup = CUPS[cupIndex];
+  const race = cup?.races[raceIndex];
+  if (!cup || !race) throw new Error(`No race ${cupIndex}/${raceIndex}`);
+  const stats = flatStats(share * cup.ceiling);
+  const level = cupIndex === 0 ? 1 : 2;
+  const gaps: number[] = [];
+  const time = { leading: 0, chasing: 0 };
+  const near = { leading: 0, chasing: 0 };
+  for (const { critter, gadget } of starterRacers(
+    race,
+    stats,
+    bestOpenTier(cupIndex),
+    level,
+  )) {
+    for (let i = 0; i < races; i++) {
+      const input = cupRaceInput(
+        cupIndex,
+        raceIndex,
+        critter,
+        gadget,
+        seed + i,
+      );
+      racerEntry(input, PLAYER_LANE).cheers = DASH_TIMES.slice(0, dashes);
+      const result = simulateRace(input);
+      const [first, second] = result.racers
+        .map((r) => r.finishTime)
+        .sort((a, b) => a - b) as [number, number];
+      gaps.push(second - first);
+      const { finishTime } = racerFor(result, PLAYER_LANE);
+      for (let t = 0; t < finishTime; t += 0.25) {
+        const mine = positionAt(result, PLAYER_LANE, t);
+        const others = result.racers
+          .filter((r) => r.lane !== PLAYER_LANE)
+          .map((r) => positionAt(result, r.lane, t) - mine);
+        const when = others.every((d) => d < 0) ? "leading" : "chasing";
+        time[when]++;
+        if (others.some((d) => Math.abs(d) <= NEAR_METRES)) near[when]++;
+      }
+    }
+  }
+  gaps.sort((a, b) => a - b);
+  return {
+    topGap: gaps[Math.floor(gaps.length / 2)] as number,
+    near: (near.leading + near.chasing) / (time.leading + time.chasing),
+    nearLeading: near.leading / Math.max(1, time.leading),
+    nearChasing: near.chasing / Math.max(1, time.chasing),
+  };
+}
+
 export interface Balance {
   cupId: string;
   /** Top 3 for a new critter in race 1; cup 1 only. */
   newTop3: number | null;
-  /** Wins of the final at 75% and at 100% of the ceiling. */
+  /** Wins of the final at 75% of the ceiling, with two cheer dashes. */
   finalAt75: number;
+  /** Wins of the final at 100% of the ceiling, without any. */
   finalAt100: number;
   /** Top 3 in race 1 at 100% of the last ceiling; from cup 2. */
   entryTop3: number | null;
@@ -350,8 +571,18 @@ export function balance(
   const tier = bestOpenTier(cupIndex);
   const level = cupIndex === 0 ? 1 : 2;
   const final = cup.races.length - 1;
-  const at = (race: number, value: number, top: number) =>
-    playerRate(cupIndex, race, flatStats(value), tier, level, top, races, seed);
+  const at = (race: number, value: number, top: number, dashes = 0) =>
+    playerRate(
+      cupIndex,
+      race,
+      flatStats(value),
+      tier,
+      level,
+      top,
+      races,
+      seed,
+      dashes,
+    );
   const last = CUPS[cupIndex - 1];
   return {
     cupId: cup.id,
@@ -359,7 +590,7 @@ export function balance(
       cupIndex === 0
         ? playerRate(0, 0, null, "sprout", 1, 3, races, seed)
         : null,
-    finalAt75: at(final, 0.75 * cup.ceiling, 1),
+    finalAt75: at(final, 0.75 * cup.ceiling, 1, 2),
     finalAt100: at(final, cup.ceiling, 1),
     entryTop3: last ? at(0, last.ceiling, 3) : null,
   };
@@ -426,11 +657,9 @@ function medalRate(
   for (const p of players) {
     for (let i = 0; i < races; i++) {
       const input = raceInput(p, refFor(i), null, seed + i);
-      racerEntry(input, PLAYER_LANE).gadget = modeGadget(
-        cupIndex,
-        input,
-        PLAYER_LANE,
-      );
+      const mine = racerEntry(input, PLAYER_LANE);
+      mine.gadget = modeGadget(cupIndex, input, PLAYER_LANE);
+      mine.cheers = MODE_CHEERS;
       const { place } = racerFor(simulateRace(input), PLAYER_LANE);
       if (place === 1) gold++;
       if (place <= 3) medal++;
@@ -502,6 +731,35 @@ export function trailRate(
     races,
     seed,
   );
+}
+
+/**
+ * A Star Cup race with all skills at a value and the best sunburst gadget at a
+ * level, averaged over the starters: share of races in the first `top` places.
+ */
+export function starRate(
+  cup: number,
+  race: number,
+  skill: number,
+  level: number,
+  top: number,
+  races: number,
+  seed: number,
+): number {
+  let good = 0;
+  for (const id of STARTER_SPECIES) {
+    const p = modePlayer(CUPS.length - 1, id, flatStats(skill));
+    const input = raceInput(p, { mode: "star", cup, race }, null, seed);
+    const mine = racerEntry(input, PLAYER_LANE);
+    const { track, rule } = input;
+    mine.gadget = bestGadget(track, mine.critter, "sunburst", level, rule);
+    mine.cheers = MODE_CHEERS;
+    for (let i = 0; i < races; i++) {
+      const result = simulateRace({ ...input, seed: seed + i });
+      if (racerFor(result, PLAYER_LANE).place <= top) good++;
+    }
+  }
+  return good / (races * STARTER_SPECIES.length);
 }
 
 /** A relay with every leg skill at 60% and the team the game picks. */

@@ -3,10 +3,12 @@
  * `npm run playthrough`, `PLAY_SEEDS=200` for more. The "mixing" players also
  * race the other modes between cup races.
  */
+import { awardAlbum, goalCoins } from "../src/core/album";
 import { COSMETIC_IDS } from "../src/core/cosmetics";
 import { STARTER_SPECIES, TERRAINS } from "../src/core/critters";
 import { CUPS, cupRaceInput, PLAYER_LANE } from "../src/core/cups";
 import { findGadget } from "../src/core/gadgets";
+import { nearShare } from "../src/core/harness";
 import {
   GOLD,
   planRace,
@@ -14,6 +16,7 @@ import {
   raceInput,
   refOpen,
   settle,
+  starCount,
   TRAIL_STEPS,
 } from "../src/core/modes";
 import {
@@ -36,12 +39,16 @@ import {
 import { createRng, hashSeed, type Rng } from "../src/core/rng";
 import { sectionType } from "../src/core/sections";
 import { racerFor, simulateRace } from "../src/core/simulation";
+import { countRace } from "../src/core/tally";
 import type { Stars } from "../src/core/training/stars";
 import type { Terrain, Track } from "../src/core/types";
 
 const SEEDS = Number(process.env.PLAY_SEEDS ?? 50);
 /** Training runs before each race attempt. */
 const RUNS_PER_RACE = 2;
+/** The Star Cups after the ending: training runs a race, and players. */
+const STAR_RUNS_PER_RACE = 4;
+const STAR_SEEDS = 10;
 /** A player gives up after this many races. */
 const RACE_LIMIT = 600;
 
@@ -85,6 +92,9 @@ interface CupTally {
   gadgets: number;
   species: number;
   news: number;
+  /** In the album at the end of the cup, and what stickers paid during it. */
+  stickers: number;
+  stickerCoins: number;
 }
 
 const zero = (): CupTally => ({
@@ -99,6 +109,8 @@ const zero = (): CupTally => ({
   gadgets: 0,
   species: 0,
   news: 0,
+  stickers: 0,
+  stickerCoins: 0,
 });
 
 /** The skill with the most to gain on this track. */
@@ -168,10 +180,21 @@ function sideRace(p: Profile, ref: RaceRef, rng: Rng) {
   const { track, rule } = planRace(p, ref);
   const gadget = bestOwnedGadget(p, track, rule);
   const input = raceInput(p, ref, gadget, Math.floor(rng.next() * 2 ** 31));
-  return settle(p, ref, racerFor(simulateRace(input), PLAYER_LANE).place);
+  const result = simulateRace(input);
+  const out = settle(p, ref, racerFor(result, PLAYER_LANE).place);
+  return { ...out, profile: countRace(out.profile, result, PLAYER_LANE) };
+}
+
+/** The first try at a cup race, without cheering. */
+interface FirstTry {
+  cup: number;
+  race: number;
+  place: number;
+  near: number;
 }
 
 function play(seed: number, { odds, swaps, mixes }: Sim) {
+  const firsts: FirstTry[] = [];
   const tried = new Map<RaceRef, number>();
   const rng = createRng(hashSeed(seed, 0, "playthrough"));
   const starter = STARTER_SPECIES[seed % STARTER_SPECIES.length] as string;
@@ -232,13 +255,16 @@ function play(seed: number, { odds, swaps, mixes }: Sim) {
         Math.floor(rng.next() * 2 ** 31),
       ),
     );
-    const out = applyRace(
-      p,
-      cupIndex,
-      raceIndex,
-      racerFor(result, PLAYER_LANE).place,
-    );
-    p = out.profile;
+    const { place } = racerFor(result, PLAYER_LANE);
+    if (tries === 0)
+      firsts.push({
+        cup: cupIndex,
+        race: raceIndex,
+        place,
+        near: nearShare(result),
+      });
+    const out = applyRace(p, cupIndex, raceIndex, place);
+    p = countRace(out.profile, result, PLAYER_LANE);
     if (swaps && out.newSpecies) p = selectCritter(p, out.newSpecies);
     tally.races++;
     total++;
@@ -255,6 +281,9 @@ function play(seed: number, { odds, swaps, mixes }: Sim) {
       p = box.profile;
       tally.earned += box.prize?.coins ?? 0;
     }
+    const had = p.album.earned.length;
+    p = awardAlbum(p);
+    tally.stickerCoins += goalCoins(p.album.earned.slice(had));
     p = spend(p, cupRace.track);
     tally.news += things(p) - owned;
     if (out.cupWon) {
@@ -263,18 +292,59 @@ function play(seed: number, { odds, swaps, mixes }: Sim) {
       tally.gadgets = Object.keys(p.gadgets).length;
       tally.species = p.critters.length;
       tally.cosmetics = p.cosmetics.length;
+      tally.stickers = p.album.earned.length;
     }
   }
-  return { cups, won };
+  return {
+    cups,
+    won,
+    firsts,
+    stars:
+      won === CUPS.length && seed <= STAR_SEEDS
+        ? playStars(p, rng, odds)
+        : null,
+  };
+}
+
+/** The Star Cups after the ending: races and stickers at each star. */
+function playStars(
+  start: Profile,
+  rng: Rng,
+  odds: readonly [number, number, number],
+) {
+  let p = start;
+  const at: { races: number; runs: number; stickers: number }[] = [];
+  let races = 0;
+  let runs = 0;
+  while (at.length < CUPS.length && races < RACE_LIMIT) {
+    const cup = starCount(p);
+    const ref: RaceRef = { mode: "star", cup, race: p.modes.stars[cup] ?? 0 };
+    const { track } = planRace(p, ref);
+    for (let i = 0; i < STAR_RUNS_PER_RACE; i++) {
+      p = applyTraining(p, usefulSkill(p, track), stars(rng, odds)).profile;
+      runs++;
+    }
+    p = spend(p, track);
+    p = sideRace(p, ref, rng).profile;
+    races++;
+    while (p.boxes > 0)
+      p = openBox(p, Math.floor(rng.next() * 2 ** 31)).profile;
+    p = awardAlbum(p);
+    if (starCount(p) > cup)
+      at.push({ races, runs, stickers: p.album.earned.length });
+  }
+  return { at, coins: p.coins };
 }
 
 const start = Date.now();
+const allFirsts: FirstTry[] = [];
 for (const [name, sim] of Object.entries(PLAYERS)) {
   const runs = Array.from({ length: SEEDS }, (_, i) => play(i + 1, sim));
+  allFirsts.push(...runs.flatMap((r) => r.firsts));
   const finished = runs.filter((r) => r.won === CUPS.length).length;
   console.log(`\n${name} player, ${SEEDS} seeds, ${finished} won all cups`);
   console.log(
-    "  cup            runs  races retries worst >4 tries  earned unspent gadgets species races/new  side  hats",
+    "  cup            runs  races retries worst >4 tries  earned unspent gadgets species races/new  side  hats stickers coins",
   );
   CUPS.forEach((cup, i) => {
     const done = runs
@@ -330,8 +400,39 @@ for (const [name, sim] of Object.entries(PLAYERS)) {
         mean((t) => t.cosmetics),
         6,
         1,
+      )}${col(
+        mean((t) => t.stickers),
+        9,
+        1,
+      )}${col(
+        mean((t) => t.stickerCoins),
+        6,
       )}`,
     );
   });
+  const ends = runs.flatMap((r) => r.stars ?? []);
+  const line = CUPS.map((_, i) => {
+    const done = ends.flatMap((e) => e.at[i] ?? []);
+    const mean = (f: (x: (typeof done)[number]) => number) =>
+      done.reduce((sum, x) => sum + f(x), 0) / Math.max(done.length, 1);
+    return `${mean((x) => x.races).toFixed(0)}/${mean((x) => x.runs).toFixed(0)}/${mean((x) => x.stickers).toFixed(0)}`;
+  }).join("  ");
+  const all = ends.filter((e) => e.at.length === CUPS.length).length;
+  console.log(
+    `  After the ending, races/runs/stickers at each star: ${line}  (${all} of ${ends.length} got all six)`,
+  );
 }
+console.log(
+  "\nFirst try at each cup race, all players, no cheering: win / top 3 / share of the race with a rival near",
+);
+CUPS.forEach((cup, c) => {
+  const cells = cup.races.map((_, r) => {
+    const own = allFirsts.filter((f) => f.cup === c && f.race === r);
+    const share = (n: number) =>
+      ((100 * n) / Math.max(1, own.length)).toFixed(0).padStart(3);
+    const near = own.reduce((sum, f) => sum + f.near, 0);
+    return `${share(own.filter((f) => f.place === 1).length)}/${share(own.filter((f) => f.place <= 3).length)}/${share(near)}`;
+  });
+  console.log(`  ${cup.name.padEnd(14)} ${cells.join("   ")}`);
+});
 console.log(`(${((Date.now() - start) / 1000).toFixed(1)} s)`);

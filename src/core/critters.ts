@@ -11,7 +11,10 @@ const quirk = (
 
 /**
  * The species: eight from the prototype (docs/design/06_prototype.md) and two
- * won outside the cups (docs/design/07_beta.md, "New friends").
+ * won outside the cups (docs/design/07_beta.md, "New friends"), and four won
+ * with stickers and stars (docs/design/10_release_quality.md, section E).
+ * Rivals only come from species in the cups, so these last six never race
+ * against the player (`RIVAL_SPECIES`).
  */
 export const SPECIES: readonly Species[] = [
   {
@@ -132,6 +135,54 @@ export const SPECIES: readonly Species[] = [
     quirks: [
       quirk("silent-swoop", "Silent swoop", "fly", true),
       quirk("head-spin", "Head spin", "run", false),
+    ],
+  },
+  {
+    id: "turtle",
+    name: "Tilda",
+    colour: "#46b08a",
+    strong: "swim",
+    second: "climb",
+    weak: "run",
+    quirks: [
+      quirk("shell-surf", "Shell surf", "swim", true),
+      quirk("shell-hide", "Shell hide", "run", false),
+    ],
+  },
+  {
+    id: "frog",
+    name: "Fred",
+    colour: "#7cc63f",
+    strong: "run",
+    second: "swim",
+    weak: "fly",
+    quirks: [
+      quirk("mega-hop", "Mega hop", "run", true),
+      quirk("fly-snack", "Fly snack", "run", false),
+    ],
+  },
+  {
+    id: "koala",
+    name: "Kiki",
+    colour: "#a3a4bd",
+    strong: "climb",
+    second: "swim",
+    weak: "fly",
+    quirks: [
+      quirk("tree-hug", "Tree hug", "climb", true),
+      quirk("leaf-munch", "Leaf munch", "climb", false),
+    ],
+  },
+  {
+    id: "bat",
+    name: "Bruno",
+    colour: "#8a52a8",
+    strong: "fly",
+    second: "climb",
+    weak: "run",
+    quirks: [
+      quirk("echo-dash", "Echo dash", "fly", true),
+      quirk("upside-down", "Upside down", "climb", false),
     ],
   },
 ];

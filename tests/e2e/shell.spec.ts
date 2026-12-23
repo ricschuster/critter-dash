@@ -253,6 +253,14 @@ test("a screen that fails offers a way home", async ({ page }) => {
     }),
   );
   await withPlayers(page, "/", "Mia");
+  // The shop opens after the first races.
+  await page.evaluate(() => {
+    const key = "critter-dash-save";
+    const save = JSON.parse(localStorage.getItem(key) ?? "null");
+    save.profiles[0].racesRun = 3;
+    localStorage.setItem(key, JSON.stringify(save));
+  });
+  await page.reload();
   await button(page, "Shop").click();
   await expect(page.getByRole("heading", { name: "Oh no!" })).toBeVisible();
   await expect(button(page, "Start again")).toBeVisible();

@@ -17,6 +17,8 @@ interface Joke {
   seconds: number;
   props: JokeShape[];
   move: Move;
+  /** Its props touch the critter: they stay where they are. */
+  held?: true;
   /** Particles at the start and at these shares of the joke. */
   puff?: {
     kind: ParticleKind;
@@ -25,6 +27,12 @@ interface Joke {
     colour?: number;
   };
 }
+
+/** Props are drawn this much larger than life, and moves are that much bigger. */
+const PROP_SIZE = 1.8;
+const MOVE_SIZE = 1.6;
+/** Props at the side stand this much further off, clear of the critter. */
+const PROP_REACH = 1.3;
 
 /** Pops up, stays, pops away. */
 const pop = (u: number, a = 0.14, b = 0.84) => {
@@ -38,7 +46,7 @@ const pop = (u: number, a = 0.14, b = 0.84) => {
 const show = (m: Mesh | undefined, k: number) => {
   if (!m) return;
   m.visible = k > 0.01;
-  if (m.visible) m.scale.setScalar(k);
+  if (m.visible) m.scale.setScalar(k * PROP_SIZE);
 };
 const arc = (u: number) => Math.sin(Math.min(1, Math.max(0, u)) * Math.PI);
 
@@ -292,6 +300,153 @@ const JOKES: Record<string, Joke> = {
     move: () => {},
     puff: { kind: "sparkle", at: [0.5], amount: 6 },
   },
+  "shell-surf": {
+    react: "surf",
+    seconds: 1.5,
+    props: ["board", "swell"],
+    move: ([board, swell], u, t) => {
+      // Leans with the rider (see "surf" in animate.ts).
+      const carve = Math.sin(u * Math.PI * 4);
+      const k = pop(u, 0.16, 0.86);
+      const lift = Math.min(1, k);
+      board?.position.set(0.12 * carve * lift, 0.06 + 0.24 * lift, 0.06);
+      board?.rotation.set(0.12, 0, 0.3 * carve * lift);
+      show(board, k * 1.05);
+      swell?.position.set(0, -0.06, 0.1);
+      swell?.rotation.set(0, 0, 0.1 * carve);
+      show(swell, k * 1.1);
+      swell?.scale.multiply(new Vector3(1, 1 + 0.12 * Math.sin(t * 16), 1));
+    },
+    puff: { kind: "splash", at: [0, 0.3, 0.55, 0.8] },
+  },
+  "shell-hide": {
+    react: "tuck",
+    seconds: 1.5,
+    // The empty-looking shell spinning on the spot is the joke.
+    props: [],
+    move: () => {},
+    puff: { kind: "dust", at: [0.2, 0.42, 0.88], amount: 8 },
+  },
+  "mega-hop": {
+    react: "mega",
+    seconds: 1.4,
+    props: ["pad"],
+    move: ([m], u, t) => {
+      // Dips under the weight, then springs and quivers.
+      const dip = u < 0.24 ? u / 0.24 : 0;
+      const ring = u < 0.24 ? 0 : Math.exp(-(u - 0.24) * 9) * Math.sin(t * 38);
+      m?.position.set(0, 0.04 - 0.02 * dip + 0.12 * ring, 0.05);
+      show(m, pop(u, 0.08, 0.6) * (1.3 + 0.1 * dip));
+    },
+    puff: { kind: "splash", at: [0.24, 0.8], amount: 8 },
+  },
+  "fly-snack": {
+    react: "snap",
+    seconds: 1.4,
+    props: ["fly", "tongue"],
+    held: true,
+    move: ([fly, tongue], u, t) => {
+      // Buzzes at the front right, is caught at 0.5 and reeled in by 0.62.
+      const calm = 1 - Math.min(1, Math.max(0, (u - 0.28) / 0.1));
+      const buzz = [
+        0.52 + 0.12 * Math.sin(t * 9) * calm,
+        0.78 + 0.1 * Math.sin(t * 13) * calm,
+        -0.66 + 0.1 * Math.cos(t * 9) * calm,
+      ] as const;
+      const out = Math.min(1, Math.max(0, (u - 0.41) / 0.07));
+      const back = Math.min(1, Math.max(0, (u - 0.53) / 0.1));
+      const reach = out * (1 - back);
+      const mouth = new Vector3(0.13, 0.43, -0.32);
+      const at = new Vector3(...buzz);
+      if (back > 0) at.lerp(mouth, back);
+      fly?.position.copy(at);
+      if (fly)
+        fly.rotation.set(0, 0.8 + Math.sin(t * 9), 0.4 * Math.sin(t * 40));
+      show(fly, back >= 1 ? 0 : pop(u, 0.1, 0.99) * 1.35);
+      if (!tongue) return;
+      tongue.position.copy(mouth);
+      const way = at.sub(mouth);
+      const far = back > 0 ? way.length() : way.length() * out;
+      tongue.rotation.set(
+        Math.asin(way.y / Math.max(0.01, way.length())),
+        Math.atan2(-way.x, -way.z),
+        0,
+        "YXZ",
+      );
+      show(tongue, reach > 0.02 ? 1 : 0);
+      if (tongue.visible) tongue.scale.z = far;
+    },
+    puff: { kind: "sparkle", at: [0.64], amount: 5 },
+  },
+  "tree-hug": {
+    react: "hug",
+    seconds: 1.5,
+    props: ["trunk", "heart", "heart", "heart"],
+    move: ([trunk, ...hearts], u, t) => {
+      // The trunk runs up the wall; hearts float up out of the hug.
+      trunk?.position.set(0, 0.1, -0.12 + 0.3 * u);
+      show(trunk, pop(u, 0.12, 0.9));
+      hearts.forEach((m, i) => {
+        const v = (u - 0.16 - 0.17 * i) / 0.42;
+        const s = i % 2 ? -1 : 1;
+        m.position.set(
+          s * (0.48 + 0.1 * v) + 0.05 * Math.sin(t * 8 + i),
+          0.72 + 0.35 * v,
+          -0.35 - 0.6 * v,
+        );
+        // Stood up the wall and turned to the camera behind.
+        m.rotation.set(-1.95, 0, 0.25 * Math.sin(t * 8 + i));
+        show(m, pop(v, 0.2, 0.7) * 0.6);
+      });
+    },
+    puff: { kind: "leaves", at: [0.08, 0.45], amount: 6 },
+  },
+  "leaf-munch": {
+    react: "savour",
+    seconds: 1.6,
+    props: ["sprig"],
+    held: true,
+    move: ([m], u, t) => {
+      const bites = Math.min(3, Math.floor(Math.max(0, u - 0.26) / 0.17));
+      m?.position.set(0.56, 0.5, -0.36);
+      m?.rotation.set(-1.95, 0, -0.5 + 0.12 * Math.sin(t * 17));
+      show(m, pop(u) * (1.25 - 0.27 * bites));
+    },
+    puff: {
+      kind: "leaves",
+      at: [0.26, 0.43, 0.6],
+      amount: 3,
+      colour: 0x7fd6a8,
+    },
+  },
+  "echo-dash": {
+    react: "echo",
+    seconds: 1.4,
+    props: ["ring", "ring", "ring"],
+    move: (props, u) => {
+      // One ring per call, growing as it runs ahead; the bat dashes after.
+      props.forEach((m, i) => {
+        const v = (u - 0.05 - 0.2 * i) / 0.42;
+        m.position.set(0, 0.5 + 0.1 * v, -0.5 - 1.1 * v);
+        show(m, v > 0 && v < 1 ? (0.35 + 1.5 * v) * Math.min(1, 5 - 5 * v) : 0);
+      });
+    },
+    puff: { kind: "sparkle", at: [0.55, 0.75] },
+  },
+  "upside-down": {
+    react: "hang",
+    seconds: 1.6,
+    props: ["perch", "zzz"],
+    move: ([perch, zzz], u, t) => {
+      perch?.position.set(0, 0.35, -0.41);
+      if (perch) perch.rotation.y = 0.05 * Math.sin(t * 11);
+      show(perch, pop(u, 0.14, 0.9) * 1.25);
+      zzz?.position.set(0.42, 0.75, 0.3);
+      zzz?.rotation.set(-1.95, 0, 0.12 * Math.sin(t * 5));
+      show(zzz, u > 0.28 ? pop((u - 0.28) / 0.56) * 0.42 : 0);
+    },
+    puff: { kind: "leaves", at: [0.12], amount: 5 },
+  },
 };
 
 export const QUIRK_IDS = Object.keys(JOKES);
@@ -340,7 +495,7 @@ export function createQuirkPlayer(
         group.add(m);
         return m;
       });
-      model.react(next.react);
+      model.react(next.react, MOVE_SIZE);
     },
     update(dt) {
       if (!joke) return;
@@ -363,6 +518,9 @@ export function createQuirkPlayer(
         );
       }
       joke.move(props, u, t);
+      if (!joke.held)
+        for (const m of props)
+          if (Math.abs(m.position.x) > 0.25) m.position.x *= PROP_REACH;
     },
   };
 }

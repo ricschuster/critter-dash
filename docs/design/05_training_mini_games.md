@@ -5,6 +5,9 @@ Status: agreed by the owner, 2026-12-21. Builds on
 four mini-games and the run (#22), swim (#23), climb (#24) and fly (#25)
 mini-games.
 
+Each mini-game has since got a twist of its own, which replaces "plays the same" and
+"no rings" below: `10_release_quality.md`, section B and its build notes.
+
 Choices marked **settled** came from the owner on 2026-12-21. Numbers marked
 **tuning start** are first guesses, to be tuned while building and in the M2
 playtest (#32). The rest are design proposals that fill in the detail.

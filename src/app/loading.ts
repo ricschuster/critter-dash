@@ -95,6 +95,8 @@ export function startLoading(speed: number): void {
   const end = () => {
     remove();
     release();
+    // Start-time measurements read this (docs/android.md).
+    performance.mark("critter-dash-ready");
   };
   // A timer, not frames: a hidden page draws none, and must still get through.
   const timer = setInterval(() => {

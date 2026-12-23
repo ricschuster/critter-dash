@@ -84,6 +84,8 @@ export interface Entry {
   team?: Team;
   gadget: Gadget | null;
   lane: number;
+  /** Race times at which a cheer dash starts; the rules are in cheers.ts. */
+  cheers?: number[];
 }
 
 export interface RaceInput {
@@ -103,6 +105,8 @@ export interface Segment {
   speed: number;
   sectionIndex: number;
   gadgetActive: boolean;
+  /** Part of a cheer dash. */
+  cheering: boolean;
 }
 
 /** Timeline events. */
@@ -125,6 +129,8 @@ export type RaceEvent =
       helpful: boolean;
       sectionIndex: number;
     }
+  /** A cheer dash starts; `use` counts from 1. A perfect one lasts longer. */
+  | { type: "cheer"; time: number; lane: number; use: number; perfect: boolean }
   | { type: "leadChange"; time: number; lane: number }
   | { type: "finish"; time: number; lane: number; place: number };
 
@@ -140,6 +146,8 @@ export interface RacerResult {
   gadgetUsesFired: number;
   /** Seconds won (or lost, if negative) against the same race without quirks. */
   quirkSaved: number;
+  /** Seconds won by cheer dashes on the ground they covered; 0 without. */
+  cheerSaved: number;
   /** 1 is the winner. */
   place: number;
 }

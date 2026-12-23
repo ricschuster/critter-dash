@@ -1,8 +1,10 @@
 import { useState } from "preact/hooks";
+import { markWelcomed } from "../../core/album";
 import { power, TERRAINS } from "../../core/critters";
 import {
   activeOwned,
   ceilingFor,
+  findOwned,
   isChampion,
   toRaceCritter,
 } from "../../core/profile";
@@ -18,17 +20,37 @@ import {
 import { CritterArrows } from "../CritterArrows";
 import { shopReady, upgradesReady } from "../collect";
 import { useCritterStage } from "../critterStage";
-import { homeHint, TRAIN_HINT } from "../hints";
+import { homeHint, homeTiles, TRAIN_HINT } from "../hints";
 import { hubOpen } from "../history";
+import { NewFriend } from "../NewFriend";
 import { RenameCritter } from "../RenameCritter";
 import type { ScreenProps } from "./index";
 
-export function Home({ store, profile }: ScreenProps<"home">) {
+/** Home, or first the friend who has come and was not welcomed yet. */
+export function Home(p: ScreenProps<"home">) {
+  const { store, profile } = p;
+  const friend = findOwned(profile, profile.album.welcome[0] ?? "");
+  if (!friend) return <HomeMenu {...p} />;
+  return (
+    <div class="cd-screen">
+      <NewFriend
+        key={friend.speciesId}
+        store={store}
+        friend={friend}
+        onDone={() => store.update((q) => markWelcomed(q, friend.speciesId))}
+      />
+    </div>
+  );
+}
+
+function HomeMenu({ store, profile }: ScreenProps<"home">) {
   const owned = activeOwned(profile);
   const critter = toRaceCritter(profile, owned);
   const { stage, shown, no3d } = useCritterStage(profile, critter);
   const hint = homeHint(profile);
+  const tiles = homeTiles(profile);
   const [renaming, setRenaming] = useState(false);
+  const { earned, fresh } = profile.album;
   return (
     <div class="cd-screen cd-home">
       <div class={`cd-stage${shown ? " shown" : ""}`} ref={stage} />
@@ -55,6 +77,18 @@ export function Home({ store, profile }: ScreenProps<"home">) {
         />
         <CoinPill coins={profile.coins} />
       </header>
+      {/* It comes with the first sticker, so a new player has one step less. */}
+      {earned.length > 0 && (
+        <Button
+          size="tile"
+          icon="album"
+          class="cd-album-btn"
+          badge={fresh.length}
+          onClick={() => store.go({ id: "album" })}
+        >
+          Album
+        </Button>
+      )}
       <CritterArrows store={store} />
       {no3d && (
         <Card class="cd-no3d">
@@ -106,7 +140,7 @@ export function Home({ store, profile }: ScreenProps<"home">) {
         >
           Race
         </Button>
-        <div class="cd-tiles">
+        <div class={`cd-tiles${tiles.length === 1 ? " one" : ""}`}>
           <Button
             tone="coral"
             size="tile"
@@ -122,35 +156,41 @@ export function Home({ store, profile }: ScreenProps<"home">) {
           >
             Train
           </Button>
-          <Button
-            tone="purple"
-            size="tile"
-            icon="gadgets"
-            hint={hint.go === "gadgets"}
-            badge={upgradesReady(profile).length > 0 ? "!" : ""}
-            onClick={() => store.go({ id: "gadgets" })}
-          >
-            Gadgets
-          </Button>
-          <Button
-            tone="blue"
-            size="tile"
-            icon="shop"
-            badge={shopReady(profile) ? "!" : ""}
-            onClick={() => store.go({ id: "shop" })}
-          >
-            Shop
-          </Button>
-          <Button
-            tone="yellow"
-            size="tile"
-            icon="box"
-            hint={hint.go === "box"}
-            badge={profile.boxes}
-            onClick={() => store.go({ id: "box" })}
-          >
-            Boxes
-          </Button>
+          {tiles.includes("gadgets") && (
+            <Button
+              tone="purple"
+              size="tile"
+              icon="gadgets"
+              hint={hint.go === "gadgets"}
+              badge={upgradesReady(profile).length > 0 ? "!" : ""}
+              onClick={() => store.go({ id: "gadgets" })}
+            >
+              Gadgets
+            </Button>
+          )}
+          {tiles.includes("shop") && (
+            <Button
+              tone="blue"
+              size="tile"
+              icon="shop"
+              badge={shopReady(profile) ? "!" : ""}
+              onClick={() => store.go({ id: "shop" })}
+            >
+              Shop
+            </Button>
+          )}
+          {tiles.includes("box") && (
+            <Button
+              tone="yellow"
+              size="tile"
+              icon="box"
+              hint={hint.go === "box"}
+              badge={profile.boxes}
+              onClick={() => store.go({ id: "box" })}
+            >
+              Boxes
+            </Button>
+          )}
         </div>
       </div>
     </div>

@@ -84,5 +84,11 @@
   "critter-puffin": [{ "start": 37.26, "duration": 1.0816, "gain": 1 }],
   "critter-hedgehog": [{ "start": 38.44, "duration": 1.0183, "gain": 1 }],
   "critter-barn-owl": [{ "start": 39.54, "duration": 1.1564, "gain": 1 }],
-  "critter-flying-squirrel": [{ "start": 40.78, "duration": 1.0961, "gain": 1 }]
+  "critter-flying-squirrel": [
+    { "start": 40.78, "duration": 1.0961, "gain": 1 }
+  ],
+  "critter-turtle": [{ "start": 41.96, "duration": 1.1637, "gain": 1 }],
+  "critter-frog": [{ "start": 43.22, "duration": 0.9939, "gain": 1 }],
+  "critter-koala": [{ "start": 44.3, "duration": 0.9531, "gain": 1 }],
+  "critter-bat": [{ "start": 45.34, "duration": 0.9669, "gain": 1 }]
 }

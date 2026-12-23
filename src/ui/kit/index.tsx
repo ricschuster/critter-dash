@@ -119,23 +119,30 @@ export function TerrainBadge(p: { terrain: Terrain; size?: number }) {
 /** The ceiling sits at this share of a skill bar. */
 const CEILING_AT = 0.86;
 
+/** No skill goes higher. */
+const FULL_SKILL = 100;
+
 /** A skill against the ceiling; the striped end is what later cups open. */
 export function StatBar(p: {
   terrain: Terrain;
   value: number;
   ceiling: number;
 }) {
-  const fill = Math.min(1, (p.value / p.ceiling) * CEILING_AT);
+  // The best there is: no more to come, so the bar is full, and gold.
+  const top = p.value >= FULL_SKILL;
+  const fill = top ? 1 : Math.min(1, (p.value / p.ceiling) * CEILING_AT);
   return (
     <div
-      class={`cd-stat t-${p.terrain}`}
+      class={`cd-stat t-${p.terrain}${top ? " top" : ""}`}
       role="img"
       aria-label={`${SKILL_NAMES[p.terrain]} ${p.value} of ${p.ceiling}`}
     >
       <TerrainBadge terrain={p.terrain} />
       <span class="cd-stat-track">
         <span class="cd-stat-fill" style={{ width: `${fill * 100}%` }} />
-        <span class="cd-stat-shut" style={{ left: `${CEILING_AT * 100}%` }} />
+        {!top && (
+          <span class="cd-stat-shut" style={{ left: `${CEILING_AT * 100}%` }} />
+        )}
       </span>
       <b>{p.value}</b>
     </div>

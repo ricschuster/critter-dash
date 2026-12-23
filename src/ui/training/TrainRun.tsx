@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { play } from "../../audio/effects";
 import { isSilent, toggleSilence } from "../../audio/mixer";
-import type { Stars } from "../../core/training";
+import type { Lesson, Stars } from "../../core/training";
+import type { RunPlan } from "../../core/training/plan";
 import type { PlayerKind } from "../../core/training/players";
 import type { Critter, Terrain } from "../../core/types";
 import {
@@ -10,10 +11,12 @@ import {
   createTrainingScene,
   type TrainingScene,
 } from "../../view/trainingScene";
+import { buzz } from "../haptics";
 import { Button, Modal, SKILL_NAMES } from "../kit";
 import { useContextLoss } from "../useContextLoss";
 import { EndPanel, type TrainingGain } from "./EndPanel";
 import { HandIcon, PlacePicture } from "./pictures";
+import { SpecialCard } from "./SpecialCard";
 import { StarBar, type StarBarHandle } from "./StarBar";
 import "./training.css";
 
@@ -26,10 +29,46 @@ export interface TrainRunProps {
   /** Show the sliding hand until the player steers. */
   hint: boolean;
   onSteered: () => void;
+  /** What this run is like; fixed when it starts. */
+  plan: Pick<RunPlan, "level" | "world" | "special">;
+  /** Who runs ahead in a chase. */
+  friend: Critter | null;
+  /** A twist of this terrain that is new: shown at its simplest, pointed out. */
+  lesson: Lesson | null;
+  /** The player has met it. */
+  onTwist: (twist: Lesson) => void;
   /** Crossed the line: pays and saves the run, and says what it paid. */
   onFinish: (stars: Stars) => TrainingGain;
+  /** The first run ever: its end points to what comes next. */
+  first: boolean;
   onAgain: () => void;
+  /** Over the line and done with it. */
+  onDone: () => void;
   onLeave: () => void;
+}
+
+/** What pops up for an unbroken line of 10, 20 and 30 acorns. */
+const CALLS = ["Nice!", "Super!", "Wow!"];
+const CALL_MS = 1100;
+
+interface Call {
+  text: string;
+  class: string;
+  /** Where on the screen; a call for a line has its own place. */
+  at?: { left: string; top: string };
+}
+
+/** One short word or number at a time; a new one takes the last one's place. */
+function useCalls() {
+  const [call, setCall] = useState<(Call & { id: number }) | null>(null);
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const show = (next: Call) => {
+    clearTimeout(timer.current);
+    setCall((last) => ({ ...next, id: (last?.id ?? 0) + 1 }));
+    timer.current = window.setTimeout(() => setCall(null), CALL_MS);
+  };
+  return [call, show] as const;
 }
 
 function SoundButton() {
@@ -79,6 +118,8 @@ export function TrainRun(p: TrainRunProps) {
   const props = useRef(p);
   props.current = p;
 
+  const [line, showLine] = useCalls();
+  const [ring, showRing] = useCalls();
   const [failed, setFailed] = useState<unknown>(null);
   const scene = useRef<TrainingScene | null>(null);
   /** The stars of a run that is over the line, and so paid. */
@@ -87,7 +128,8 @@ export function TrainRun(p: TrainRunProps) {
   const [lost, setLost] = useState(false);
 
   useEffect(() => {
-    const { terrain, critter, seed, speed, bot } = props.current;
+    const { terrain, critter, seed, speed, bot, lesson, plan, friend } =
+      props.current;
     const follow = () => scene.current?.setPaused(document.hidden);
     // Two frames on, so the curtain is on screen while the world is built.
     let wait = requestAnimationFrame(() => {
@@ -99,6 +141,11 @@ export function TrainRun(p: TrainRunProps) {
             critter,
             seed,
             speed,
+            lesson,
+            level: plan.level,
+            world: plan.world,
+            special: plan.special,
+            friend,
             ...(bot && { bot }),
             onEvent(e) {
               switch (e.type) {
@@ -112,6 +159,26 @@ export function TrainRun(p: TrainRunProps) {
                   break;
                 case "star":
                   setStars(e.star);
+                  break;
+                case "line":
+                  showLine({
+                    text: CALLS[e.level - 1] ?? "",
+                    class: `tr-line l${e.level}`,
+                  });
+                  break;
+                case "ring":
+                  showRing({
+                    text: `+${e.worth}`,
+                    class: `tr-worth l${e.chain}`,
+                    at: { left: `${e.x}px`, top: `${e.y}px` },
+                  });
+                  break;
+                case "twist":
+                  props.current.onTwist(e.twist);
+                  break;
+                case "bump":
+                case "golden":
+                  buzz(e.type);
                   break;
                 case "steered":
                   setSteered(true);
@@ -152,9 +219,11 @@ export function TrainRun(p: TrainRunProps) {
     else setLost(true);
   });
 
+  const { special } = p.plan;
+  const counting = count !== null && points === 0;
   if (failed) throw failed;
   return (
-    <div class="cd-screen tr-run">
+    <div class={`cd-screen tr-run ${special ?? ""}`}>
       <div class="cd-stage shown tr-stage" ref={stage} />
       {ended === null && (
         <div class="tr-hud">
@@ -177,18 +246,31 @@ export function TrainRun(p: TrainRunProps) {
           </span>
         </div>
       )}
+      {[line, ring].map(
+        (c) =>
+          c &&
+          ended === null && (
+            <div class={`tr-call ${c.class}`} style={c.at} key={c.class + c.id}>
+              {c.text}
+            </div>
+          ),
+      )}
       {count !== null && (
         <div class="count tr-count" key={count}>
           {count}
         </div>
+      )}
+      {ready && special && counting && (
+        <SpecialCard special={special} friend={p.friend} class="tr-announce" />
       )}
       {ended !== null && gain && (
         <EndPanel
           terrain={p.terrain}
           stars={ended}
           gain={gain}
+          first={p.first}
           onAgain={p.onAgain}
-          onDone={p.onLeave}
+          onDone={p.onDone}
         />
       )}
       {lost && (
@@ -202,8 +284,13 @@ export function TrainRun(p: TrainRunProps) {
       )}
       {!ready && (
         <div class="cd-curtain tr-curtain">
-          <PlacePicture terrain={p.terrain} />
+          <PlacePicture
+            terrain={p.terrain}
+            world={p.plan.world}
+            special={special}
+          />
           <h1>{SKILL_NAMES[p.terrain]}</h1>
+          {special && <SpecialCard special={special} friend={p.friend} />}
         </div>
       )}
     </div>

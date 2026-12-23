@@ -53,6 +53,24 @@ export function nextUp(
           }
         : { label: "Cups", icon: "flag", screen: { id: "cups", cup } };
     }
+    case "star": {
+      if (outcome.star)
+        return {
+          label: "Star Cups",
+          icon: "star",
+          screen: { id: "cups", star: true },
+        };
+      const next = { ...ref, race: ref.race + 1 };
+      if ((profile.modes.stars[ref.cup] ?? 0) <= ref.race)
+        return { label: "Retry", icon: "retry", screen: setup(ref) };
+      return refOpen(profile, next)
+        ? { label: "Next race", icon: "flag", screen: setup(next) }
+        : {
+            label: "Star Cups",
+            icon: "star",
+            screen: { id: "cups", cup: ref.cup, star: true },
+          };
+    }
     case "wild":
       return {
         label: "Race on",
@@ -97,12 +115,14 @@ export const MEDAL_NAMES: Record<Medal, string> = {
 export function headline(s: Settlement): string {
   const { ref, place, outcome, before } = s;
   switch (ref.mode) {
+    case "star":
     case "cup": {
       const final = ref.race === RACES_PER_CUP - 1;
+      if (outcome.star) return "You won a star!";
       if (outcome.cupWon) return "You won the cup!";
       if (place === 1) return "You won!";
       if (outcome.advanced) return "You are through!";
-      if (place > 3) return "Try again!";
+      if (place > 3) return "Good try!";
       return final ? "So close!" : "Great race!";
     }
     case "wild":
@@ -122,6 +142,30 @@ export function headline(s: Settlement): string {
       return `${winner?.name ?? ""} wins!`;
     }
   }
+}
+
+/** Race counts worth a word. */
+const ROUND_NUMBERS = [10, 25, 50, 100, 200, 300, 500, 1000];
+
+/** Something this player has not done before; null most of the time. */
+export function momentOf({
+  ref,
+  before,
+  outcome,
+  family,
+}: Settlement): string | null {
+  // On a shared screen it would only be true of one.
+  if (family) return null;
+  if (
+    ref.mode === "wild" &&
+    outcome.streak > 1 &&
+    outcome.streak > before.modes.bestStreak
+  )
+    return "Longest streak!";
+  const races = outcome.profile.racesRun;
+  if (races === before.racesRun) return null;
+  if (races === 1) return "Your first race!";
+  return ROUND_NUMBERS.includes(races) ? `Race number ${races}!` : null;
 }
 
 export interface TrainTip {

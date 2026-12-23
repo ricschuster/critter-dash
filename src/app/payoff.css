@@ -1,0 +1,379 @@
+/* The title screen, and the results with their 3D podium. */
+
+/* Title */
+.cd-screen.cd-players {
+  gap: 0;
+  overflow: hidden;
+}
+.cd-players-title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  pointer-events: none;
+}
+/* What the critters run through; it takes all the room that is left. */
+.cd-players-free {
+  flex: 1;
+  min-height: 70px;
+}
+.cd-players-side {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-height: 0;
+  margin: 0 calc(-1 * var(--safe-r)) calc(-1 * var(--safe-b))
+    calc(-1 * var(--safe-l));
+  /* With the keyboard up it scrolls. */
+  padding: 8px var(--safe-r) var(--safe-b) var(--safe-l);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.cd-players-side > * {
+  flex: none;
+}
+.cd-logo {
+  align-self: center;
+  width: min(78vw, 36vh, 460px);
+  line-height: 0;
+}
+.cd-logo svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  animation: cd-logo-in 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+@keyframes cd-logo-in {
+  from {
+    opacity: 0;
+    transform: scale(0.7) translateY(-30px);
+  }
+}
+.cd-logo text {
+  font-family: var(--font);
+  font-weight: 700;
+  text-anchor: middle;
+  stroke-linejoin: round;
+}
+.cd-logo .ink {
+  fill: #2b2f7a;
+  stroke: #2b2f7a;
+  stroke-width: 26px;
+}
+.cd-logo .low {
+  fill: #1c1f57;
+  stroke: #1c1f57;
+}
+.cd-logo .rim {
+  fill: #fff;
+  stroke: #fff;
+  stroke-width: 11px;
+}
+.cd-logo .face.critter {
+  fill: url("#logo-a");
+  stroke: #1f86d8;
+  stroke-width: 3px;
+}
+.cd-logo .face.dash {
+  fill: url("#logo-b");
+  stroke: #e0720a;
+  stroke-width: 3px;
+}
+.cd-logo path {
+  fill: none;
+  stroke-linecap: round;
+}
+.cd-logo path.ink {
+  stroke-width: 20px;
+}
+.cd-logo path.line {
+  stroke: #ffd84a;
+  stroke-width: 9px;
+}
+.cd-player-grid.many {
+  grid-template-columns: repeat(3, minmax(0, 150px));
+  gap: 10px;
+}
+.cd-player-grid.many .cd-player {
+  padding: 8px 6px 12px;
+}
+.cd-player-grid.many .cd-pic {
+  width: 70px;
+  height: 70px;
+}
+.cd-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cd-name input {
+  flex: 1;
+  min-width: 0;
+}
+.cd-app .cd-name .cd-btn {
+  width: 60px;
+  min-height: 58px;
+}
+.cd-dice {
+  display: block;
+  animation: cd-roll 0.4s cubic-bezier(0.3, 1.4, 0.6, 1);
+}
+@keyframes cd-roll {
+  from {
+    transform: rotate(-260deg) scale(0.6);
+  }
+}
+
+/* As many columns as there are; a new player has training only, in large. */
+.cd-home-panel .cd-tiles {
+  grid-template-columns: none;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+.cd-app .cd-tiles.one .cd-btn {
+  flex-direction: row;
+  gap: 12px;
+  min-height: 72px;
+  border-radius: 22px;
+  font-size: 27px;
+}
+
+/* Results */
+.cd-results-main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.cd-podium-view {
+  flex: 0 0 34%;
+  pointer-events: none;
+}
+.cd-results-side {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.cd-results.with-podium .cd-results-side {
+  transition: transform 0.42s cubic-bezier(0.25, 1.25, 0.5, 1);
+}
+.cd-results.alone .cd-results-side {
+  transform: translateY(110vh);
+}
+/* The world behind is lighter than the hills in some places. */
+.cd-results.with-podium > .cd-top h1 {
+  text-shadow:
+    0 2px 0 rgba(45, 30, 70, 0.8),
+    0 0 8px rgba(45, 30, 70, 0.65);
+}
+.cd-results > .cd-foot {
+  z-index: 3;
+}
+.cd-foot.away {
+  visibility: hidden;
+}
+/* Large while the podium is alone, then the title says it. */
+.cd-results.alone:has(.cd-stage.shown) > .cd-top h1 {
+  opacity: 0;
+}
+.cd-screen > .cd-big-word {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--safe-t) + 74px);
+  left: 0;
+  right: 0;
+  padding: 0 12px;
+  color: #fff;
+  font-size: clamp(38px, 11.5vw, 84px);
+  text-align: center;
+  -webkit-text-stroke: 10px #3b2f4a;
+  paint-order: stroke fill;
+  text-shadow: 0 5px 0 rgba(45, 30, 70, 0.55);
+  pointer-events: none;
+  visibility: hidden;
+}
+.cd-stage.shown + .cd-big-word {
+  visibility: visible;
+  animation: cd-headline 0.6s backwards;
+}
+@keyframes cd-headline {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+.cd-app .cd-podium-skip {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 0;
+  background: none;
+}
+.cd-app .cd-podium-skip:focus-visible {
+  outline-offset: -8px;
+}
+.cd-moment {
+  align-self: center;
+  padding: 5px 18px 7px;
+  border: 3px solid #fff;
+  border-radius: 18px;
+  background: var(--coral);
+  color: #fff;
+  font-size: 18px;
+  text-shadow: 0 1px 0 rgba(40, 20, 50, 0.3);
+}
+/* Only once the card is up, so that nobody misses it. */
+.cd-results:not(.alone) .cd-moment {
+  animation: cd-pop 0.6s 0.45s backwards;
+}
+.cd-moment + .cd-gains {
+  margin-top: 0;
+}
+.cd-results.with-podium .cd-gains {
+  margin-top: 0;
+}
+.cd-flyer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+.cd-flyer .cd-icon {
+  color: var(--purple-edge);
+}
+
+/* The end of a training run */
+.tr-moment {
+  padding: 4px 14px 6px;
+  border-radius: 15px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-size: 20px;
+  animation: cd-pop 0.5s;
+}
+
+/* A setup with few gadgets: large cards fill the screen. */
+.cd-setup-body .cd-gadget-list {
+  grid-auto-rows: minmax(min-content, 190px);
+}
+@media (orientation: portrait) and (max-height: 700px) {
+  .cd-players-side {
+    gap: 9px;
+  }
+  .cd-player:not(.many *) .cd-pic {
+    width: 62px;
+    height: 62px;
+  }
+  .cd-player {
+    padding: 7px 10px 11px;
+  }
+}
+@media (orientation: portrait) and (min-height: 701px) {
+  .cd-app .cd-setup-body .few .cd-gadget {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(54px, 1fr) auto auto;
+    justify-items: center;
+    row-gap: 3px;
+    padding-bottom: 14px;
+    text-align: center;
+  }
+  .cd-setup-body .few .cd-gadget-pic {
+    grid-row: auto;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: 104px;
+  }
+  .cd-setup-body .few .cd-gadget b {
+    font-size: 17px;
+  }
+}
+
+@media (orientation: landscape) {
+  .cd-screen.cd-players {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 16px;
+  }
+  .cd-players-title {
+    flex: 1 1 44%;
+  }
+  .cd-players-side {
+    flex: 0 1 auto;
+    justify-content: safe center;
+    max-width: 58%;
+    margin: calc(-1 * var(--safe-t)) calc(-1 * var(--safe-r))
+      calc(-1 * var(--safe-b)) 0;
+    padding: 62px var(--safe-r) var(--safe-b) 6px;
+  }
+  .cd-logo {
+    align-self: flex-start;
+    width: min(100%, 48vh, 460px);
+    margin-left: 14px;
+  }
+  .cd-app .cd-new-player {
+    width: min(440px, 52vw);
+  }
+  .cd-player-grid,
+  .cd-player-grid.many {
+    grid-template-columns: repeat(4, minmax(0, 116px));
+    gap: 10px;
+  }
+  .cd-player-grid .cd-player,
+  .cd-player-grid.many .cd-player {
+    padding: 8px 4px 12px;
+  }
+  .cd-results.with-podium .cd-results-main {
+    flex-direction: row;
+    gap: 12px;
+  }
+  .cd-podium-view {
+    flex: 1 1 44%;
+  }
+  .cd-results.with-podium .cd-results-side {
+    flex: 0 0 min(54%, 620px);
+  }
+  .cd-screen > .cd-big-word {
+    top: var(--safe-t);
+    font-size: clamp(34px, 11vh, 72px);
+  }
+  .cd-results.with-podium .cd-results-body {
+    display: flex;
+    align-items: stretch;
+  }
+  .cd-settings-card:first-child {
+    grid-row: span 3;
+  }
+}
+
+/* Calm: nothing slides or bounces. */
+html.calm .cd-results-side {
+  transition: none;
+}
+
+/* Everything in the shop is bought */
+.cd-shop-empty {
+  display: flex;
+  grid-column: 1 / -1;
+  padding: 7vh 10px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--ink-soft);
+  font-size: 18px;
+  text-align: center;
+}
+.cd-shop-empty .cd-icon {
+  color: var(--purple);
+}

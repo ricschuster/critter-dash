@@ -1,6 +1,7 @@
 /** The collecting half: gadgets, shop, boxes, players and the back button. */
 import { expect, type Page, test } from "@playwright/test";
-import type { Profile } from "../../src/core/profile";
+import { goalCoins, pageGoals } from "../../src/core/album";
+import { newCritter, type Profile } from "../../src/core/profile";
 import { createProfile } from "../../src/core/save";
 
 const PHONE = { width: 390, height: 844 };
@@ -23,6 +24,9 @@ const mia = async (page: Page): Promise<Profile> =>
       JSON.parse(localStorage.getItem("critter-dash-save") ?? "null")
         .profiles[0],
   );
+
+/** Coins without what the stickers paid. */
+const coinsOf = (p: Profile): number => p.coins - goalCoins(p.album.earned);
 
 /** Every button is big enough and on the screen; only lists may scroll. */
 async function checkFit(page: Page) {
@@ -144,7 +148,7 @@ test("upgrades, buys, wears and opens boxes, and keeps it all", async ({
   await expect(page.getByText("Level 2", { exact: true })).toBeVisible();
   await shots(page, "gadget-up");
   expect((await mia(page)).gadgets["snail-turbo"]).toBe(2);
-  expect((await mia(page)).coins).toBe(840);
+  expect(coinsOf(await mia(page))).toBe(840);
   await page.goBack();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await onScreen(page, "gadgets");
@@ -154,6 +158,10 @@ test("upgrades, buys, wears and opens boxes, and keeps it all", async ({
   // Shop: a gadget, then a hat and a colour on the critter.
   await button(page, /^Shop/).click();
   await onScreen(page, "shop");
+  await expect(page.getByRole("tab", { name: "Gadgets" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
   await shots(page, "shop");
   await page.locator(".cd-shop-items .cd-item").first().click();
   await button(page, /^Buy/).click();
@@ -303,7 +311,7 @@ test("buys, places, swaps and puts away things for the meadow", async ({
 
   await button(page, /^Buy/).click();
   await expect(button(page, "Toadstool Cottage, placed")).toBeVisible();
-  expect((await mia(page)).coins).toBe(450);
+  expect(coinsOf(await mia(page))).toBe(450);
   await button(page, "Treetop Den").click();
   await expect(button(page, /^Buy/)).toBeDisabled();
   await button(page, "Snuggle Log").click();
@@ -317,7 +325,7 @@ test("buys, places, swaps and puts away things for the meadow", async ({
   await expect(button(page, "Sunny Giant, yours")).toBeVisible();
 
   const before = await mia(page);
-  expect(before.coins).toBe(100);
+  expect(coinsOf(before)).toBe(100);
   expect(before.habitat.house).toBe("mushroom-cottage");
   expect(before.habitat.tree).toBeNull();
   expect(before.habitatOwned).toHaveLength(3);
@@ -327,6 +335,133 @@ test("buys, places, swaps and puts away things for the meadow", async ({
   await button(page, /^Shop/).click();
   await page.getByRole("tab", { name: "Home" }).click();
   await expect(button(page, "Toadstool Cottage, placed")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("the album: new stickers, its pages, a page reward and a friend", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const p = collector();
+  // The training page is full but for one sticker, and a friend waits.
+  const earned = pageGoals("training").map((g) => g.id);
+  const player: Profile = {
+    ...p,
+    critters: [...p.critters, newCritter("otter", 12)],
+    album: {
+      ...p.album,
+      earned: earned.filter((id) => id !== "train-1"),
+      welcome: ["otter"],
+    },
+  };
+  await start(page, [player]);
+  await onScreen(page, "home");
+  await expect(page.getByText("A new friend!")).toBeVisible();
+  await page.waitForTimeout(600);
+  await button(page, "Hooray!").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect((await mia(page)).album.welcome).toEqual([]);
+
+  // Eight races and four friends were there already: one batch, no toast.
+  const { fresh } = (await mia(page)).album;
+  expect(fresh).toContain("race-1");
+  await expect(page.locator(".cd-toast")).toHaveCount(0);
+  const album = button(page, /^Album/);
+  await expect(album).toContainText(String(fresh.length));
+  await album.click();
+  await onScreen(page, "album");
+  await expect(page.locator("[data-goal=race-1]")).toContainText("New");
+  await expect(page.locator("[data-goal=race-1]")).toHaveClass(/have/);
+  await shots(page, "album");
+  await page.locator("[data-goal=race-1] button").click();
+  await expect(page.getByRole("dialog").getByText("Got it!")).toBeVisible();
+  await shots(page, "sticker");
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  for (const name of ["Training", "Collecting", "Friends", "Silly"]) {
+    await page
+      .getByRole("tab", { name: new RegExp(`^${name}, \\d of 8`) })
+      .click();
+    await expect(page.locator(".cd-slot")).toHaveCount(9);
+  }
+  await shots(page, "album-silly");
+  await expect.poll(async () => (await mia(page)).album.fresh).toEqual([]);
+  await page.goBack();
+  await onScreen(page, "home");
+
+  // The last sticker of the page comes with a training run, and a hat with it.
+  await page.goto("/?train=run&seed=7&bot=decent&speed=30");
+  await expect(page.locator(".cd-toast")).toContainText("Full page!", {
+    timeout: 90_000,
+  });
+  await page.screenshot({ path: "review-out/collect-toast.png" });
+  await button(page, "Done").click();
+  await page.goto("/");
+  await onScreen(page, "home");
+  await button(page, /^Album/).click();
+  await button(page, /^Prize: Propeller/).click();
+  await button(page, "Wear").click();
+  await expect(button(page, "On")).toBeDisabled();
+  expect(
+    (await mia(page)).critters.find((c) => c.speciesId === "fox")?.hat,
+  ).toBe("propeller-cap");
+});
+
+test("the friends page: who is here, who is missing, and one friend large", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  const p = collector();
+  await start(page, [
+    {
+      ...p,
+      critters: [...p.critters, newCritter("otter", 12)],
+      cosmetics: [...p.cosmetics, "crown"],
+    },
+  ]);
+  await onScreen(page, "home");
+  await button(page, /^Album/).click();
+  await onScreen(page, "album");
+  await page.getByRole("tab", { name: "Friends, 4 of 14" }).click();
+  await expect(page.locator("[data-friend]")).toHaveCount(14);
+  await shots(page, "friends");
+
+  // A shadow says how to win the friend, and leads there.
+  await page.locator("[data-friend=turtle]").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Who is it?")).toBeVisible();
+  await shots(page, "friend-missing");
+  await dialog.getByRole("button", { name: "Stickers" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: /^Stickers/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+
+  await page.getByRole("tab", { name: /^Friends, 4/ }).click();
+  await page.locator("[data-friend=otter]").click();
+  await expect(page.locator(".cd-friend .cd-stage.shown")).toBeVisible();
+  await page
+    .locator(".cd-friend canvas")
+    .click({ position: { x: 200, y: 260 } });
+  await button(page, /Crown$/).click();
+  await button(page, "Choose").click();
+  await expect(button(page, "Your racer")).toBeDisabled();
+  await shots(page, "friend");
+  const after = await mia(page);
+  expect(after.activeCritter).toBe("otter");
+  expect(after.critters.find((c) => c.speciesId === "otter")?.hat).toBe(
+    "crown",
+  );
+  await button(page, "Next friend").click();
+  await expect(button(page, "Choose")).toBeEnabled();
+  // Back goes to the page, then home.
+  await page.goBack();
+  await expect(page.locator("[data-friend]")).toHaveCount(14);
+  await page.goBack();
+  await onScreen(page, "home");
   expect(errors).toEqual([]);
 });
 

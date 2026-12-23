@@ -32,6 +32,8 @@ export interface Fit {
   /** Paw centres, in leg space, with a size factor. */
   /** Headphones, which wrap the whole skull; the head fit when left out. */
   phones?: { at: V3; scale: number };
+  /** Hats that need a place of their own; what is left out is as `head`. */
+  hats?: Readonly<Record<string, { at?: V3; tilt?: number; scale?: number }>>;
   hand: { at: V3; scale: number };
   foot: { at: V3; scale: number };
 }
@@ -48,6 +50,8 @@ export interface Traits {
   tailSway?: number;
   /** How far ears swing back at speed (1 is usual). */
   earSwing?: number;
+  /** Bounds higher (above 1) or lower than usual when running. */
+  bounce?: number;
   /** Steps faster (above 1) or slower than usual. */
   cadence?: number;
 }
@@ -60,7 +64,14 @@ export interface CritterParts {
   /** Right-hand parts; the left ones are mirror images. */
   ear?: Part;
   front: Part;
+  /** Wing skin on the front limb, in its space: small folded, wide in flight. */
+  sail?: Part;
   hind: Part;
+  /**
+   * Lower half of a folded jumping leg, in hind space. With it the hind limb
+   * rests knee forward and unfolds backwards to kick; feet hang on this part.
+   */
+  shin?: Part;
   tail: Part;
   /** In tail space. */
   tip?: Part;

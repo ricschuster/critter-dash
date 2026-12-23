@@ -73,6 +73,19 @@ export function Face(p: {
   return <CritterFace {...p} />;
 }
 
+/** A cheer. */
+export function Heart({ size = 18 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+      <title>Cheer</title>
+      <path
+        d="M12 21C5 15.4 2 12 2 8a5.3 5.3 0 0 1 10-2.6A5.3 5.3 0 0 1 22 8c0 4-3 7.4-10 13z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
 /** Terrain icon: fly uses the glide icon. */
 export function TerrainIcon({
   terrain,
@@ -82,4 +95,20 @@ export function TerrainIcon({
   size?: number;
 }) {
   return <KindIcon kind={terrain === "fly" ? "glide" : terrain} size={size} />;
+}
+
+/** The golden star of a spot where a dash is perfect. */
+export function SpotStar({ size = 18 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+      <title>Perfect spot</title>
+      <path
+        d="m12 2 3 6.600 7.200.8-5.300 4.900 1.400 7.100L12 17.900l-6.300 3.500 1.400-7.100L1.800 9.400l7.200-.8z"
+        fill="#ffd23f"
+        stroke="#3b2f4a"
+        stroke-width="2"
+        stroke-linejoin="round"
+      />
+    </svg>
+  );
 }

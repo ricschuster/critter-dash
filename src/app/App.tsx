@@ -10,10 +10,12 @@ import { musicFor } from "../audio/screenMusic";
 import { CloseTop } from "../ui/kit/Modal";
 import { expose } from "./expose";
 import { FpsMeter } from "./FpsMeter";
-import { followHistory } from "./history";
+import { followAppBack, followHistory } from "./history";
 import { screenReady } from "./loading";
 import { NewVersion } from "./NewVersion";
+import { inApp } from "./native";
 import { SafeScreen } from "./SafeScreen";
+import { StickerToast } from "./StickerToast";
 import type { ScreenId } from "./screen";
 import { SCREENS, type ScreenProps } from "./screens";
 import type { GameStore } from "./store";
@@ -23,13 +25,20 @@ import "./app.css";
 import "./collect.css";
 import "./modes.css";
 import "./shell.css";
+import "./album.css";
+import "./payoff.css";
+import "./collection.css";
+import "./tablet.css";
 
 const showFps = new URLSearchParams(location.search).has("fps");
 
 export function App({ store }: { store: GameStore }) {
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   useLayoutEffect(() => store.subscribe(() => redraw(undefined)), [store]);
-  useEffect(() => followHistory(store), [store]);
+  useEffect(
+    () => (inApp() ? followAppBack(store) : followHistory(store)),
+    [store],
+  );
   const closeTop = useCallback(() => void store.closeTop(), [store]);
   const { profile } = store;
   // Without a player there are only the players screen and the settings.
@@ -39,8 +48,8 @@ export function App({ store }: { store: GameStore }) {
       : ({ id: "players" } as const);
   useEffect(() => playMusic(musicFor(screen)), [screen.id]);
   useEffect(() => {
-    // Home says so itself, once its 3D scene has been drawn.
-    if (screen.id !== "home") screenReady();
+    // These two say so themselves, once their 3D scene has been drawn.
+    if (screen.id !== "home" && screen.id !== "players") screenReady();
     // The race reports its own phases; the results are the end of them.
     if (screen.id === "race") expose({ ready: true, screen: screen.id });
     else
@@ -63,6 +72,7 @@ export function App({ store }: { store: GameStore }) {
           />
         </SafeScreen>
         {(screen.id === "home" || screen.id === "players") && <NewVersion />}
+        <StickerToast store={store} />
         {showFps && <FpsMeter />}
       </div>
     </CloseTop.Provider>

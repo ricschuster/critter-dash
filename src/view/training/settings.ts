@@ -6,16 +6,21 @@ import { createRiver } from "./river";
 import type { Setting } from "./setting";
 import { createTrail } from "./trail";
 import { createTrunk } from "./trunk";
+import type { WorldLook } from "./worlds";
 
-export function createSetting(terrain: Terrain, course: Course): Setting {
+export function createSetting(
+  terrain: Terrain,
+  course: Course,
+  look: WorldLook,
+): Setting {
   switch (terrain) {
     case "run":
-      return createTrail(course.length);
+      return createTrail(course.length, look);
     case "swim":
-      return createRiver(course.length);
+      return createRiver(course.length, look);
     case "climb":
-      return createTrunk(course.length);
+      return createTrunk(course.length, look);
     case "fly":
-      return createGlide(course.length, course.obstacles);
+      return createGlide(course.length, course.obstacles, look);
   }
 }

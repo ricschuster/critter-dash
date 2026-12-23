@@ -3,6 +3,7 @@ import type { ComponentType } from "preact";
 import type { Profile } from "../../core/profile";
 import type { ScreenId, ScreenOf } from "../screen";
 import type { GameStore } from "../store";
+import { Album } from "./Album";
 import { Box } from "./Box";
 import { CupMap } from "./CupMap";
 import { Ending } from "./Ending";
@@ -37,6 +38,7 @@ export const SCREENS: { [K in ScreenId]: ComponentType<ScreenProps<K>> } = {
   race: RaceView,
   results: ResultsView,
   ending: Ending,
+  album: Album,
   train: Train,
   gadgets: Gadgets,
   shop: Shop,

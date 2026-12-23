@@ -14,5 +14,5 @@ export default defineConfig({
   plugins: [preact(), serviceWorker()],
   // The notices of the libraries in the build, shipped with it.
   build: { license: { fileName: "third-party-licences.md" } },
-  server: { port: 5173, strictPort: true },
+  server: { port: Number(process.env.DEV_PORT ?? 5173), strictPort: true },
 });

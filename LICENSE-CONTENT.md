@@ -24,8 +24,8 @@ no special care.
 
 ## Third party assets
 
-None at the moment. A third party asset keeps its own licence and is listed in
-`ASSET_LICENCES.md` with its source.
+The recordings and the typeface listed in `ASSET_LICENCES.md`. A third party
+asset keeps its own licence and is listed there with its source.
 
 ## Names
 

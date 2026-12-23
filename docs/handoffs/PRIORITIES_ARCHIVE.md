@@ -5,6 +5,10 @@ read at session start; search it when you need the history of an item.
 
 ## 2026-12-22
 
+- `0.9.0-beta.4`: cheering, training that grows, 14 species, album, Star Cups, podium, title
+  screen, tablets, Android fixes, two independent reviews (`10_release_quality.md`).
+- "One or two more species" is done: four were added.
+- "Sure top 3 in race 1 of later cups for a fully trained critter": accepted, see R4 there.
 - Sound and music designed, made and in the game (#70, #71, #72), `0.9.0-beta.3`; the
   owner approved it on a computer, a phone and a tablet.
 - Tablet frame rate measured on the SM-X210, the slowest device in use: 67 to 78 fps.

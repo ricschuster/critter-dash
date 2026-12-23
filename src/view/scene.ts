@@ -1,5 +1,5 @@
-import { PerspectiveCamera, Scene, WebGLRenderer } from "three";
-
+import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
+import { racerFor } from "../core/simulation";
 import type { RaceInput, RaceResult } from "../core/types";
 import { isCalm } from "./calm";
 import { blendCameras } from "./cameraBlend";
@@ -8,10 +8,13 @@ import { kickAt } from "./cameraKick";
 import { releaseCritterArt } from "./critterModels";
 import { createEffects } from "./effects";
 import { createEnvironment, setupRenderer } from "./environment";
+import { SWING_AFTER, swingPose } from "./finishSwing";
 import { releaseGadgetArt } from "./gadgetModels";
+import { photoSpan, playRate } from "./photoFinish";
 import { createQuality } from "./quality";
 import {
   BLEND_PULL,
+  type CameraPose,
   createRaceCamera,
   NEAR_HIDE,
   RACE_VFOV,
@@ -56,6 +59,10 @@ export interface SceneHandle {
   setRace(result: RaceResult | null): void;
   /** Run the fly-over and countdown, then the race clock starts. */
   startCountdown(result: RaceResult): void;
+  /** The race under way goes on with another cheer dash from now on. */
+  swapResult(result: RaceResult): void;
+  /** Your critter reacts to a cheer. */
+  perk(): void;
   readonly stage: SceneStage;
   /** The race clock in seconds (frozen at `at` for review shots). */
   readonly raceTime: number;
@@ -122,13 +129,38 @@ export function createScene(
   scene.add(player.group);
 
   const race =
-    opts.cam === "chase" ? createRaceCamera(path, () => player.focus) : null;
+    opts.cam === "chase"
+      ? createRaceCamera(
+          path,
+          () => player.focus,
+          () => player.rival,
+          () => (isCalm() ? 0 : player.pusher.value),
+        )
+      : null;
   const sounds = createRaceSounds(
     mine,
     theme.id,
     setup?.players?.map((p) => p.lane),
   );
+  let playing: RaceResult | null = null;
+  /** The look at your critter after the line: since when, whom, and from where. */
+  let swing: { t: number; lane: number; from: CameraPose } | null = null;
+  /** In a family race it waits for all of the family, and goes to the best. */
+  const family = setup?.players?.map((p) => p.lane) ?? [];
+  const swingTo = (): number | null => {
+    if (!playing || opts.at !== null || isCalm()) return null;
+    const result = playing;
+    const ours = (family.length ? family : [mine]).map((l) =>
+      racerFor(result, l),
+    );
+    const last = Math.max(...ours.map((r) => r.finishTime));
+    const from = Math.max(last + SWING_AFTER, photoSpan(result, mine)?.to ?? 0);
+    if (player.time < from) return null;
+    return ours.reduce((a, b) => (b.place < a.place ? b : a)).lane;
+  };
   const newRace = (result: RaceResult | null) => {
+    playing = result;
+    swing = null;
     player.setResult(result);
     race?.reset();
     sounds.reset(result);
@@ -165,6 +197,9 @@ export function createScene(
     fly?.at(COUNT_SECONDS);
     renderer.render(scene, fly?.camera ?? director.camera);
   });
+  // Behind the curtain: what only comes into view later would otherwise build
+  // its shader in the middle of the race.
+  renderer.compile(scene, director.camera);
 
   const handle: SceneHandle = {
     onFrame: null,
@@ -180,6 +215,12 @@ export function createScene(
       blendTime = 0;
       stage = "countdown";
     },
+    swapResult(result) {
+      playing = result;
+      player.swapResult(result);
+      sounds.swap(result);
+    },
+    perk: () => player.perk(),
     get stage() {
       return stage;
     },
@@ -219,11 +260,35 @@ export function createScene(
     },
   };
 
+  const gaze = new Vector3();
+  /** Low and close to the front of whoever is the hero of the finish. */
+  const swingRound = (camera: PerspectiveCamera, dt: number) => {
+    if (!swing) {
+      const lane = swingTo();
+      if (lane === null) return;
+      const { x, y, z } = camera.position;
+      const spot = player.spotOf(lane);
+      camera.getWorldDirection(gaze);
+      gaze.multiplyScalar(camera.position.distanceTo(spot)).add({ x, y, z });
+      const aim = { aimX: gaze.x, aimY: gaze.y, aimZ: gaze.z };
+      swing = { t: 0, lane, from: { x, y, z, ...aim } };
+    }
+    swing.t += dt;
+    const spot = player.spotOf(swing.lane);
+    const p = swingPose(swing.t, swing.from, spot, camera.aspect);
+    camera.position.set(p.x, p.y, p.z);
+    camera.lookAt(p.aimX, p.aimY, p.aimZ);
+  };
+
   const air = { x: 0, y: 0, z: 0 };
   let last = -1;
   renderer.setAnimationLoop((now: number) => {
     const real = last < 0 ? 0 : Math.min((now - last) / 1000, 0.1);
-    const dt = real * (setup?.speed ?? 1);
+    const slow =
+      playing && stage === "racing" && opts.at === null && !isCalm()
+        ? playRate(playing, mine, player.time)
+        : 1;
+    const dt = real * (setup?.speed ?? 1) * slow;
     last = now;
     quality.frame(now);
     if (stage === "countdown") {
@@ -240,7 +305,13 @@ export function createScene(
     }
     player.update(dt, race ? race.distance / 9 : 1);
     if (stage === "racing" && !player.hold)
-      sounds.update(player.time, player.phase, real, opts.at !== null);
+      sounds.update(
+        player.time,
+        player.phase,
+        real,
+        opts.at !== null,
+        player.pass,
+      );
     director.update(player.time, dt);
     let cam = director.camera;
     if (race && fly) {
@@ -261,11 +332,13 @@ export function createScene(
       } else {
         const kick = kickAt(
           isCalm() ? Number.POSITIVE_INFINITY : player.sinceBoost,
+          player.boostPower,
         );
         race.camera.fov = RACE_VFOV + kick.fov;
         race.camera.translateX(kick.x);
         race.camera.translateY(kick.y);
         race.camera.updateProjectionMatrix();
+        if (stage === "racing") swingRound(race.camera, dt);
       }
       player.hideNear(cam.position, NEAR_HIDE);
     }
@@ -288,14 +361,14 @@ export function createScene(
       );
     weather?.update(dt, f);
     effects.update(dt);
-    world.update(dt);
+    world.update(dt, isCalm() ? 0 : player.glee);
     // Water, clouds, and the sun's shadow box, which follows your critter.
     env.update(dt, f);
     player.face(cam, renderer.domElement.clientHeight);
     draws.begin();
     renderer.render(scene, cam);
     draws.end(now);
-    trackOverhead(player.marker, cam, player.overheadLift);
+    trackOverhead(player.headTop(gaze), cam);
     handle.onFrame?.(now);
   });
 

@@ -1,8 +1,7 @@
 /* The look of every screen: change it here, not in the components. */
 :root {
-  --font:
-    ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", Nunito,
-    Quicksand, "Varela Round", system-ui, sans-serif;
+  /* Shipped with the game (public/fonts); its boldest cut is 700. */
+  --font: Fredoka, system-ui, sans-serif;
 
   --ink: #3b2f4a;
   --ink-soft: #7a6c80;

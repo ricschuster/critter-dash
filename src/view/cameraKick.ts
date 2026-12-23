@@ -1,4 +1,4 @@
-/** The small push of the race camera when your gadget fires. Pure numbers. */
+/** The jolt of the race camera when a gadget or a dash fires. Pure numbers. */
 
 /** Seconds until the camera is at rest again. */
 export const KICK_SECONDS = 0.55;
@@ -14,16 +14,19 @@ export interface Kick {
   y: number;
 }
 
-/** The kick `t` seconds after the gadget fired. */
-export function kickAt(t: number): Kick {
+/** How hard: a dash kicks more than a gadget, a perfect one most. */
+export const KICK_POWER = { gadget: 1, dash: 1.4, perfect: 1.8 } as const;
+
+/** The kick `t` seconds after it fired. */
+export function kickAt(t: number, power = 1): Kick {
   if (t < 0 || t >= KICK_SECONDS) return { fov: 0, x: 0, y: 0 };
   const u = t / KICK_SECONDS;
   const fade = (1 - u) ** 2;
   // Out within a tenth of the time, then a soft way back.
   const push = Math.min(1, u / 0.12) * fade;
   return {
-    fov: KICK_FOV * push,
-    x: KICK_SHAKE * fade * Math.sin(t * 62),
-    y: KICK_SHAKE * fade * Math.sin(t * 47),
+    fov: KICK_FOV * power * push,
+    x: KICK_SHAKE * power * fade * Math.sin(t * 62),
+    y: KICK_SHAKE * power * fade * Math.sin(t * 47),
   };
 }

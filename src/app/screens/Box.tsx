@@ -18,6 +18,7 @@ import {
 } from "../../ui/kit";
 import { MAX_SCENES, useContextLoss } from "../../ui/useContextLoss";
 import { type BoxScene, createBoxScene } from "../../view/boxScene";
+import { fly, flyersFor } from "../flight";
 import { Sparks } from "../GadgetSheet";
 import type { ScreenProps } from "./index";
 
@@ -168,6 +169,22 @@ function PrizeCard({
 }: { prize: Prize } & Pick<ScreenProps<"box">, "store" | "profile">) {
   const mine = activeOwned(profile);
   const count = useCountUp(0, prize.coins, 300);
+  // Coins go to the counter once the card has popped up.
+  useEffect(() => {
+    let stop = () => {};
+    const id = setTimeout(() => {
+      stop = fly(
+        document.querySelector(".cd-prize-card.coins, .cd-prize-double"),
+        document.querySelector(".cd-box .cd-coins"),
+        flyersFor(prize.coins),
+        () => {},
+      );
+    }, 700);
+    return () => {
+      clearTimeout(id);
+      stop();
+    };
+  }, [prize]);
   if (prize.kind === "coins")
     return (
       <div class="cd-prize-card coins" role="status">

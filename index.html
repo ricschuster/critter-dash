@@ -9,28 +9,37 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/png" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="/icons/icon-180.png" />
+    <link rel="preload" href="/fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin />
     <style>
-      html, body { margin: 0; height: 100%; overflow: hidden; background: #87ceeb; font-family: system-ui, sans-serif; }
+      @font-face { font-family: "Fredoka"; src: url("/fonts/fredoka-latin.woff2") format("woff2"); font-weight: 300 700; font-display: swap; unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+      @font-face { font-family: "Fredoka"; src: url("/fonts/fredoka-latin-ext.woff2") format("woff2"); font-weight: 300 700; font-display: swap; unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #87ceeb; font-family: Fredoka, system-ui, sans-serif; }
       #app { position: fixed; inset: 0; }
       #app canvas { display: block; width: 100%; height: 100%; }
       #ui { position: fixed; inset: 0; pointer-events: none; }
       .title { position: absolute; top: 12px; left: 16px; font-size: 28px; font-weight: 800; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
       .title { z-index: 2; }
       .seed { position: absolute; bottom: 10px; left: 14px; font: 600 13px monospace; color: #fff; opacity: .85; text-shadow: 0 1px 0 rgba(0,0,0,.4); }
-      .tap { position: absolute; inset: 0; width: 100%; border: 0; padding: 0; pointer-events: auto; cursor: pointer; background: rgba(15, 35, 70, .3); color: #fff; font: 800 clamp(36px, 8vmin, 72px) system-ui, sans-serif; text-shadow: 0 3px 0 rgba(0,0,0,.4); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-      .count { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 900 clamp(96px, 30vmin, 260px) system-ui, sans-serif; color: #fff; text-shadow: 5px 0 0 #3b2f4a, -5px 0 0 #3b2f4a, 0 5px 0 #3b2f4a, 0 -5px 0 #3b2f4a, 4px 4px 0 #3b2f4a, -4px 4px 0 #3b2f4a, 4px -4px 0 #3b2f4a, -4px -4px 0 #3b2f4a, 0 14px 0 rgba(59,47,74,.5); animation: punch .5s ease-out both; }
+      .tap { position: absolute; inset: 0; width: 100%; border: 0; padding: 0; pointer-events: auto; cursor: pointer; background: rgba(15, 35, 70, .3); color: #fff; font: 800 clamp(36px, 8vmin, 72px) Fredoka, system-ui, sans-serif; text-shadow: 0 3px 0 rgba(0,0,0,.4); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+      .count { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 900 clamp(96px, 30vmin, 260px) Fredoka, system-ui, sans-serif; color: #fff; text-shadow: 5px 0 0 #3b2f4a, -5px 0 0 #3b2f4a, 0 5px 0 #3b2f4a, 0 -5px 0 #3b2f4a, 4px 4px 0 #3b2f4a, -4px 4px 0 #3b2f4a, 4px -4px 0 #3b2f4a, -4px -4px 0 #3b2f4a, 0 14px 0 rgba(59,47,74,.5); animation: punch .5s ease-out both; }
       @keyframes punch { 0% { transform: scale(2.4); opacity: 0; } 24% { transform: scale(.88); opacity: 1; } 42% { transform: scale(1.08); } 60%, 82% { transform: scale(1); opacity: 1; } 100% { transform: scale(.8); opacity: 0; } }
       .fps { position: absolute; top: calc(max(12px, env(safe-area-inset-top)) + 118px); right: max(12px, env(safe-area-inset-right)); font: 600 14px monospace; color: #fff; background: rgba(0,0,0,.45); padding: 4px 8px; border-radius: 6px; }
       .fps::after { display: block; white-space: pre; content: var(--draws, ""); }
-      .boot-oops { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(300px, 80vw); padding: 20px; border-radius: 22px; background: #fffaf0; color: #3b2f4a; text-align: center; pointer-events: auto; }
-      .boot-oops button { min-height: 54px; padding: 0 24px; border: 0; border-radius: 18px; background: #45c554; color: #fff; font: 900 20px system-ui, sans-serif; }
+      .boot-oops { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 300px; max-width: 80vw; box-sizing: content-box; padding: 20px; border-radius: 22px; background: #fffaf0; color: #3b2f4a; text-align: center; pointer-events: auto; }
+      .boot-oops button { min-height: 54px; padding: 0 24px; border: 0; border-radius: 18px; background: #45c554; color: #fff; font: 900 20px Fredoka, system-ui, sans-serif; }
       /* The load screen: all of it is here, to show before any script has run. */
       .load { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vmin; box-sizing: border-box; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: linear-gradient(#2f9bf0, #7fd0fb 45%, #d6f3ff); transition: opacity .3s; }
       .load.gone { opacity: 0; }
       .load-hills { position: absolute; left: 0; top: 45%; width: 100%; height: 55%; }
       .load-logo, .load-fox, .load-bar { position: relative; flex: none; }
-      .load-logo { margin: 0; font: 900 clamp(38px, 12vmin, 60px)/1.1 ui-rounded, "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif; letter-spacing: -0.02em; color: #fff; text-shadow: 0 4px 0 #1b6fb5, 0 7px 12px rgba(20, 40, 90, .35); transform: rotate(-3deg); }
-      .load-logo span { color: #ffd84a; text-shadow: 0 4px 0 #c97a08, 0 7px 12px rgba(20, 40, 90, .35); }
+      .load-logo { width: min(78vw, 36vh, 460px); }
+      /* As app/Logo.tsx and its styles in app/payoff.css. */
+      .load-logo svg { display: block; width: 100%; overflow: visible; font: 700 104px Fredoka, system-ui, sans-serif; text-anchor: middle; stroke-linejoin: round; stroke-linecap: round; }
+      .load-logo .i { fill: #2b2f7a; stroke: #2b2f7a; stroke-width: 26px; }
+      .load-logo .o { fill: #1c1f57; stroke: #1c1f57; }
+      .load-logo .r { fill: #fff; stroke: #fff; stroke-width: 11px; }
+      .load-logo path { fill: none !important; }
+      .load-logo path.i { stroke-width: 20px; }
       .load-fox { width: min(256px, 48vmin); height: min(256px, 48vmin); overflow: hidden; }
       .load-fox img { display: block; width: 800%; max-width: none; height: 100%; will-change: transform; animation: load-run .7s steps(8) infinite; }
       @keyframes load-run { to { transform: translateX(-100%); } }
@@ -49,7 +58,7 @@
         <path d="M0 46C18 36 40 52 60 44S88 34 100 42V100H0z" fill="#6cc63f" />
         <path d="M0 72C24 62 38 76 58 72S86 60 100 68V100H0z" fill="#8edb4c" />
       </svg>
-      <p class="load-logo">Critter <span>Dash</span></p>
+      <div class="load-logo"><svg viewBox="0 0 400 214" role="img" aria-label="Critter Dash"><defs><linearGradient id="load-a" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="#fff"/><stop offset=".9" stop-color="#a9e2ff"/></linearGradient><linearGradient id="load-b" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="#ffe95e"/><stop offset=".9" stop-color="#ff9d1c"/></linearGradient></defs><g transform="rotate(-4 200 107)"><path class="i" d="M34 134h62M14 158h74M42 182h50"/><path d="M34 134h62M14 158h74M42 182h50" stroke="#ffd84a" stroke-width="9"/><text class="i o" x="200" y="101" font-size="104" dy="3 -6 3 -5 4 -5 5">Critter</text><text class="i" x="200" y="92" font-size="104" dy="3 -6 3 -5 4 -5 5">Critter</text><text class="r" x="200" y="92" font-size="104" dy="3 -6 3 -5 4 -5 5">Critter</text><text x="200" y="92" font-size="104" dy="3 -6 3 -5 4 -5 5" fill="url(#load-a)" stroke="#1f86d8" stroke-width="3">Critter</text><text class="i o" x="234" y="197" font-size="118" dy="0 -5 5 -5">Dash</text><text class="i" x="234" y="188" font-size="118" dy="0 -5 5 -5">Dash</text><text class="r" x="234" y="188" font-size="118" dy="0 -5 5 -5">Dash</text><text x="234" y="188" font-size="118" dy="0 -5 5 -5" fill="url(#load-b)" stroke="#e0720a" stroke-width="3">Dash</text></g></svg></div>
       <div class="load-fox"><img src="/fox-run.webp" alt="" /></div>
       <div class="load-bar" role="progressbar" aria-label="Loading Critter Dash" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
     </div>
@@ -61,12 +70,20 @@
           // A missing picture is no reason; a missing script is.
           var from = event.target && event.target.tagName;
           if (!ui || ui.firstChild || (from || "SCRIPT") !== "SCRIPT") return;
-          // Above the load screen, and open to taps.
+          // Above the load screen, and open to taps. The place is spelled out,
+          // as an old engine does not know `inset`.
           ui.removeAttribute("inert");
           ui.style.zIndex = "20";
+          ui.style.top = ui.style.left = "0";
+          ui.style.width = ui.style.height = "100%";
+          // An engine older than what the game is built for says what to do.
+          var chrome = /Chrome\/(\d+)/.exec(navigator.userAgent);
+          var why = (chrome && chrome[1] < 111) || !window.WebGL2RenderingContext
+            ? "This device needs an update. In the Play Store, update Android System WebView and Chrome."
+            : "The game could not start.";
           ui.innerHTML =
-            '<div class="boot-oops"><h1>Oh no!</h1><p>The game could not start.</p><button type="button">Start again</button></div>';
-          ui.querySelector("button").onclick = () => {
+            '<div class="boot-oops"><h1>Oh no!</h1><p>' + why + '</p><button type="button">Start again</button></div>';
+          ui.querySelector("button").onclick = function () {
             location.reload();
           };
         }
@@ -74,6 +91,8 @@
         addEventListener("unhandledrejection", oops);
       })();
     </script>
+    <!-- An engine too old for modules would otherwise stay on the load screen. -->
+    <script nomodule>dispatchEvent(new Event("error"));</script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

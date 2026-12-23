@@ -1,6 +1,7 @@
 /** Every screen of the game and what it needs to open. */
 import type { RaceRef } from "../core/modes";
 import type { Terrain } from "../core/types";
+import type { ShopTab } from "./collect";
 import type { Settlement } from "./raceRun";
 
 export type Screen =
@@ -8,8 +9,8 @@ export type Screen =
   | { id: "home" }
   /** `terrain` is the skill the results suggested. */
   | { id: "train"; terrain?: Terrain }
-  /** The highest open cup when left out. */
-  | { id: "cups"; cup?: number }
+  /** The highest open cup when left out. With `star` the Star Cups. */
+  | { id: "cups"; cup?: number; star?: true }
   /** The race hub: which mode? */
   | { id: "races" }
   /** The trail of the active critter's best skill when left out. */
@@ -21,8 +22,11 @@ export type Screen =
   | { id: "results"; settlement: Settlement }
   /** The last cup is won. */
   | { id: "ending" }
+  /** The collection: friends and stickers. What is new shows first. */
+  | { id: "album"; tab?: "friends" | "stickers" }
   | { id: "gadgets" }
-  | { id: "shop" }
+  /** Where there is something to buy when left out. */
+  | { id: "shop"; tab?: ShopTab }
   | { id: "box" }
   | { id: "settings" };
 

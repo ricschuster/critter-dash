@@ -1,19 +1,25 @@
 /** Building helpers shared by the four training settings. */
 import {
   type BufferGeometry,
+  DataTexture,
   Euler,
   Group,
   InstancedMesh,
+  LinearFilter,
+  LinearMipmapLinearFilter,
   type Material,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
   Quaternion,
+  RepeatWrapping,
+  SRGBColorSpace,
   Vector3,
 } from "three";
 import { mix, type Paint, SHAPES, type Tint, type V3 } from "../paint";
 import type { TrainingPath } from "./path";
+import type { WorldLook } from "./worlds";
 
 /** Scenery is drawn in stretches this long, so what is off screen is skipped. */
 const STRETCH = 95;
@@ -121,12 +127,17 @@ export class Workshop {
   }
 
   /** Copies of one shape along the course. */
-  scatter(shape: Paint, spots: readonly Spot[], shadow = true): void {
+  scatter(
+    shape: Paint,
+    spots: readonly Spot[],
+    shadow = true,
+    material: Material = this.lit,
+  ): void {
     if (shape.empty || spots.length === 0) return;
     const geo = this.own(shape.build());
     const m = new Matrix4();
     for (const list of byStretch(spots)) {
-      const mesh = this.own(new InstancedMesh(geo, this.lit, list.length));
+      const mesh = this.own(new InstancedMesh(geo, material, list.length));
       mesh.castShadow = shadow;
       mesh.receiveShadow = shadow;
       list.forEach((s, i) => {
@@ -157,13 +168,52 @@ export function spotMatrix(m: Matrix4, path: TrainingPath, s: Spot): Matrix4 {
   return m.compose(pos, quat, size.setScalar(s.size));
 }
 
+/**
+ * One white arrow on a see-through band with white edges, to repeat along the
+ * course; it points to larger v. `edge` and `arrow` are how solid they are.
+ */
+export function arrowTexture(look: {
+  back: readonly [number, number, number, number];
+  edge: number;
+  arrow: number;
+}): DataTexture {
+  const w = 64;
+  const h = 64;
+  const [r, g, b, a] = look.back;
+  const data = new Uint8Array(w * h * 4);
+  const soft = (v: number) => Math.min(1, Math.max(0, v));
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      const x = Math.abs((i + 0.5) / w - 0.5) * 2;
+      const y = (j + 0.5) / h;
+      // A chevron: its middle line falls away from the point to the sides.
+      const off = Math.abs(y - (0.72 - x * 0.62));
+      const arrow = soft((0.13 - off) * 22) * soft((0.62 - x) * 16);
+      const edge = soft((x - 0.9) * 24);
+      const white = Math.max(arrow, edge);
+      const solid = Math.max(arrow * look.arrow, edge * look.edge);
+      const k = (j * w + i) * 4;
+      data[k] = r + (255 - r) * white;
+      data[k + 1] = g + (255 - g) * white;
+      data[k + 2] = b + (255 - b) * white;
+      data[k + 3] = Math.max(a, solid);
+    }
+  const t = new DataTexture(data, w, h);
+  t.wrapT = RepeatWrapping;
+  t.colorSpace = SRGBColorSpace;
+  t.magFilter = LinearFilter;
+  t.minFilter = LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 4;
+  t.needsUpdate = true;
+  return t;
+}
+
 export interface ArchLook {
   /** Half the distance between the posts. */
   half: number;
-  post: number;
-  postLight: number;
-  leafLow: number;
-  leafHigh: number;
+  /** Colours of the posts and the garland. */
+  look: Pick<WorldLook, "bark" | "leaf" | "bloom">;
   /** Bottom of the posts; below 0 for posts that stand in something. */
   foot: number;
 }
@@ -171,16 +221,18 @@ export interface ArchLook {
 /** The finish: two log posts, a garland of leaves and a checkered banner. */
 export function paintArch(p: Paint, look: ArchLook): void {
   const { half, foot } = look;
+  const [, post, postLight] = look.look.bark;
+  const [leafLow, leafHigh] = look.look.leaf;
   const H = 4.4;
   for (const s of [-1, 1]) {
     p.add(
       SHAPES.post,
       [s * half, foot, 0],
       [0.42, H - foot, 0.42],
-      look.post,
-      look.postLight,
+      post,
+      postLight,
     );
-    p.add(SHAPES.ball, [s * half, 0.1, 0], [0.8, 0.45, 0.8], look.leafLow);
+    p.add(SHAPES.ball, [s * half, 0.1, 0], [0.8, 0.45, 0.8], leafLow);
   }
   const n = 13;
   for (let i = 0; i <= n; i++) {
@@ -190,15 +242,15 @@ export function paintArch(p: Paint, look: ArchLook): void {
       SHAPES.ball,
       [t * (half + 0.1), H + 0.95 * (1 - t * t), 0],
       [r, r * 0.85, r],
-      look.leafLow,
-      look.leafHigh,
+      leafLow,
+      leafHigh,
     );
     if (i % 2)
       p.add(
         SHAPES.dot,
         [t * half, H + 0.95 * (1 - t * t) + 0.35, 0.42],
         0.2,
-        [0xffffff, 0xff7fb0, 0xffd23f][i % 3] ?? 0xffffff,
+        [0xffffff, look.look.bloom[0], 0xffd23f][i % 3] ?? 0xffffff,
       );
   }
   // The banner leans back to face the high camera.
@@ -222,8 +274,8 @@ export function paintArch(p: Paint, look: ArchLook): void {
 /** A log 2.4 m long lying across the course, cut ends showing. */
 export function paintLog(
   p: Paint,
-  low: number,
-  high: number,
+  low: Tint,
+  high: Tint,
   cut: number,
   radius = 0.42,
 ): void {

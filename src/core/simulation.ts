@@ -1,3 +1,10 @@
+import {
+  CHEER_BOOST,
+  dashSeconds,
+  perfectSpots,
+  spotAt,
+  validCheers,
+} from "./cheers";
 import { findSpecies, leaningFactor } from "./critters";
 import { createRng, hashSeed } from "./rng";
 import { sectionLength, sectionType } from "./sections";
@@ -91,9 +98,25 @@ export function positionAt(
   return s.startDist + (t - s.startTime) * s.speed;
 }
 
+/** Race time at which a lane is `dist` metres along; the inverse of positionAt. */
+export function timeAt(result: RaceResult, lane: number, dist: number): number {
+  const { segments, finishTime } = racerFor(result, lane);
+  if (dist <= 0) return 0;
+  if (dist >= result.trackLength) return finishTime;
+  let lo = 0;
+  let hi = segments.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if ((segments[mid] as Segment).endDist <= dist) lo = mid + 1;
+    else hi = mid;
+  }
+  const s = segments[lo] as Segment;
+  return s.startTime + (dist - s.startDist) / s.speed;
+}
+
 interface RacerRun {
   racer: Omit<RacerResult, "place">;
-  /** gadgetFire, gadgetEnd and quirk events for this racer. */
+  /** gadgetFire, gadgetEnd, quirk and cheer events for this racer. */
   ownEvents: RaceEvent[];
 }
 
@@ -121,6 +144,13 @@ function simulateRacer(
   let useRemaining = 0;
   let gadgetSaved = 0;
   let quirkSaved = 0;
+  let cheerSaved = 0;
+  const dashes = validCheers(entry.cheers);
+  /** The dash that runs or comes next. */
+  let dash = 0;
+  let dashing = false;
+  let dashEnd = 0;
+  const spots = dashes.length ? perfectSpots(track) : [];
   const endUse = (cutShort: boolean) => {
     ownEvents.push({
       type: "gadgetEnd",
@@ -217,22 +247,61 @@ function simulateRacer(
         ? sectionStart + length
         : sectionStart + offset + segLen;
       const speed = boosted ? plainSpeed * (1 + boost) : plainSpeed;
-      const duration = segLen / speed;
-      // Quirks do not move segment distances, so both savings are exact.
-      if (boosted) gadgetSaved += duration * boost;
-      quirkSaved += duration * (quirkFactor - 1);
-      segments.push({
-        startTime: time,
-        endTime: time + duration,
-        startDist: curDist,
-        endDist,
-        speed,
-        sectionIndex,
-        gadgetActive: boosted,
-      });
-      time += duration;
-      sectionTime += duration;
-      curDist = endDist;
+      // Cut in time where a dash starts or ends. Gadgets and sections go by
+      // metres, so a dash runs on over their edges and moves none of them.
+      for (;;) {
+        const next = dashes[dash];
+        if (!dashing && next !== undefined && time >= next) {
+          dashing = true;
+          // Where it starts says how long it lasts: only the past counts.
+          const perfect = spotAt(spots, curDist) !== null;
+          dashEnd = next + dashSeconds(perfect);
+          ownEvents.push({
+            type: "cheer",
+            time,
+            lane: entry.lane,
+            use: dash + 1,
+            perfect,
+          });
+        }
+        const v = dashing ? speed * (1 + CHEER_BOOST) : speed;
+        const cut =
+          next === undefined
+            ? Number.POSITIVE_INFINITY
+            : dashing
+              ? dashEnd
+              : next;
+        const whole = (endDist - curDist) / v;
+        const done = time + whole <= cut;
+        const endTime = done ? time + whole : cut;
+        const duration = endTime - time;
+        if (duration > 0) {
+          // All against the same ground at the same dash speed: quirks and
+          // gadgets do not move segment distances.
+          if (boosted) gadgetSaved += duration * boost;
+          quirkSaved += duration * (quirkFactor - 1);
+          if (dashing) cheerSaved += duration * CHEER_BOOST;
+          const to = done ? endDist : curDist + duration * v;
+          segments.push({
+            startTime: time,
+            endTime,
+            startDist: curDist,
+            endDist: to,
+            speed: v,
+            sectionIndex,
+            gadgetActive: boosted,
+            cheering: dashing,
+          });
+          sectionTime += duration;
+          curDist = to;
+        }
+        time = endTime;
+        if (endTime === cut && dashing) {
+          dashing = false;
+          dash++;
+        }
+        if (done) break;
+      }
       offset = atEnd ? length : offset + segLen;
       if (chargeDone) charged = true;
       if (useEnds) endUse(false);
@@ -251,6 +320,7 @@ function simulateRacer(
       gadgetSaved,
       gadgetUsesFired: usesFired,
       quirkSaved,
+      cheerSaved,
     },
     ownEvents,
   };

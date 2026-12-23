@@ -11,7 +11,7 @@ import {
   TRAIL_TRACKS,
 } from "../../core/modes";
 import { activeOwned, type Profile, toRaceCritter } from "../../core/profile";
-import type { Terrain, Track } from "../../core/types";
+import type { Terrain, ThemeId, Track } from "../../core/types";
 import {
   CritterFace,
   Icon,
@@ -19,12 +19,22 @@ import {
   TerrainBadge,
   TopBar,
 } from "../../ui/kit";
+import { TrackStrip } from "../../ui/TrackStrip";
 import { stepCritter } from "../critterStage";
 import { Hills } from "../Hills";
 import { MedalPic, PrizeCard } from "../modeParts";
 import type { GameStore } from "../store";
 import { themeVars } from "../themeColours";
 import type { ScreenProps } from "./index";
+
+const WORLD_NAMES: Record<ThemeId, string> = {
+  meadow: "Meadow",
+  beach: "Beach",
+  autumn: "Autumn wood",
+  canyon: "Canyon",
+  snow: "Snow",
+  night: "Night sky",
+};
 
 /** The race to point at: the first open one without a medal, then any gold. */
 export function nextMedal(
@@ -64,14 +74,23 @@ function MedalGrid(p: {
             style={themeVars(track.theme)}
             onClick={() => p.store.go({ id: "setup", ref: p.refAt(i) })}
           >
-            <span class="cd-medal-spot">
-              {isOpen ? (
-                <MedalPic medal={medal} size={60} />
-              ) : (
-                <Icon name="lock" size={34} />
+            <span class="cd-medal-track">
+              <TrackStrip track={track} />
+              {!isOpen && (
+                <span class="cd-medal-shut">
+                  <Icon name="lock" size={30} />
+                </span>
               )}
             </span>
-            <b>{isOpen ? track.name : CUPS[p.cupAt(i)]?.name}</b>
+            <span class="cd-medal-name">
+              <b>{isOpen ? track.name : CUPS[p.cupAt(i)]?.name}</b>
+              {isOpen && <small>{WORLD_NAMES[track.theme]}</small>}
+              {isOpen && (
+                <span class="cd-medal-spot">
+                  <MedalPic medal={medal} size={60} />
+                </span>
+              )}
+            </span>
           </button>
         );
       })}

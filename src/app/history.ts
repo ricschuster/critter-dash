@@ -1,6 +1,6 @@
 /**
- * The browser's and the phone's back button: each screen away from the start
- * has one history entry, so back always moves one screen back. A dialog open on
+ * The back button. In a browser each screen away from the start has one history
+ * entry, so back always moves one screen back. A dialog open on
  * a start screen has one too, or back would leave the game instead of closing it.
  */
 import type { RaceRef } from "../core/modes";
@@ -19,6 +19,8 @@ function modeScreen(ref: RaceRef): Screen {
   switch (ref.mode) {
     case "cup":
       return { id: "cups", cup: ref.cup };
+    case "star":
+      return { id: "cups", cup: ref.cup, star: true };
     case "trail":
       return { id: "trails", terrain: ref.terrain };
     case "relay":
@@ -68,6 +70,29 @@ export function depthOf(store: GameStore): number {
     at = parentOf(at, store.profile);
   }
   return depth === 0 && store.backHeld ? 1 : depth;
+}
+
+declare global {
+  interface Window {
+    /** Called by MainActivity; false when there is nothing to go back from. */
+    critterDashBack?: () => boolean;
+  }
+}
+
+/**
+ * Back in the Android app: the app asks the game, not the WebView's history.
+ * The history skips entries pushed without a tap, so two quick backs could put
+ * the app away from the middle of the game.
+ */
+export function followAppBack(store: GameStore): () => void {
+  window.critterDashBack = () => {
+    if (depthOf(store) === 0) return false;
+    store.back();
+    return true;
+  };
+  return () => {
+    delete window.critterDashBack;
+  };
 }
 
 /** Keeps the history as deep as the screens; returns a way to stop. */

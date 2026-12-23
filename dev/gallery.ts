@@ -5,7 +5,8 @@
  *     (each one idle and active, from the race camera and the front), cards or
  *     quirks (looping; from the race camera and the front)
  *   gadget: only this gadget id; with it the gadgets sheet shows all species
- *   species: only this species id
+ *   columns: how many hats in a row
+ *   species: only these species ids, with commas between
  *   phase: pose for front, race and side (idle, run, swim, climbUp, lip, glide)
  *   colour: "rrggbb" for every critter
  */
@@ -64,6 +65,10 @@ const COLOURS: Record<string, string> = {
   puffin: "#2f3a56",
   hedgehog: "#96603f",
   "barn-owl": "#dc9c42",
+  turtle: "#46b08a",
+  frog: "#7cc63f",
+  koala: "#a3a4bd",
+  bat: "#8a52a8",
 };
 const POSES: Pose[] = ["idle", "run", "swim", "climbUp", "lip", "glide"];
 const SHEETS = [
@@ -84,7 +89,7 @@ const params = new URLSearchParams(location.search);
 const sheet = params.get("sheet") ?? "front";
 const only = params.get("species");
 const forced = params.get("colour");
-const species = SPECIES_IDS.filter((s) => !only || s === only);
+const species = SPECIES_IDS.filter((s) => !only || only.split(",").includes(s));
 const colourOf = (s: string) =>
   forced ? `#${forced}` : (COLOURS[s] ?? "#b07a4a");
 const critterFor = (s: string, hat?: string): Critter => ({
@@ -114,7 +119,7 @@ const POSE_ON: Record<Terrain, Pose> = {
 const poseFor = (id: string) => POSE_ON[findGadget(id)?.terrains[0] ?? "run"];
 
 function quirkCells(): { list: Cell[]; columns: number } {
-  const list = SPECIES.filter((s) => !only || s.id === only).flatMap((s) =>
+  const list = SPECIES.filter((s) => species.includes(s.id)).flatMap((s) =>
     s.quirks.flatMap((q) =>
       (["race", "front"] as const).map(
         (view): Cell => ({
@@ -179,7 +184,7 @@ function cells(): { list: Cell[]; columns: number } {
             }),
           ),
         ),
-        columns: only ? 4 : HAT_IDS.length,
+        columns: Number(params.get("columns")) || (only ? 4 : HAT_IDS.length),
       };
     case "react":
       return {

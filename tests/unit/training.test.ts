@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { TERRAINS } from "../../src/core/critters";
 import {
   buildCourse,
-  COURSE_LENGTH,
   createRun,
   FIXED_DT,
   type RunEvent,
@@ -19,6 +19,16 @@ import {
   validatePiece,
 } from "../../src/core/training/pieces";
 import { createPlayer, type PlayerKind } from "../../src/core/training/players";
+import { TWIST_PIECES } from "../../src/core/training/twistPieces";
+import {
+  type Current,
+  currentX,
+  LEAP_LENGTH,
+} from "../../src/core/training/twists";
+import type { Terrain } from "../../src/core/types";
+
+const courses = (n: number) =>
+  TERRAINS.flatMap((terrain) => seeds(n).map((s) => [s, terrain] as const));
 
 const seeds = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
@@ -27,7 +37,8 @@ function bare(
   pickups: Omit<Pickup, "id">[] = [],
   obstacles: RunState["course"]["obstacles"] = [],
 ): RunState {
-  const state = createRun(1);
+  const state = createRun(1, "run");
+  state.course.pads = [];
   state.course.pickups = pickups.map((p, id) => ({ ...p, id }));
   state.course.obstacles = obstacles;
   state.collected = pickups.map(() => false);
@@ -54,6 +65,26 @@ describe("pieces", () => {
     }
   });
 
+  it("have four valid ones with a twist for each terrain", () => {
+    const twist = {
+      run: "pads",
+      swim: "currents",
+      climb: "cones",
+      fly: "rings",
+    };
+    for (const terrain of TERRAINS) {
+      expect(TWIST_PIECES[terrain]).toHaveLength(4);
+      for (const p of TWIST_PIECES[terrain]) {
+        expect(validatePiece(p), p.id).toEqual([]);
+        expect(validatePiece(mirrorPiece(p)), p.id).toEqual([]);
+        expect(mirrorPiece(mirrorPiece(p))).toEqual(p);
+        for (const kind of ["pads", "currents", "cones", "rings"] as const) {
+          expect(p[kind].length > 0, p.id).toBe(kind === twist[terrain]);
+        }
+      }
+    }
+  });
+
   it("are rejected when a rule is broken", () => {
     const good = PIECES[0] as Piece;
     const bad: Piece[] = [
@@ -68,6 +99,14 @@ describe("pieces", () => {
       },
       { ...good, special: { x: -1.6, distance: 15 } },
       { ...good, special: { x: 4.5, distance: 15 } },
+      // A twist where it does harm.
+      { ...good, pads: [{ x: 0, distance: 20 }] },
+      { ...good, cones: [{ x: -1.6, distance: 16 }] },
+      {
+        ...good,
+        currents: [{ x: 0, distance: 5, length: 10, shift: 2 }],
+        obstacles: [{ kind: "bush", x: 2, distance: 17, width: 1.5 }],
+      },
     ];
     for (const p of bad) expect(validatePiece(p)).not.toEqual([]);
   });
@@ -75,8 +114,8 @@ describe("pieces", () => {
 
 describe("course", () => {
   it("follows the layout rules", () => {
-    for (const seed of seeds(200)) {
-      const course = buildCourse(seed);
+    for (const [seed, terrain] of courses(200)) {
+      const course = buildCourse(seed, terrain);
       expect(course.length).toBe(300);
       expect(new Set(course.pieces.map((p) => p.id)).size).toBe(9);
       const first = PIECES.find((p) => p.id === course.pieces[0]?.id);
@@ -86,10 +125,21 @@ describe("course", () => {
       for (const p of course.pickups) {
         points += p.kind === "golden" ? 5 : p.kind === "acorn" ? 1 : 0;
         where[p.kind]?.push(Math.floor((p.distance - 20) / 30) + 1);
-        expect(p.distance).toBeGreaterThan(20);
-        expect(p.distance).toBeLessThan(290);
       }
+      // Together, as one check a pickup takes seconds.
+      const spots = course.pickups.map((p) => p.distance);
+      expect(Math.min(...spots)).toBeGreaterThan(20);
+      expect(Math.max(...spots)).toBeLessThan(290);
+      // Rings are worth 1, 2, 3 and 4 in a row.
+      for (const r of course.rings) points += r.place + 1;
       expect(points).toBe(100);
+      const { pads, currents, cones, rings } = course;
+      const twists = [pads, currents, cones, rings].map((t) => t.length);
+      expect(twists.filter((n) => n > 0)).toHaveLength(1);
+      expect(Math.max(...twists)).toBeGreaterThanOrEqual(3);
+      for (const t of [...pads, ...currents, ...cones, ...rings]) {
+        expect(t.distance).toBeGreaterThan(50);
+      }
       expect(where.magnet).toHaveLength(1);
       expect([2, 3, 4]).toContain(where.magnet?.[0]);
       expect(where.golden).toHaveLength(2);
@@ -98,22 +148,32 @@ describe("course", () => {
     }
   });
 
+  it("starts the twist in its simplest form in a lesson", () => {
+    for (const [seed, terrain] of courses(50)) {
+      const ids = TWIST_PIECES[terrain].map((p) => p.id);
+      const course = buildCourse(seed, terrain, { lesson: "own" });
+      const met = course.pieces.filter((p) => ids.includes(p.id));
+      expect(met).toHaveLength(3);
+      expect(met[0]?.id).toBe(ids[0]);
+    }
+  });
+
   it("is the same for the same seed", () => {
-    expect(buildCourse(7)).toEqual(buildCourse(7));
-    expect(buildCourse(7)).not.toEqual(buildCourse(8));
+    expect(buildCourse(7, "run")).toEqual(buildCourse(7, "run"));
+    expect(buildCourse(7, "run")).not.toEqual(buildCourse(8, "run"));
   });
 });
 
 describe("run", () => {
   it("is deterministic however the time is cut up", () => {
-    const whole = createRun(3);
-    const parts = createRun(3);
+    const whole = createRun(3, "swim");
+    const parts = createRun(3, "swim");
     const a = stepRun(whole, 1, 40);
     const b: RunEvent[] = stepRun(parts, 1, 0);
     while (!parts.finished) b.push(...stepRun(parts, 0, 0.007));
     expect(b).toEqual(a);
     expect(parts.points).toBe(whole.points);
-    expect(whole.distance).toBe(COURSE_LENGTH);
+    expect(whole.distance).toBe(300);
   });
 
   it("takes 30 s without bumps and finishes once", () => {
@@ -209,6 +269,134 @@ describe("run", () => {
   });
 });
 
+describe("hop pads", () => {
+  const over = (x: number) => {
+    const state = bare(
+      [
+        { kind: "acorn", x, distance: 17, h: 2.6 },
+        { kind: "acorn", x, distance: 30 },
+      ],
+      [{ kind: "log", x, distance: 17, width: 3 }],
+    );
+    state.course.pads = [{ x: 0, distance: 10 }];
+    return run(state, 3).map((e) => e.type);
+  };
+
+  it("throw the critter over logs and through the acorns in the air", () => {
+    expect(over(0)).toEqual(["leap", "acorn", "land", "acorn"]);
+  });
+
+  it("do nothing when missed, and high acorns stay out of reach", () => {
+    const state = bare([{ kind: "acorn", x: 0, distance: 17, h: 2.6 }]);
+    state.course.pads = [{ x: 3, distance: 10 }];
+    expect(run(state, 2)).toEqual([]);
+  });
+
+  it("last as long as the leap", () => {
+    const state = bare();
+    state.course.pads = [{ x: 0, distance: 10 }];
+    run(state, 1.1);
+    expect(state.leapFrom).toBe(10);
+    run(state, LEAP_LENGTH / 10);
+    expect(state.leapFrom).toBeNull();
+  });
+});
+
+describe("currents", () => {
+  const flow: Current = { x: 0, distance: 10, length: 14, shift: -3 };
+  const swim = (steer: number, seconds: number) => {
+    const state = bare();
+    state.course.currents = [flow];
+    run(state, 1);
+    return { state, events: run(state, seconds, steer) };
+  };
+
+  it("carry the critter forward and sideways", () => {
+    const { state, events } = swim(0, 0.6);
+    expect(events).toEqual([{ type: "current", id: 0 }]);
+    expect(state.speed).toBeCloseTo(14);
+    expect(state.x).toBeCloseTo(currentX(flow, state.distance), 1);
+    run(state, 1.5);
+    expect(state.x).toBeCloseTo(-3, 1);
+    expect(state.speed).toBeCloseTo(10);
+  });
+
+  it("never win over the steering", () => {
+    const { state } = swim(0.1, 0.6);
+    expect(state.x).toBeGreaterThan(1.4);
+    expect(state.current).toBe(-1);
+  });
+});
+
+describe("rolling pinecones", () => {
+  const climb = (x: number) => {
+    const state = bare();
+    state.course.cones = [{ x: 0, distance: 40 }];
+    state.cones = [{ phase: "waiting", distance: 47.5, time: 0, past: false }];
+    steerRun(state, x, 1);
+    const met: Record<string, number> = {};
+    let where = 0;
+    while (state.time < 6) {
+      for (const e of stepRun(state, 0, FIXED_DT)) {
+        met[e.type] = state.time;
+        if (e.type === "bump" || e.type === "conePast") where = state.distance;
+      }
+    }
+    return { state, met, where };
+  };
+
+  it("warn a second ahead and bump softly", () => {
+    const { state, met, where } = climb(0);
+    expect((met.coneRolls ?? 0) - (met.coneWarning ?? 0)).toBeCloseTo(1, 1);
+    expect(met.bump).toBeGreaterThan(met.coneRolls ?? 99);
+    expect(where).toBeGreaterThan(38);
+    expect(state.points).toBe(0);
+    expect(state.cones[0]?.phase).toBe("gone");
+  });
+
+  it("go by beside the lane, at the place marked", () => {
+    const { met, where } = climb(2);
+    expect(met.bump).toBeUndefined();
+    expect(where).toBeCloseTo(40, 0);
+  });
+});
+
+describe("rings", () => {
+  const fly = (xs: number[]) => {
+    const state = bare();
+    state.course.rings = xs.map((x, i) => ({
+      x,
+      distance: 10 + i * 5,
+      place: i % 4,
+    }));
+    return run(state, 6).flatMap((e) =>
+      e.type === "ring" ? [e.full ? "full" : e.worth] : [],
+    );
+  };
+
+  it("are worth more in a row; a miss or a new row starts again", () => {
+    expect(fly([0, 0, 0, 0, 0, 0])).toEqual([1, 2, 3, "full", 1, 2]);
+    expect(fly([0, 0, 3, 0])).toEqual([1, 2, 1]);
+  });
+});
+
+describe("an unbroken line", () => {
+  it("is called out at 10, 20 and 30 acorns, for no points", () => {
+    const state = bare(
+      Array.from({ length: 45 }, (_, i) => ({
+        kind: "acorn" as const,
+        x: 0,
+        distance: 5 + i,
+      })),
+    );
+    const lines = run(state, 6).flatMap((e) =>
+      e.type === "line" ? [e.count] : [],
+    );
+    expect(lines).toEqual([10, 20, 30]);
+    expect(state.points).toBe(45);
+  });
+});
+
 describe("stars", () => {
   it("come from the points, at least one", () => {
     expect(STAR_MARKS).toEqual([25, 55, 80]);
@@ -219,36 +407,48 @@ describe("stars", () => {
 });
 
 describe("simulated players", () => {
-  const COUNT = 300;
-  const play = (kind: PlayerKind) =>
+  const COUNT = 200;
+  const play = (kind: PlayerKind, terrain: Terrain) =>
     seeds(COUNT).map((seed) => {
-      const state = createRun(seed);
+      const state = createRun(seed, terrain);
       const player = createPlayer(kind, seed);
       while (!state.finished) stepRun(state, player(state), FIXED_DT);
       return state.points;
     });
   const share = (points: number[], test: (p: number) => boolean) =>
     points.filter(test).length / points.length;
+  const mean = (list: number[]) =>
+    list.reduce((sum, v) => sum + v, 0) / list.length;
 
-  it("meet the targets of the design note", () => {
-    const idle = play("idle");
-    const loose = play("loose");
-    const decent = play("decent");
-    const best = play("best");
-    if (process.env.TRAINING_TABLE) {
-      for (const [name, p] of Object.entries({ idle, loose, decent, best })) {
-        const sorted = [...p].sort((a, b) => a - b);
-        const stars = [1, 2, 3].map((n) =>
-          share(p, (v) => starsFor(v) === n).toFixed(2),
-        );
-        process.stdout.write(
-          `${name} min ${sorted[0]} median ${sorted[COUNT / 2]} max ${sorted[COUNT - 1]} stars ${stars} 25+ ${share(p, (v) => v >= 25).toFixed(2)}\n`,
-        );
+  it("meet the targets of the design note, alike in all four", () => {
+    const means: Record<string, number[]> = {};
+    for (const terrain of TERRAINS) {
+      const points = {
+        idle: play("idle", terrain),
+        loose: play("loose", terrain),
+        decent: play("decent", terrain),
+        best: play("best", terrain),
+      };
+      for (const [name, p] of Object.entries(points)) {
+        means[name] = [...(means[name] ?? []), mean(p)];
+        if (process.env.TRAINING_TABLE) {
+          const stars = [1, 2, 3].map((n) =>
+            share(p, (v) => starsFor(v) === n).toFixed(2),
+          );
+          process.stdout.write(
+            `${terrain} ${name}: mean ${mean(p).toFixed(1)} min ${Math.min(...p)} max ${Math.max(...p)}, mean stars ${mean(p.map(starsFor)).toFixed(2)}, shares ${stars}, 25+ ${share(p, (v) => v >= 25).toFixed(2)}\n`,
+          );
+        }
       }
+      const { idle, loose, decent, best } = points;
+      expect(share(idle, (p) => p < 25)).toBeGreaterThan(0.8);
+      expect(share(loose, (p) => p >= 25)).toBeGreaterThanOrEqual(0.95);
+      expect(share(decent, (p) => p >= 55)).toBeGreaterThan(0.8);
+      expect(Math.min(...best)).toBeGreaterThanOrEqual(90);
     }
-    expect(share(idle, (p) => p < 25)).toBeGreaterThan(0.8);
-    expect(share(loose, (p) => p >= 25)).toBeGreaterThanOrEqual(0.95);
-    expect(share(decent, (p) => p >= 55)).toBeGreaterThan(0.8);
-    expect(Math.min(...best)).toBeGreaterThanOrEqual(90);
-  });
+    for (const kind of ["loose", "decent", "best"]) {
+      const m = means[kind] as number[];
+      expect(Math.max(...m) - Math.min(...m), kind).toBeLessThan(8);
+    }
+  }, 30_000);
 });

@@ -1,11 +1,11 @@
 /** What each race is: when it opens, its track, its rivals and its lanes. */
-import { findSpecies, TERRAINS } from "../critters";
+import { TERRAINS } from "../critters";
 import {
   CUPS,
   type Cup,
   cupRaceInput,
-  leanedStats,
   PLAYER_LANE,
+  RACES_PER_CUP,
   RIVAL_SPREAD,
   RIVALS_PER_RACE,
 } from "../cups";
@@ -14,6 +14,7 @@ import {
   activeOwned,
   cupWon,
   findOwned,
+  isChampion,
   type OwnedCritter,
   type Profile,
   raceUnlocked,
@@ -29,7 +30,6 @@ import type {
   Gadget,
   RaceInput,
   RuleId,
-  Species,
   Team,
   Terrain,
   Track,
@@ -44,7 +44,9 @@ import {
   type Rival,
   shuffle,
 } from "./rivals";
+import { STAR_CUPS } from "./stars";
 import { RELAY_STEPS, TRAIL_STEPS } from "./state";
+import { keptStats, scaleStats } from "./stats";
 import { relayTeam } from "./team";
 import { terrainSeconds, wildTrack } from "./wild";
 
@@ -55,6 +57,7 @@ export interface FamilyPlayer {
 
 export type RaceRef =
   | { mode: "cup"; cup: number; race: number }
+  | { mode: "star"; cup: number; race: number }
   | { mode: "wild"; seed: number }
   | { mode: "trail"; terrain: Terrain; step: number }
   | { mode: "relay"; step: number }
@@ -78,17 +81,17 @@ export const FAMILY_MIN = 2;
 /* Tuning (docs/design/07_beta.md, "Balance results"). */
 
 /** Wild rivals' average skill against the player's, and its growth. */
-export const WILD_START = 0.95;
+export const WILD_START = 0.975;
 export const WILD_PER_STREAK = 0.015;
 export const WILD_MOST = 1.2;
 /** Rivals' average skill as a share of the ceiling, by trail race. */
 export const TRAIL_SHARE: Record<Terrain, readonly number[]> = {
-  run: [0.575, 0.615, 0.55, 0.54, 0.565, 0.56],
-  swim: [0.565, 0.56, 0.575, 0.565, 0.6, 0.525],
-  climb: [0.55, 0.575, 0.595, 0.565, 0.565, 0.57],
-  fly: [0.525, 0.555, 0.585, 0.53, 0.495, 0.52],
+  run: [0.6, 0.64, 0.57, 0.56, 0.585, 0.58],
+  swim: [0.595, 0.575, 0.595, 0.59, 0.62, 0.545],
+  climb: [0.56, 0.58, 0.615, 0.58, 0.585, 0.59],
+  fly: [0.555, 0.57, 0.6, 0.56, 0.51, 0.54],
 };
-export const RELAY_SHARE: readonly number[] = [0.5, 0.5, 0.51, 0.495, 0.485];
+export const RELAY_SHARE: readonly number[] = [0.52, 0.515, 0.515, 0.51, 0.505];
 /** Average skill in a fair family race, as a share of the ceiling. */
 export const FAIR_SHARE = 0.6;
 /** Family race rivals' average skill against that of the players. */
@@ -125,6 +128,8 @@ export function modeOpen(
   switch (mode) {
     case "cup":
       return say(true, "");
+    case "star":
+      return say(isChampion(p), "Win all six cups");
     case "wild":
       return say(cleared(p) >= 1, "Clear your first cup race");
     case "trail":
@@ -146,6 +151,13 @@ export function refOpen(p: Profile, ref: RaceRef): boolean {
   switch (ref.mode) {
     case "cup":
       return raceUnlocked(p, ref.cup, ref.race);
+    case "star":
+      return (
+        modeOpen(p, "star", 1).open &&
+        isStep(ref.cup, STAR_CUPS.length) &&
+        isStep(ref.race, RACES_PER_CUP) &&
+        ref.race <= (p.modes.stars[ref.cup] ?? 0)
+      );
     case "wild":
       return modeOpen(p, "wild", 1).open;
     case "trail":
@@ -207,22 +219,6 @@ export function wildFactor(streak: number): number {
 
 const spreadAt = (i: number): number =>
   RIVAL_SPREAD[i % RIVAL_SPREAD.length] as number;
-
-/**
- * A leaned rival's skills without the loss at the ceiling: what one skill
- * would have above it goes to the others, up to all four at the ceiling.
- */
-function keptStats(
-  critter: Critter,
-  share: number,
-  ceiling: number,
-): Record<Terrain, number> {
-  const roomy = ceiling * TERRAINS.length;
-  const species = findSpecies(critter.speciesId) as Species;
-  const leaned = leanedStats(species, (share * ceiling) / roomy, roomy);
-  const total = TERRAINS.reduce((a, t) => a + leaned[t], 0);
-  return scaleStats(leaned, total, ceiling);
-}
 
 /** Rivals of mixed species around an average skill (not a share). */
 function mixedRivals(
@@ -310,46 +306,6 @@ function familyCup(ref: FamilyRef, profiles: readonly Profile[]): number {
   return ref.fair ? Math.min(...cups) : Math.max(...cups);
 }
 
-/**
- * Skills scaled to an exact total. What a skill would have above the ceiling
- * goes to the others, so every critter keeps its shape as far as it can.
- */
-export function scaleStats(
-  stats: Record<Terrain, number>,
-  total: number,
-  ceiling: number,
-): Record<Terrain, number> {
-  const goal = Math.min(Math.round(total), ceiling * TERRAINS.length);
-  const out = { run: 0, swim: 0, climb: 0, fly: 0 };
-  let open = [...TERRAINS];
-  let left = goal;
-  while (open.length > 0) {
-    const sum = open.reduce((a, t) => a + stats[t], 0);
-    const part = (t: Terrain) =>
-      sum > 0 ? (left * stats[t]) / sum : left / open.length;
-    const full = open.filter((t) => part(t) >= ceiling);
-    if (full.length === 0) {
-      for (const t of open) out[t] = part(t);
-      break;
-    }
-    for (const t of full) out[t] = ceiling;
-    left -= ceiling * full.length;
-    open = open.filter((t) => !full.includes(t));
-  }
-  // Whole numbers: round down, then give the rest to the largest remainders.
-  const rest = (t: Terrain) => out[t] - Math.floor(out[t] + 1e-9);
-  const byRest = [...TERRAINS].sort((a, b) => rest(b) - rest(a));
-  for (const t of TERRAINS) out[t] = Math.floor(out[t] + 1e-9);
-  let missing = goal - TERRAINS.reduce((a, t) => a + out[t], 0);
-  for (const t of byRest) {
-    if (missing <= 0) break;
-    if (out[t] >= ceiling) continue;
-    out[t]++;
-    missing--;
-  }
-  return out;
-}
-
 function familyCritter(
   profile: Profile,
   fair: boolean,
@@ -400,6 +356,12 @@ export function planRace(
       const cup = CUPS[ref.cup];
       const race = cup?.races[ref.race];
       if (!cup || !race) throw new Error(`No race ${ref.cup}/${ref.race}`);
+      return plan(cup.name, race, race.rivals);
+    }
+    case "star": {
+      const cup = STAR_CUPS[ref.cup];
+      const race = cup?.races[ref.race];
+      if (!cup || !race) throw new Error(`No star race ${ref.cup}/${ref.race}`);
       return plan(cup.name, race, race.rivals);
     }
     case "wild": {

@@ -69,6 +69,9 @@ export function setupRenderer(renderer: WebGLRenderer): void {
   renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
+  // Asking a shader whether it built waits for the graphics driver: hundreds of
+  // milliseconds at the start of a scene. Only worth it while developing.
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
 }
 
 function createSky(theme: Theme): Mesh<SphereGeometry, ShaderMaterial> {
@@ -97,7 +100,11 @@ void main() {
   vec3 c = mix(uHorizon, uMid, smoothstep(0.0, 0.28, d.y));
   c = mix(c, uTop, smoothstep(0.2, 0.85, d.y));
 #ifdef STARS
-  vec2 g = vec2(atan(d.x, d.z) * 22.0, d.y * 26.0);
+  // On the faces of a cube, so they stay round when a climber looks straight up.
+  vec3 k = abs(d);
+  float face = k.y > max(k.x, k.z) ? 1.0 : k.x > k.z ? 2.0 : 3.0;
+  vec2 g = face == 1.0 ? d.xz / k.y : face == 2.0 ? d.zy / k.x : d.xy / k.z;
+  g = g * 22.0 + face * 97.0 * sign(face == 1.0 ? d.y : face == 2.0 ? d.x : d.z);
   vec2 id = floor(g);
   float h = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453);
   vec2 o = vec2(fract(h * 17.3), fract(h * 91.7)) * 0.6 + 0.2;

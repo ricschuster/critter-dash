@@ -161,7 +161,7 @@ export function GadgetList(p: {
   onPick: (id: string) => void;
 }) {
   return (
-    <div class="cd-gadget-list">
+    <div class={`cd-gadget-list${p.cards.length <= 4 ? " few" : ""}`}>
       {p.cards.map(({ gadget, level, good }) => (
         <button
           type="button"

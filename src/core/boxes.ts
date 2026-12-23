@@ -4,6 +4,7 @@ import { GADGETS, type Tier, tierOpenFrom } from "./gadgets";
 import type { Profile } from "./profile";
 import { cupScale } from "./rewards";
 import { createRng, hashSeed, type Rng } from "./rng";
+import { countBox } from "./tally";
 
 /** Chances of a gadget, then coins; a cosmetic takes the rest. */
 export const BOX_GADGET = 0.6;
@@ -125,7 +126,7 @@ function cosmeticPrize(p: Profile, rng: Rng): BoxOutcome {
 export function openBox(p: Profile, seed: number): BoxOutcome {
   if (p.boxes < 1) return { profile: p, prize: null };
   const rng = createRng(hashSeed(seed, 0, "box"));
-  const opened = { ...p, boxes: p.boxes - 1 };
+  const opened = { ...countBox(p), boxes: p.boxes - 1 };
   const roll = rng.next();
   if (roll < BOX_GADGET) return gadgetPrize(opened, rng);
   if (roll < BOX_GADGET + BOX_COINS) return coinPrize(opened, rng);

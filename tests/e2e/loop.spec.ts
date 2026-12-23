@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { goalCoins } from "../../src/core/album";
 import { CUPS } from "../../src/core/cups";
 import type { Profile } from "../../src/core/profile";
 import { newCritter } from "../../src/core/profile";
@@ -62,11 +63,19 @@ test("a new player gets from the opening to the results", async ({ page }) => {
   await onScreen(page, "players");
   await checkFit(page);
   await shot(page, "players-new");
-  await expect(button(page, "Play")).toBeDisabled();
+  // A name is there already, another one a tap away, and no keyboard is up.
+  const field = page.getByLabel("Name your critter");
+  const given = await field.inputValue();
+  expect(given).not.toBe("");
+  await expect(field).not.toBeFocused();
+  await expect(button(page, "Play")).toBeEnabled();
+  await button(page, "Another name").click();
+  await expect(field).not.toHaveValue(given);
+  await expect(field).not.toBeFocused();
   await expect(
     page.getByRole("heading", { name: "Pick your critter" }),
   ).toBeVisible();
-  await page.getByLabel("Name your critter").fill("Mia");
+  await field.fill("Mia");
   await button(page, "fox").click();
   await button(page, "Play").click();
 
@@ -74,6 +83,9 @@ test("a new player gets from the opening to the results", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Mia" })).toBeVisible();
   await checkFit(page);
   await shot(page, "home");
+  // Nothing empty calls for a tap yet: only racing and training are there.
+  for (const later of ["Gadgets", "Shop", "Boxes"])
+    await expect(button(page, later)).toHaveCount(0);
   // Training is the first hint; its slot has a way back.
   await expect(button(page, "Train")).toHaveClass(/hint/);
   await button(page, "Train").click();
@@ -109,7 +121,12 @@ test("a new player gets from the opening to the results", async ({ page }) => {
   await page.screenshot({ path: "review-out/ui-race.png" });
   await page.waitForFunction(() => window.__critterDash?.phase === "finished");
   await onScreen(page, "results");
-  await expect(page.locator(".cd-podium .cd-block")).toHaveCount(3);
+  await expect(page.locator(".cd-stage.shown canvas")).toHaveCount(1);
+  await expect(page.locator(".cd-podium-view")).toHaveAccessibleName(
+    /^1 .+, 2 .+, 3 .+$/,
+  );
+  await expect(page.locator(".cd-results.alone")).toHaveCount(0);
+  await expect(page.getByText("Your first race!")).toBeVisible();
   await checkFit(page);
   await page.waitForTimeout(1500);
   await shot(page, "results");
@@ -124,6 +141,64 @@ test("a new player gets from the opening to the results", async ({ page }) => {
   ).toBeVisible();
   expect((await saved(page)).profiles[0]).toEqual(after);
   expect(errors).toEqual([]);
+});
+
+test("two taps lead from the finish to the next setup", async ({ page }) => {
+  test.setTimeout(90_000);
+  await savedPlayers(page, [{ ...almostThere(), steps: [2, 0, 0, 0, 0, 0] }]);
+  await page.setViewportSize(PHONE);
+  await page.goto("/?speed=20");
+  await onScreen(page, "home");
+  await button(page, "Race").click();
+  await button(page, "Cups").click();
+  await button(page, /^Race 3/).click();
+  await button(page, "Go!").click();
+  await page.waitForFunction(() => window.__critterDash?.phase === "racing");
+  // From here at the usual speed, so that the podium takes its time.
+  await page.evaluate(() => history.replaceState(history.state, "", "/"));
+  await onScreen(page, "results");
+  await expect(page.locator(".cd-results.alone")).toHaveCount(1);
+  await button(page, "Next race").click();
+  await onScreen(page, "setup");
+
+  // A tap anywhere else brings the card at once.
+  await page.evaluate(() =>
+    history.replaceState(history.state, "", "/?speed=20"),
+  );
+  await button(page, "Go!").click();
+  await page.waitForFunction(() => window.__critterDash?.phase === "racing");
+  await page.evaluate(() => history.replaceState(history.state, "", "/"));
+  await onScreen(page, "results");
+  await page.waitForTimeout(400);
+  await page.mouse.click(195, 300);
+  await expect(page.locator(".cd-results.alone")).toHaveCount(0);
+  await onScreen(page, "results");
+});
+
+test("the first training run leads straight to the first race", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize(PHONE);
+  await page.goto("/?speed=20&bot=decent");
+  await onScreen(page, "players");
+  await button(page, "Play").click();
+  /** What pulses; there must be just one. */
+  const next = async (screen: string, name: RegExp) => {
+    await onScreen(page, screen);
+    const hint = page.locator(".cd-app .hint:visible, .cd-node.now button");
+    await expect(hint).toHaveCount(1);
+    await expect(hint).toHaveAccessibleName(name);
+    await hint.click();
+  };
+  await next("home", /^Train$/);
+  await next("train", /^(Run|Swim|Climb|Fly)$/);
+  await expect(button(page, "Done")).toBeEnabled({ timeout: 60_000 });
+  await next("train", /^Done$/);
+  await next("home", /^Race$/);
+  await next("cups", /^Race 1/);
+  await next("setup", /^Go!$/);
+  await onScreen(page, "race");
 });
 
 /** A strong player one race from winning the first cup, and a second player. */
@@ -197,9 +272,12 @@ test("winning a cup brings a trophy and a new friend", async ({ page }) => {
   await shot(page, "cup-won");
   // A double tap still shows the new friend.
   await button(page, "Hooray!").dblclick();
+  await expect(page.getByRole("heading", { name: "Ollie" })).toBeVisible();
+  await shot(page, "new-friend");
+  await checkFit(page);
+  await button(page, "Rename").click();
   const friendName = page.getByLabel("Name", { exact: true });
   await expect(friendName).toHaveValue("Ollie");
-  await shot(page, "new-friend");
   await friendName.fill("Bubbles");
   await button(page, "Hooray!").click();
   await checkFit(page);
@@ -242,7 +320,9 @@ test("leaving a race early costs nothing", async ({ page }) => {
   await button(page, "Leave").click();
   await onScreen(page, "cups");
   const mia = (await saved(page)).profiles[0];
-  expect([mia.racesRun, mia.coins]).toEqual([9, 345]);
+  expect([mia.racesRun, mia.coins - goalCoins(mia.album.earned)]).toEqual([
+    9, 345,
+  ]);
 });
 
 /** Everyone trained to the top, one race from winning the last cup. */

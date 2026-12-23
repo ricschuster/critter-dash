@@ -21,7 +21,7 @@ export interface NameTag {
 
 export function createNameTag(name: string, colour: string): NameTag {
   const canvas = document.createElement("canvas");
-  const font = `900 ${PX * 0.66}px system-ui, sans-serif`;
+  const font = `900 ${PX * 0.66}px Fredoka, system-ui, sans-serif`;
   const measure = canvas.getContext("2d");
   let textWidth = name.length * PX * 0.4;
   if (measure) {

@@ -17,11 +17,12 @@ and text are our own. See `docs/design/00_project_brief.md`.
 
 ## Project status
 
-Beta 0.9.0-beta.3 (2026-12-22): the whole game works, from a new player to the
-ending, with five race modes (cups, Wild Race, Skill Trails, Relay, Family Race),
-ten species, offline play, settings, music and sound, and is an Android app on the
-family's devices. Rulings and contracts: `docs/design/07_beta.md` and
-`08_load_screen_and_app.md`, `09_sound_and_music.md`, on top of `06_prototype.md`.
+Beta 0.9.0-beta.4 (2026-12-22): the whole game works, from a new player to the
+ending, with six race modes (cups, Wild Race, Skill Trails, Relay, Family Race, Star
+Cups), cheering in races, fourteen species, a sticker album, offline play, settings,
+music and sound, and is an Android app. Rulings and contracts: `docs/design/07_beta.md`,
+`08_load_screen_and_app.md`, `09_sound_and_music.md` and `10_release_quality.md`, on top
+of `06_prototype.md`.
 Next: family playtests (#7, #32, #46).
 Open GitHub issues, grouped by GitHub milestones M0 to M5, are the live task
 tracker; `docs/design/03_milestones.md` is the shape of the plan.
@@ -64,8 +65,9 @@ All are quick; the whole `check` runs in a few seconds.
 - `npm run build`: typecheck plus Vite build, **gate**, about 2 s.
 - `npm run e2e`: Playwright smoke test in chromium, **gate**, about 3 minutes; CI splits it over six machines; writes screenshots to `review-out/`. First run needs `npx playwright install chromium`.
 - `npm run check`: lint, typecheck, test and build in one go (not e2e).
-- `npm run tune`: tuning harness, prints luck, gadget, cup and race mode balance tables, up to 40 s (not a gate).
+- `npm run tune`: tuning harness, prints luck, gadget, cup and race mode balance tables, about 90 s (not a gate).
 - `npm run playthrough`: simulates whole players through all six cups and prints the pace (not a gate).
+- `npm run training`: stars that simulated players reach in each cup's training; `SPECIALS=1` adds the special runs (not a gate).
 - `npm run playui -- [play|themes|memory|storage|modes]`: plays the real game in a browser and checks it (not a gate).
 - `npm run watch -- [query] [portrait|landscape]`: plays one live race on an emulated Pixel 7 and writes a frame sheet to `review-out/watch-<orientation>/sheet.png` for camera review (not a gate).
 - `npm run icons`: redraws the app icons from our own critter art.
@@ -74,10 +76,13 @@ All are quick; the whole `check` runs in a few seconds.
 - `npm run android:apk`: builds the Android app (debug APK; `docs/android.md`).
 - `npm run android:install`: installs it on every connected device and starts it.
 
+`DEV_PORT=<n>` moves the dev server, Playwright and the scripts off port 5173, so that
+several worktrees can run at once.
+
 Review URLs: `?test` opens the old race test menu, `?auto&seed=7&at=<s>` freezes a
 race, `?theme=<id>` and `?gadget=<id>` override it, `?relay` makes every lane a
 team, `?family=<2 to 6>` adds named players, `?train=<skill>&bot=<kind>&speed=<n>`
-opens a mini-game, `?fps` shows frame rate and draw calls. Art gallery (dev server
+opens a mini-game (`&world=<theme>&level=<1 to 6>&special=<rush|chase|night>`), `?fps` shows frame rate and draw calls. Art gallery (dev server
 only): `/dev/gallery.html`; sound and music audition: `/dev/audio.html`.
 
 ## Repo structure

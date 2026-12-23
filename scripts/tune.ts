@@ -2,13 +2,17 @@ import { TERRAINS } from "../src/core/critters";
 import { CUPS, type Cup } from "../src/core/cups";
 import {
   balance,
+  closeness,
   familyRate,
+  finalPerfect,
+  finalWins,
   gadgetBestShare,
   gadgetWeight,
   headToHead,
   leaningSwing,
   type MedalRate,
   relayRate,
+  starRate,
   trailRate,
   wildRate,
 } from "../src/core/harness";
@@ -72,7 +76,7 @@ console.log(
 );
 const pctOr = (x: number | null) => (x === null ? "    -" : pct(x));
 console.log(
-  `\nBalance targets, ${RACES} races per starter species (targets: new 45-65, 75% 50-65, 100% 75+, entry 70+)`,
+  `\nBalance targets, ${RACES} races per starter species (targets: new 45-65, 75% with two dashes 50-65, 100% 75+, entry 70+)`,
 );
 console.log("  cup          new top3  75% wins 100% wins entry top3");
 CUPS.forEach((cup, i) => {
@@ -80,6 +84,41 @@ CUPS.forEach((cup, i) => {
   console.log(
     `  ${cup.name.padEnd(14)} ${pctOr(b.newTop3).padStart(6)} ${pct(b.finalAt75).padStart(9)} ${pct(b.finalAt100).padStart(9)} ${pctOr(b.entryTop3).padStart(10)}`,
   );
+});
+
+console.log(
+  "\nCup finals by cheer dashes (targets at 75%: 2 dashes 50-65, none 42 or more, perfect 71 at most; ! misses)",
+);
+console.log(
+  "  cup            75%: 0 / 2 / 3 dashes, perfect (dashes a race)      100%: 0 / 2 / 3",
+);
+CUPS.forEach((cup, i) => {
+  const [a, b, c] = finalWins(i, 0.75, RACES, SEED);
+  // More races than the rest: one cup is within a point of the bound.
+  const best = finalPerfect(i, 0.75, RACES, SEED);
+  const full = finalWins(i, 1, RACES, SEED);
+  const hit =
+    b >= 0.5 &&
+    b <= 0.65 &&
+    a >= 0.42 &&
+    best.wins <= 0.71 &&
+    Math.min(...full) >= 0.75;
+  console.log(
+    `  ${cup.name.padEnd(14)} ${pct(a)} ${pct(b)} ${pct(c)}  ${pct(best.wins)} (${best.dashes.toFixed(1)})        ${full.map(pct).join(" ")} ${hit ? "" : "!"}`,
+  );
+});
+
+console.log(
+  "\nCloseness at 75%, no dashes: 1st to 2nd at the finish, and time with a rival within 12 m",
+);
+console.log("  cup            race  gap s   near  leading chasing");
+CUPS.forEach((cup, i) => {
+  cup.races.forEach((_, r) => {
+    const c = closeness(i, r, 0.75, Math.round(RACES / 12), SEED);
+    console.log(
+      `  ${cup.name.padEnd(14)} ${r + 1}    ${c.topGap.toFixed(2).padStart(5)}  ${pct(c.near)}  ${pct(c.nearLeading)}  ${pct(c.nearChasing)}`,
+    );
+  });
 });
 
 console.log(
@@ -101,10 +140,10 @@ const medals = (r: MedalRate, gold: number[], medal: number) => {
 };
 
 console.log(
-  "\nWild Race, top 3 by streak (targets: balanced 60% 75-90 at streak 0 and 35-60 at 6;",
+  "\nAll modes below with two cheer dashes.\nWild Race, top 3 by streak (targets: balanced 60% 75-90 at streak 0 and 35-60 at 6;",
 );
 console.log(
-  "  specialist, best of 8 rolls, within 10 of balanced; all 100% at most 75 at 6; ! misses)",
+  "  specialist, best of 8 rolls, within 10 of balanced; all 100% at most 85 at 6; ! misses)",
 );
 console.log(
   `  ${"cup".padEnd(14)} balanced 0/3/6      specialist 0/6   all 100% 0/6`,
@@ -122,7 +161,7 @@ CUPS.forEach((_, i) => {
     c <= 0.6 &&
     Math.abs(d - a) <= 0.1 &&
     Math.abs(e - c) <= 0.1 &&
-    g <= 0.75;
+    g <= 0.85;
   console.log(
     `  ${cupName(i)} ${pct(a)} ${pct(b)} ${pct(c)}    ${pct(d)} ${pct(e)}    ${pct(f)} ${pct(g)} ${hit ? "" : "!"}`,
   );
@@ -148,6 +187,25 @@ for (let step = 0; step < CUPS.length - 1; step++) {
     `  ${cupName(step + 1)} ${medals(r, [0.3, 0.5], 0.75)} ${Object.values(r.team).join(", ")}`,
   );
 }
+
+console.log(
+  "\nStar Cups (targets: final, all skills 100, wins 45-60 at gadget level 6 and 60-75 at 10;",
+);
+console.log(
+  "  top 3 in races 1 to 4 with skills 80 and gadget level 3; ! misses)",
+);
+console.log("  cup              level 6 level 10   top 3 in races 1 to 4");
+CUPS.forEach((_, i) => {
+  const six = starRate(i, 4, 100, 6, 1, RACES, SEED);
+  const ten = starRate(i, 4, 100, 10, 1, RACES, SEED);
+  const hit = six >= 0.45 && six <= 0.6 && ten >= 0.6 && ten <= 0.75;
+  const way = [0, 1, 2, 3].map((r) =>
+    pct(starRate(i, r, 80, 3, 3, MODE_RACES, SEED)),
+  );
+  console.log(
+    `  ${cupName(i)} ${pct(six)}   ${pct(ten)} ${hit ? " " : "!"}     ${way.join(" ")}`,
+  );
+});
 
 console.log(
   "\nFamily Race, a new player against one with 75% skills in a later cup",

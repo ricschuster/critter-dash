@@ -60,6 +60,8 @@ function openStudio(): Studio | null {
   studio = null;
   try {
     const renderer = new WebGLRenderer({ antialias: true, alpha: true });
+    // As in setupRenderer: the check waits for the driver, at the game's start.
+    renderer.debug.checkShaderErrors = import.meta.env.DEV;
     renderer.setPixelRatio(1);
     renderer.setSize(PORTRAIT_SIZE, PORTRAIT_SIZE, false);
     renderer.setClearColor(0x000000, 0);

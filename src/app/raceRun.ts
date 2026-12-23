@@ -1,4 +1,5 @@
 /** One race of any mode: its simulation, and its rewards paid once. */
+import { canCheer } from "../core/cheers";
 import { PLAYER_LANE } from "../core/cups";
 import { gadgetAtLevel } from "../core/gadgets";
 import {
@@ -12,6 +13,7 @@ import {
 } from "../core/modes";
 import type { Profile } from "../core/profile";
 import { racerFor, simulateRace } from "../core/simulation";
+import { countRace } from "../core/tally";
 import type { RaceResult } from "../core/types";
 import { biggestLoss, raceWhy } from "../core/why";
 import { FAMILY_COLOURS } from "../view/family";
@@ -42,11 +44,21 @@ export interface Settlement {
 }
 
 export interface RaceRun {
+  /** Solved again after every cheer dash. */
   readonly result: RaceResult;
+  /** Start times of your cheer dashes. */
+  readonly dashes: readonly number[];
   /** Seconds at which the player's critter crosses the line. */
   readonly finishTime: number;
   /** Only in a family race. */
   readonly family: FamilyRacer[] | undefined;
+  /**
+   * A cheer dash from race time `time` on. False, and nothing changes, when the
+   * rules do not allow one, in a family race, or once the race is run.
+   */
+  cheer(time: number): boolean;
+  /** Back to the start line, without dashes; not once it is paid. */
+  restart(): void;
   /** Pays and saves the race; later calls return the first answer. */
   settle(): Settlement;
   /**
@@ -92,18 +104,46 @@ export function createRaceRun(
   if (!profile) throw new Error("No player for a race");
   const level = profile.gadgets[gadgetId];
   const gadget = level === undefined ? null : gadgetAtLevel(gadgetId, level);
-  const result = simulateRace(raceInput(profile, ref, gadget, seed, profiles));
+  const input = raceInput(profile, ref, gadget, seed, profiles);
+  let dashes: readonly number[] = [];
+  let result = simulateRace(input);
+  const runWith = (cheers: readonly number[]) => {
+    dashes = cheers;
+    result = simulateRace({
+      ...input,
+      entries: input.entries.map((e) =>
+        e.lane === PLAYER_LANE ? { ...e, cheers: [...cheers] } : e,
+      ),
+    });
+  };
   const family =
     ref.mode === "family" ? familyRacers(ref, profile.id, profiles) : undefined;
-  const { place, finishTime } = racerFor(result, PLAYER_LANE);
   let settled: Settlement | null = null;
   return {
-    result,
-    finishTime,
+    get result() {
+      return result;
+    },
+    get dashes() {
+      return dashes;
+    },
+    get finishTime() {
+      return racerFor(result, PLAYER_LANE).finishTime;
+    },
     family,
+    cheer(time) {
+      // In a family race everyone shares one screen, so cheers are for show.
+      if (settled || family || !canCheer(dashes, time)) return false;
+      if (time >= racerFor(result, PLAYER_LANE).finishTime) return false;
+      runWith([...dashes, time]);
+      return true;
+    },
+    restart() {
+      if (!settled && dashes.length) runWith([]);
+    },
     settle() {
       if (settled) return settled;
       const before = store.profile ?? profile;
+      const { place } = racerFor(result, PLAYER_LANE);
       const lost = biggestLoss(raceWhy(result, PLAYER_LANE));
       // For a family race this pays nothing, and only fills in the rest.
       let outcome = settle(before, ref, place, lost);
@@ -121,11 +161,18 @@ export function createRaceRun(
           coins: coins[before.id] ?? 0,
         };
         settled = { ref, result, place, before, outcome, family: shared };
-        store.updateAll(() => paid.profiles);
+        const laneOf = (id: string) =>
+          family.find((r) => r.profileId === id)?.lane;
+        store.updateAll(() =>
+          paid.profiles.map((p) => {
+            const lane = laneOf(p.id);
+            return lane === undefined ? p : countRace(p, result, lane);
+          }),
+        );
         return settled;
       }
       settled = { ref, result, place, before, outcome, family: shared };
-      store.update(() => outcome.profile);
+      store.update(() => countRace(outcome.profile, result, PLAYER_LANE));
       return settled;
     },
     forfeit() {

@@ -1,12 +1,17 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { play } from "../../audio/effects";
+import { perfectSpots, spotAt } from "../../core/cheers";
 import { PLAYER_LANE } from "../../core/cups";
+import { positionAt, racerFor } from "../../core/simulation";
+import { Cheer } from "../../ui/Cheer";
 import { Hud } from "../../ui/Hud";
+import { buzz } from "../../ui/haptics";
 import { Button, Modal } from "../../ui/kit";
 import { drawAhead } from "../../ui/kit/portraits";
 import type { RacePhase } from "../../ui/Overlay";
 import { useContextLoss } from "../../ui/useContextLoss";
 import { parseRaceOptions } from "../../view/raceOptions";
+import { gadgetUseTimes } from "../../view/raceSounds";
 import { allFaces } from "../../view/relay";
 import { createScene, type SceneHandle } from "../../view/scene";
 import { expose } from "../expose";
@@ -21,6 +26,10 @@ import type { ScreenProps } from "./index";
 const VIEW = parseRaceOptions("");
 /** How long the last racer home stays on screen before the results (ms). */
 const HOLD_MS = 1200;
+/** The results wait no longer than this after your critter is home (ms). */
+const HOME_MS = 3800;
+/** Taps still under way at the line must not press "Results" (ms). */
+const BUTTON_MS = 1000;
 
 export function RaceView({ store, screen }: ScreenProps<"race">) {
   const stage = useRef<HTMLDivElement>(null);
@@ -29,11 +38,16 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
   const [run] = useState(() => createRaceRun(store, screen));
   const [phase, setPhase] = useState<RacePhase | "loading">("loading");
   const [count, setCount] = useState<string | null>(null);
+  /** The "Results" button is there. */
+  const [skippable, setSkippable] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const { track, entries } = run.result.input;
   const gadgetId = entries[PLAYER_LANE]?.gadget?.id;
   /** 1 once the scene was built again after the browser took its context. */
   const [rebuilt, setRebuilt] = useState(0);
+  const [result, setResult] = useState(run.result);
+  /** The first race ever shows how to cheer. */
+  const [firstRace] = useState(() => store.profile?.racesRun === 0);
   const [failed, setFailed] = useState<unknown>(null);
 
   const showResults = () =>
@@ -46,6 +60,17 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
     let now: RacePhase | "loading" = "loading";
     let label: string | null = null;
     let heldSince = 0;
+    let homeSince = 0;
+    let lineAt = 0;
+    let gadgets = 0;
+    // A family race waits for everyone of the family.
+    const allHome = () =>
+      Math.max(
+        ...(run.family ?? [{ lane: PLAYER_LANE }]).map(
+          (r) => racerFor(run.result, r.lane).finishTime,
+        ),
+      );
+    setSkippable(false);
     const enter = (next: RacePhase) => {
       now = next;
       setPhase(next);
@@ -55,7 +80,17 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
       const s = scene.current;
       if (!s) return;
       if (now === "loading") enter("countdown");
-      if (now === "countdown" && s.stage === "racing") enter("racing");
+      if (now === "countdown" && s.stage === "racing") {
+        enter("racing");
+        buzz("go");
+      }
+      if (now === "racing") {
+        const used = gadgetUseTimes(run.result, PLAYER_LANE).filter(
+          (t) => s.raceTime >= t,
+        ).length;
+        if (used > gadgets) buzz("gadget");
+        gadgets = used;
+      }
       if (s.countdownLabel !== label) {
         label = s.countdownLabel;
         // "Go!" is for the scene, together with the music.
@@ -66,10 +101,18 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
         // Paid and saved here: whatever comes after, the race counts.
         run.settle();
         enter("finished");
+        buzz("finish");
+        lineAt = time;
       }
-      if (now === "finished" && s.finished) {
-        heldSince ||= time;
-        if (time - heldSince > HOLD_MS / speed) last.current();
+      if (now === "finished") {
+        if (time - lineAt > BUTTON_MS / speed) setSkippable(true);
+        if (s.finished) heldSince ||= time;
+        if (s.raceTime >= allHome()) homeSince ||= time;
+        if (
+          (heldSince && time - heldSince > HOLD_MS / speed) ||
+          (homeSince && time - homeSince > HOME_MS / speed)
+        )
+          last.current();
       }
       hud.current?.();
     };
@@ -110,11 +153,26 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
   }, [run, rebuilt]);
 
   const over = phase === "finished";
+  const spots = useMemo(() => perfectSpots(track), [track]);
+  const perfect = result.events.reduce(
+    (was, e) =>
+      e.type === "cheer" && e.lane === PLAYER_LANE ? e.perfect : was,
+    false,
+  );
+  const dash = (time: number) => {
+    if (!run.cheer(time)) return false;
+    scene.current?.swapResult(run.result);
+    setResult(run.result);
+    buzz("dash");
+    return true;
+  };
   // Once, the same race starts again; after that it goes to its results. Either
   // way it is paid at most once (see raceRun).
   useContextLoss(stage, () => {
     if (over || rebuilt) showResults();
     else {
+      run.restart();
+      setResult(run.result);
       setPhase("loading");
       setCount(null);
       setRebuilt(1);
@@ -134,8 +192,25 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
     <div class="cd-screen cd-race" style={themeVars(track.theme)}>
       <div class="cd-stage shown" ref={stage} />
       {(phase === "racing" || over) && (
+        <Cheer
+          getTime={() => scene.current?.raceTime ?? 0}
+          dashes={run.dashes}
+          perfect={perfect}
+          inSpot={() => {
+            const time = scene.current?.raceTime ?? 0;
+            const dist = positionAt(run.result, PLAYER_LANE, time);
+            return time > 0 && spotAt(spots, dist) !== null;
+          }}
+          forShow={over || !!run.family}
+          hint={firstRace}
+          paused={leaving && !over}
+          onTap={() => scene.current?.perk()}
+          onDash={dash}
+        />
+      )}
+      {(phase === "racing" || over) && (
         <Hud
-          result={run.result}
+          result={result}
           mine={PLAYER_LANE}
           players={run.family}
           getTime={() => scene.current?.raceTime ?? 0}
@@ -152,17 +227,18 @@ export function RaceView({ store, screen }: ScreenProps<"race">) {
           {count}
         </div>
       )}
-      {over ? (
+      {over && skippable && (
         <Button
           tone="green"
           size="big"
-          class="cd-skip"
+          class={`cd-skip${run.family ? "" : " low"}`}
           hint
           onClick={showResults}
         >
           Results
         </Button>
-      ) : (
+      )}
+      {!over && (
         <Button
           size="round"
           class="cd-leave"

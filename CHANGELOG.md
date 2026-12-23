@@ -5,6 +5,37 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.9.0-beta.4] - 2026-12-22
+
+### Added
+
+- Cheering: tap in a race to fill a meter and give your critter a short dash; a dash at
+  the right spot is a "Perfect dash". No steering, and three dashes a race at most.
+- Four new friends to win: Tilda the turtle, Fred the frog, Kiki the koala and Bruno the
+  bat, fourteen in all.
+- An album with 40 stickers on five pages, and a page with all friends: missing ones are
+  shadows that say how to win them.
+- Winning a friend is a moment of its own: a bush rustles and the friend leaps out.
+- Star Cups: the six cups again, harder, after the ending.
+- Training that grows from cup to cup: six worlds, new obstacles, a second twist for each
+  skill, and special runs (Golden Rush, Chase, Night Run).
+- A critter behind your best one trains at double speed.
+- A 3D podium, a title screen with your own critters, and flying prizes.
+
+### Changed
+
+- Races are seen from closer, with overtakes, named quirks, the nearest rival's gap and a
+  finish that shows your critter's face.
+- Difficulty is set race by race, and measured with cheering.
+- Menus are larger on tablets. New lettering (Fredoka).
+- A new player meets gadgets, shop and boxes one after the other.
+
+### Fixed
+
+- Android: two quick backs in a race no longer leave the app, a large system font no
+  longer breaks screens, races and training start with fewer stutters, and the app no
+  longer asks for the internet permission.
+
 ## [0.9.0-beta.3] - 2026-12-22
 
 ### Added

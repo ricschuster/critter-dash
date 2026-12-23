@@ -106,7 +106,8 @@ counts as the ceiling in that cup.
   Each cup has an even track, two-terrain tracks and one special that is mostly
   one terrain. Each cup's five races together use all four terrains fairly.
 - Rivals: five named critters per cup, same all cup. Average skill as a share
-  of the ceiling rises in even steps from race 1 to race 5 (table below), with a
+  of the ceiling is set race by race (`src/core/cups.ts`, note 10 R4; the table has the
+  first values), with a
   spread of 10% between the five. Skills follow species leanings (strong x1.15,
   second x1.05, neutral x0.95, weak x0.85). Cup 1 rivals use level
   1 gadgets, some badly matched; later cups have higher tiers and levels. When two

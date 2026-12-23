@@ -10,7 +10,14 @@ export const MODES: readonly ModeId[] = [
   "trail",
   "relay",
   "family",
+  "star",
 ];
+
+/** Once open, the Star Cups stand beside the cups. */
+export function modesFor(p: Profile): readonly ModeId[] {
+  if (!modeOpen(p, "star", 1).open) return MODES;
+  return ["cup", "star", ...MODES.filter((m) => m !== "cup" && m !== "star")];
+}
 
 const modeHint = (mode: ModeId) => `mode-${mode}`;
 

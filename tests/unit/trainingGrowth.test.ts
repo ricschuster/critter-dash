@@ -129,7 +129,7 @@ describe("simulated players in every cup", () => {
     level: number,
     special: SpecialRun | null,
   ) => {
-    const COUNT = 24;
+    const COUNT = 40;
     let sum = 0;
     for (const seed of seeds(COUNT)) {
       const state = createRun(seed, terrain, { level, special });

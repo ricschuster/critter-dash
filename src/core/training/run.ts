@@ -1,5 +1,6 @@
 import type { Terrain } from "../types";
 import { buildCourse, type Course, PICKUP_POINTS, type Pickup } from "./course";
+import type { CourseOptions } from "./growth";
 import { CRITTER_LIMIT, type ObstacleKind, obstacleDepth } from "./pieces";
 import { STAR_MARKS, type Stars, starsFor } from "./stars";
 import {
@@ -22,15 +23,15 @@ import {
 } from "./twists";
 
 export const FIXED_DT = 1 / 60;
-export const RUN_SPEED = 10;
 export const SIDE_SPEED = 12;
 export const BUMP_SECONDS = 0.8;
 /** Time after a bump starts during which the critter cannot bump again. */
 export const BUMP_IMMUNE_SECONDS = 1.5;
-export const MAGNET_SECONDS = 5;
 export const MAGNET_RADIUS = 4;
 /** Sideways reach of the critter for picking things up. */
 export const COLLECT_REACH = 0.7;
+/** For a golden acorn on the easy line: it is big, and worth a whole swing. */
+const PRIZE_REACH = 1.1;
 /** Sideways size of the critter for bumping, smaller so near misses pass. */
 export const BUMP_REACH = 0.3;
 /** How far above or below the critter an acorn can be to be picked up. */
@@ -138,19 +139,18 @@ export type RunEvent =
   | { type: "starReached"; star: Stars }
   | { type: "finish"; points: number; stars: Stars };
 
-/** `lesson`: the first twist of the course is the simplest one. */
 export function createRun(
   seed: number,
   terrain: Terrain,
-  lesson = false,
+  options: CourseOptions = {},
 ): RunState {
-  const course = buildCourse(seed, terrain, lesson);
+  const course = buildCourse(seed, terrain, options);
   return {
     course,
     x: 0,
     targetX: 0,
     distance: 0,
-    speed: RUN_SPEED,
+    speed: course.speed,
     points: 0,
     streak: 0,
     magnetLeft: 0,
@@ -203,7 +203,7 @@ function collect(state: RunState, pickup: Pickup, events: RunEvent[]): void {
   state.collected[pickup.id] = true;
   const at = { id: pickup.id, x: pickup.x, distance: pickup.distance };
   if (pickup.kind === "magnet") {
-    state.magnetLeft = MAGNET_SECONDS;
+    state.magnetLeft = state.course.magnet;
     events.push({ type: "magnetStart" });
     return;
   }
@@ -261,7 +261,9 @@ function takePickups(
       const crossed = p.distance > previous && p.distance <= state.distance;
       const level =
         Math.abs((p.h ?? 0) - heightAt(state, p.distance)) <= HEIGHT_REACH;
-      if (crossed && level && Math.abs(p.x - state.x) <= COLLECT_REACH) {
+      const reach =
+        p.kind === "golden" && !p.loose ? PRIZE_REACH : COLLECT_REACH;
+      if (crossed && level && Math.abs(p.x - state.x) <= reach) {
         collect(state, p, events);
       } else if (
         state.magnetLeft > 0 &&
@@ -360,7 +362,7 @@ function rollCones(state: RunState, events: RunEvent[]): void {
     c.time += FIXED_DT;
     if (
       c.phase === "waiting" &&
-      state.distance >= meet - coneTrigger(RUN_SPEED)
+      state.distance >= meet - coneTrigger(state.course.speed)
     ) {
       c.phase = "warning";
       c.time = 0;
@@ -412,7 +414,8 @@ function tick(state: RunState, events: RunEvent[]): void {
   state.immuneLeft = Math.max(0, state.immuneLeft - FIXED_DT);
   state.bumpLeft = Math.max(0, state.bumpLeft - FIXED_DT);
   state.speed =
-    (state.bumpLeft > 0 ? RUN_SPEED / 2 : RUN_SPEED) *
+    (state.bumpLeft > 0 ? 0.5 : 1) *
+    state.course.speed *
     (1 + CURRENT_BOOST * state.flow);
   moveSideways(state);
   ride(state, events);
@@ -423,7 +426,7 @@ function tick(state: RunState, events: RunEvent[]): void {
   );
   if (state.magnetLeft > 0) {
     state.magnetLeft = Math.max(0, state.magnetLeft - FIXED_DT);
-    // Snap the last float crumb so the magnet lasts exactly 300 steps.
+    // Snap the last float crumb so the magnet lasts a whole number of steps.
     if (state.magnetLeft < 1e-9) {
       state.magnetLeft = 0;
       events.push({ type: "magnetEnd" });

@@ -3,19 +3,29 @@
  * (negative is left, trail edges at -4 and 4); distance is metres forward.
  */
 
-/** Course from a seed: pieces used, pickups, obstacles, the terrain's
- * twist, length (300 m). */
+/** Friend ahead in a chase: where it is, and how near you have come. */
+export { CHASE_FAR, chaseGap, chasePath, dropped } from "./chase";
+/** Course from a seed: pieces used, pickups, obstacles, twists, length and
+ * speed. */
 export {
   buildCourse,
-  COURSE_LENGTH,
   type Course,
   LEAD_IN,
   PICKUP_POINTS,
-  PIECE_COUNT,
   type Pickup,
   type PickupKind,
   RUN_OUT,
+  RUN_SPEED,
 } from "./course";
+/** How runs grow by cup, and the special ones. */
+export {
+  type CourseOptions,
+  GROWTH,
+  growthAt,
+  type Lesson,
+  SPECIAL_RUNS,
+  type SpecialRun,
+} from "./growth";
 /** Obstacle shapes and trail sizes, for the models. */
 export {
   BUSH_WIDTH,
@@ -40,9 +50,7 @@ export {
   heightAt,
   LINE_MARKS,
   MAGNET_RADIUS,
-  MAGNET_SECONDS,
   type PulledPickup,
-  RUN_SPEED,
   type RunEvent,
   type RunState,
   SIDE_SPEED,

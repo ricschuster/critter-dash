@@ -13,6 +13,7 @@
     "format": "biome check --write .",
     "test": "vitest run",
     "e2e": "playwright test",
+    "training": "tsx scripts/trainingTable.ts",
     "tune": "tsx scripts/tune.ts",
     "playthrough": "tsx scripts/playthrough.ts",
     "watch": "tsx scripts/watch.ts",

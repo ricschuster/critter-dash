@@ -26,6 +26,8 @@ const AIM = { upright: 0.2, wide: -0.3 };
 /** Half the width that is free of trees, and how high those are (metres). */
 const SIDE = 4.7;
 const TREE_TOP = 6;
+/** With less room than this on its right the camera goes round the left. */
+const ROOM = 3;
 /** A critter runs on this far past the line, out of the row of the others. */
 export const RUN_OUT = 1.5;
 const RUN_OUT_SECONDS = 0.8;
@@ -109,7 +111,10 @@ export function swingPose(
   const k = evenly((u - 0.3) / 0.7);
   const out = smoothstep((u - 0.6) / 0.4);
   const r = mix(mix(far, MIDWAY, close), NEAR[shape], out);
-  const yaw = mix(Math.atan2(d.x, d.z), FRONT.yaw, k);
+  // Beside a critter in the right hand lanes there is no room before the trees:
+  // held back there, the camera would brush past its body.
+  const turn = SIDE - at.x < ROOM ? -1 : 1;
+  const yaw = mix(Math.atan2(d.x, d.z), turn * FRONT.yaw, k);
   const pitch = mix(mix(Math.asin(d.y / far), DIVE, dive), FRONT.pitch, k);
   const flat = Math.cos(pitch) * r;
   const y = at.y + Math.sin(pitch) * r;

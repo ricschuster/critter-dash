@@ -931,3 +931,9 @@ on what only children and real devices can show.
   Gadgets screen (or the Shop) until the child leaves it. Screen state only, not saved.
 - With calm effects a glow stands still, so it needs a ring to be seen at all: gadget cards and
   race cards now have one, and rings on the cream sheet are green instead of white.
+
+**Winner's close-up.** The camera always went round the winner's right. Beside the two right
+hand lanes there is no room for that before the trees, so it was held back at the edge and
+brushed past the winner itself: 1 m from the middle of its body in lane 6 and 2.4 m in lane 5,
+where the others have 3.9 m. In these two lanes it now goes round the left, over the track, and
+keeps 3.9 m too. Lanes 1 to 4, and so your own critter outside a Family Race, look as before.

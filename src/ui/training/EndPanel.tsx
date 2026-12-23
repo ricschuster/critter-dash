@@ -89,7 +89,7 @@ export function EndPanel(p: {
   const moment = ticks > 0 && ticks >= gain.gained ? skillMoment(gain) : null;
   const ready = step > stars + 1;
   return (
-    <Card class="tr-end">
+    <Card class={`tr-end${gain.festival ? " festive" : ""}`}>
       <div class="tr-end-stars" role="img" aria-label={`${stars} stars`}>
         {[1, 2, 3].map((n) => (
           <span key={n} class={n <= Math.min(step, stars) ? "on" : ""}>

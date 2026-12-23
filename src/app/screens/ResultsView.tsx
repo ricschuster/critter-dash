@@ -285,8 +285,8 @@ export function ResultsView({
               {!family && <Gains settlement={s} />}
               {!family && outcome.festival && (
                 <>
-                  <TokenLine gain={outcome.festival} />
                   <PresentCards gain={outcome.festival} />
+                  <TokenLine gain={outcome.festival} />
                 </>
               )}
               {family && <FamilyTokens family={family} />}

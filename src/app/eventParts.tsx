@@ -136,7 +136,7 @@ export function EventCard(p: {
       <RoundPrize
         round={p.round}
         done={eventDone(p.profile, p.week) > p.round}
-        size={38}
+        size={46}
       />
     </Card>
   );

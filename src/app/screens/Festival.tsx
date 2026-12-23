@@ -126,7 +126,9 @@ function Running({
           <TokenPic festival={id} size={62} />
           <span class="cd-festival-count">
             <b>{state.tokens}</b>
-            <small>{state.tokens === 1 ? token.name : token.many}</small>
+            <small>
+              {state.tokens === 1 ? token.name.toLowerCase() : token.many}
+            </small>
           </span>
           <span class="cd-event-days">
             <Icon name="clock" size={20} />
@@ -279,7 +281,7 @@ function Coming(p: { profile: Profile; run: FestivalRun; day: number }) {
         </span>
         <span class="cd-festival-friend-words">
           <b>{giftName(large)}</b>
-          <span>{friend ? "wants to be your friend" : "is on its way"}</span>
+          <span>{friend ? "wants to be your friend" : "waits for you"}</span>
         </span>
       </Card>
       <div class="cd-gifts things">

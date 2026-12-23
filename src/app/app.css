@@ -433,7 +433,7 @@
 .cd-node-box {
   position: absolute;
   top: 30px;
-  right: calc(50% + 20px);
+  right: calc(50% + 25px);
   display: flex;
   pointer-events: none;
 }

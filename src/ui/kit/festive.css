@@ -99,3 +99,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Phones with little height: a smaller picture. */
+@media (max-height: 700px) and (max-width: 960px) {
+  .cd-present-card {
+    padding-block: 2px 3px;
+  }
+  .cd-present-pic {
+    width: 48px;
+    height: 48px;
+  }
+}

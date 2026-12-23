@@ -83,7 +83,7 @@ export function Event({ store, profile }: ScreenProps<"event">) {
                     />
                     {roundNeed(round)}
                   </span>
-                  <RoundPrize round={round} done={round < done} size={34} />
+                  <RoundPrize round={round} done={round < done} size={44} />
                 </span>
               </button>
             );

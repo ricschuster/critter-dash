@@ -30,13 +30,13 @@ export function startDate(run: FestivalRun): string {
   return `${date} ${MONTHS[month - 1]}`;
 }
 
-/** "Tomorrow!", "In 9 days", or "Comes in July" while that is far off. */
+/** "Tomorrow!", "In 9 days", or in weeks while that is far off. */
 export function countdown(run: FestivalRun, day: number): string {
   const days = daysUntil(run, day);
   if (days === 1) return "Tomorrow!";
   return days <= COUNT_DAYS
     ? `In ${days} days`
-    : `Comes ${findFestival(run.id).when}`;
+    : `In ${Math.round(days / 7)} weeks`;
 }
 
 /** "Spring Festival in 9 days", or "at Easter" while that is far off. */

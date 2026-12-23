@@ -228,7 +228,8 @@
   text-align: center;
 }
 .cd-friend-when.now {
-  padding: 1px 9px 2px;
+  padding: 1px 6px 2px;
+  white-space: nowrap;
   border-radius: 10px;
   background: var(--green-edge);
   color: #fff;

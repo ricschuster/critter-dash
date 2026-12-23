@@ -195,7 +195,8 @@ export function BoxPic({
   return (
     <span
       class="cd-pic cd-box-pic"
-      style={size ? { width: size, height: size } : undefined}
+      // Preact 11 adds no unit to a number.
+      style={size ? { width: `${size}px`, height: `${size}px` } : undefined}
     >
       {url && <img src={url} alt="" draggable={false} />}
     </span>

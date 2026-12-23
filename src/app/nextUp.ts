@@ -1,5 +1,6 @@
 /** What the results screen says and where its buttons lead, in every mode. */
 
+import { boxCount } from "../core/boxKinds";
 import { TERRAINS } from "../core/critters";
 import { CUPS, RACES_PER_CUP } from "../core/cups";
 import { GOLD, type Medal, type RaceRef, refOpen } from "../core/modes";
@@ -253,6 +254,6 @@ export function resultsPulse(
   if (mode === "family") return null;
   if (lostRace(s)) return trainFirst(s, tip) ? "train" : "next";
   if (mode !== "cup" && mode !== "star" && profile.racesRun > 2) return null;
-  if (profile.boxes > 0) return "home";
+  if (boxCount(profile) > 0) return "home";
   return trainingDue(profile) ? "train" : "next";
 }

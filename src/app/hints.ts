@@ -1,4 +1,5 @@
 /** Which button on the home screen pulses: always one sensible next step. */
+import { boxCount } from "../core/boxKinds";
 import { trainingDue, usefulUpgrade } from "../core/nextRace";
 import { isChampion, type Profile } from "../core/profile";
 import { shopReady, upgradesReady } from "./collect";
@@ -34,7 +35,7 @@ export const markGadgetsSeen = (p: Profile): Profile =>
  */
 export function homeHint(p: Profile): NextStep {
   const seen = (hint: string) => p.seenHints.includes(hint);
-  if (p.boxes > 0) return { go: "box" };
+  if (boxCount(p) > 0) return { go: "box" };
   if (upgradesReady(p).length > 0 && !seen(UPGRADE_HINT))
     return { go: "gadgets" };
   if (seen(UPGRADE_HINT) && upgradeDue(p)) return { go: "gadgets" };
@@ -53,6 +54,6 @@ export function homeTiles(p: Profile): HomeTile[] {
     "train",
     ...(raced(1) ? (["gadgets"] as const) : []),
     ...(raced(2) || shopReady(p) ? (["shop"] as const) : []),
-    ...(raced(3) || p.boxes > 0 ? (["box"] as const) : []),
+    ...(raced(3) || boxCount(p) > 0 ? (["box"] as const) : []),
   ];
 }

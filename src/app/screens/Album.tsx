@@ -8,6 +8,7 @@ import { modeOpen } from "../../core/modes";
 import { findOwned } from "../../core/profile";
 import { GUESTS } from "../../core/visitor";
 import { Icon, TopBar } from "../../ui/kit";
+import { useToday } from "../today";
 import { GuestBook } from "../visitorParts";
 import { FriendGrid, MissingFriend, NextFriend } from "./Friends";
 import { FriendView } from "./FriendView";
@@ -29,7 +30,8 @@ export function Album({ store, screen, profile }: ScreenProps<"album">) {
   const [seen, setSeen] = useState<string | null>(null);
   const [wanted, setWanted] = useState<FriendGoal | null>(null);
   const [detail, setDetail] = useState<StickerDetail | null>(null);
-  const goals = friendGoals(profile);
+  const day = useToday();
+  const goals = friendGoals(profile, day);
   const have = goals.filter((g) => g.owned).length;
   const next = nextFriend(
     tab === "friends" ? goals : goals.filter((g) => g.source === "stickers"),

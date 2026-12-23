@@ -7,6 +7,7 @@ import {
 } from "preact/hooks";
 import { play } from "../../audio/effects";
 import { playStinger } from "../../audio/music";
+import { boxCount } from "../../core/boxKinds";
 import { CUPS, PLAYER_LANE, RACES_PER_CUP } from "../../core/cups";
 import { levelUps } from "../../core/friendship";
 import { isRecord } from "../../core/records";
@@ -161,7 +162,7 @@ export function ResultsView({
     };
   }, [open]);
   const coins = useCountUp(before.coins, paid.coins ? purse : before.coins, 0);
-  const boxes = paid.boxes ? outcome.profile.boxes : before.boxes;
+  const boxes = boxCount(paid.boxes ? outcome.profile : before);
 
   const face = (r: RacerResult) => {
     const c = critterOf(r);

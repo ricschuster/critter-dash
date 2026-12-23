@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { play } from "../../audio/effects";
 import { openBox, type Prize } from "../../core/boxes";
-import { findColour, findHat } from "../../core/cosmetics";
+import { BOX_NAMES, boxCount, nextBox } from "../../core/boxKinds";
+import { findColour, findWearable } from "../../core/cosmetics";
 import { findGadget } from "../../core/gadgets";
+import { findHabitatItem, placeHabitatItem } from "../../core/habitat";
 import { activeOwned, toRaceCritter } from "../../core/profile";
-import { wear } from "../../core/shop";
+import { dressed, isWorn, wear } from "../../core/shop";
 import {
   Button,
   Coin,
   CritterFace,
   GadgetPic,
   Icon,
+  ItemPic,
   SKILL_NAMES,
   TerrainBadge,
   TopBar,
@@ -20,6 +23,7 @@ import { MAX_SCENES, useContextLoss } from "../../ui/useContextLoss";
 import { type BoxScene, createBoxScene } from "../../view/boxScene";
 import { fly, flyersFor } from "../flight";
 import { Sparks } from "../GadgetSheet";
+import { today } from "../today";
 import type { ScreenProps } from "./index";
 
 /** The box is opened and saved at the tap; the rest is only the show. */
@@ -37,7 +41,9 @@ export function Box({ store, profile }: ScreenProps<"box">) {
   const [round, setRound] = useState(0);
   /** Shows the prize of the box that is shaking now. */
   const showPrize = useRef<(() => void) | null>(null);
-  const some = profile.boxes > 0 || opened !== null;
+  const left = boxCount(profile);
+  const kind = nextBox(profile);
+  const some = left > 0 || opened !== null;
 
   useEffect(() => {
     if (!stage.current || !some) return;
@@ -64,9 +70,9 @@ export function Box({ store, profile }: ScreenProps<"box">) {
   });
 
   const tap = () => {
-    if (opened || profile.boxes < 1) return;
+    if (opened || !kind) return;
     const seed = Math.floor(Math.random() * 2 ** 31);
-    const { profile: after, prize } = openBox(profile, seed);
+    const { profile: after, prize } = openBox(profile, seed, kind, today());
     if (!prize) return;
     store.update(() => after);
     const mine: Opened = { prize, coinsBefore: profile.coins, shown: false };
@@ -96,7 +102,7 @@ export function Box({ store, profile }: ScreenProps<"box">) {
     opened?.coinsBefore ?? profile.coins,
     opened && !opened.shown ? opened.coinsBefore : profile.coins,
   );
-  const more = profile.boxes > 0;
+  const more = left > 0;
   return (
     <div class="cd-screen cd-box">
       {some && <div class="cd-stage shown" ref={stage} />}
@@ -126,9 +132,10 @@ export function Box({ store, profile }: ScreenProps<"box">) {
           onClick={tap}
         >
           <b>Tap to open!</b>
-          {profile.boxes > 1 && (
+          {kind && kind !== "surprise" && <span>{BOX_NAMES[kind]}</span>}
+          {left > 1 && (
             <span>
-              <Icon name="box" size={24} /> {profile.boxes}
+              <Icon name="box" size={24} /> {left}
             </span>
           )}
         </button>
@@ -150,7 +157,7 @@ export function Box({ store, profile }: ScreenProps<"box">) {
               size="big"
               class="grow"
               icon={more ? "box" : "tick"}
-              badge={more ? profile.boxes : 0}
+              badge={left}
               onClick={more ? next : () => store.go({ id: "home" })}
             >
               {more ? "Next box" : "Done"}
@@ -226,13 +233,39 @@ function PrizeCard({
     );
   }
 
-  const hat = findHat(prize.id);
-  const worn = mine.hat === prize.id || mine.colour === prize.id;
+  if (prize.kind === "item") {
+    const item = findHabitatItem(prize.id);
+    const placed = !!item && profile.habitat[item.spot] === prize.id;
+    return (
+      <div class="cd-prize-card" role="status">
+        <span class="cd-prize-pic">
+          <ItemPic id={prize.id} />
+          <Sparks />
+          {!prize.duplicate && <b class="cd-ribbon">New!</b>}
+        </span>
+        <h2>{item?.name}</h2>
+        {double || (
+          <Button
+            tone={placed ? "white" : "yellow"}
+            icon={placed ? "tick" : "home"}
+            disabled={placed}
+            sound={placed ? "none" : undefined}
+            onClick={() => {
+              store.update((p) => placeHabitatItem(p, prize.id));
+              play("equip");
+            }}
+          >
+            {placed ? "At home" : "Place"}
+          </Button>
+        )}
+      </div>
+    );
+  }
+
+  const thing = findWearable(prize.id);
+  const worn = isWorn(mine, prize.id);
   // Shown on the critter, as that says more than a hat or a colour alone.
-  const look = toRaceCritter(profile, {
-    ...mine,
-    ...(hat ? { hat: prize.id } : { colour: prize.id }),
-  });
+  const look = toRaceCritter(profile, dressed(mine, prize.id));
   return (
     <div class="cd-prize-card" role="status">
       <span class="cd-prize-pic">
@@ -244,11 +277,11 @@ function PrizeCard({
         <Sparks />
         {!prize.duplicate && <b class="cd-ribbon">New!</b>}
       </span>
-      <h2>{hat?.name ?? findColour(prize.id)?.name}</h2>
+      <h2>{thing?.name ?? findColour(prize.id)?.name}</h2>
       {double || (
         <Button
           tone={worn ? "white" : "yellow"}
-          icon={worn ? "tick" : hat ? "hat" : "colour"}
+          icon={worn ? "tick" : thing ? "hat" : "colour"}
           disabled={worn}
           sound={worn ? "none" : undefined}
           onClick={() => {

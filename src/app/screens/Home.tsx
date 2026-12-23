@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import { markWelcomed } from "../../core/album";
+import { boxCount } from "../../core/boxKinds";
 import { power, TERRAINS } from "../../core/critters";
 import { modeOpen } from "../../core/modes";
 import {
@@ -207,7 +208,7 @@ function HomeMenu({ store, profile }: ScreenProps<"home">) {
               size="tile"
               icon="box"
               hint={hint.go === "box"}
-              badge={profile.boxes}
+              badge={boxCount(profile)}
               onClick={() => store.go({ id: "box" })}
             >
               Boxes

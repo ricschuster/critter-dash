@@ -42,8 +42,8 @@ stars turn into points; each cup sets a stat ceiling with a soft slowdown.
 
 - **Scale.** Each skill is a trained value from 0 to 100. Power is the sum of
   the four (0 to 400), shown on the critter card. (tuning start)
-- **Training gain.** A run scores 1, 2 or 3 stars and gives +1, +2 or +3 points
-  to that skill. The mini-games are tuned so a small child nearly always gets
+- **Training gain.** A run scores 1, 2 or 3 stars and gives +2, +3 or +5 points
+  to that skill (note 10, S1). The mini-games are tuned so a small child nearly always gets
   1 star. (tuning start)
 - **Cup ceiling.** Each cup sets a ceiling per skill: cup 1 is 20, then about
   35, 50, 65, 80 and 100. Winning a cup raises the ceiling to the next cup's.

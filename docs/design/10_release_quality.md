@@ -513,3 +513,49 @@ Aim: 8 or more in every area from a new reviewer who built none of it.
 - The countdown leaves your critter free; "You lead!" ends with the lead; the Gadgets tab
   of the shop says so when you own them all; no brown spike at the end of a climb run.
 - Wide screens: menus use the width, with no large empty sides on a tablet.
+
+## Build notes, round three
+
+### S1. The next race leads the training (2026-12-23)
+
+- **Rules** (`src/core/nextRace.ts`, pure): `nextRace` is the next open cup race, then the
+  first open Star Cup race. `nextSkill` is the skill in which a two star run (with the half
+  gain near the ceiling and the x2) saves most time there; with nothing to gain, the
+  weakest. `raceReady`: without luck and with the best gadget owned, the critter beats the
+  best rival by 2.5%. `trainingDue`: not ready, or fewer than two runs since that race was
+  lost, but three runs in a row at most; before the first race ever, one run.
+- **Stricter than "about even":** being level with the best rival on paper still lost
+  most races to luck. The lead of 2.5% raised the wins in race 2 by 5 to 10 points.
+- **Screens:** the tile has the flag; the card on top has the track and its terrains, and
+  leads to that race. When it is time to race the card turns green and pulses instead of
+  the tile. After a run "Again" pulses while the same skill still helps most, else "Done".
+  The results' training button and the "train" mark in "Why?" follow the same rule; a
+  trail or relay keeps its own skill until one run is done.
+- **Saves:** new fields `warmUps` and `practice` (a number, was a skill with a number).
+  Older saves are read as before.
+- **Gains:** 2, 3 and 5 for 1, 2 and 3 stars, and 3, 5 and 7 in the last cup (was 2, 3, 4 and
+  4, 5, 6). One star at +1 made a loose player's first cup 25 runs long instead of 18, so
+  it stays at 2.
+- **No steering, one star:** up to 2.5% of the courses, by cup and skill, gave two, with 68
+  points at most. The
+  bar now stops below the second star until 8 m were steered in all; a loose player steers
+  29 m or more. Checked for all skills, cups and special runs.
+- **Race 2:** the share of its rivals went from 0.40 to 0.37. With guidance alone the
+  decent bot already met the aim; this is for the loose one.
+
+First try at Duckpond Dash by a new player who follows the pulses, 200 seeds for each of
+the three starters, won / top 3:
+
+| Player | Before | After |
+| --- | --- | --- |
+| Decent, no dash | 0% / 23% | 77% / 100% |
+| Decent, two dashes | 1% / 26% | 85% / 100% |
+| Loose, no dash | 0% / 20% | 49% / 96% |
+| Loose, two dashes | 0% / 22% | 54% / 96% |
+
+The weakest case is the flying squirrel with a loose player: 18% / 88%. The final of the
+first cup stays hard for a loose player: 3% won at the first try.
+
+Pace (`npm run playthrough`, 200 seeds), runs per cup: casual 15, 15, 16, 15, 16, 16 (was 16,
+16, 17, 16, 17, 16); good 12, 11, 12, 12, 12, 12 (was 13, 13, 14, 13, 13, 14). All finish.
+First races from cup 2 are won in 62, 70, 81, 74 and 85%, with a top 3 in 91 to 99%.
